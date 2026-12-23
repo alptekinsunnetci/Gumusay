@@ -15,7 +15,7 @@ The versions are fixed in [engine/CMakeLists.txt](engine/CMakeLists.txt).
 | Project | License | Used for |
 | --- | --- | --- |
 | [Tracktion Engine](https://github.com/Tracktion/tracktion_engine) 3.5 (commit f222a3b), © Tracktion Software Corporation | GPL-3.0-or-later | Timeline, playback, mixing, plug-in hosting |
-| [JUCE](https://github.com/juce-framework/JUCE) 9.0.8 (commit f01dd34), © Raw Material Software Limited | AGPL-3.0 | Audio devices, file formats, Audio Units, plug-in windows |
+| [JUCE](https://github.com/juce-framework/JUCE) 9.0.8 (commit f01dd34), © Raw Material Software Limited | AGPL-3.0 | Audio devices, file formats, Audio Units, VST3 plug-ins, plug-in windows |
 
 Tracktion Engine brings along:
 
@@ -35,6 +35,7 @@ JUCE brings along:
 
 | Project | License |
 | --- | --- |
+| [VST3 SDK](https://github.com/steinbergmedia/vst3sdk), © Steinberg Media Technologies GmbH | MIT |
 | zlib | Zlib |
 | HarfBuzz | MIT-Modern-Variant |
 | SheenBidi | Apache-2.0 |

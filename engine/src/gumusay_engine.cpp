@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Alptekin Sünnetci
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "audio_unit_maker.h"
 #include "gumusay_engine.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -10,7 +11,12 @@
 #include <atomic>
 #include <cstring>
 #include <map>
+#include <optional>
 #include <string>
+#include <thread>
+
+#include <csignal>
+#include <unistd.h>
 
 #if JUCE_MAC
  #include <CoreFoundation/CoreFoundation.h>
@@ -172,6 +178,120 @@ struct InputMeter final : AudioIODeviceCallback
     std::array<std::atomic<float>, 64> peaks {};
 };
 
+/// What is known about the VST3 files, kept from one start to the next.
+struct PluginFiles
+{
+    struct Entry
+    {
+        String version;                                 // changes with the file
+        std::optional<std::vector<PluginDescription>> plugins; // nothing if it could not be loaded
+    };
+
+    explicit PluginFiles (const File& fileToUse) : file (fileToUse)
+    {
+        if (const auto xml = parseXML (file))
+            for (auto* element : xml->getChildWithTagNameIterator ("FILE"))
+                entries[element->getStringAttribute ("path")] = { element->getStringAttribute ("version"), read (element->getChildByName ("PLUGINS")) };
+    }
+
+    void save() const
+    {
+        XmlElement xml ("FILES");
+        for (auto& [path, entry] : entries)
+        {
+            auto* element = xml.createNewChildElement ("FILE");
+            element->setAttribute ("path", path);
+            element->setAttribute ("version", entry.version);
+            if (entry.plugins)
+                element->addChildElement (write (*entry.plugins).release());
+        }
+        xml.writeTo (file);
+    }
+
+    static std::unique_ptr<XmlElement> write (const std::vector<PluginDescription>& plugins)
+    {
+        auto xml = std::make_unique<XmlElement> ("PLUGINS");
+        for (auto& plugin : plugins)
+            xml->addChildElement (plugin.createXml().release());
+        return xml;
+    }
+
+    static std::optional<std::vector<PluginDescription>> read (const XmlElement* xml)
+    {
+        if (xml == nullptr)
+            return {};
+        std::vector<PluginDescription> plugins;
+        for (auto* element : xml->getChildIterator())
+            if (PluginDescription plugin; plugin.loadFromXml (*element))
+                plugins.push_back (plugin);
+        return plugins;
+    }
+
+    /// The bundle's own date stays the same when an installer writes a new
+    /// program into it.
+    static String versionOf (const File& bundle)
+    {
+        const auto contents = bundle.getChildFile ("Contents");
+        auto files = contents.findChildFiles (File::findFiles, false);
+        for (auto& folder : contents.findChildFiles (File::findDirectories, false))
+            if (folder.getFileName() != "Resources")
+                folder.findChildFiles (files, File::findFiles, false);
+        int64 size = bundle.getSize(), time = bundle.getLastModificationTime().toMilliseconds();
+        for (auto& f : files)
+        {
+            size += f.getSize();
+            time = jmax (time, f.getLastModificationTime().toMilliseconds());
+        }
+        return String (time) + "-" + String (size);
+    }
+
+    File file;
+    std::map<String, Entry> entries;
+};
+
+/// Has some VST3 files loaded, each by a program of its own.
+struct PluginScan
+{
+    struct Job { String file, version; std::optional<std::vector<PluginDescription>> plugins; };
+
+    PluginScan (String programToUse, const File& folderToUse, std::vector<Job> files)
+        : program (std::move (programToUse)), folder (folderToUse), jobs (std::move (files)), left ((int) jobs.size())
+    {
+        for (size_t i = 0; i < jmin (jobs.size(), size_t (4)); ++i)
+            threads.emplace_back ([this] { run(); });
+    }
+
+    ~PluginScan()
+    {
+        stopped = true;
+        for (auto& thread : threads)
+            thread.join();
+    }
+
+    void run()
+    {
+        for (size_t i; ! stopped && (i = next++) < jobs.size(); --left)
+        {
+            const TemporaryFile result (folder.getChildFile ("Plugin " + String (i) + ".xml"));
+            ChildProcess process;
+            if (! process.start (StringArray { program, "--scan-plugin", jobs[i].file, result.getFile().getFullPathName() }, 0))
+                continue;
+            for (int waited = 0; ! stopped && waited < 60 * 1000 && ! process.waitForProcessToFinish (50); waited += 50) {}
+            if (process.isRunning())
+                process.kill();
+            jobs[i].plugins = PluginFiles::read (parseXML (result.getFile()).get());
+        }
+    }
+
+    const String program;
+    const File folder;
+    std::vector<Job> jobs; // each is used by one thread, and by others when `left` is 0
+    std::atomic<size_t> next { 0 };
+    std::atomic<int> left;
+    std::atomic<bool> stopped { false };
+    std::vector<std::thread> threads;
+};
+
 constexpr float silence = -100.0f;
 
 } // namespace
@@ -180,7 +300,8 @@ struct GMEngine
 {
     GMEngine (const File& folder, bool openDevice)
         : engine (std::make_unique<Storage> (folder), std::make_unique<UI>(), std::make_unique<Behaviour>()),
-          hosted (! openDevice)
+          hosted (! openDevice),
+          pluginFiles (folder.getChildFile ("VST3.xml"))
     {
         auto& devices = engine.getDeviceManager();
         if (openDevice)
@@ -228,11 +349,36 @@ struct GMEngine
         master.insertPlugin (*masterVolume, -1, nullptr);
         master.insertPlugin (*masterMeter, -1, nullptr);
 
+        listPlugins();
+    }
+
+    AudioPluginFormat* format (const String& name) const
+    {
         for (auto* format : engine.getPluginManager().pluginFormatManager.getFormats())
-            if (format->getName() == "AudioUnit")
-                for (auto& id : format->searchPathsForPlugins ({}, true, false))
-                    if (id.startsWith ("AudioUnit:Effects/"))
-                        installed.push_back ({ format, id, format->getNameOfPluginFromIdentifier (id) });
+            if (format->getName() == name)
+                return format;
+        return nullptr;
+    }
+
+    void listPlugins()
+    {
+        installed.clear();
+        if (auto* units = format ("AudioUnit"))
+            for (auto& id : units->searchPathsForPlugins ({}, true, false))
+                if (id.startsWith ("AudioUnit:Effects/"))
+                {
+                    installed.push_back ({ id, units->getNameOfPluginFromIdentifier (id),
+                                           String::fromUTF8 (audioUnitMaker (id.toStdString()).c_str()), {} });
+                }
+        for (auto& [path, entry] : pluginFiles.entries)
+            if (entry.plugins && File (path).exists())
+                for (auto& plugin : *entry.plugins)
+                {
+                    const auto id = "VST3:" + String::toHexString (plugin.uniqueId);
+                    // The same one can be there for one user and for all.
+                    if (! plugin.isInstrument && std::none_of (installed.begin(), installed.end(), [&] (auto& other) { return other.id == id; }))
+                        installed.push_back ({ id, plugin.name, plugin.manufacturerName, plugin });
+                }
 
         std::sort (installed.begin(), installed.end(),
                    [] (auto& a, auto& b) { return a.name.compareNatural (b.name) < 0; });
@@ -443,8 +589,8 @@ struct GMEngine
 
     struct Installed
     {
-        AudioPluginFormat* format;
-        String id, name;
+        String id, name, maker;
+        std::optional<PluginDescription> description; // of an Audio Unit only once it is needed
     };
 
     ScopedJuceInitialiser_GUI juce;
@@ -465,6 +611,8 @@ struct GMEngine
     /// For tests: there is no device, and nothing runs by itself.
     const bool hosted;
     std::vector<Installed> installed;
+    PluginFiles pluginFiles;
+    std::unique_ptr<PluginScan> pluginScan;
     bool looping = false; // the transport's own flag is off while recording
     InputMeter inputMeter;
     String returned, error;
@@ -969,9 +1117,79 @@ const char* gm_plugin_name (GMEngine* e, int index)
     return e->text (isPositiveAndBelow (index, gm_plugin_count (e)) ? e->installed[(size_t) index].name : String());
 }
 
+const char* gm_plugin_maker (GMEngine* e, int index)
+{
+    return e->text (isPositiveAndBelow (index, gm_plugin_count (e)) ? e->installed[(size_t) index].maker : String());
+}
+
 const char* gm_plugin_identifier (GMEngine* e, int index)
 {
     return e->text (isPositiveAndBelow (index, gm_plugin_count (e)) ? e->installed[(size_t) index].id : String());
+}
+
+void gm_plugins_scan (GMEngine* e, const char* program, const char* folder, bool again)
+{
+    auto* format = e->format ("VST3");
+    if (e->pluginScan != nullptr || format == nullptr)
+        return;
+    const auto places = folder != nullptr ? FileSearchPath (String::fromUTF8 (folder)) : format->getDefaultLocationsToSearch();
+    std::vector<PluginScan::Job> jobs;
+    std::map<String, PluginFiles::Entry> known;
+    for (auto& path : format->searchPathsForPlugins (places, true, false))
+    {
+        const auto version = PluginFiles::versionOf (File (path));
+        const auto entry = e->pluginFiles.entries.find (path);
+        if (entry != e->pluginFiles.entries.end() && entry->second.version == version && (entry->second.plugins || ! again))
+            known.insert (*entry);
+        else
+            jobs.push_back ({ path, version, {} });
+    }
+    std::swap (e->pluginFiles.entries, known); // without those that are gone
+    e->pluginScan = std::make_unique<PluginScan> (String::fromUTF8 (program), e->pluginFiles.file.getParentDirectory(), std::move (jobs));
+}
+
+int gm_plugins_left (GMEngine* e)
+{
+    if (e->pluginScan == nullptr)
+        return 0;
+    if (const int left = e->pluginScan->left; left > 0)
+        return left;
+    for (auto& job : e->pluginScan->jobs)
+        e->pluginFiles.entries[job.file] = { job.version, std::move (job.plugins) };
+    e->pluginScan.reset();
+    e->pluginFiles.save();
+    e->listPlugins();
+    return 0;
+}
+
+int gm_plugins_failed (GMEngine* e)
+{
+    return (int) std::count_if (e->pluginFiles.entries.begin(), e->pluginFiles.entries.end(), [] (auto& entry) { return ! entry.second.plugins; });
+}
+
+const char* gm_plugin_failed (GMEngine* e, int index)
+{
+    for (auto& [path, entry] : e->pluginFiles.entries)
+        if (! entry.plugins && index-- == 0)
+            return e->text (path);
+    return e->text ({});
+}
+
+bool gm_plugin_scan_file (const char* file, const char* result)
+{
+    // A crash is an answer here, not something to report to the user.
+    for (int signal : { SIGSEGV, SIGBUS, SIGILL, SIGABRT, SIGFPE, SIGTRAP })
+        std::signal (signal, [] (int) { _exit (1); });
+    alarm (120); // should the app be gone
+
+    ScopedJuceInitialiser_GUI juce;
+    VST3PluginFormat format;
+    OwnedArray<PluginDescription> found;
+    format.findAllTypesForFile (found, String::fromUTF8 (file));
+    std::vector<PluginDescription> plugins;
+    for (auto* plugin : found)
+        plugins.push_back (*plugin);
+    return ! plugins.empty() && PluginFiles::write (plugins)->writeTo (File (String::fromUTF8 (result)));
 }
 
 bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index, const char* identifier, const char* state)
@@ -982,13 +1200,17 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
     if (strip.plugins == nullptr || plugin == e->installed.end())
         return e->fail (String::fromUTF8 (identifier));
 
-    OwnedArray<PluginDescription> found;
-    plugin->format->findAllTypesForFile (found, plugin->id);
-    if (found.isEmpty())
-        return e->fail (plugin->name);
+    if (! plugin->description)
+    {
+        OwnedArray<PluginDescription> found;
+        e->format ("AudioUnit")->findAllTypesForFile (found, plugin->id);
+        if (found.isEmpty())
+            return e->fail (plugin->name);
+        plugin->description = *found[0];
+    }
     // Tracktion loads only plug-ins from this list.
-    e->engine.getPluginManager().knownPluginList.addType (*found[0]);
-    auto tree = te::ExternalPlugin::create (e->engine, *found[0]);
+    e->engine.getPluginManager().knownPluginList.addType (*plugin->description);
+    auto tree = te::ExternalPlugin::create (e->engine, *plugin->description);
     if (state != nullptr && *state != 0)
         tree.setProperty (te::IDs::state, String::fromUTF8 (state), nullptr);
     auto loaded = e->edit->getPluginCache().createNewPlugin (tree);

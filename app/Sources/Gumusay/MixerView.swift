@@ -148,12 +148,27 @@ struct EffectMenu: View {
 
     var body: some View {
         Menu(L("Efekt")) {
-            ForEach(session.engine.plugins, id: \.self) { plugin in
-                Button(plugin.name) { session.addEffect(plugin, to: strip.id) }
+            let groups = Plugin.groups(session.plugins)
+            ForEach(groups, id: \.maker) { group in
+                if groups.count == 1 {
+                    entries(of: group)
+                } else {
+                    Menu(group.maker.isEmpty ? L("Diğer") : group.maker) { entries(of: group) }
+                }
+            }
+            if session.pluginsLeft > 0 {
+                Divider()
+                Text(L("Eklentiler taranıyor: %ld kaldı", session.pluginsLeft))
             }
         }
         .menuStyle(.borderlessButton)
         .fixedSize()
+    }
+
+    private func entries(of group: Plugin.Group) -> some View {
+        ForEach(group.plugins, id: \.plugin) { entry in
+            Button(entry.title) { session.addEffect(entry.plugin, to: strip.id) }
+        }
     }
 }
 

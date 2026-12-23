@@ -198,3 +198,11 @@
 "Otomasyon: %@" = "Automation: %@";
 "Otomasyonu izliyor" = "Follows its automation";
 "Bu otomasyonu sil" = "Delete this automation";
+
+/* Plug-ins */
+"Eklentiler" = "Plug-ins";
+"Bulunan efektler" = "Effects found";
+"Açılamayanlar" = "Could not be opened";
+"Eklentiler taranıyor: %ld kaldı" = "Looking for plug-ins: %ld left";
+"Eklentileri yeniden tara" = "Look for Plug-ins Again";
+"Diğer" = "Other";

@@ -26,7 +26,7 @@ FetchContent_Declare(tracktion
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(juce tracktion)
 
-add_library(GumusayEngine STATIC src/gumusay_engine.cpp)
+add_library(GumusayEngine STATIC src/gumusay_engine.cpp src/audio_unit_maker.cpp)
 target_include_directories(GumusayEngine PUBLIC include)
 target_compile_features(GumusayEngine PUBLIC cxx_std_20)
 set_target_properties(GumusayEngine PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
@@ -35,7 +35,7 @@ target_compile_definitions(GumusayEngine PRIVATE
     JUCE_USE_CURL=0
     JUCE_WEB_BROWSER=0
     JUCE_PLUGINHOST_AU=1
-    JUCE_PLUGINHOST_VST3=0 # comes with the mixer in 0.2
+    JUCE_PLUGINHOST_VST3=1
     JUCE_MODAL_LOOPS_PERMITTED=0
     TRACKTION_LOG_DEVICES=0)
 target_link_libraries(GumusayEngine PRIVATE
@@ -49,3 +49,33 @@ enable_testing()
 add_executable(engine_test tests/engine_test.cpp)
 target_link_libraries(engine_test PRIVATE GumusayEngine)
 add_test(NAME engine_test COMMAND engine_test)
+if(APPLE)
+    # A program that shows JUCE's symbols to its plug-ins breaks those that
+    # are made with JUCE themselves: macOS replaces their own tables with the
+    # ones of the program. app/Package.swift does the same for the app.
+    target_link_options(engine_test PRIVATE LINKER:-no_exported_symbols)
+endif()
+
+# Plug-ins to test with: one that works, and one that crashes when it is loaded.
+foreach(plugin TestGain TestCrash)
+    string(SUBSTRING ${plugin} 4 4 code) # Gain, Cras
+    juce_add_plugin(${plugin}
+        VERSION 1.0.0
+        FORMATS VST3
+        PRODUCT_NAME "Gumusay ${plugin}"
+        COMPANY_NAME "Gumusay"
+        BUNDLE_ID net.sunnetci.Gumusay.${plugin}
+        PLUGIN_MANUFACTURER_CODE Gmsy
+        PLUGIN_CODE ${code}
+        VST3_AUTO_MANIFEST FALSE
+        COPY_PLUGIN_AFTER_BUILD TRUE
+        VST3_COPY_DIR "${CMAKE_BINARY_DIR}/test-plugins")
+    target_sources(${plugin} PRIVATE tests/test_plugin.cpp)
+    target_compile_features(${plugin} PRIVATE cxx_std_20)
+    target_compile_definitions(${plugin} PUBLIC
+        JUCE_USE_CURL=0
+        JUCE_WEB_BROWSER=0
+        JUCE_VST3_CAN_REPLACE_VST2=0
+        TEST_CRASH=$<STREQUAL:${plugin},TestCrash>)
+    target_link_libraries(${plugin} PRIVATE juce::juce_audio_utils)
+endforeach()

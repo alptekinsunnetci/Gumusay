@@ -40,6 +40,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."""
 ENGINE = [
     ("Tracktion Engine", tracktion.parent / "LICENSE.md", "GPL"),
     ("JUCE", juce / "LICENSE.md", "AGPL"),
+    ("VST3 SDK", juce / "modules/juce_audio_processors_headless/format_types/VST3_SDK/LICENSE.txt", "Permission is hereby granted"),
     ("CHOC", tracktion / "3rd_party/choc/LICENSE.md", "ISC"),
     ("crill", tracktion / "3rd_party/crill/LICENSE.txt", "Boost"),
     ("expected", tracktion / "3rd_party/expected/expected.hpp", "public domain"),

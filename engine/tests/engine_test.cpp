@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -571,8 +572,83 @@ static void testMixer (const fs::path& folder)
     gm_destroy (e);
 }
 
+/// The plug-ins of test_plugin.cpp are in the folder test-plugins next to this
+/// program.
+static void testPlugins (const fs::path& folder, const fs::path& program)
+{
+    const auto settings = (folder / "plugin settings").string(), tone = (folder / "plugin tone.wav").string();
+    const auto out = folder / "plugin mix.wav", place = folder / "VST3";
+    writeTone (tone, 440, 0.25, 2.0, 48000);
+    fs::copy (program.parent_path() / "test-plugins", place, fs::copy_options::recursive);
+
+    auto* e = gm_create (settings.c_str(), false);
+    const auto find = [&] {
+        for (int i = 0; i < gm_plugin_count (e); ++i)
+            if (! std::strncmp (gm_plugin_identifier (e, i), "VST3:", 5))
+                return i;
+        return -1;
+    };
+    const auto scan = [&] (bool again) {
+        gm_plugins_scan (e, program.string().c_str(), place.string().c_str(), again);
+        const int files = gm_plugins_left (e);
+        for (int i = 0; gm_plugins_left (e) > 0 && i < 600; ++i)
+            std::this_thread::sleep_for (std::chrono::milliseconds (100));
+        return files;
+    };
+    check (find() < 0, "no VST3 plug-in is known at first");
+    check (scan (false) == 2, "two files to look into");
+    const int index = find();
+    check (index >= 0, "found the VST3 plug-in");
+    if (index < 0)
+        return gm_destroy (e);
+    const std::string id = gm_plugin_identifier (e, index), name = gm_plugin_name (e, index), maker = gm_plugin_maker (e, index);
+    check (name == "Gumusay TestGain" && maker == "Gumusay", "it is " + name + " by " + maker + ": " + id);
+    check (gm_plugins_failed (e) == 1 && std::strstr (gm_plugin_failed (e, 0), "TestCrash"), std::string ("the other one crashed: ") + gm_plugin_failed (e, 0));
+    check (scan (false) == 0, "nothing new");
+    check (scan (true) == 1, "try the broken one again");
+    gm_destroy (e);
+
+    e = gm_create (settings.c_str(), false);
+    check (find() >= 0, "known at the next start");
+    gm_track_add (e, "a");
+    gm_clip_set (e, "clip", "a", tone.c_str(), 0, 0, 2, false);
+    const auto level = [&] {
+        gm_export_wav (e, out.string().c_str());
+        return readWav (out).tone (440, 0, 0.5, 1.5);
+    };
+    const auto dry = level();
+    const bool loaded = gm_effect_add (e, "gain", "a", 0, id.c_str(), "");
+    check (loaded, loaded ? "load the VST3 plug-in" : std::string ("load it: ") + gm_last_error (e));
+    checkNear (level() / dry, 0.5, 0.01, "it halves the level");
+    gm_effect_show (e, "gain");
+    checkNear (level() / dry, 0.5, 0.01, "its window opens");
+    const std::string state = gm_effect_state (e, "gain");
+    check (! state.empty(), "it has a state");
+    std::string parameter;
+    for (int i = 0; i < gm_parameter_count (e, "gain"); ++i)
+        if (! std::strcmp (gm_parameter_name (e, "gain", i), "Gain"))
+            parameter = gm_parameter_id (e, "gain", i);
+    check (! parameter.empty(), "its parameter is " + parameter);
+    const double times[] = { 0, 2 };
+    const float loud[] = { 1, 1 };
+    check (gm_automation_set (e, "a", "gain", parameter.c_str(), times, loud, 2), "automate it");
+    checkNear (level() / dry, 1, 0.01, "it follows");
+    gm_automation_set (e, "a", "gain", parameter.c_str(), nullptr, nullptr, 0);
+    checkNear (level() / dry, 0.5, 0.01, "and goes back");
+    gm_effect_remove (e, "gain");
+    checkNear (level() / dry, 1, 0.01, "remove it");
+    check (gm_effect_add (e, "gain", "a", 0, id.c_str(), state.c_str()), "load it with its state");
+    checkNear (level() / dry, 0.5, 0.01, "it sounds the same");
+    fs::remove_all (place);
+    check (scan (false) == 0 && find() < 0 && gm_plugins_failed (e) == 0, "forget what is gone");
+    checkNear (level() / dry, 0.5, 0.01, "what is loaded still plays");
+    gm_destroy (e);
+}
+
 int main (int argc, char** argv)
 {
+    if (argc == 4 && ! std::strcmp (argv[1], "--scan-plugin"))
+        return gm_plugin_scan_file (argv[2], argv[3]) ? 0 : 1;
     const auto folder = fs::temp_directory_path() / ("gumusay-engine-test-" + std::to_string (std::rand()) + std::to_string ((long long) fs::file_time_type::clock::now().time_since_epoch().count()));
     fs::create_directories (folder);
     if (argc > 3 && ! std::strcmp (argv[1], "--mix"))
@@ -701,7 +777,10 @@ int main (int argc, char** argv)
     std::string lowpass;
     for (int i = 0; i < gm_plugin_count (e); ++i)
         if (std::strstr (gm_plugin_name (e, i), "AULowpass"))
+        {
             lowpass = gm_plugin_identifier (e, i);
+            check (! std::strcmp (gm_plugin_maker (e, i), "Apple"), std::string ("it is made by ") + gm_plugin_maker (e, i));
+        }
     check (! lowpass.empty(), "found Apple's low-pass filter among " + std::to_string (gm_plugin_count (e)) + " Audio Units: " + lowpass);
     // Its cutoff starts at 6.9 kHz, so a high tone shows whether it works.
     const auto top = folder / "top.wav";
@@ -729,6 +808,7 @@ int main (int argc, char** argv)
     testRecording (folder);
     testTempo (folder);
     testMixer (folder);
+    testPlugins (folder, fs::absolute (argv[0]));
 
     gm_track_remove (e, "a");
     gm_track_remove (e, "a");

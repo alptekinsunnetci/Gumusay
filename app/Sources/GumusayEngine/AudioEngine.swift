@@ -14,19 +14,11 @@ public struct AudioEngineError: Error {
 /// engine what is different.
 @MainActor
 public final class AudioEngine {
-    public struct Plugin: Hashable, Sendable {
-        public let identifier: String
-        public let name: String
-    }
-
     private let engine: OpaquePointer
     private var project = Project()
 
     public init(settingsFolder: URL) {
         engine = gm_create(settingsFolder.path, true)
-        plugins = (0..<gm_plugin_count(engine)).map { [engine] in
-            Plugin(identifier: String(cString: gm_plugin_identifier(engine, $0)), name: String(cString: gm_plugin_name(engine, $0)))
-        }
         applyTempo()
     }
 
@@ -61,8 +53,51 @@ public final class AudioEngine {
 
     private var lastError: AudioEngineError { AudioEngineError(detail: String(cString: gm_last_error(engine))) }
 
-    /// The Audio Unit effects of this Mac.
-    public let plugins: [Plugin]
+    // MARK: Plug-ins
+
+    /// The effects of this Mac.
+    public var plugins: [Plugin] {
+        (0..<gm_plugin_count(engine)).map {
+            let identifier = String(cString: gm_plugin_identifier(engine, $0)), name = String(cString: gm_plugin_name(engine, $0))
+            return Plugin(identifier: identifier, name: name, maker: String(cString: gm_plugin_maker(engine, $0)))
+        }
+    }
+
+    /// Looks for new VST3 plug-ins in the background, until `pluginsLeft` is
+    /// 0. With `again` also into those that could not be loaded.
+    public func scanPlugins(again: Bool) {
+        guard let program = Bundle.main.executablePath else { return }
+        gm_plugins_scan(engine, program, nil, again)
+    }
+
+    /// How many files are still to be looked into.
+    public var pluginsLeft: Int { Int(gm_plugins_left(engine)) }
+
+    /// The VST3 files that could not be loaded.
+    public var failedPlugins: [String] {
+        (0..<gm_plugins_failed(engine)).map { String(cString: gm_plugin_failed(engine, $0)) }
+    }
+
+    /// For the program that `scanPlugins` starts for each file.
+    nonisolated public static func scan(plugin file: String, result: String) -> Bool { gm_plugin_scan_file(file, result) }
+
+    /// Effects that could not be loaded.
+    private var missing: Set<UUID> = []
+
+    /// Loads the effects whose plug-ins have been found since. Returns the
+    /// names of those that fail.
+    public func loadMissingEffects() -> [String] {
+        let known = Set(plugins.map(\.identifier))
+        let found = project.effects.filter { missing.contains($0.id) && known.contains($0.plugin) }
+        guard !found.isEmpty else { return [] }
+        let all = project
+        var without = project
+        for strip in project.strips where !strip.effects.isEmpty {
+            without.update(track: strip.id) { strip in for effect in found { strip.removeEffect(effect.id) } }
+        }
+        apply(without)
+        return apply(all)
+    }
 
     /// In seconds; nil if the file cannot be read.
     public func length(of file: URL) -> Double? {
@@ -145,7 +180,13 @@ public final class AudioEngine {
                     chain.removeAll { $0 == effect.id }
                 }
                 chain.insert(effect.id, at: min(index, chain.count))
-                if !gm_effect_add(engine, id, Self.name(strip.id), Int32(index), effect.plugin, state) { failed.append(effect.name) }
+                let place = chain.prefix(index).filter { !missing.contains($0) }.count
+                if gm_effect_add(engine, id, Self.name(strip.id), Int32(place), effect.plugin, state) {
+                    missing.remove(effect.id)
+                } else {
+                    missing.insert(effect.id)
+                    failed.append(effect.name)
+                }
                 gm_effect_enable(engine, id, effect.on)
             } else if loaded[effect.id]?.on != effect.on {
                 gm_effect_enable(engine, id, effect.on)

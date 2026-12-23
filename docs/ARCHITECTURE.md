@@ -33,7 +33,11 @@ A project on disk is a folder that the Finder shows as one file:
 
 ## Audio engine
 
-The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.
+The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions a VST3 plug-in made for it and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.
+
+A VST3 file has to be loaded to know what is in it, and a broken one could take the app with it. So the app starts itself once for each new or changed file, with `--scan-plugin`, and that process writes down what it found; one that crashes or takes longer than a minute is listed as broken in the settings. The results are kept in `VST3.xml` in the app's folder, so only what has changed is looked into again. The idea is from [OpenStudio](https://github.com/sdevil7th/OpenStudio). An effect in use runs inside the app.
+
+The app is linked with `-no_exported_symbols`. macOS lets all libraries of a process share some C++ symbols, also between two different copies of JUCE, and most plug-ins contain one. They crash if they get the tables of the app's copy. `scripts/build.sh` checks this.
 
 A bus is a track of Tracktion Engine that begins with an aux return, and a send is an aux send behind the fader of a track. The master is a chain of effects with a fader and a meter of its own at the end. In the project all of them are a `Track`, so volume, pan, effects and undo work the same everywhere. A project from before a feature existed gets its defaults in `init(from:)`.
 

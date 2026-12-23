@@ -17,6 +17,22 @@ struct SettingsView: View {
                 devices(L("Çıkış"), .output)
                 devices(L("Giriş"), .input)
             }
+            Section(L("Eklentiler")) {
+                LabeledContent(L("Bulunan efektler"), value: session.plugins.count.formatted())
+                let failed = session.engine.failedPlugins
+                if session.pluginsLeft == 0, !failed.isEmpty {
+                    LabeledContent(L("Açılamayanlar")) {
+                        Text(failed.map { URL(filePath: $0).deletingPathExtension().lastPathComponent }.joined(separator: "\n"))
+                            .multilineTextAlignment(.trailing)
+                            .help(failed.joined(separator: "\n"))
+                    }
+                }
+                if session.pluginsLeft > 0 {
+                    Text(L("Eklentiler taranıyor: %ld kaldı", session.pluginsLeft)).foregroundStyle(.secondary)
+                } else {
+                    Button(L("Eklentileri yeniden tara")) { session.scanPlugins(again: true) }.disabled(session.isRecording)
+                }
+            }
             Section(L("Güncelleme")) {
                 Toggle(L("Yeni sürümleri günde bir kez denetle"), isOn: $updater.automaticChecks)
                 LabeledContent(L("Sürüm"), value: "\(AppInfo.version) (\(AppInfo.build))")
@@ -39,7 +55,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 540)
+        .frame(width: 460, height: 600)
         .onAppear(perform: refresh)
         .onReceive(splitter.$work) { _ in refresh() }
     }

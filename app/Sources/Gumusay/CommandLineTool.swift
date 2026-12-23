@@ -1,14 +1,18 @@
 // Copyright (c) 2026 Alptekin Sünnetci
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import Foundation
+import AppKit
 import GumusayCore
+import GumusayEngine
 
 /// What Gumusay.app/Contents/MacOS/Gumusay does without a window:
 ///
 ///   --version                  prints the version
 ///   --self-update [--relaunch] installs the newest release in place of
 ///                              this app, like the update window does
+///   --scan-plugin <file> <result>
+///                              looks into a VST3 file; the app starts itself
+///                              with it (gm_plugins_scan)
 ///
 /// and with a window:
 ///
@@ -27,6 +31,11 @@ enum CommandLineTool {
         if arguments.contains("--version") {
             print(AppInfo.version)
             return 0
+        }
+        if arguments.count == 4, arguments[1] == "--scan-plugin" {
+            // Some plug-ins want an application, but this one is not to be seen.
+            MainActor.assumeIsolated { _ = NSApplication.shared.setActivationPolicy(.prohibited) }
+            return AudioEngine.scan(plugin: arguments[2], result: arguments[3]) ? 0 : 1
         }
         guard arguments.contains("--self-update") else { return nil }
         let relaunch = arguments.contains("--relaunch")

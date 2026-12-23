@@ -2,12 +2,14 @@
 
 ```
 SwiftUI app            app/Sources/Gumusay         windows and menus; Session holds the open project
-  ├ GumusayCore        app/Sources/GumusayCore     no window, no engine: updates, waveforms, time texts
+  ├ GumusayCore        app/Sources/GumusayCore     no window, no engine: updates, waveforms, stem models
   ├ GumusayEngine      app/Sources/GumusayEngine   the engine in Swift terms
   │   └ C interface    engine/include              all that Swift sees of the engine
   │       └ C++        engine/src                  Tracktion Engine and JUCE
-  └ AI service         (planned)                   separate process, MLX Swift; returns only audio or MIDI clips
+  └ AI service         ai                          a program of its own, MLX Swift; returns only audio files
 ```
+
+[REFERENCES.md](REFERENCES.md) lists the projects Gümüşay learns from.
 
 Two rules shape the design:
 
@@ -17,6 +19,19 @@ Two rules shape the design:
 ## Audio engine
 
 The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.
+
+## AI service
+
+`Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`StemJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.
+
+| Folder in `~/Library/Application Support/Gumusay` | Contents |
+| --- | --- |
+| `Models` | Downloaded models. Size and SHA-256 are fixed in demucs-mlx-swift and checked. |
+| `Stems` | Finished stems, 32-bit float WAV. The name of each folder contains a checksum of the song and the model, so nothing is computed twice. |
+
+Model weights are never part of the repository or the app. The app only downloads one after showing its source, author and license; without `--download` the service does not use the network.
+
+`scripts/test-ai.sh` splits a real song on macOS 15 and 26. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
 
 ## Updates
 

@@ -18,7 +18,8 @@ The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.
 
 ```bash
-brew install --cask alptekinsunnetci/tap/gumusay
+brew tap alptekinsunnetci/gumusay https://github.com/alptekinsunnetci/Gumusay
+brew install --cask alptekinsunnetci/gumusay/gumusay
 ```
 
 You can also download the disk image from the [releases page](https://github.com/alptekinsunnetci/Gumusay/releases/latest). The app is not notarized by Apple yet, so macOS blocks the first start of a downloaded copy; allow it in **System Settings > Privacy & Security > Open Anyway**. With Homebrew this step is not needed.

@@ -7,8 +7,9 @@
 name: Released
 
 on:
-  release:
-    types: [published]
+  push:
+    branches: [main]
+    paths: ["Casks/**"] # the last step of scripts/publish.py
   workflow_dispatch:
 
 permissions:
@@ -25,16 +26,9 @@ jobs:
       - name: Install
         run: |
           want="$(gh release view --repo "$REPO" --json tagName --jq '.tagName | ltrimstr("v")')"
-          # scripts/publish.py updates the tap right after publishing.
-          for _ in $(seq 1 40); do
-            brew tap alptekinsunnetci/tap >/dev/null 2>&1 || true
-            tap="$(brew --repository)/Library/Taps/alptekinsunnetci/homebrew-tap"
-            git -C "$tap" pull -q --ff-only || true
-            grep -q "version \"$want\"" "$tap/Casks/gumusay.rb" 2>/dev/null && break
-            sleep 15
-          done
-          grep "version \"$want\"" "$tap/Casks/gumusay.rb"
-          brew install --cask alptekinsunnetci/tap/gumusay
+          brew tap alptekinsunnetci/gumusay "https://github.com/$REPO"
+          grep "version \"$want\"" "$(brew --repository)/Library/Taps/alptekinsunnetci/homebrew-gumusay/Casks/gumusay.rb"
+          brew install --cask alptekinsunnetci/gumusay/gumusay
           test "$(/Applications/Gumusay.app/Contents/MacOS/Gumusay --version)" = "$want"
           ! xattr -r /Applications/Gumusay.app | grep com.apple.quarantine
       - name: Open

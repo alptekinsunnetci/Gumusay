@@ -11,6 +11,7 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    paths-ignore: ["Casks/**", "docs/**", "*.md"] # does not apply to tags
   pull_request:
   workflow_dispatch:
 

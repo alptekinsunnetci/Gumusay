@@ -12,7 +12,8 @@ Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projeni
 Apple silicon işlemcili bir Mac ve macOS 15 Sequoia veya üstü gerekir.
 
 ```bash
-brew install --cask alptekinsunnetci/tap/gumusay
+brew tap alptekinsunnetci/gumusay https://github.com/alptekinsunnetci/Gumusay
+brew install --cask alptekinsunnetci/gumusay/gumusay
 ```
 
 Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunnetci/Gumusay/releases/latest) da indirebilirsiniz. Uygulama henüz Apple onaylı (notarized) olmadığı için macOS indirilen kopyanın ilk açılışını engeller; **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** ile izin verin. Homebrew ile kurulumda bu adım gerekmez.

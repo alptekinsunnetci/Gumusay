@@ -10,5 +10,5 @@ Issues and pull requests are welcome. Contributions are accepted under the [AGPL
 
 1. Set the new version in `VERSION`, write `docs/releases/<version>.md`, and commit.
 2. Push the tag `v<version>`. The Build workflow tests and builds the app, checks that the build can update itself, and makes a draft release.
-3. Run `python scripts/publish.py` with `GITHUB_TOKEN` set. It publishes the draft and updates the cask in [homebrew-tap](https://github.com/alptekinsunnetci/homebrew-tap).
+3. Run `python scripts/publish.py` with `GITHUB_TOKEN` set. It publishes the draft and commits the new cask to `Casks/gumusay.rb`: this repository is its own Homebrew tap. Pull that commit.
 4. The Released workflow then installs the release with Homebrew and updates the previous release to it.

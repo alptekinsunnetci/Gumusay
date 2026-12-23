@@ -2,12 +2,12 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 """Publishes the draft release that the Build workflow made for a tag, and
-puts it into the Homebrew tap. Runs on any system with Python 3.
+commits its Homebrew cask to Casks/. Runs on any system with Python 3.
 
     GITHUB_TOKEN=… python scripts/publish.py
 
 The version comes from the file VERSION. The token needs write access to the
-contents of Gumusay and homebrew-tap.
+contents of the repository.
 """
 import base64
 import json
@@ -60,18 +60,18 @@ def main():
 
     cask = (ROOT / "resources/gumusay.rb").read_text("utf-8")
     cask = cask.replace("__VERSION__", version).replace("__SHA256__", sha256)
-    path = "homebrew-tap/contents/Casks/gumusay.rb"
+    path = "Gumusay/contents/Casks/gumusay.rb"
     change = {"message": f"gumusay {version}", "content": base64.b64encode(cask.encode()).decode()}
     try:
         current = call("GET", path)
         if base64.b64decode(current["content"]).decode() == cask:
-            print("the tap is up to date")
+            print("the cask is up to date")
             return
         change["sha"] = current["sha"]
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
-    print("tap:", call("PUT", path, change)["commit"]["html_url"])
+    print("cask:", call("PUT", path, change)["commit"]["html_url"])
 
 
 main()

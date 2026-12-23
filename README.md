@@ -15,7 +15,7 @@ Today it records on several tracks at once to a metronome, plays, loops, cuts an
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
-![A project with three tracks, cut into clips](docs/images/main-en.png)
+![Three tracks cut into clips, with a loop of two bars playing](docs/images/main-en.png)
 
 ## Splitting songs into stems
 

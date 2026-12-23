@@ -11,6 +11,7 @@ enum Theme {
     static let line = Color.white.opacity(0.08)
     static let silver = Color(red: 0.78, green: 0.82, blue: 0.94)
     static let clip = Color(red: 0.2, green: 0.26, blue: 0.48)
+    static let selectedClip = Color(red: 0.31, green: 0.39, blue: 0.68)
     static let headerWidth = 250.0
     static let trackHeight = 96.0
     static let rulerHeight = 26.0
@@ -20,13 +21,15 @@ enum Theme {
 struct ArrangeView: View {
     @EnvironmentObject private var session: Session
     @ObservedObject private var splitter = StemSplitter.shared
+    @StateObject private var drag = ClipDrag()
     @State private var dropping = false
+    @State private var newName = ""
 
     var body: some View {
         VStack(spacing: 0) {
             TransportBar(playback: session.playback)
             Divider()
-            if session.tracks.isEmpty {
+            if session.project.tracks.isEmpty {
                 EmptyProjectView()
             } else {
                 GeometryReader { area in
@@ -38,22 +41,34 @@ struct ArrangeView: View {
         .background(Theme.background)
         .overlay { if dropping { Rectangle().strokeBorder(Theme.silver, lineWidth: 3) } }
         .dropDestination(for: URL.self) { files, _ in
-            session.add(files)
+            session.open(files)
             return true
         } isTargeted: { dropping = $0 }
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
             get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } }
         )) {}
+        .alert(L("Kanalın adı"), isPresented: Binding(
+            get: { session.renaming != nil }, set: { if !$0 { session.renaming = nil } }
+        )) {
+            TextField(L("Kanalın adı"), text: $newName)
+            Button(L("Tamam")) { [id = session.renaming] in if let id { session.rename(track: id, to: newName) } }
+            Button(L("İptal"), role: .cancel) {}
+        }
+        .onChange(of: session.renaming) { _, id in
+            if let track = session.project.tracks.first(where: { $0.id == id }) { newName = track.name }
+        }
+        .navigationTitle(session.name)
+        .navigationSubtitle(session.isEdited ? L("Kaydedilmedi") : "")
     }
 
     private func timeline(width: Double) -> some View {
-        let content = max(width, (session.length + 5) * session.pointsPerSecond)
+        let content = max(width, (session.project.length + 5) * session.pointsPerSecond)
         return ScrollView(.vertical) {
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
                     Color.clear.frame(height: Theme.rulerHeight)
-                    ForEach(session.tracks) { TrackHeader(track: $0, playback: session.playback) }
+                    ForEach(session.project.tracks) { TrackHeader(track: $0, playback: session.playback) }
                 }
                 .frame(width: Theme.headerWidth)
                 .background(Theme.panel)
@@ -61,7 +76,11 @@ struct ArrangeView: View {
                     ZStack(alignment: .topLeading) {
                         VStack(alignment: .leading, spacing: 0) {
                             Ruler(width: content)
-                            ForEach(session.tracks) { TrackLane(track: $0, width: content) }
+                            ForEach(session.project.tracks) { track in
+                                TrackLane(track: track, width: content, drag: drag)
+                                    // A clip on its way to another track is in front of it.
+                                    .zIndex(track.clips.contains { drag.ids.contains($0.id) } ? 1 : 0)
+                            }
                         }
                         Playhead(playback: session.playback, pointsPerSecond: session.pointsPerSecond)
                     }
@@ -112,7 +131,7 @@ private struct TransportBar: View {
                 .frame(width: 140)
                 .help(L("Yakınlaştır"))
             Button(L("Ses dosyası ekle…")) { session.chooseFiles() }
-            Button(L("Dışa aktar…")) { session.export() }.disabled(session.tracks.isEmpty)
+            Button(L("Dışa aktar…")) { session.export() }.disabled(session.project.tracks.isEmpty)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 14)
@@ -125,7 +144,7 @@ private struct TransportBar: View {
 
 private struct TrackHeader: View {
     @EnvironmentObject private var session: Session
-    let track: Session.Track
+    let track: Project.Track
     let playback: Session.Playback
     @ObservedObject private var splitter = StemSplitter.shared
 
@@ -133,15 +152,19 @@ private struct TrackHeader: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Text(track.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
+                    .help(L("Adını değiştirmek için çift tıklayın"))
+                    .onTapGesture(count: 2) { session.renaming = track.id }
                 Spacer(minLength: 4)
                 toggle("M", on: track.mute, color: .orange, help: L("Sustur")) { session.toggleMute(track.id) }
                 toggle("S", on: track.solo, color: .yellow, help: L("Yalnızca bunu çal")) { session.toggleSolo(track.id) }
             }
             HStack(spacing: 8) {
-                Slider(value: Binding(get: { track.volume }, set: { session.setVolume($0, of: track.id) }), in: -60...6)
+                Slider(value: Binding(get: { track.volume }, set: { session.setVolume($0, of: track.id) }), in: -60...6,
+                       onEditingChanged: endGesture)
                     .help(L("Ses düzeyi"))
                 Text(String(format: "%+.1f", track.volume)).monospacedDigit().frame(width: 38, alignment: .trailing)
-                Slider(value: Binding(get: { track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1)
+                Slider(value: Binding(get: { track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
+                       onEditingChanged: endGesture)
                     .frame(width: 56)
                     .help(L("Sol / sağ"))
             }
@@ -150,10 +173,10 @@ private struct TrackHeader: View {
             HStack(spacing: 4) {
                 effects
                 Spacer(minLength: 4)
-                Button(L("Stem'lere ayır…")) { splitter.asking = track }
+                Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
                     .controlSize(.mini)
                     .fixedSize()
-                    .disabled(splitter.work != nil)
+                    .disabled(splitter.work != nil || track.clips.isEmpty)
             }
             LevelMeter(playback: playback, id: track.id)
         }
@@ -161,11 +184,21 @@ private struct TrackHeader: View {
         .frame(height: Theme.trackHeight)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
         .contextMenu {
-            Button(L("Stem'lere ayır…")) { splitter.asking = track }.disabled(splitter.work != nil)
-            Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([track.file]) }
+            Button(L("Adını değiştir…")) { session.renaming = track.id }
+            Button(L("Yukarı taşı")) { session.move(track: track.id, by: -1) }
+                .disabled(track.id == session.project.tracks.first?.id)
+            Button(L("Aşağı taşı")) { session.move(track: track.id, by: 1) }
+                .disabled(track.id == session.project.tracks.last?.id)
             Divider()
-            Button(L("Kanalı sil"), role: .destructive) { session.remove(track.id) }
+            Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
+                .disabled(splitter.work != nil || track.clips.isEmpty)
+            Divider()
+            Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
         }
+    }
+
+    private func endGesture(editing: Bool) {
+        if !editing { session.endGesture() }
     }
 
     private func toggle(_ text: String, on: Bool, color: Color, help: String, action: @escaping () -> Void) -> some View {
@@ -182,14 +215,14 @@ private struct TrackHeader: View {
 
     private var effects: some View {
         HStack(spacing: 4) {
-            ForEach(Array(track.effects.enumerated()), id: \.offset) { index, name in
-                Button(name) { session.showEffect(index, of: track.id) }
-                    .contextMenu { Button(L("Efekti kaldır")) { session.removeEffect(index, of: track.id) } }
+            ForEach(track.effects) { effect in
+                Button(effect.name) { session.showEffect(effect.id) }
+                    .contextMenu { Button(L("Efekti kaldır")) { session.removeEffect(effect.id, of: track.id) } }
                     .lineLimit(1)
             }
             Menu(L("Efekt")) {
-                ForEach(Array(session.engine.effects.enumerated()), id: \.offset) { index, name in
-                    Button(name) { session.addEffect(index, to: track.id) }
+                ForEach(session.engine.plugins, id: \.self) { plugin in
+                    Button(plugin.name) { session.addEffect(plugin, to: track.id) }
                 }
             }
             .menuStyle(.borderlessButton)
@@ -245,28 +278,43 @@ private struct Ruler: View {
     }
 }
 
+/// The clips that are being dragged or trimmed. The project changes when the
+/// mouse is released; until then only the picture does.
+@MainActor
+final class ClipDrag: ObservableObject {
+    enum Kind: Equatable {
+        case move(seconds: Double, tracks: Int)
+        case trim(TimelineMath.TrimEdge, to: Double)
+    }
+
+    @Published private(set) var ids: Set<UUID> = []
+    @Published private(set) var kind: Kind?
+
+    func update(_ ids: Set<UUID>, _ kind: Kind) {
+        if self.ids != ids { self.ids = ids }
+        if self.kind != kind { self.kind = kind }
+    }
+
+    func end() {
+        ids = []
+        kind = nil
+    }
+}
+
 private struct TrackLane: View {
     @EnvironmentObject private var session: Session
-    let track: Session.Track
+    let track: Project.Track
     let width: Double
-    @State private var dragged = 0.0
+    let drag: ClipDrag
 
     var body: some View {
-        let scale = session.pointsPerSecond
-        let start = max(0, track.start + dragged / scale)
-        ZStack(alignment: .leading) {
+        ZStack(alignment: .topLeading) {
             Color.clear.contentShape(Rectangle())
-                .gesture(SpatialTapGesture().onEnded { session.seek($0.location.x / scale) })
-            ClipView(track: track, pointsPerSecond: scale)
-                .offset(x: start * scale)
-                .gesture(
-                    DragGesture(minimumDistance: 3, coordinateSpace: .global)
-                        .onChanged { dragged = $0.translation.width }
-                        .onEnded { _ in
-                            dragged = 0
-                            session.setStart(start, of: track.id)
-                        }
-                )
+                .gesture(SpatialTapGesture().onEnded {
+                    session.selection = []
+                    session.seek($0.location.x / session.pointsPerSecond)
+                })
+            ForEach(track.clips) { ClipView(clip: $0, track: track, drag: drag) }
         }
         .frame(width: width, height: Theme.trackHeight, alignment: .leading)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
@@ -274,40 +322,142 @@ private struct TrackLane: View {
 }
 
 private struct ClipView: View {
-    let track: Session.Track
-    let pointsPerSecond: Double
+    @EnvironmentObject private var session: Session
+    let clip: Project.Clip
+    let track: Project.Track
+    @ObservedObject var drag: ClipDrag
     private static let tile = 800.0
+    private static let handle = 7.0
+
+    /// The clip as it looks while it is dragged, and how many tracks lower.
+    private var shown: (clip: Project.Clip, tracks: Int) {
+        guard drag.ids.contains(clip.id), let kind = drag.kind else { return (clip, 0) }
+        var clip = clip
+        switch kind {
+        case .move(let seconds, let tracks):
+            clip.start += seconds
+            return (clip, tracks)
+        case .trim(let edge, let time):
+            (clip.start, clip.offset, clip.length) = session.project.trimmed(clip, edge, to: time)
+            return (clip, 0)
+        }
+    }
 
     var body: some View {
-        let width = max(2, track.length * pointsPerSecond)
+        let (clip, tracks) = shown
+        let selected = session.selection.contains(clip.id)
+        let width = max(2, clip.length * session.pointsPerSecond)
         LazyHStack(spacing: 0) {
             ForEach(0..<Int((width / Self.tile).rounded(.up)), id: \.self) { index in
-                tile(from: Double(index) * Self.tile, width: min(Self.tile, width - Double(index) * Self.tile))
+                let from = Double(index) * Self.tile
+                WaveformTile(waveform: session.waveforms[clip.file], start: clip.offset + from / session.pointsPerSecond,
+                             pointsPerSecond: session.pointsPerSecond)
+                    .frame(width: min(Self.tile, width - from))
             }
         }
         .frame(width: width, height: Theme.trackHeight - 12)
-        .background(Theme.clip)
+        .background(selected ? Theme.selectedClip : Theme.clip)
         .clipShape(.rect(cornerRadius: 6))
+        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1) }
         .overlay(alignment: .topLeading) {
             Text(track.name).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
+                .frame(width: width, alignment: .leading)
         }
-        .opacity(track.mute ? 0.4 : 1)
-        .help(L("Taşımak için sürükleyin"))
+        .opacity(track.mute || clip.mute ? 0.4 : 1)
+        .contentShape(Rectangle())
+        .onTapGesture { select(adding: !NSEvent.modifierFlags.isDisjoint(with: [.shift, .command])) }
+        .gesture(moving)
+        .overlay(alignment: .leading) { handle(.leading) }
+        .overlay(alignment: .trailing) { handle(.trailing) }
+        .contextMenu { menu }
+        .offset(x: clip.start * session.pointsPerSecond, y: 6 + Double(tracks) * Theme.trackHeight)
+        .accessibilityElement()
+        .accessibilityLabel("\(track.name), \(Timecode.text(clip.start))")
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
-    private func tile(from: Double, width: Double) -> some View {
+    private func select(adding: Bool) {
+        if !adding {
+            session.selection = [clip.id]
+        } else if session.selection.remove(clip.id) == nil {
+            session.selection.insert(clip.id)
+        }
+    }
+
+    private var moving: some Gesture {
+        DragGesture(minimumDistance: 3, coordinateSpace: .global)
+            .onChanged { value in
+                if !session.selection.contains(clip.id) { session.selection = [clip.id] }
+                let seconds = TimelineMath.snapMove(
+                    from: clip.start, length: clip.length, by: value.translation.width / session.pointsPerSecond,
+                    to: session.snapTargets(without: session.selection), pointsPerSecond: session.pointsPerSecond)
+                let move = session.project.possibleMove(
+                    of: session.selection, by: seconds, tracks: Int((value.translation.height / Theme.trackHeight).rounded()))
+                drag.update(session.selection, .move(seconds: move.seconds, tracks: move.tracks))
+            }
+            .onEnded { _ in
+                if case .move(let seconds, let tracks) = drag.kind { session.moveSelection(by: seconds, tracks: tracks) }
+                drag.end()
+            }
+    }
+
+    private func handle(_ edge: TimelineMath.TrimEdge) -> some View {
+        Color.clear
+            .frame(width: Self.handle)
+            .contentShape(Rectangle())
+            .pointerStyle(.frameResize(position: edge == .leading ? .leading : .trailing))
+            .gesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { value in
+                        let time = (edge == .leading ? clip.start : clip.end) + value.translation.width / session.pointsPerSecond
+                        let snapped = TimelineMath.snap(
+                            time, to: session.snapTargets(without: [clip.id]), pointsPerSecond: session.pointsPerSecond)
+                        session.selection = [clip.id]
+                        drag.update([clip.id], .trim(edge, to: snapped))
+                    }
+                    .onEnded { _ in
+                        if case .trim(let edge, let time) = drag.kind { session.trim(clip.id, edge, to: time) }
+                        drag.end()
+                    }
+            )
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button(L("Çalma çizgisinde böl")) { perform { session.splitAtPlayhead() } }
+        Button(L("Çoğalt")) { perform { session.duplicateSelection() } }
+        Button(clip.mute ? L("Klibin sesini aç") : L("Klibi sustur")) { perform { session.toggleMuteOfSelection() } }
+        if let file = session.project.file(clip.file) {
+            Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
+        }
+        Divider()
+        Button(L("Sil"), role: .destructive) { perform { session.deleteSelection() } }
+    }
+
+    /// The menu works on the selection if the clip is part of it.
+    private func perform(_ action: () -> Void) {
+        if !session.selection.contains(clip.id) { session.selection = [clip.id] }
+        action()
+    }
+}
+
+private struct WaveformTile: View {
+    let waveform: Waveform?
+    let start: Double
+    let pointsPerSecond: Double
+
+    var body: some View {
         Canvas { context, size in
-            guard let waveform = track.waveform else { return }
+            guard let waveform, !waveform.peaks.isEmpty else { return }
             var path = Path()
             for x in stride(from: 0.0, to: size.width, by: 1) {
-                let time = (from + x) / pointsPerSecond
+                let time = start + x / pointsPerSecond
                 let peak = Double(waveform.peak(from: time, to: time + 1 / pointsPerSecond))
                 let height = max(1, peak * (size.height - 8))
                 path.addRect(CGRect(x: x, y: (size.height - height) / 2, width: 1, height: height))
             }
             context.fill(path, with: .color(Theme.silver))
         }
-        .frame(width: width)
+        .allowsHitTesting(false)
     }
 }
 

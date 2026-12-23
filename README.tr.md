@@ -5,11 +5,11 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün ses dosyalarını çalıp miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit efektleri), şarkıları 6 stem'e kadar ayırıyor ve miksi dışa aktarıyor. Henüz kayıt yapamıyor ve proje kaydedemiyor.
+Bugün ses dosyalarını çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor. Henüz kayıt yapamıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
-![Üç kanal çalarken ana pencere](docs/images/main-en.png)
+![Kliplere bölünmüş üç kanallı bir proje](docs/images/main-en.png)
 
 ## Şarkıyı stem'lere ayırma
 
@@ -18,6 +18,10 @@ Kanaldaki **Stem'lere ayır…** şarkıyı vokal, davul, bas, gitar, piyano ve 
 Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağını, boyutunu ve lisansını gösterir, onaylarsanız indirir. Demucs ağırlıklarının lisansı belirsiz; yazarına göre 6 stem'li model büyük olasılıkla [ticari kullanıma izin vermiyor](https://github.com/adefossez/demucs#license).
 
 ![6 stem'e ayrılmış bir şarkı](docs/images/stems-en.png)
+
+## Projeler
+
+Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler içindedir; olduğu gibi başka bir Mac'e taşıyabilir veya yedekleyebilirsiniz. Kanal, klip ve efekt değişiklikleri geri alınabilir. Uygulama beklenmedik biçimde kapanırsa bir sonraki açılışta kaydedilmemiş işinizi kurtarmayı önerir.
 
 ## Kurulum
 
@@ -41,7 +45,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.0.1 | Kurulum ve güncelleme | Yayımlandı |
 | 0.0.2 | Ses motoru: ses dosyalarını çalma ve miksleme, Audio Unit efektleri, WAV dışa aktarma | Yayımlandı |
 | 0.0.3 | MLX ile 6 stem'e kadar ayrıştırma, ayrı süreçte | Yayımlandı |
-| 0.1 | Çok kanallı kayıt, klip düzenleme, proje dosyası | Sırada |
+| 0.0.4 | Proje dosyası, klip düzenleme, geri alma, çökme sonrası kurtarma | Yayımlandı |
+| 0.1 | Çok kanallı kayıt | Sırada |
 | 0.2 | Mikser, gönderimler, otomasyon, AU ve VST3 eklentileri | Planlandı |
 | 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Planlandı |
 | 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Planlandı |

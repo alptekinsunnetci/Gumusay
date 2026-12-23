@@ -23,7 +23,7 @@ let package = Package(
         .systemLibrary(name: "CGumusayEngine"),
         .target(
             name: "GumusayEngine",
-            dependencies: ["CGumusayEngine"],
+            dependencies: ["CGumusayEngine", "GumusayCore"],
             linkerSettings: [
                 .unsafeFlags(["-L\(engineFolder)"]),
                 .linkedLibrary("GumusayEngine"),

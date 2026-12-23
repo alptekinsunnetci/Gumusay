@@ -9,52 +9,116 @@ struct GumusayApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Gümüşay", id: "main") {
+        Window("Gümüşay", id: AppDelegate.mainWindow) {
             ArrangeView()
                 .environmentObject(Session.shared)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 860, minHeight: 480)
         }
-        .defaultSize(width: 1180, height: 720)
-        .commands {
-            CommandGroup(after: .appInfo) {
-                Button(L("Güncellemeleri denetle…")) { Updater.shared.checkNow() }
-            }
-            CommandGroup(replacing: .newItem) {
-                Button(L("Ses dosyası ekle…")) { Session.shared.chooseFiles() }.keyboardShortcut("i")
-                Button(L("Dışa aktar…")) { Session.shared.export() }.keyboardShortcut("e")
-            }
-            CommandMenu(L("Çalma")) {
-                Button(L("Çal / Durdur")) { Session.shared.togglePlay() }.keyboardShortcut(.space, modifiers: [])
-                Button(L("Başa dön")) { Session.shared.seek(0) }.keyboardShortcut(.return, modifiers: [])
-            }
-            CommandGroup(replacing: .help) {
-                Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
-            }
-        }
+        // Not wider than the screen: a question at the start keeps macOS from
+        // moving the window into view.
+        .defaultSize(width: min(1180, NSScreen.main?.visibleFrame.width ?? 1180), height: 720)
+        .commands { ProjectCommands(session: .shared) }
         Settings {
             SettingsView().environmentObject(Updater.shared)
         }
     }
 }
 
+private struct ProjectCommands: Commands {
+    @ObservedObject var session: Session
+
+    var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button(L("Güncellemeleri denetle…")) { Updater.shared.checkNow() }
+        }
+        CommandGroup(replacing: .newItem) {
+            Button(L("Yeni proje")) { session.newProject() }.keyboardShortcut("n")
+            Button(L("Aç…")) { session.openProject() }.keyboardShortcut("o")
+            Menu(L("Son projeler")) {
+                ForEach(session.recentProjects, id: \.self) { url in
+                    Button(ProjectPackage(url: url).name) { session.open([url]) }
+                }
+            }
+            .disabled(session.recentProjects.isEmpty)
+            Divider()
+            Button(L("Ses dosyası ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
+            Button(L("Dışa aktar…")) { session.export() }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
+        }
+        CommandGroup(before: .saveItem) {
+            Button(L("Kaydet")) { session.save() }.keyboardShortcut("s")
+            Button(L("Farklı kaydet…")) { session.saveAs() }.keyboardShortcut("s", modifiers: [.command, .shift])
+        }
+        // While a name is typed, these keys belong to the text.
+        CommandGroup(replacing: .undoRedo) {
+            Button(L("Geri al")) { session.undo() }.keyboardShortcut("z")
+                .disabled(!session.canUndo || session.renaming != nil)
+            Button(L("Yinele")) { session.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(!session.canRedo || session.renaming != nil)
+        }
+        CommandMenu(L("Klip")) {
+            Button(L("Çalma çizgisinde böl")) { session.splitAtPlayhead() }.keyboardShortcut("t")
+                .disabled(session.project.tracks.isEmpty)
+            Group {
+                Button(L("Çoğalt")) { session.duplicateSelection() }.keyboardShortcut("d")
+                Button(L("Sustur / Aç")) { session.toggleMuteOfSelection() }.keyboardShortcut("m", modifiers: [.command, .option])
+                Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
+            }
+            .disabled(session.selection.isEmpty || session.renaming != nil)
+            Divider()
+            Button(L("Tüm klipleri seç")) { session.selectAll() }.keyboardShortcut("a", modifiers: [.command, .option])
+                .disabled(session.project.tracks.isEmpty)
+        }
+        CommandMenu(L("Çalma")) {
+            Group {
+                Button(L("Çal / Durdur")) { session.togglePlay() }.keyboardShortcut(.space, modifiers: [])
+                Button(L("Başa dön")) { session.seek(0) }.keyboardShortcut(.return, modifiers: [])
+            }
+            .disabled(session.renaming != nil)
+        }
+        CommandGroup(replacing: .help) {
+            Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
+        }
+    }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    static let mainWindow = "main"
     /// Set when the question about the open project was already asked.
     static var mayQuit = false
+    /// Projects from the Finder can arrive before the launch is finished.
+    private var toOpen: [URL] = []
+    private var launched = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Session.shared.add(CommandLineTool.filesToOpen(CommandLine.arguments))
-        if CommandLine.arguments.contains("--play") { Session.shared.togglePlay() }
-        if let song = Session.shared.tracks.first, let model = CommandLineTool.split(CommandLine.arguments) {
-            if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
+        launched = true
+        let arguments = CommandLine.arguments
+        toOpen += CommandLineTool.filesToOpen(arguments)
+        let session = Session.shared
+        // After this, so that the window is there first.
+        DispatchQueue.main.async { [self] in
+            if toOpen.isEmpty { session.offerRecovery() } else { session.open(toOpen) }
+            if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
+            if arguments.contains("--play") { session.togglePlay() }
+            if let track = session.project.tracks.first, let song = session.stemRequest(for: track),
+               let model = CommandLineTool.split(arguments) {
+                if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
+            }
         }
         Updater.shared.start()
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if launched { Session.shared.open(urls) } else { toOpen += urls }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        AppDelegate.mayQuit || Session.shared.confirmClosing() ? .terminateNow : .terminateCancel
+        if AppDelegate.mayQuit || Session.shared.confirmClosing() { return .terminateNow }
+        // The question also comes after the window was closed.
+        sender.windows.first { $0.identifier?.rawValue == Self.mainWindow }?.makeKeyAndOrderFront(nil)
+        return .terminateCancel
     }
 
     func applicationWillTerminate(_ notification: Notification) {

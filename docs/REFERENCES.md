@@ -15,12 +15,20 @@ Gümüşay is AGPL-3.0, so code from all of these projects can become part of it
 
 ## What came from where
 
-No code has been copied so far. These ideas have been used:
+Code:
+
+| Version | File | From |
+| --- | --- | --- |
+| 0.0.4 | `app/Sources/GumusayCore/TimelineMath.swift`: magnetic snapping and trimming | Majiks Music Studio, `StudioTimelineMath.swift` |
+
+Ideas:
 
 | Version | Idea | From |
 | --- | --- | --- |
 | 0.0.3 | Six stems with `htdemucs_6s` by default, the finer four-stem model as a choice; stems are kept and never computed twice | StemDeck |
 | 0.0.3 | The command is on the track itself, stems come in mixer order, the work goes on in the background, and a failure is shown in the words of the service | Majiks Music Studio |
+| 0.0.4 | A project carries its audio with it | openDAW |
+| 0.0.4 | A copy for recovery next to the saved project, offered after a crash | Majiks Music Studio |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |
 
 ## Planned
@@ -28,7 +36,6 @@ No code has been copied so far. These ideas have been used:
 | Version | Work | Start with |
 | --- | --- | --- |
 | 0.1 | Recording | OpenStudio's `AudioRecorder` |
-| 0.1 | Clip editing, project files, recovery after a crash | Majiks' `StudioTimelineMath`, `StudioProjectSaver` and `StudioProjectRecovery`; openDAW's project bundle |
 | 0.2 | VST3 plug-ins in a process of their own | OpenStudio |
 | 0.3 | Piano roll, audio to MIDI | Majiks' `StudioPianoRollMath`; OpenStudio's Basic Pitch |
 | 0.4 | Generated parts | Majiks' `gen_protocol.py`, Remiqora's engine switching, ACE-Step-DAW |

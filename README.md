@@ -11,11 +11,11 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it plays and mixes audio files, with volume, pan, mute, solo and Audio Unit effects, splits songs into up to six stems, and exports the mix. It cannot record or save projects yet.
+Today it plays, cuts and mixes audio files, with volume, pan, mute, solo and Audio Unit effects, splits songs into up to six stems, saves projects, and exports the mix. It cannot record yet.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
-![The main window with three tracks playing](docs/images/main-en.png)
+![A project with three tracks, cut into clips](docs/images/main-en.png)
 
 ## Splitting songs into stems
 
@@ -24,6 +24,10 @@ The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and 
 The models do not come with the app. Before the first use, Gümüşay shows the source, size and license of the model and downloads it if you agree. The license of the Demucs weights is not clear, and their author says that the six-stem model probably [does not allow commercial use](https://github.com/adefossez/demucs#license).
 
 ![A song split into six stems](docs/images/stems-en.png)
+
+## Projects
+
+A project is one file in the Finder, `Name.gumusay`. It contains all of its audio, so you can move it to another Mac or back it up as it is. Changes to tracks, clips and effects can be undone, and if the app ever quits unexpectedly, it offers your unsaved work the next time you open it.
 
 ## Installing
 
@@ -49,7 +53,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.0.1 | Installing and updating | Released |
 | 0.0.2 | Audio engine: playing and mixing audio files, Audio Unit effects, WAV export | Released |
 | 0.0.3 | Stem separation with up to six stems, on MLX in a process of its own | Released |
-| 0.1 | Multitrack recording, clip editing, project files | Next |
+| 0.0.4 | Project files, clip editing, undo, recovery after a crash | Released |
+| 0.1 | Multitrack recording | Next |
 | 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Planned |
 | 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |

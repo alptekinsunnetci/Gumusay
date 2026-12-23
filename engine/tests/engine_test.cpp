@@ -44,8 +44,8 @@ static void checkNear (double value, double expected, double tolerance, const st
 template <typename T>
 static void put (std::ofstream& out, T value) { out.write (reinterpret_cast<const char*> (&value), sizeof (value)); }
 
-/// A mono 16-bit WAV file with a sine wave.
-static void writeTone (const fs::path& path, double frequency, double amplitude, double seconds, int rate)
+/// A mono 16-bit WAV file with a sine wave, or two: `later` from one second on.
+static void writeTone (const fs::path& path, double frequency, double amplitude, double seconds, int rate, double later = 0)
 {
     std::ofstream out (path, std::ios::binary);
     const auto frames = (uint32_t) (seconds * rate);
@@ -55,7 +55,7 @@ static void writeTone (const fs::path& path, double frequency, double amplitude,
     put<uint16_t> (out, 2); put<uint16_t> (out, 16);
     out << "data"; put<uint32_t> (out, frames * 2);
     for (uint32_t i = 0; i < frames; ++i)
-        put<int16_t> (out, (int16_t) std::lround (32767 * amplitude * std::sin (2 * M_PI * frequency * i / rate)));
+        put<int16_t> (out, (int16_t) std::lround (32767 * amplitude * std::sin (2 * M_PI * (later > 0 && i >= (uint32_t) rate ? later : frequency) * i / rate)));
 }
 
 struct Wav
@@ -125,8 +125,9 @@ static void testDevice (const fs::path& folder, const fs::path& file)
     }
     else
     {
-        gm_track_add (e, file.string().c_str(), 0, -1);
-        gm_track_level (e, 0); // attaches the meter
+        gm_track_add (e, "t");
+        check (gm_clip_set (e, "c", "t", file.string().c_str(), 0, 0, 10, false), "a clip");
+        gm_track_level (e, "t"); // attaches the meter
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false); // like an app that has just opened
         gm_play (e);
         const auto begin = std::chrono::steady_clock::now();
@@ -136,7 +137,7 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         while (elapsed < 6 && gm_is_playing (e))
         {
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false); // the engine's timers
-            level = std::max (level, gm_track_level (e, 0));
+            level = std::max (level, gm_track_level (e, "t"));
             elapsed = std::chrono::duration<double> (std::chrono::steady_clock::now() - begin).count();
         }
         check (gm_is_playing (e), "still playing on " + device + " after " + std::to_string (elapsed) + " s");
@@ -147,16 +148,16 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         check (! gm_is_playing (e), "stopped");
 
         // A compressed file is unpacked while it already plays.
-        gm_track_remove (e, 0);
-        gm_track_add (e, makePacked (folder, 440).string().c_str(), 0, -1);
+        gm_clip_remove (e, "c");
+        gm_clip_set (e, "packed", "t", makePacked (folder, 440).string().c_str(), 0, 0, 8, false);
         gm_set_position (e, 0);
-        gm_track_level (e, 0);
+        gm_track_level (e, "t");
         gm_play (e);
         level = -100;
         for (int i = 0; i < 100 && level < -20; ++i)
         {
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
-            level = std::max (level, gm_track_level (e, 0));
+            level = std::max (level, gm_track_level (e, "t"));
         }
         checkNear (level, -12, 3, "an M4A file is heard");
         const double from = gm_position (e);
@@ -164,7 +165,7 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         while (std::chrono::steady_clock::now() - heard < std::chrono::seconds (2))
         {
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
-            level = gm_track_level (e, 0);
+            level = gm_track_level (e, "t");
         }
         checkNear (gm_position (e) - from, 2, 0.25, "and goes on from " + std::to_string (from) + " s");
         checkNear (level, -12, 3, "still heard");
@@ -178,7 +179,10 @@ static int mixFiles (const fs::path& folder, int count, char** files)
     auto* e = gm_create ((folder / "settings").string().c_str(), false);
     bool ok = true;
     for (int i = 1; i < count; ++i)
-        ok = ok && gm_track_add (e, files[i], 0, -1) >= 0;
+    {
+        gm_track_add (e, files[i]);
+        ok = ok && gm_clip_set (e, files[i], files[i], files[i], 0, 0, gm_file_length (e, files[i]), false);
+    }
     ok = ok && gm_export_wav (e, files[0]);
     if (! ok)
         std::printf ("FAIL mix: %s\n", gm_last_error (e));
@@ -219,94 +223,114 @@ int main (int argc, char** argv)
         return readWav (out);
     };
 
-    check (gm_track_count (e) == 0, "a new project is empty");
-    check (! gm_export_wav (e, out.string().c_str()), "an empty project is not exported");
-    check (gm_track_add (e, (folder / "missing.wav").string().c_str(), 0, -1) == -1 && gm_track_count (e) == 0, "a missing file is refused");
+    auto put = [&] (const char* clip, const char* track, const fs::path& file, double start, double offset, double length, bool mute = false) {
+        return gm_clip_set (e, clip, track, file.string().c_str(), start, offset, length, mute);
+    };
+    const auto first = [] (Wav& w, double tone) { return w.tone (tone, 0, 0.2, 0.8); };
+    const auto second = [] (Wav& w, double tone) { return w.tone (tone, 0, 1.2, 1.8); };
+    const auto third = [] (Wav& w, double tone) { return w.tone (tone, 0, 2.2, 2.8); };
 
-    check (gm_track_add (e, low.string().c_str(), 0, -1) == 0, "first track");
-    check (gm_track_add (e, high.string().c_str(), 1.0, -1) == 1, "second track");
-    check (gm_track_name (e, 1) == std::string ("yüksek ses"), std::string ("track name: ") + gm_track_name (e, 1));
-    check (fs::path (gm_track_file (e, 0)).filename() == "low.wav", "track file");
-    checkNear (gm_track_start (e, 1), 1.0, 1e-6, "clip start");
-    checkNear (gm_track_length (e, 1), 2.0, 0.001, "clip length");
-    checkNear (gm_length (e), 3.0, 0.001, "project length");
+    check (! gm_export_wav (e, out.string().c_str()), "an empty project is not exported");
+    gm_track_add (e, "a");
+    gm_track_add (e, "b");
+    check (! put ("x", "a", folder / "missing.wav", 0, 0, 1), std::string ("a missing file is refused: ") + gm_last_error (e));
+    check (gm_file_length (e, (folder / "missing.wav").string().c_str()) == 0, "it has no length");
+    checkNear (gm_file_length (e, high.string().c_str()), 2.0, 1e-3, "length of a file");
+    check (! put ("x", "no track", low, 0, 0, 1), "a clip needs a track");
+    check (put ("low", "a", low, 0, 0, 2) && put ("high", "b", high, 1, 0, 2), "two clips");
 
     auto wav = mix();
     check (wav.rate == 48000 && wav.channels == 2 && wav.bits == 24, "48 kHz, stereo, 24 bit");
     checkNear (wav.seconds(), 3.0, 0.01, "length of the mix");
-    const auto centre = wav.tone (440, 0, 0.2, 0.8);
+    const auto centre = first (wav, 440);
     check (centre > 0.15 && centre < 0.26, "level of a centred track: " + std::to_string (centre));
     checkNear (wav.tone (440, 1, 0.2, 0.8), centre, 1e-3, "left equals right");
-    checkNear (wav.tone (1000, 0, 0.2, 0.8), 0, 1e-3, "the second clip has not started");
-    checkNear (wav.tone (1000, 0, 1.2, 1.8), centre, 0.01, "both clips play");
-    checkNear (wav.tone (440, 0, 1.2, 1.8), centre, 1e-3, "the first goes on");
-    checkNear (wav.tone (440, 0, 2.2, 2.8), 0, 1e-3, "the first has ended");
+    checkNear (first (wav, 1000), 0, 1e-3, "the second clip has not started");
+    checkNear (second (wav, 1000), centre, 0.01, "both clips play");
+    checkNear (second (wav, 440), centre, 1e-3, "the first goes on");
+    checkNear (third (wav, 440), 0, 1e-3, "the first has ended");
 
-    gm_track_set_volume (e, 0, -12);
-    checkNear (gm_track_volume (e, 0), -12, 0.05, "volume");
+    gm_track_set (e, "a", -12, 0, false, false);
     wav = mix();
-    checkNear (20 * std::log10 (wav.tone (440, 0, 0.2, 0.8) / centre), -12, 0.1, "the mix is 12 dB lower");
-    gm_track_set_volume (e, 0, 0);
+    checkNear (20 * std::log10 (first (wav, 440) / centre), -12, 0.1, "the mix is 12 dB lower");
+    gm_track_set (e, "a", 0, -1, false, false);
+    wav = mix();
+    check (first (wav, 440) > 0.2 && wav.tone (440, 1, 0.2, 0.8) < 1e-3, "panned to the left");
+    gm_track_set (e, "a", 0, 0, true, false);
+    wav = mix();
+    check (second (wav, 440) < 1e-3 && second (wav, 1000) > 0.1, "a muted track is silent");
+    gm_track_set (e, "a", 0, 0, false, true);
+    wav = mix();
+    check (second (wav, 440) > 0.1 && second (wav, 1000) < 1e-3, "only the solo track plays");
+    gm_track_set (e, "a", 0, 0, false, false);
 
-    gm_track_set_pan (e, 0, -1);
+    // A file with one tone in its first second and another in the next one.
+    const auto both = folder / "both.wav";
+    writeTone (both, 440, 0.25, 2.0, 48000, 1000);
+    put ("low", "a", low, 0, 0, 2, true);
+    put ("high", "b", high, 0, 0, 2, true);
     wav = mix();
-    check (wav.tone (440, 0, 0.2, 0.8) > 0.2 && wav.tone (440, 1, 0.2, 0.8) < 1e-3, "panned to the left");
-    gm_track_set_pan (e, 0, 0);
-
-    gm_track_set_mute (e, 0, true);
-    check (gm_track_mute (e, 0), "mute");
+    check (first (wav, 440) < 1e-3 && first (wav, 1000) < 1e-3, "muted clips are silent");
+    put ("both", "a", both, 0, 0, 2);
     wav = mix();
-    check (wav.tone (440, 0, 1.2, 1.8) < 1e-3 && wav.tone (1000, 0, 1.2, 1.8) > 0.1, "a muted track is silent");
-    gm_track_set_mute (e, 0, false);
-
-    gm_track_set_solo (e, 0, true);
-    check (gm_track_solo (e, 0), "solo");
+    check (first (wav, 440) > 0.2 && second (wav, 1000) > 0.2 && second (wav, 440) < 1e-3, "the whole file");
+    put ("both", "a", both, 2, 1, 1);
     wav = mix();
-    check (wav.tone (440, 0, 1.2, 1.8) > 0.1 && wav.tone (1000, 0, 1.2, 1.8) < 1e-3, "only the solo track plays");
-    gm_track_set_solo (e, 0, false);
-
-    gm_track_set_start (e, 1, 0.0);
+    check (third (wav, 1000) > 0.2 && third (wav, 440) < 1e-3 && first (wav, 440) < 1e-3, "its second half, moved");
+    put ("half", "a", both, 0, 0, 1);
     wav = mix();
-    check (wav.tone (1000, 0, 0.2, 0.8) > 0.1, "a moved clip plays at its new place");
+    check (first (wav, 440) > 0.2 && second (wav, 1000) < 1e-3 && third (wav, 1000) > 0.2, "two clips of one file on a track");
+    gm_track_set (e, "b", 0, -1, false, false);
+    put ("half", "b", both, 0, 0, 1);
+    wav = mix();
+    check (first (wav, 440) > 0.2 && wav.tone (440, 1, 0.2, 0.8) < 1e-3, "a clip moved to another track");
+    gm_clip_remove (e, "half");
+    wav = mix();
+    check (first (wav, 440) < 1e-3 && third (wav, 1000) > 0.2, "a removed clip is silent");
 
     gm_set_position (e, 1.5);
     checkNear (gm_position (e), 1.5, 1e-3, "position");
 
 #ifdef __APPLE__
     // A compressed file has to be unpacked first, and the export waits for it.
-    const int m = gm_track_add (e, makePacked (folder, 3000).string().c_str(), 0, -1);
+    check (put ("packed", "b", makePacked (folder, 3000), 0, 0, 8), "a clip of an M4A file");
     const auto level = mix().tone (3000, 0, 0.5, 1.5);
-    check (m >= 0 && level > 0.2, "an M4A file is in a mix made at once: " + std::to_string (level));
-    check (gm_track_remove (e, m), "remove its track");
+    check (level > 0.2, "it is in a mix made at once: " + std::to_string (level));
+    gm_clip_remove (e, "packed");
 
-    int lowpass = -1;
-    for (int i = 0; i < gm_effect_count (e); ++i)
-        if (std::strstr (gm_effect_name (e, i), "AULowpass"))
-            lowpass = i;
-    check (lowpass >= 0, "found Apple's low-pass filter among " + std::to_string (gm_effect_count (e)) + " Audio Units");
+    std::string lowpass;
+    for (int i = 0; i < gm_plugin_count (e); ++i)
+        if (std::strstr (gm_plugin_name (e, i), "AULowpass"))
+            lowpass = gm_plugin_identifier (e, i);
+    check (! lowpass.empty(), "found Apple's low-pass filter among " + std::to_string (gm_plugin_count (e)) + " Audio Units: " + lowpass);
     // Its cutoff starts at 6.9 kHz, so a high tone shows whether it works.
     const auto top = folder / "top.wav";
     writeTone (top, 15000, 0.25, 2.0, 48000);
-    const int t = gm_track_add (e, top.string().c_str(), 0, -1);
+    gm_track_add (e, "c");
+    put ("top", "c", top, 0, 0, 2);
     const auto dry = mix().tone (15000, 0, 0.5, 1.5);
-    const bool loaded = gm_track_add_effect (e, t, lowpass);
+    const bool loaded = gm_effect_add (e, "filter", "c", 0, lowpass.c_str(), "");
     check (loaded, loaded ? "load it" : std::string ("load it: ") + gm_last_error (e));
-    check (gm_track_effect_count (e, t) == 1, std::string ("in the chain: ") + gm_track_effect_name (e, t, 0));
     const auto wet = mix().tone (15000, 0, 0.5, 1.5);
     check (dry > 0.1 && wet < dry * 0.5, "it filters: " + std::to_string (dry) + " -> " + std::to_string (wet));
-    check (gm_track_remove_effect (e, t, 0) && gm_track_effect_count (e, t) == 0, "remove it");
-    check (gm_track_remove (e, t), "remove its track");
+
+    // The state is what a project file keeps.
+    const std::string state = gm_effect_state (e, "filter");
+    check (state.size() > 20, "its state has " + std::to_string (state.size()) + " characters");
+    gm_effect_remove (e, "filter");
+    checkNear (mix().tone (15000, 0, 0.5, 1.5), dry, 1e-3, "remove it");
+    check (gm_effect_add (e, "again", "c", 0, lowpass.c_str(), state.c_str()) && gm_effect_state (e, "again") == state, "load it with that state");
+    checkNear (mix().tone (15000, 0, 0.5, 1.5), wet, 1e-3, "it sounds the same");
+    check (! gm_effect_add (e, "none", "c", 0, "AudioUnit:Effects/aufx,none,none", ""), "a plug-in that is not there");
+    gm_track_remove (e, "c");
+    check (std::string (gm_effect_state (e, "again")).empty(), "the effects of a track go with it");
 #endif
 
-    check (gm_track_add (e, high.string().c_str(), 0, 0) == 1 && gm_track_count (e) == 3, "a track below the first");
-    gm_track_set_name (e, 1, "Çalgı");
-    check (gm_track_name (e, 1) == std::string ("Çalgı") && gm_track_name (e, 2) == high.stem().string(), "it has a name of its own");
-    check (gm_track_remove (e, 1), "remove it");
-
-    check (gm_track_remove (e, 0) && gm_track_count (e) == 1, "remove a track");
-    check (! gm_track_remove (e, 5), "a track that does not exist");
+    gm_track_remove (e, "a");
+    gm_track_remove (e, "a");
+    put ("high", "b", high, 0, 0, 2);
     wav = mix();
-    check (wav.tone (440, 0, 0.2, 0.8) < 1e-3 && wav.tone (1000, 0, 0.2, 0.8) > 0.1, "a removed track is silent");
+    check (first (wav, 1000) > 0.1 && third (wav, 1000) < 1e-3, "a removed track is silent");
 
     gm_destroy (e);
     fs::remove_all (folder);

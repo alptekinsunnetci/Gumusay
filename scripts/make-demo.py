@@ -2,13 +2,17 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 """Writes a short synthetic song as three WAV files, for pictures and trying
-things out:  python3 scripts/make-demo.py <folder> [--mix]
+things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 
---mix also writes Song.wav, all three together."""
+--mix also writes Song.wav, all three together. --project also writes
+Demo.gumusay, a project with the three files in several clips."""
+import json
 import math
 import random
+import shutil
 import struct
 import sys
+import uuid
 import wave
 from pathlib import Path
 
@@ -52,3 +56,25 @@ if "--mix" in sys.argv:
         with wave.open(str(folder / name)) as part:
             parts.append(struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())))
     save("Song.wav", lambda t: 0.6 * sum(part[round(t * RATE)] for part in parts) / 32768)
+if "--project" in sys.argv:
+    def new_id():
+        return str(uuid.UUID(int=noise.getrandbits(128), version=4)).upper()
+
+    # (start, offset, length, muted) of the clips
+    clips = {
+        "Drums": [(0, 0, 4, False), (4, 0, 4, False), (10, 8, 6, False)],
+        "Bass": [(2, 2, 6, False), (8, 8, 2, True), (10, 10, 6, False)],
+        "Pad": [(0, 0, 16, False)],
+    }
+    package = folder / "Demo.gumusay"
+    (package / "Audio").mkdir(parents=True, exist_ok=True)
+    project = {"files": [], "tracks": []}
+    for name, parts in clips.items():
+        file = {"id": new_id(), "path": name + ".wav", "length": BEAT * BEATS}
+        shutil.copy(folder / file["path"], package / "Audio")
+        project["files"].append(file)
+        project["tracks"].append({
+            "id": new_id(), "name": name, "volume": -3, "pan": 0, "mute": False, "solo": False, "effects": [],
+            "clips": [{"id": new_id(), "file": file["id"], "start": start, "offset": offset, "length": length, "mute": mute}
+                      for start, offset, length, mute in parts]})
+    (package / "project.json").write_text(json.dumps({"format": 1, "project": project}, indent=2))

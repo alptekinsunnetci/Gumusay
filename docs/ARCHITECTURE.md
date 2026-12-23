@@ -2,7 +2,7 @@
 
 ```
 SwiftUI app            app/Sources/Gumusay         windows and menus; Session holds the open project
-  ├ GumusayCore        app/Sources/GumusayCore     no window, no engine: updates, waveforms, stem models
+  ├ GumusayCore        app/Sources/GumusayCore     no window, no engine: the project, waveforms, stem models, updates
   ├ GumusayEngine      app/Sources/GumusayEngine   the engine in Swift terms
   │   └ C interface    engine/include              all that Swift sees of the engine
   │       └ C++        engine/src                  Tracktion Engine and JUCE
@@ -15,6 +15,19 @@ Two rules shape the design:
 
 - **The AI runs in its own process.** If a model crashes or runs out of memory, recording and the project go on. The service returns audio or MIDI clips and nothing else, so every result can be undone and edited by hand.
 - **The engine is replaceable.** Swift code sees one small C header, never Tracktion types.
+
+## The project
+
+`Project` is a plain Swift value. Every change goes through `Session.change`, which makes a new value and does three things with it: `History` keeps the old one for undo, `AudioEngine.apply` compares the new one with what the engine has and sends only the difference, and `RecoveryStore` writes a copy a second later. Tracks, clips and effects have ids that never change, also in the engine. Clips on one track do not overlap: where one is put on another, it cuts it.
+
+A project on disk is a folder that the Finder shows as one file:
+
+| In `Name.gumusay` | Contents |
+| --- | --- |
+| `project.json` | `format`, the version of the format, and `project`. An app refuses a format newer than it knows. |
+| `Audio` | Copies of all audio files. On the same APFS disk a copy takes no space. |
+
+`project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
 
 ## Audio engine
 

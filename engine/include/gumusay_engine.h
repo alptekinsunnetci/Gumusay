@@ -4,10 +4,13 @@
 // The audio engine as the app sees it. Swift code knows only this file, so
 // that the engine behind it can be replaced.
 //
-// Call everything on the main thread. Tracks and plug-ins are named by their
-// index, which changes when one before it is removed. Strings are UTF-8;
-// returned strings are valid until the next call. Times are in seconds,
-// levels in dB.
+// The engine knows what sounds, and nothing else: names, the order of the
+// tracks, undo and files on disk belong to the project, which is Swift code.
+//
+// Call everything on the main thread. Tracks, clips and effects are named by
+// texts the app chooses; calls with an unknown name do nothing. Strings are
+// UTF-8; returned strings are valid until the next call. Times are in
+// seconds, levels in dB.
 
 #pragma once
 
@@ -28,31 +31,23 @@ void gm_destroy(GMEngine *);
 const char *gm_last_error(GMEngine *);
 /// The output device, or an empty string if there is none.
 const char *gm_device_name(GMEngine *);
+/// How long an audio file is; 0 if it cannot be read.
+double gm_file_length(GMEngine *, const char *audio_file);
 
-// Tracks. Each has one audio file for now.
-int gm_track_count(GMEngine *);
-/// Adds a track that plays the file from the given time, below the track with
-/// the given index or, with -1, at the end. Returns its index, or -1.
-int gm_track_add(GMEngine *, const char *audio_file, double start, int below);
-bool gm_track_remove(GMEngine *, int track);
-/// At first the name of the file.
-const char *gm_track_name(GMEngine *, int track);
-void gm_track_set_name(GMEngine *, int track, const char *name);
-const char *gm_track_file(GMEngine *, int track);
-double gm_track_start(GMEngine *, int track);
-void gm_track_set_start(GMEngine *, int track, double start);
-double gm_track_length(GMEngine *, int track);
-float gm_track_volume(GMEngine *, int track);
-void gm_track_set_volume(GMEngine *, int track, float db);
-/// -1 is left, 1 is right.
-float gm_track_pan(GMEngine *, int track);
-void gm_track_set_pan(GMEngine *, int track, float pan);
-bool gm_track_mute(GMEngine *, int track);
-void gm_track_set_mute(GMEngine *, int track, bool mute);
-bool gm_track_solo(GMEngine *, int track);
-void gm_track_set_solo(GMEngine *, int track, bool solo);
+// Tracks.
+void gm_track_add(GMEngine *, const char *track);
+/// Also removes its clips and effects.
+void gm_track_remove(GMEngine *, const char *track);
+/// A pan of -1 is left, 1 is right.
+void gm_track_set(GMEngine *, const char *track, float db, float pan, bool mute, bool solo);
 /// The highest level since the last call.
-float gm_track_level(GMEngine *, int track);
+float gm_track_level(GMEngine *, const char *track);
+
+/// Adds a clip, or moves and trims the one with this name; the file of a clip
+/// does not change. It plays `length` seconds of the file from `offset` on.
+bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *audio_file,
+                 double start, double offset, double length, bool mute);
+void gm_clip_remove(GMEngine *, const char *clip);
 
 // Playback.
 void gm_play(GMEngine *);
@@ -60,22 +55,24 @@ void gm_stop(GMEngine *);
 bool gm_is_playing(GMEngine *);
 double gm_position(GMEngine *);
 void gm_set_position(GMEngine *, double position);
-/// The end of the last clip.
-double gm_length(GMEngine *);
 
 /// Mixes everything into a 24-bit stereo WAV file.
 bool gm_export_wav(GMEngine *, const char *file);
 
-// Audio Unit effects installed on this Mac.
-int gm_effect_count(GMEngine *);
-const char *gm_effect_name(GMEngine *, int effect);
-/// Loads an effect at the end of the track's chain.
-bool gm_track_add_effect(GMEngine *, int track, int effect);
-int gm_track_effect_count(GMEngine *, int track);
-const char *gm_track_effect_name(GMEngine *, int track, int index);
-bool gm_track_remove_effect(GMEngine *, int track, int index);
+// The Audio Unit effects installed on this Mac. The identifier is the same on
+// every Mac.
+int gm_plugin_count(GMEngine *);
+const char *gm_plugin_name(GMEngine *, int plugin);
+const char *gm_plugin_identifier(GMEngine *, int plugin);
+
+/// Loads an effect at the given place in the track's chain, with the state
+/// that gm_effect_state returned earlier or an empty string.
+bool gm_effect_add(GMEngine *, const char *effect, const char *track, int index, const char *plugin_identifier,
+                   const char *state);
+void gm_effect_remove(GMEngine *, const char *effect);
+const char *gm_effect_state(GMEngine *, const char *effect);
 /// Opens the effect's own window.
-void gm_track_show_effect(GMEngine *, int track, int index);
+void gm_effect_show(GMEngine *, const char *effect);
 
 #ifdef __cplusplus
 }

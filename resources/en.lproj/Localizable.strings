@@ -54,13 +54,9 @@
 "Efekt" = "Effect";
 "Efekti kaldır" = "Remove Effect";
 "Kanalı sil" = "Delete Track";
-"Taşımak için sürükleyin" = "Drag to move";
 "Şu dosyalar açılamadı: %@" = "These files could not be opened: %@";
 "%@ eklentisi açılamadı." = "The plug-in %@ could not be opened.";
 "%@ dışa aktarılamadı." = "%@ could not be exported.";
-"Proje kaydedilmeden kapatılsın mı?" = "Close the project without saving?";
-"Bu ön sürüm proje kaydedemiyor. Sonucu saklamak için önce WAV olarak dışa aktarın." = "This preview cannot save projects. To keep the result, export it as WAV first.";
-"Vazgeç" = "Keep Editing";
 
 /* Stem separation */
 "Vokal" = "Vocals";
@@ -99,3 +95,38 @@
 "İndirilmedi" = "Not downloaded";
 "Sil" = "Delete";
 "Ayrılmış stem'leri Finder'da göster" = "Show the Finished Stems in Finder";
+
+/* Projects */
+"Yeni proje" = "New Project";
+"Aç…" = "Open…";
+"Son projeler" = "Open Recent";
+"Kaydet" = "Save";
+"Farklı kaydet…" = "Save As…";
+"Adsız" = "Untitled";
+"Kaydedilmedi" = "Edited";
+"“%@” projesindeki değişiklikler kaydedilsin mi?" = "Save the changes to “%@”?";
+"Kaydetmezseniz değişiklikler kaybolur." = "Your changes will be lost if you don’t save them.";
+"Kaydetme" = "Don’t Save";
+"Bu bir Gümüşay projesi değil veya proje bozuk." = "This is not a Gümüşay project, or it is damaged.";
+"Bu proje Gümüşay'ın daha yeni bir sürümüyle kaydedilmiş. Açmak için uygulamayı güncelleyin." = "This project was saved by a newer version of Gümüşay. Update the app to open it.";
+"%@ dosyası bulunamadığı için proje kaydedilemedi." = "The project could not be saved because the file %@ is missing.";
+"Şunlar yüklenemedi: %@" = "Could not be loaded: %@";
+"Kaydedilmemiş proje kurtarılsın mı?" = "Recover the unsaved project?";
+"Gümüşay beklenmedik biçimde kapanmış. Son değişiklikleriniz duruyor." = "Gümüşay quit unexpectedly. Your latest changes are still there.";
+"Kurtar" = "Recover";
+
+/* Editing */
+"Geri al" = "Undo";
+"Yinele" = "Redo";
+"Klip" = "Clip";
+"Çalma çizgisinde böl" = "Split at Playhead";
+"Çoğalt" = "Duplicate";
+"Sustur / Aç" = "Mute / Unmute";
+"Klibi sustur" = "Mute Clip";
+"Klibin sesini aç" = "Unmute Clip";
+"Tüm klipleri seç" = "Select All Clips";
+"Kanalın adı" = "Track name";
+"Adını değiştir…" = "Rename…";
+"Adını değiştirmek için çift tıklayın" = "Double-click to rename";
+"Yukarı taşı" = "Move Up";
+"Aşağı taşı" = "Move Down";

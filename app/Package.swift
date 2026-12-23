@@ -30,7 +30,13 @@ let package = Package(
                 .linkedLibrary("c++"),
             ] + engineFrameworks.map { .linkedFramework($0) }
         ),
-        .executableTarget(name: "Gumusay", dependencies: ["GumusayCore", "GumusayEngine"]),
+        .executableTarget(
+            name: "Gumusay",
+            dependencies: ["GumusayCore", "GumusayEngine"],
+            // JUCE's symbols must not get into the plug-ins that were made
+            // with another copy of JUCE: they crash.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-no_exported_symbols"])]
+        ),
         .testTarget(name: "GumusayCoreTests", dependencies: ["GumusayCore"]),
     ],
     swiftLanguageModes: [.v5]

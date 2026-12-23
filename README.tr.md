@@ -27,6 +27,14 @@ Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve 
 
 Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler kaymaz ve uzamaz.
 
+## Enstrümanlar ve notalar
+
+**+** düğmesinin menüsündeki **Enstrüman ekle**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
+
+Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
+
+![Piano roll'da bir bas partisi](docs/images/notes-en.png)
+
 ## Mikser
 
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
@@ -63,7 +71,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.0.5 | Çok kanallı kayıt ve dinleme, ses aygıtı seçimi | Yayımlandı |
 | 0.1 | Tempo, metronom, ön sayım, döngü ve ızgara | Yayımlandı |
 | 0.2 | Bus, gönderim ve ana çıkışlı mikser, yumuşak geçişler, otomasyon, VST3 efektleri | Yayımlandı |
-| 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Sırada |
+| 0.3 | Piano roll ve enstrümanlar | Yayımlandı |
+| 0.3.1 | MIDI klavyeden kayıt, MIDI dosyaları, sesten MIDI'ye | Sırada |
 | 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Planlandı |
 | 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
 

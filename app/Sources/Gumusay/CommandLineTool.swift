@@ -16,8 +16,10 @@ import GumusayCore
 ///                              repeated. (A path on its own would make macOS
 ///                              open a document instead of the window.)
 ///   --play                     starts playing
+///   --split[=<model>]          asks how to split the first file into stems,
+///                              or does it with a model that is already there
 ///
-/// The release tests use it to prove that every version can be updated.
+/// The tests of the releases use them.
 enum CommandLineTool {
     /// The exit status, or nil if there is no option for this tool.
     static func run(_ arguments: [String]) -> Int32? {
@@ -44,6 +46,12 @@ enum CommandLineTool {
 
     static func filesToOpen(_ arguments: [String]) -> [URL] {
         arguments.filter { $0.hasPrefix("--open=") }.map { URL(filePath: String($0.dropFirst("--open=".count))) }
+    }
+
+    /// nil without the option; .some(nil) if the user is to be asked.
+    static func split(_ arguments: [String]) -> StemModel?? {
+        guard let option = arguments.first(where: { $0.hasPrefix("--split") }) else { return nil }
+        return .some(StemModel(rawValue: String(option.dropFirst("--split=".count))))
     }
 
     private static func selfUpdate(relaunch: Bool) async throws {

@@ -11,7 +11,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 WORK="$PWD/build/ai-build"
 # xcodebuild and not swift build: it compiles the Metal shaders of MLX.
-(cd ai && xcodebuild -scheme gumusay-ai -configuration Release \
+(cd ai && xcodebuild -list && xcodebuild -scheme gumusay-ai -configuration Release \
 	-destination 'platform=macOS,arch=arm64' -derivedDataPath "$WORK" \
 	-skipPackagePluginValidation MTL_IGNORE_WARNINGS=YES -quiet build)
 

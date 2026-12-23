@@ -5,21 +5,22 @@
 # Builds build/Gumusay.app (ad-hoc signed) and build/Gumusay-<version>.dmg.
 # Needs an Apple silicon Mac with Xcode 26, CMake and Ninja.
 #
-#   bash scripts/build.sh [--debug] [--skip-dmg] [--skip-engine]
+#   bash scripts/build.sh [--debug] [--skip-dmg] [--app-only]
 #
-# --skip-engine uses the engine that is already in build/engine.
+# --app-only uses the engine and the AI service that are already in
+# build/engine and build/ai.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 CONFIG=release
 DMG=1
-ENGINE=1
+PARTS=1
 for option in "$@"; do
 	case "$option" in
 	--debug) CONFIG=debug ;;
 	--skip-dmg) DMG=0 ;;
-	--skip-engine) ENGINE=0 ;;
+	--app-only) PARTS=0 ;;
 	*)
 		echo "unknown option: $option" >&2
 		exit 1
@@ -34,7 +35,10 @@ APP=build/Gumusay.app
 echo "==> Gümüşay $VERSION ($BUILD), $CONFIG"
 
 python3 scripts/check-strings.py
-[ "$ENGINE" = 0 ] || bash scripts/build-engine.sh
+if [ "$PARTS" = 1 ]; then
+	bash scripts/build-engine.sh
+	bash scripts/build-ai.sh
+fi
 # SwiftPM does not notice a new engine: link again.
 rm -f app/.build/*/"$CONFIG"/Gumusay
 swift build -c "$CONFIG" --package-path app --product Gumusay
@@ -42,12 +46,14 @@ BIN="$(swift build -c "$CONFIG" --package-path app --show-bin-path)"
 
 echo "==> $APP"
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp "$BIN/Gumusay" "$APP/Contents/MacOS/"
+cp -R build/ai/GumusayAI.app "$APP/Contents/Helpers/" # already signed
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" resources/Info.plist >"$APP/Contents/Info.plist"
 cp -R resources/AppIcon.icns resources/Logo.png resources/en.lproj resources/tr.lproj "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
-cp THIRD_PARTY.md build/engine/Licenses.txt "$APP/Contents/Resources/"
+cp THIRD_PARTY.md "$APP/Contents/Resources/"
+cat build/engine/Licenses.txt build/ai/Licenses.txt >"$APP/Contents/Resources/Licenses.txt"
 plutil -lint "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 xattr -cr "$APP"
 codesign --force --sign - --timestamp=none "$APP"

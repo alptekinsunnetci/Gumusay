@@ -8,6 +8,9 @@ import PackageDescription
 let package = Package(
     name: "GumusayAI",
     platforms: [.macOS(.v15)],
+    products: [
+        .executable(name: "gumusay-ai", targets: ["gumusay-ai"]),
+    ],
     dependencies: [
         .package(url: "https://github.com/ssmall256/demucs-mlx-swift", exact: "0.1.0"),
     ],

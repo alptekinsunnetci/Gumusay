@@ -1,0 +1,110 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+
+/// A part of a song, in the order a mixer shows them. The raw value is the
+/// name of its file.
+public enum Stem: String, CaseIterable, Sendable {
+    case vocals, drums, bass, guitar, piano, other
+
+    public var name: String {
+        switch self {
+        case .vocals: L("Vokal")
+        case .drums: L("Davul")
+        case .bass: L("Bas")
+        case .guitar: L("Gitar")
+        case .piano: L("Piyano")
+        case .other: L("Diğer")
+        }
+    }
+}
+
+/// A model that splits songs. None comes with the app: the user downloads it
+/// after seeing where it comes from and what is known about its license.
+public enum StemModel: String, CaseIterable, Identifiable, Sendable {
+    case six = "htdemucs_6s"
+    case four = "htdemucs"
+    case fourFine = "htdemucs_ft"
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .six: L("6 stem")
+        case .four: L("4 stem")
+        case .fourFine: L("4 stem, daha özenli")
+        }
+    }
+
+    public var summary: String {
+        switch self {
+        case .six: L("Vokal, davul, bas, gitar, piyano ve diğer. Piyano öbürleri kadar temiz çıkmaz.")
+        case .four: L("Vokal, davul, bas ve diğer.")
+        case .fourFine: L("Vokal, davul, bas ve diğer; her biri için ayrı bir model. Yaklaşık dört kat uzun sürer.")
+        }
+    }
+
+    /// In bytes; the service checks size and SHA-256 of what it downloads.
+    public var downloadSize: Int64 {
+        switch self {
+        case .six: 109_730_885
+        case .four: 168_010_080
+        case .fourFine: 672_034_772
+        }
+    }
+
+    public static let author = "Alexandre Défossez, Meta AI"
+    public static let source = URL(string: "https://huggingface.co/ssmall256/demucs-mlx")!
+    public static let licenseSource = URL(string: "https://github.com/adefossez/demucs#license")!
+
+    /// What the author of Demucs says about the weights. The page they are
+    /// downloaded from calls them MIT, which covers only the code.
+    public var license: String {
+        switch self {
+        case .six: L("Lisansı belirsiz. Demucs'un yazarına göre büyük olasılıkla yalnızca ticari olmayan kullanıma izin var (CC BY-NC).")
+        case .four, .fourFine: L("Lisansı belirsiz. Demucs'un yazarına göre eğitim verilerinin bir kısmı yalnızca araştırma içindi.")
+        }
+    }
+}
+
+/// Where models and finished stems are kept.
+public struct StemStore: Sendable {
+    public let models: URL
+    public let stems: URL
+
+    public init(folder: URL = .applicationSupportDirectory.appending(path: "Gumusay")) {
+        models = folder.appending(path: "Models")
+        stems = folder.appending(path: "Stems")
+    }
+
+    private func files(of model: StemModel) -> [URL] {
+        // The configuration comes last when a model is stored, so it goes first
+        // when one is deleted: there is never one without its weights.
+        ["_config.json", ".safetensors"].map { models.appending(path: model.rawValue + $0) }
+    }
+
+    public func isDownloaded(_ model: StemModel) -> Bool {
+        files(of: model).allSatisfy { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    public func delete(_ model: StemModel) throws {
+        for file in files(of: model) where FileManager.default.fileExists(atPath: file.path) {
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+
+    /// The folder for the stems of a song. It depends on the contents of the
+    /// file and on the model, so that nothing is computed twice.
+    public func folder(for song: URL, model: StemModel) throws -> URL {
+        let digest = try UpdateClient.sha256(of: song).prefix(16)
+        let name = song.deletingPathExtension().lastPathComponent.prefix(60)
+        return stems.appending(path: "\(name) \(digest) \(model.rawValue)")
+    }
+
+    /// The finished stems in a folder, in mixer order.
+    public func stems(in folder: URL) -> [(stem: Stem, file: URL)] {
+        Stem.allCases.map { ($0, folder.appending(path: $0.rawValue + ".wav")) }
+            .filter { FileManager.default.fileExists(atPath: $0.file.path) }
+    }
+}

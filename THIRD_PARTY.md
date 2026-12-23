@@ -7,6 +7,7 @@ Apart from the files in the next section, the build downloads the sources. The a
 | Project | License | Used for |
 | --- | --- | --- |
 | [Majik's Music Studio](https://github.com/Majiks-Studio/majiks-music-studio) (commit 5efc421), © 2026 Magic Unicorn Unconventional Technology & Stuff Inc. | [Apache-2.0](LICENSES/majiks-music-studio.txt) | Snapping and trimming in `app/Sources/GumusayCore/TimelineMath.swift`, with changes |
+| [Basic Pitch](https://github.com/spotify/basic-pitch) (commit fa5997a), Copyright 2022 Spotify AB | [Apache-2.0](LICENSES/basic-pitch.txt) | Finding notes in `app/Sources/GumusayCore/NoteFinder.swift`, written anew in Swift |
 
 ## Audio engine
 

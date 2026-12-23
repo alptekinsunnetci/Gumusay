@@ -317,6 +317,27 @@ final class Session: ObservableObject {
         return StemRequest(track: track.id, name: track.name, file: file)
     }
 
+    func noteRequest(for track: Project.Track) -> NoteRequest? {
+        let used = Set(track.clips.compactMap(\.file))
+        let files = project.files.filter { used.contains($0.id) }
+        return files.isEmpty ? nil : NoteRequest(track: track.id, name: track.name, files: files)
+    }
+
+    func addNotes(_ notes: [UUID: [HeardNote]], of request: NoteRequest) {
+        let pitches = notes.values.flatMap { $0 }.map(\.pitch).sorted()
+        // Which of the built-in sounds fits: a bass below the C in the middle
+        // of the bass clef.
+        let wanted = pitches.isEmpty || pitches[pitches.count / 2] >= 48 ? "Gumusay:electric-piano" : "Gumusay:bass"
+        let instrument = Project.Effect(plugin: wanted, name: plugins.first { $0.identifier == wanted }?.name ?? "")
+        var track: UUID?
+        change { track = $0.addTrack(name: "\(L("Notalar")) · \(request.name)", instrument: instrument, below: request.track, notes: notes) }
+        guard let new = project.tracks.first(where: { $0.id == track }) else {
+            errorMessage = L("“%@” içinde nota duyulmadı.", request.name)
+            return
+        }
+        edit(new.clips.first?.id)
+    }
+
     func addTrack() { change { $0.tracks.append(Project.Track(name: newTrackName)) } }
 
     private var newTrackName: String {

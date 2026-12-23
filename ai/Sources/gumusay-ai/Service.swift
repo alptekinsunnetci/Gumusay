@@ -6,29 +6,33 @@ import DemucsAudio
 import DemucsMLX
 import Foundation
 
-/// Splits a song into its stems and ends:
+/// Splits a song into its stems, or hears its notes, and ends:
 ///
 ///   gumusay-ai separate --model <name> --models <folder> --output <folder>
 ///                       [--download] <audio file>
+///   gumusay-ai notes --models <folder> --output <file> [--download] <audio file>
 ///
 /// The model is read from the models folder. Only with --download, which the
 /// app adds after the user has agreed, is a missing one fetched. The output
-/// folder appears when all of its files are complete.
+/// folder or file appears when it is complete. What is in the one for notes
+/// says PitchModel.activity.
 ///
 /// Standard output has one JSON object per line: "downloading" and
-/// "separating" with a "fraction", then "finished" with the "stems", or
+/// "separating" or "listening" with a "fraction", then "finished", or
 /// "failed" with a "message", or "unreadable" if macOS cannot read the audio
 /// file. A cancelled job just ends. It is cancelled by
 /// SIGTERM, and when the program that started it has gone.
 @main
 struct Service {
     static func main() async {
-        let job = Task { try await separate(Options(CommandLine.arguments.dropFirst())) }
+        let job = Task {
+            let options = try Options(CommandLine.arguments.dropFirst())
+            if let model = options.model { try await separate(options, model) } else { try await hear(options) }
+        }
         let sources = cancelOnTermination(job)
         defer { sources.forEach { $0.cancel() } }
         do {
-            let (stems, statistics) = try await job.value
-            report(["event": "finished", "stems": stems, "seconds": statistics.elapsedSeconds, "speed": statistics.rtfx])
+            try await job.value
         } catch {
             if job.isCancelled { _exit(2) }
             report(["event": "failed", "message": error.localizedDescription])
@@ -36,13 +40,29 @@ struct Service {
         }
     }
 
-    private static func separate(_ options: Options) async throws -> ([String], InferenceStatistics) {
-        guard (try? AVAudioFile(forReading: options.input)) != nil else {
-            report(["event": "unreadable"])
-            _exit(1)
+    private static func checkInput(_ options: Options) {
+        if (try? AVAudioFile(forReading: options.input)) != nil { return }
+        report(["event": "unreadable"])
+        _exit(1)
+    }
+
+    private static func hear(_ options: Options) async throws {
+        checkInput(options)
+        let model = try await PitchModel.load(models: options.models, download: options.download) {
+            report(["event": "downloading", "fraction": $0])
         }
+        report(["event": "listening", "fraction": 0.0])
+        let activity = try model.activity(in: options.input) { report(["event": "listening", "fraction": $0]) }
+        try Task.checkCancellation()
+        try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try activity.write(to: options.output, options: .atomic)
+        report(["event": "finished"])
+    }
+
+    private static func separate(_ options: Options, _ model: DemucsModel) async throws {
+        checkInput(options)
         let separator = try await Separator.load(
-            model: options.model, cacheDirectory: options.models, download: options.download ? .ifMissing : .never
+            model: model, cacheDirectory: options.models, download: options.download ? .ifMissing : .never
         ) { report(["event": "downloading", "fraction": $0.fractionCompleted]) }
         report(["event": "separating", "fraction": 0.0])
         let result = try await DemucsAudio.separate(options.input, using: separator) {
@@ -58,10 +78,10 @@ struct Service {
         try Task.checkCancellation()
         try? files.removeItem(at: options.output)
         try files.moveItem(at: partial, to: options.output)
-        return (result.sources, result.statistics)
+        report(["event": "finished", "stems": result.sources, "seconds": result.statistics.elapsedSeconds, "speed": result.statistics.rtfx])
     }
 
-    private static func cancelOnTermination(_ job: Task<([String], InferenceStatistics), Error>) -> [any DispatchSourceProtocol] {
+    private static func cancelOnTermination(_ job: Task<Void, Error>) -> [any DispatchSourceProtocol] {
         let cancel: @Sendable () -> Void = {
             job.cancel()
             // The model stops between two passages; do not wait for long.
@@ -84,19 +104,21 @@ struct Service {
     }
 }
 
-private struct Options {
-    struct Problem: LocalizedError {
-        let errorDescription: String?
-        init(_ text: String) { errorDescription = text }
-    }
+struct Problem: LocalizedError {
+    let errorDescription: String?
+    init(_ text: String) { errorDescription = text }
+}
 
-    let model: DemucsModel
+private struct Options {
+    /// What splits the song; nil to hear its notes.
+    let model: DemucsModel?
     let models, output, input: URL
     let download: Bool
 
     init(_ arguments: ArraySlice<String>) throws {
         var arguments = arguments
-        guard arguments.popFirst() == "separate" else { throw Problem("unknown job") }
+        let job = arguments.popFirst()
+        guard job == "separate" || job == "notes" else { throw Problem("unknown job") }
         var values: [String: String] = [:]
         var download = false
         var files: [String] = []
@@ -107,7 +129,8 @@ private struct Options {
             default: files.append(argument)
             }
         }
-        guard let name = values["--model"], let model = DemucsModel(rawValue: name) else { throw Problem("unknown model") }
+        let model = values["--model"].flatMap(DemucsModel.init(rawValue:))
+        guard (model != nil) == (job == "separate") else { throw Problem("unknown model") }
         guard let models = values["--models"], let output = values["--output"], files.count == 1 else {
             throw Problem("--models, --output and one audio file are needed")
         }

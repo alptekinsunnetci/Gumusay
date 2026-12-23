@@ -145,6 +145,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let model = CommandLineTool.split(arguments) {
                 if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
             }
+            if arguments.contains("--notes"), let track = session.project.tracks.first, let request = session.noteRequest(for: track) {
+                if StemSplitter.shared.store.hasNoteModel {
+                    StemSplitter.shared.findNotes(request, sensitivity: 0.5, download: false)
+                } else {
+                    StemSplitter.shared.askingNotes = request
+                }
+            }
         }
         session.scanPlugins()
         Updater.shared.start()

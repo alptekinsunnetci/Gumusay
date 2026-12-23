@@ -63,16 +63,18 @@ The recovery copy also names the takes that are being recorded. A WAV file that 
 
 ## AI service
 
-`Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`StemJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.
+`Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.
 
 | Folder in `~/Library/Application Support/Gumusay` | Contents |
 | --- | --- |
-| `Models` | Downloaded models. Size and SHA-256 are fixed in demucs-mlx-swift and checked. |
+| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift and in `PitchModel.swift`, and checked. |
 | `Stems` | Finished stems, 32-bit float WAV. The name of each folder contains a checksum of the song and the model, so nothing is computed twice. |
 
 Model weights are never part of the repository or the app. The app only downloads one after showing its source, author and license; without `--download` the service does not use the network.
 
-`scripts/test-ai.sh` splits a real song on macOS 15 and 26. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
+Notes are heard by [Basic Pitch](https://github.com/spotify/basic-pitch), a small model that Core ML runs without a library of its own. The service only returns how likely each key sounds at each moment. `PitchActivity` in `GumusayCore` makes notes of that, with the algorithm of Basic Pitch written in Swift, so another sensitivity does not need the model again.
+
+`scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
 
 ## Updates
 

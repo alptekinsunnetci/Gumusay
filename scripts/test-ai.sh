@@ -2,8 +2,9 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Splits a small song with the AI service, as the app does. Downloads a model
-# (110 MB) into the given folder if it is not there yet.
+# Splits a small song with the AI service, as the app does, and hears its
+# notes. Downloads the models (110 MB) into the given folder if they are not
+# there yet.
 #
 #   bash scripts/test-ai.sh <GumusayAI.app> <engine_test> <models folder>
 
@@ -37,6 +38,16 @@ echo "==> together the stems are the song, in step with it"
 "$ENGINE" --mix "$WORK/song-mix.wav" "$WORK/song.m4a"
 "$ENGINE" --mix "$WORK/stems-mix.wav" "$WORK"/out/*.wav
 python3 scripts/compare-audio.py "$WORK/song-mix.wav" "$WORK/stems-mix.wav" 10
+
+echo "==> notes"
+if "$AI" notes --models "$WORK/none" --output "$WORK/pad.pitch" "$WORK/song/Pad.wav" >"$WORK/log"; then fail "it went on without a model"; fi
+grep '"failed"' "$WORK/log"
+"$AI" notes --models "$MODELS" --download --output "$WORK/pad.pitch" "$WORK/song/Pad.wav" >"$WORK/log" || { cat "$WORK/log"; fail "notes"; }
+tail -n 1 "$WORK/log"
+python3 scripts/check-notes.py "$WORK/pad.pitch"
+afconvert -f m4af -d aac@48000 -c 2 "$WORK/song/Pad.wav" "$WORK/pad.m4a"
+"$AI" notes --models "$MODELS" --output "$WORK/pad2.pitch" "$WORK/pad.m4a" | tail -n 1
+python3 scripts/check-notes.py "$WORK/pad2.pitch"
 
 echo "==> a file that is not audio"
 echo "no audio" >"$WORK/text.wav"

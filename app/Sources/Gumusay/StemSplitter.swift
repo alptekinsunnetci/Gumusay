@@ -4,31 +4,40 @@
 import GumusayCore
 import SwiftUI
 
-/// Splits tracks into stems, one at a time: the work needs most of the
+/// A song to split: an audio file and the track it is on.
+struct StemRequest: Identifiable {
+    let id = UUID()
+    let track: UUID
+    let name: String
+    let file: Project.AudioFile
+}
+
+/// Splits songs into stems, one at a time: the work needs most of the
 /// graphics processor and memory.
 @MainActor
 final class StemSplitter: ObservableObject {
     static let shared = StemSplitter()
 
     struct Work {
-        let song: Session.Track
+        let song: StemRequest
         var progress: StemProgress?
     }
 
-    /// The track the dialog asks about.
-    @Published var asking: Session.Track?
+    /// What the dialog asks about.
+    @Published var asking: StemRequest?
     @Published private(set) var work: Work?
     let store = StemStore()
     private var task: Task<Void, Never>?
 
     /// The user has seen the license of the model if it has to be downloaded.
-    func split(_ song: Session.Track, with model: StemModel, download: Bool) {
+    func split(_ song: StemRequest, with model: StemModel, download: Bool) {
         guard work == nil else { return }
         work = Work(song: song)
         task = Task {
             do {
                 let stems = try await stems(of: song, model: model, download: download)
-                try Session.shared.addStems(stems, of: song)
+                try Task.checkCancellation()
+                Session.shared.addStems(stems, of: song)
             } catch {
                 // After a cancellation any error is only its consequence.
                 if !Task.isCancelled { Session.shared.errorMessage = error.localizedDescription }
@@ -39,12 +48,12 @@ final class StemSplitter: ObservableObject {
 
     func cancel() { task?.cancel() }
 
-    private func stems(of song: Session.Track, model: StemModel, download: Bool) async throws -> [(stem: Stem, file: URL)] {
+    private func stems(of song: StemRequest, model: StemModel, download: Bool) async throws -> [(stem: Stem, file: URL)] {
         let store = store
-        let folder = try await Task.detached { try store.folder(for: song.file, model: model) }.value
+        let folder = try await Task.detached { try store.folder(for: song.file.url, model: model) }.value
         let finished = store.stems(in: folder)
         if !finished.isEmpty { return finished }
-        try await StemJob(song: song.file, model: model, store: store, output: folder, download: download).run { progress in
+        try await StemJob(song: song.file.url, model: model, store: store, output: folder, download: download).run { progress in
             Task { @MainActor in self.work?.progress = progress }
         }
         return store.stems(in: folder)
@@ -54,7 +63,7 @@ final class StemSplitter: ObservableObject {
 /// Asks for the model and, if it has to be downloaded, shows where it comes
 /// from and what is known about its license.
 struct StemDialog: View {
-    let song: Session.Track
+    let song: StemRequest
     @ObservedObject private var splitter = StemSplitter.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage("stemModel") private var model = StemModel.six

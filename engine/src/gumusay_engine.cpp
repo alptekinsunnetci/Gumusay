@@ -6,6 +6,9 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <tracktion_engine/tracktion_engine.h>
 
+#include <map>
+#include <string>
+
 #if JUCE_MAC
  #include <CoreFoundation/CoreFoundation.h>
 #endif
@@ -141,6 +144,7 @@ struct GMEngine
         edit = te::Edit::createEdit ({ .engine = engine,
                                        .editState = te::createEmptyEdit (engine),
                                        .editProjectItemID = te::ProjectItemID::createNewID (te::ProjectID (0)),
+                                       .numUndoLevelsToStore = 1, // undo is up to the project
                                        .numAudioTracks = 0,
                                        .defaultMasterVolumedB = 0.0f });
 
@@ -148,9 +152,9 @@ struct GMEngine
             if (format->getName() == "AudioUnit")
                 for (auto& id : format->searchPathsForPlugins ({}, true, false))
                     if (id.startsWith ("AudioUnit:Effects/"))
-                        effects.push_back ({ format, id, format->getNameOfPluginFromIdentifier (id) });
+                        installed.push_back ({ format, id, format->getNameOfPluginFromIdentifier (id) });
 
-        std::sort (effects.begin(), effects.end(),
+        std::sort (installed.begin(), installed.end(),
                    [] (auto& a, auto& b) { return a.name.compareNatural (b.name) < 0; });
     }
 
@@ -158,38 +162,22 @@ struct GMEngine
     {
         edit->getTransport().stop (false, true);
         meters.clear();
+        plugins.clear();
+        clips.clear();
+        tracks.clear();
         edit.reset();
     }
 
-    te::AudioTrack* track (int index) const
+    te::AudioTrack* track (const char* id) const
     {
-        return te::getAudioTracks (*edit)[index];
+        auto found = tracks.find (id);
+        return found != tracks.end() ? found->second.get() : nullptr;
     }
 
-    te::WaveAudioClip* clip (int index) const
+    te::ExternalPlugin* effect (const char* id) const
     {
-        if (auto* t = track (index))
-            for (auto* c : t->getClips())
-                if (auto* wave = dynamic_cast<te::WaveAudioClip*> (c))
-                    return wave;
-        return {};
-    }
-
-    /// The effects the user added: not the volume and the meter of the track.
-    std::vector<te::ExternalPlugin*> trackEffects (int index) const
-    {
-        std::vector<te::ExternalPlugin*> result;
-        if (auto* t = track (index))
-            for (auto* plugin : t->pluginList)
-                if (auto* external = dynamic_cast<te::ExternalPlugin*> (plugin))
-                    result.push_back (external);
-        return result;
-    }
-
-    te::ExternalPlugin* trackEffect (int index, int effect) const
-    {
-        auto all = trackEffects (index);
-        return isPositiveAndBelow (effect, (int) all.size()) ? all[(size_t) effect] : nullptr;
+        auto found = plugins.find (id);
+        return found != plugins.end() ? dynamic_cast<te::ExternalPlugin*> (found->second.get()) : nullptr;
     }
 
     const char* text (const String& string)
@@ -214,7 +202,7 @@ struct GMEngine
         te::LevelMeasurer::Client client;
     };
 
-    struct Effect
+    struct Installed
     {
         AudioPluginFormat* format;
         String id, name;
@@ -223,8 +211,12 @@ struct GMEngine
     ScopedJuceInitialiser_GUI juce;
     te::Engine engine;
     std::unique_ptr<te::Edit> edit;
-    std::map<te::EditItemID, std::unique_ptr<Meter>> meters;
-    std::vector<Effect> effects;
+    // By the names the app gave them.
+    std::map<std::string, te::AudioTrack::Ptr> tracks;
+    std::map<std::string, te::WaveAudioClip::Ptr> clips;
+    std::map<std::string, te::Plugin::Ptr> plugins;
+    std::map<std::string, std::unique_ptr<Meter>> meters;
+    std::vector<Installed> installed;
     String returned, error;
 };
 
@@ -246,146 +238,50 @@ const char* gm_device_name (GMEngine* e)
 }
 
 //==============================================================================
-int gm_track_count (GMEngine* e) { return te::getAudioTracks (*e->edit).size(); }
-
-int gm_track_add (GMEngine* e, const char* path, double start, int below)
+double gm_file_length (GMEngine* e, const char* path)
 {
-    const File file (String::fromUTF8 (path));
-    const te::AudioFile audio (e->engine, file);
-    if (! audio.isValid() || audio.getLength() <= 0.0)
-    {
-        e->fail (file.getFileName());
-        return -1;
-    }
-
-    const auto name = file.getFileNameWithoutExtension();
-    auto* above = e->track (below);
-    auto track = e->edit->insertNewAudioTrack (above != nullptr ? te::TrackInsertPoint (*above, false)
-                                                                : te::TrackInsertPoint::getEndOfTracks (*e->edit),
-                                               nullptr);
-    if (track == nullptr)
-    {
-        e->fail (name);
-        return -1;
-    }
-    track->setName (name);
-
-    const auto from = te::TimePosition::fromSeconds (jmax (0.0, start));
-    const auto length = te::TimeDuration::fromSeconds (audio.getLength());
-    auto clip = track->insertWaveClip (name, file, { { from, length }, {} }, false);
-    if (clip == nullptr)
-    {
-        e->edit->deleteTrack (track.get());
-        e->fail (name);
-        return -1;
-    }
-    // Files play as recorded: no stretching to the tempo of the project.
-    clip->setAutoTempo (false);
-    clip->setAutoPitch (false);
-    return te::getAudioTracks (*e->edit).indexOf (track.get());
+    const te::AudioFile audio (e->engine, File (String::fromUTF8 (path)));
+    return audio.isValid() ? audio.getLength() : 0.0;
 }
 
-bool gm_track_remove (GMEngine* e, int index)
+//==============================================================================
+void gm_track_add (GMEngine* e, const char* id)
 {
-    auto* track = e->track (index);
+    if (e->track (id) == nullptr)
+        if (auto track = e->edit->insertNewAudioTrack (te::TrackInsertPoint::getEndOfTracks (*e->edit), nullptr))
+            e->tracks[id] = track;
+}
+
+void gm_track_remove (GMEngine* e, const char* id)
+{
+    auto* track = e->track (id);
     if (track == nullptr)
-        return false;
-    e->meters.erase (track->itemID);
+        return;
+    std::erase_if (e->clips, [track] (auto& entry) { return entry.second->getTrack() == track; });
+    std::erase_if (e->plugins, [track] (auto& entry) { return entry.second->getOwnerTrack() == track; });
+    e->meters.erase (id);
     e->edit->deleteTrack (track);
-    return true;
+    e->tracks.erase (id);
 }
 
-const char* gm_track_name (GMEngine* e, int index)
+void gm_track_set (GMEngine* e, const char* id, float db, float pan, bool mute, bool solo)
 {
-    auto* track = e->track (index);
-    return e->text (track != nullptr ? track->getName() : String());
-}
-
-void gm_track_set_name (GMEngine* e, int index, const char* name)
-{
-    if (auto* track = e->track (index))
-        track->setName (String::fromUTF8 (name));
-}
-
-const char* gm_track_file (GMEngine* e, int index)
-{
-    auto* clip = e->clip (index);
-    return e->text (clip != nullptr ? clip->getOriginalFile().getFullPathName() : String());
-}
-
-double gm_track_start (GMEngine* e, int index)
-{
-    auto* clip = e->clip (index);
-    return clip != nullptr ? clip->getPosition().getStart().inSeconds() : 0.0;
-}
-
-void gm_track_set_start (GMEngine* e, int index, double start)
-{
-    if (auto* clip = e->clip (index))
-        clip->setStart (te::TimePosition::fromSeconds (jmax (0.0, start)), false, true);
-}
-
-double gm_track_length (GMEngine* e, int index)
-{
-    auto* clip = e->clip (index);
-    return clip != nullptr ? clip->getPosition().getLength().inSeconds() : 0.0;
-}
-
-float gm_track_volume (GMEngine* e, int index)
-{
-    auto* track = e->track (index);
-    return track != nullptr ? track->getVolumePlugin()->getVolumeDb() : silence;
-}
-
-void gm_track_set_volume (GMEngine* e, int index, float db)
-{
-    if (auto* track = e->track (index))
+    if (auto* track = e->track (id))
+    {
         track->getVolumePlugin()->setVolumeDb (db);
-}
-
-float gm_track_pan (GMEngine* e, int index)
-{
-    auto* track = e->track (index);
-    return track != nullptr ? track->getVolumePlugin()->getPan() : 0.0f;
-}
-
-void gm_track_set_pan (GMEngine* e, int index, float pan)
-{
-    if (auto* track = e->track (index))
         track->getVolumePlugin()->setPan (jlimit (-1.0f, 1.0f, pan));
-}
-
-bool gm_track_mute (GMEngine* e, int index)
-{
-    auto* track = e->track (index);
-    return track != nullptr && track->isMuted (false);
-}
-
-void gm_track_set_mute (GMEngine* e, int index, bool mute)
-{
-    if (auto* track = e->track (index))
         track->setMute (mute);
-}
-
-bool gm_track_solo (GMEngine* e, int index)
-{
-    auto* track = e->track (index);
-    return track != nullptr && track->isSolo (false);
-}
-
-void gm_track_set_solo (GMEngine* e, int index, bool solo)
-{
-    if (auto* track = e->track (index))
         track->setSolo (solo);
+    }
 }
 
-float gm_track_level (GMEngine* e, int index)
+float gm_track_level (GMEngine* e, const char* id)
 {
-    auto* track = e->track (index);
+    auto* track = e->track (id);
     auto* plugin = track != nullptr ? track->getLevelMeterPlugin() : nullptr;
     if (plugin == nullptr)
         return silence;
-    auto& meter = e->meters[track->itemID];
+    auto& meter = e->meters[id];
     if (meter == nullptr || meter->plugin.get() != plugin)
         meter = std::make_unique<GMEngine::Meter> (*plugin);
     float level = silence;
@@ -395,11 +291,51 @@ float gm_track_level (GMEngine* e, int index)
 }
 
 //==============================================================================
+bool gm_clip_set (GMEngine* e, const char* id, const char* trackID, const char* path,
+                  double start, double offset, double length, bool mute)
+{
+    auto* track = e->track (trackID);
+    if (track == nullptr)
+        return e->fail ({});
+    const te::ClipPosition position { { te::TimePosition::fromSeconds (jmax (0.0, start)), te::TimeDuration::fromSeconds (length) },
+                                      te::TimeDuration::fromSeconds (jmax (0.0, offset)) };
+
+    auto found = e->clips.find (id);
+    if (found == e->clips.end())
+    {
+        const File file (String::fromUTF8 (path));
+        if (gm_file_length (e, path) <= 0.0)
+            return e->fail (file.getFileName());
+        auto clip = track->insertWaveClip (file.getFileNameWithoutExtension(), file, position, false);
+        if (clip == nullptr)
+            return e->fail (file.getFileName());
+        // Files play as recorded: no stretching to the tempo of the project.
+        clip->setAutoTempo (false);
+        clip->setAutoPitch (false);
+        found = e->clips.emplace (id, clip).first;
+    }
+    auto& clip = *found->second;
+    if (clip.getTrack() != track)
+        clip.moveTo (*track);
+    clip.setPosition (position);
+    clip.setMuted (mute);
+    return true;
+}
+
+void gm_clip_remove (GMEngine* e, const char* id)
+{
+    if (auto found = e->clips.find (id); found != e->clips.end())
+    {
+        found->second->removeFromParent();
+        e->clips.erase (found);
+    }
+}
+
+//==============================================================================
 void gm_play (GMEngine* e) { e->edit->getTransport().play (false); }
 void gm_stop (GMEngine* e) { e->edit->getTransport().stop (false, false); }
 bool gm_is_playing (GMEngine* e) { return e->edit->getTransport().isPlaying(); }
 double gm_position (GMEngine* e) { return e->edit->getTransport().getPosition().inSeconds(); }
-double gm_length (GMEngine* e) { return e->edit->getLength().inSeconds(); }
 
 void gm_set_position (GMEngine* e, double position)
 {
@@ -435,17 +371,16 @@ static bool waitUntilUnpacked (GMEngine* e, te::WaveAudioClip& clip)
 bool gm_export_wav (GMEngine* e, const char* path)
 {
     const File file (String::fromUTF8 (path));
-    if (gm_length (e) <= 0.0)
+    if (e->edit->getLength().inSeconds() <= 0.0)
         return e->fail ({});
-    for (int i = 0; i < gm_track_count (e); ++i)
-        if (auto* clip = e->clip (i); clip != nullptr && ! waitUntilUnpacked (e, *clip))
+    for (auto& [id, clip] : e->clips)
+        if (! waitUntilUnpacked (e, *clip))
             return e->fail (clip->getName());
 
     // The highest sample rate of the files, so that none loses quality.
     double rate = 44100.0;
-    for (int i = 0; i < gm_track_count (e); ++i)
-        if (auto* clip = e->clip (i))
-            rate = jmax (rate, clip->getAudioFile().getSampleRate());
+    for (auto& [id, clip] : e->clips)
+        rate = jmax (rate, clip->getAudioFile().getSampleRate());
 
     // Into a temporary file first: a failed export keeps the old one.
     TemporaryFile temporary (file);
@@ -474,61 +409,73 @@ bool gm_export_wav (GMEngine* e, const char* path)
 }
 
 //==============================================================================
-int gm_effect_count (GMEngine* e) { return (int) e->effects.size(); }
+int gm_plugin_count (GMEngine* e) { return (int) e->installed.size(); }
 
-const char* gm_effect_name (GMEngine* e, int index)
+const char* gm_plugin_name (GMEngine* e, int index)
 {
-    return e->text (isPositiveAndBelow (index, (int) e->effects.size()) ? e->effects[(size_t) index].name : String());
+    return e->text (isPositiveAndBelow (index, gm_plugin_count (e)) ? e->installed[(size_t) index].name : String());
 }
 
-bool gm_track_add_effect (GMEngine* e, int index, int effect)
+const char* gm_plugin_identifier (GMEngine* e, int index)
 {
-    auto* track = e->track (index);
-    if (track == nullptr || ! isPositiveAndBelow (effect, (int) e->effects.size()))
-        return e->fail ({});
-    auto& [format, id, name] = e->effects[(size_t) effect];
+    return e->text (isPositiveAndBelow (index, gm_plugin_count (e)) ? e->installed[(size_t) index].id : String());
+}
+
+bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index, const char* identifier, const char* state)
+{
+    auto* track = e->track (trackID);
+    const auto plugin = std::find_if (e->installed.begin(), e->installed.end(),
+                                      [&] (auto& p) { return p.id == String::fromUTF8 (identifier); });
+    if (track == nullptr || plugin == e->installed.end())
+        return e->fail (String::fromUTF8 (identifier));
 
     OwnedArray<PluginDescription> found;
-    format->findAllTypesForFile (found, id);
+    plugin->format->findAllTypesForFile (found, plugin->id);
     if (found.isEmpty())
-        return e->fail (name);
+        return e->fail (plugin->name);
     // Tracktion loads only plug-ins from this list.
     e->engine.getPluginManager().knownPluginList.addType (*found[0]);
-    auto plugin = e->edit->getPluginCache().createNewPlugin (te::ExternalPlugin::xmlTypeName, *found[0]);
-    auto* external = dynamic_cast<te::ExternalPlugin*> (plugin.get());
+    auto tree = te::ExternalPlugin::create (e->engine, *found[0]);
+    if (state != nullptr && *state != 0)
+        tree.setProperty (te::IDs::state, String::fromUTF8 (state), nullptr);
+    auto loaded = e->edit->getPluginCache().createNewPlugin (tree);
+    auto* external = dynamic_cast<te::ExternalPlugin*> (loaded.get());
     if (external == nullptr)
-        return e->fail (name);
+        return e->fail (plugin->name);
 
-    // Before the volume, so that the fader works on the processed sound.
-    track->pluginList.insertPlugin (plugin, track->pluginList.indexOf (track->getVolumePlugin()), nullptr);
+    // Never behind the volume, so that the fader works on the processed sound.
+    const int volume = track->pluginList.indexOf (track->getVolumePlugin());
+    track->pluginList.insertPlugin (loaded, jlimit (0, volume, index), nullptr);
     if (external->getAudioPluginInstance() == nullptr)
     {
         const auto message = external->getLoadError();
-        plugin->deleteFromParent();
-        return e->fail (name + ": " + message);
+        loaded->deleteFromParent();
+        return e->fail (plugin->name + ": " + message);
     }
+    e->plugins[id] = loaded;
     return true;
 }
 
-int gm_track_effect_count (GMEngine* e, int index) { return (int) e->trackEffects (index).size(); }
-
-const char* gm_track_effect_name (GMEngine* e, int index, int effect)
+void gm_effect_remove (GMEngine* e, const char* id)
 {
-    auto* plugin = e->trackEffect (index, effect);
-    return e->text (plugin != nullptr ? plugin->getName() : String());
+    if (auto found = e->plugins.find (id); found != e->plugins.end())
+    {
+        found->second->deleteFromParent();
+        e->plugins.erase (found);
+    }
 }
 
-bool gm_track_remove_effect (GMEngine* e, int index, int effect)
+const char* gm_effect_state (GMEngine* e, const char* id)
 {
-    auto* plugin = e->trackEffect (index, effect);
+    auto* plugin = e->effect (id);
     if (plugin == nullptr)
-        return false;
-    plugin->deleteFromParent();
-    return true;
+        return e->text ({});
+    plugin->flushPluginStateToValueTree();
+    return e->text (plugin->state[te::IDs::state].toString());
 }
 
-void gm_track_show_effect (GMEngine* e, int index, int effect)
+void gm_effect_show (GMEngine* e, const char* id)
 {
-    if (auto* plugin = e->trackEffect (index, effect))
+    if (auto* plugin = e->effect (id))
         plugin->showWindowExplicitly();
 }

@@ -3,8 +3,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Opens the app and takes pictures of the screen: in Turkish with an empty
-# project, in English with a small song playing, the question before a song is
-# split into stems, and the stems. So it also tests that the app splits songs.
+# project, in English with a small song playing, a project opened from the
+# Finder, the question after a crash, the question before a song is split into
+# stems, and the stems. So it also tests that the app opens, saves and recovers
+# projects and splits songs.
 # The Build workflow uses it to show what a version looks like.
 #
 #   bash scripts/screenshots.sh <disk image of the app> <folder>
@@ -19,7 +21,10 @@ hdiutil detach "$WORK/mount" >/dev/null
 
 APP="$WORK/Gumusay.app/Contents/MacOS/Gumusay"
 DATA="$HOME/Library/Application Support/Gumusay"
-python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix
+python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --project
+
+# What the last picture left for recovery; a killed app counts as crashed.
+forget() { rm -rf "$DATA/Recovery"; }
 
 # picture <name> <language> <seconds to wait, or a file to wait for> <option>...
 picture() {
@@ -40,9 +45,39 @@ picture() {
 
 picture main-tr tr 8
 picture main-en en 8 --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
+
+[ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: no copy for recovery"; exit 1; }
+picture recover-en en 6
+[ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: the copy went before the answer"; exit 1; }
+forget
+
+# A project comes back as it was saved, with its audio. Then it is opened as
+# with a double click, in a place where the first one no longer is.
+picture project-en en "$WORK/Saved.gumusay/project.json" "--open=$WORK/song/Demo.gumusay" "--save=$WORK/Saved.gumusay"
+[ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: a saved project was left for recovery"; exit 1; }
+rm -r "$WORK/song/Demo.gumusay"
+python3 - "$WORK/Saved.gumusay" <<'END'
+import json, sys
+from pathlib import Path
+package = Path(sys.argv[1])
+project = json.loads((package / "project.json").read_text())["project"]
+print("Saved:", [(t["name"], len(t["clips"])) for t in project["tracks"]], sorted(f.name for f in (package / "Audio").iterdir()))
+assert [(t["name"], len(t["clips"])) for t in project["tracks"]] == [("Drums", 3), ("Bass", 3), ("Pad", 1)]
+assert all((package / "Audio" / f["path"]).stat().st_size > 1000 for f in project["files"])
+END
+open -a "$WORK/Gumusay.app" "$WORK/Saved.gumusay" --args -AppleLanguages "(tr)"
+sleep 8
+screencapture -x "$OUT/finder-tr.png"
+pkill -x Gumusay || { echo "FAIL: the app has quit"; exit 1; }
+sleep 1
+[ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: opening changed the project"; exit 1; }
+
 picture split-tr tr 6 "--open=$WORK/song/Song.wav" --split
+forget
 picture split-en en 6 "--open=$WORK/song/Song.wav" --split
+forget
 "$WORK/Gumusay.app/Contents/Helpers/GumusayAI.app/Contents/MacOS/gumusay-ai" separate --model htdemucs_6s \
 	--models "$DATA/Models" --download --output "$WORK/out" "$WORK/song/Song.wav" | tail -n 1
 picture stems-en en "$DATA/Stems/Song */vocals.wav" "--open=$WORK/song/Song.wav" --split=htdemucs_6s
+forget
 rm -rf "$WORK"

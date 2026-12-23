@@ -1,0 +1,288 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+
+/// Everything that makes up a song. It is a plain value: a change makes a new
+/// one, undo goes back to an old one, and the audio engine is told what is
+/// different. Times are in seconds, levels in dB.
+public struct Project: Codable, Equatable, Sendable {
+    public struct AudioFile: Codable, Equatable, Identifiable, Sendable {
+        public let id: UUID
+        /// Absolute, except in a project package (ProjectPackage).
+        public var path: String
+        public let length: Double
+
+        public init(id: UUID = UUID(), path: String, length: Double) {
+            (self.id, self.path, self.length) = (id, path, length)
+        }
+
+        public var url: URL { URL(filePath: path) }
+    }
+
+    /// A piece of an audio file on a track: `length` seconds from `offset` on.
+    public struct Clip: Codable, Equatable, Identifiable, Sendable {
+        public let id: UUID
+        public let file: UUID
+        public var start: Double
+        public var offset: Double
+        public var length: Double
+        public var mute = false
+
+        public init(id: UUID = UUID(), file: UUID, start: Double, offset: Double = 0, length: Double, mute: Bool = false) {
+            (self.id, self.file, self.start) = (id, file, start)
+            (self.offset, self.length, self.mute) = (offset, length, mute)
+        }
+
+        public var end: Double { start + length }
+
+        func copy() -> Clip { Clip(file: file, start: start, offset: offset, length: length, mute: mute) }
+    }
+
+    public struct Effect: Codable, Equatable, Identifiable, Sendable {
+        public let id: UUID
+        public let plugin: String
+        public let name: String
+        /// The settings as the plug-in stores them; brought up to date when
+        /// the project is saved or the effect is removed.
+        public var state = ""
+
+        public init(id: UUID = UUID(), plugin: String, name: String) {
+            (self.id, self.plugin, self.name) = (id, plugin, name)
+        }
+    }
+
+    public struct Track: Codable, Equatable, Identifiable, Sendable {
+        public let id: UUID
+        public var name: String
+        public var volume = 0.0
+        public var pan = 0.0
+        public var mute = false
+        public var solo = false
+        public var clips: [Clip] = []
+        public var effects: [Effect] = []
+
+        public init(id: UUID = UUID(), name: String, clips: [Clip] = []) {
+            (self.id, self.name, self.clips) = (id, name, clips)
+        }
+    }
+
+    /// Also those that no clip uses any more.
+    public private(set) var files: [AudioFile] = []
+    public var tracks: [Track] = []
+
+    public init() {}
+
+    public static let shortestClip = 0.01
+
+    public var length: Double { tracks.flatMap(\.clips).map(\.end).max() ?? 0 }
+    public var clips: [Clip] { tracks.flatMap(\.clips) }
+    public var effects: [Effect] { tracks.flatMap(\.effects) }
+
+    public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
+    public func trackIndex(ofClip id: UUID) -> Int? { tracks.firstIndex { $0.clips.contains { $0.id == id } } }
+    public func clip(_ id: UUID) -> Clip? { clips.first { $0.id == id } }
+
+    /// The files that clips use.
+    public var usedFiles: [AudioFile] {
+        let used = Set(clips.map(\.file))
+        return files.filter { used.contains($0.id) }
+    }
+
+    /// Without the files that no clip uses, and with other paths.
+    public func withFiles(_ path: (AudioFile) throws -> String) rethrows -> Project {
+        var copy = self
+        copy.files = try usedFiles.map { AudioFile(id: $0.id, path: try path($0), length: $0.length) }
+        return copy
+    }
+
+    // MARK: - Tracks
+
+    /// Remembers a file; the same path is not added twice.
+    @discardableResult
+    public mutating func addFile(_ path: String, length: Double) -> AudioFile {
+        if let known = files.first(where: { $0.path == path && $0.length == length }) { return known }
+        let file = AudioFile(path: path, length: length)
+        files.append(file)
+        return file
+    }
+
+    /// A new track that plays a whole file.
+    public mutating func addTrack(name: String, file: AudioFile, start: Double = 0) {
+        tracks.append(Track(name: name, clips: [Clip(file: file.id, start: start, length: file.length)]))
+    }
+
+    public mutating func update(track id: UUID, _ change: (inout Track) -> Void) {
+        if let index = tracks.firstIndex(where: { $0.id == id }) { change(&tracks[index]) }
+    }
+
+    /// Moves a track up (-1) or down (1).
+    public mutating func moveTrack(_ id: UUID, by places: Int) {
+        guard let index = tracks.firstIndex(where: { $0.id == id }) else { return }
+        let track = tracks.remove(at: index)
+        tracks.insert(track, at: min(max(0, index + places), tracks.count))
+    }
+
+    /// Puts the stems of a file on new tracks below the track. Every clip of
+    /// that file there gets the same clip of each stem, and is muted itself,
+    /// so that the song sounds as before.
+    public mutating func addStems(_ stems: [(name: String, file: AudioFile)], of file: UUID, below track: UUID) {
+        guard let index = tracks.firstIndex(where: { $0.id == track }) else { return }
+        let song = tracks[index]
+        let parts = song.clips.filter { $0.file == file }
+        let new = stems.map { stem in
+            var track = Track(name: stem.name)
+            track.volume = song.volume
+            track.pan = song.pan
+            track.clips = parts.map {
+                Clip(file: stem.file.id, start: $0.start, offset: $0.offset, length: min($0.length, stem.file.length - $0.offset), mute: $0.mute)
+            }
+            return track
+        }
+        if parts.count == song.clips.count {
+            tracks[index].mute = true
+        } else {
+            for clip in song.clips.indices where song.clips[clip].file == file { tracks[index].clips[clip].mute = true }
+        }
+        tracks.insert(contentsOf: new, at: index + 1)
+    }
+
+    // MARK: - Clips
+
+    /// How far clips can move together: not before the beginning, and not
+    /// beyond the first or the last track.
+    public func possibleMove(of ids: Set<UUID>, by seconds: Double, tracks places: Int) -> (seconds: Double, tracks: Int) {
+        let rows = tracks.indices.filter { row in tracks[row].clips.contains { ids.contains($0.id) } }
+        guard let top = rows.first, let bottom = rows.last else { return (0, 0) }
+        let first = clips.filter { ids.contains($0.id) }.map(\.start).min() ?? 0
+        return (max(seconds, -first), min(max(places, -top), tracks.count - 1 - bottom))
+    }
+
+    /// Moves clips in time and to other tracks, all by the same distance.
+    /// What lies under them at their new place is cut away.
+    public mutating func moveClips(_ ids: Set<UUID>, by seconds: Double, tracks places: Int) {
+        let rows = tracks.indices.filter { row in tracks[row].clips.contains { ids.contains($0.id) } }
+        let (shift, down) = possibleMove(of: ids, by: seconds, tracks: places)
+        let moved = rows.map { row in tracks[row].clips.filter { ids.contains($0.id) } }
+        for row in rows { tracks[row].clips.removeAll { ids.contains($0.id) } }
+        for (row, clips) in zip(rows, moved) {
+            for var clip in clips {
+                clip.start += shift
+                place(clip, on: row + down)
+            }
+        }
+    }
+
+    public mutating func trimClip(_ id: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) {
+        guard let row = trackIndex(ofClip: id), var clip = clip(id) else { return }
+        (clip.start, clip.offset, clip.length) = trimmed(clip, edge, to: time)
+        tracks[row].clips.removeAll { $0.id == id }
+        place(clip, on: row)
+    }
+
+    public func trimmed(_ clip: Clip, _ edge: TimelineMath.TrimEdge, to time: Double) -> (start: Double, offset: Double, length: Double) {
+        TimelineMath.trimmed(
+            start: clip.start, offset: clip.offset, length: clip.length,
+            fileLength: file(clip.file)?.length ?? clip.offset + clip.length, edge: edge, to: time, minLength: Self.shortestClip)
+    }
+
+    /// Cuts the given clips, or all if there are none, where they are at a time.
+    public mutating func splitClips(_ ids: Set<UUID>, at time: Double) {
+        for row in tracks.indices {
+            for clip in tracks[row].clips where ids.isEmpty || ids.contains(clip.id) {
+                guard time - clip.start >= Self.shortestClip, clip.end - time >= Self.shortestClip else { continue }
+                cut(clip, on: row, from: time, to: time)
+            }
+        }
+    }
+
+    public mutating func removeClips(_ ids: Set<UUID>) {
+        for row in tracks.indices { tracks[row].clips.removeAll { ids.contains($0.id) } }
+    }
+
+    /// Repeats the clips right behind them. Returns the new ones.
+    public mutating func duplicateClips(_ ids: Set<UUID>) -> Set<UUID> {
+        let selected = clips.filter { ids.contains($0.id) }
+        guard let start = selected.map(\.start).min(), let end = selected.map(\.end).max() else { return [] }
+        var copies: Set<UUID> = []
+        for row in tracks.indices {
+            for clip in tracks[row].clips where ids.contains(clip.id) {
+                var copy = clip.copy()
+                copy.start += end - start
+                copies.insert(copy.id)
+                place(copy, on: row)
+            }
+        }
+        return copies
+    }
+
+    public mutating func toggleMute(clips ids: Set<UUID>) {
+        let mute = clips.contains { ids.contains($0.id) && !$0.mute }
+        for row in tracks.indices {
+            for index in tracks[row].clips.indices where ids.contains(tracks[row].clips[index].id) {
+                tracks[row].clips[index].mute = mute
+            }
+        }
+    }
+
+    /// Puts a clip on a track and cuts away what is under it.
+    private mutating func place(_ clip: Clip, on row: Int) {
+        for other in tracks[row].clips where other.start < clip.end && clip.start < other.end {
+            cut(other, on: row, from: clip.start, to: clip.end)
+        }
+        tracks[row].clips.append(clip)
+        tracks[row].clips.sort { $0.start < $1.start }
+    }
+
+    /// Replaces a clip with what is left of it outside of a range.
+    private mutating func cut(_ clip: Clip, on row: Int, from: Double, to: Double) {
+        guard let index = tracks[row].clips.firstIndex(where: { $0.id == clip.id }) else { return }
+        var left = clip
+        left.length = from - clip.start
+        var right = left.length < Self.shortestClip ? clip : clip.copy() // one of them keeps its name
+        right.start = to
+        right.offset += to - clip.start
+        right.length = clip.end - to
+        tracks[row].clips.replaceSubrange(index...index, with: [left, right].filter { $0.length >= Self.shortestClip })
+    }
+}
+
+/// The projects to go back and forward to.
+public struct History: Sendable {
+    private var past: [Project] = []
+    private var future: [Project] = []
+    private var gesture: String?
+    private static let limit = 200
+
+    public init() {}
+
+    public var canUndo: Bool { !past.isEmpty }
+    public var canRedo: Bool { !future.isEmpty }
+
+    /// Call it with the project before a change. Changes with the same
+    /// gesture, such as the steps of a moving fader, are undone together.
+    public mutating func record(_ project: Project, gesture: String? = nil) {
+        future = []
+        if let gesture, gesture == self.gesture { return }
+        self.gesture = gesture
+        past.append(project)
+        if past.count > Self.limit { past.removeFirst() }
+    }
+
+    public mutating func endGesture() { gesture = nil }
+
+    /// Returns the project before the last change.
+    public mutating func undo(from current: Project) -> Project? {
+        gesture = nil
+        guard let project = past.popLast() else { return nil }
+        future.append(current)
+        return project
+    }
+
+    public mutating func redo(from current: Project) -> Project? {
+        gesture = nil
+        guard let project = future.popLast() else { return nil }
+        past.append(current)
+        return project
+    }
+}

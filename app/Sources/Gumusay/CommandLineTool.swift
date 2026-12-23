@@ -12,12 +12,13 @@ import GumusayCore
 ///
 /// and with a window:
 ///
-///   --open=<file>              adds an audio file to the new project; may be
+///   --open=<file>              opens a project or adds an audio file; may be
 ///                              repeated. (A path on its own would make macOS
 ///                              open a document instead of the window.)
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there
+///   --save=<project>           saves the project there
 ///
 /// The tests of the releases use them.
 enum CommandLineTool {
@@ -46,6 +47,10 @@ enum CommandLineTool {
 
     static func filesToOpen(_ arguments: [String]) -> [URL] {
         arguments.filter { $0.hasPrefix("--open=") }.map { URL(filePath: String($0.dropFirst("--open=".count))) }
+    }
+
+    static func projectToSave(_ arguments: [String]) -> URL? {
+        arguments.first { $0.hasPrefix("--save=") }.map { URL(filePath: String($0.dropFirst("--save=".count))) }
     }
 
     /// nil without the option; .some(nil) if the user is to be asked.

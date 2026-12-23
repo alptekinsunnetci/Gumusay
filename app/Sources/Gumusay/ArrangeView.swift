@@ -59,6 +59,7 @@ struct ArrangeView: View {
         } isTargeted: { dropping = $0 }
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
+        .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
             get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } }
         )) {}
@@ -87,6 +88,9 @@ struct ArrangeView: View {
                         Menu {
                             Button(L("Ses kanalı")) { session.addTrack() }
                             Menu(L("Enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
+                            Divider()
+                            Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }
+                                .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
                         } label: { Image(systemName: "plus") }
                             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("Yeni kanal"))
                     }

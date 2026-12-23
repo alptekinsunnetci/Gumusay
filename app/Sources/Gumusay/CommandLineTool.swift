@@ -70,6 +70,12 @@ enum CommandLineTool {
         return .some(StemModel(rawValue: String(option.dropFirst("--split=".count))))
     }
 
+    /// nil without the option; .some(nil) if the user is to be asked.
+    static func part(_ arguments: [String]) -> PartInstrument?? {
+        guard let option = arguments.first(where: { $0.hasPrefix("--part") }) else { return nil }
+        return .some(PartInstrument(rawValue: String(option.dropFirst("--part=".count))))
+    }
+
     private static func selfUpdate(relaunch: Bool) async throws {
         guard let current = AppVersion(AppInfo.version) else { throw UpdateError.badFeed }
         let client = UpdateClient()

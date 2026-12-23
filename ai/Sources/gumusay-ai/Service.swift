@@ -15,6 +15,7 @@ import Foundation
 ///   gumusay-ai notes --models <folder> --output <file> [--download] <audio file>
 ///   gumusay-ai part --instrument <name> --description <text> --seed <number>
 ///                   [--tempo <number>] [--beats <number>] [--key <key>]
+///                   [--from <seconds>] [--length <seconds>]
 ///                   --models <folder> --output <file> [--download] <audio file>
 ///
 /// The model is read from the models folder. Only with --download, which the
@@ -78,7 +79,8 @@ struct Service {
         // need their share too.
         let bits = options.bits ?? (ProcessInfo.processInfo.physicalMemory < 15 << 30 ? 8 : 16)
         let rate = Double(Accompaniment.rate)
-        let part = try Accompaniment(folder: folder, bits: bits < 16 ? bits : nil).play(request, with: Sound.stereo(options.input, rate: rate)) {
+        let song = options.piece(of: try Sound.stereo(options.input, rate: rate), rate: rate)
+        let part = try Accompaniment(folder: folder, bits: bits < 16 ? bits : nil).play(request, with: song) {
             try Task.checkCancellation()
             report(["event": "playing", "fraction": $0])
         }
@@ -150,6 +152,8 @@ private struct Options {
     let job: Job
     /// How exact the model for parts is; what suits the Mac if nil.
     var bits: Int?
+    /// The part of the song that is wanted, in seconds.
+    var from = 0.0, length: Double?
     let models, output, input: URL
     let download: Bool
 
@@ -162,7 +166,7 @@ private struct Options {
         while let argument = arguments.popFirst() {
             switch argument {
             case "--download": download = true
-            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
+            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--from", "--length", "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
             default: files.append(argument)
             }
         }
@@ -180,6 +184,8 @@ private struct Options {
             request.key = values["--key"]
             if let steps = values["--steps"].flatMap(Int.init), steps > 0 { request.steps = steps }
             if let shift = values["--shift"].flatMap(Float.init), shift > 0 { request.shift = shift }
+            from = max(0, values["--from"].flatMap(Double.init) ?? 0)
+            length = values["--length"].flatMap(Double.init)
             bits = values["--bits"].flatMap(Int.init)
             job = .part(request)
         default: throw Problem("unknown job")
@@ -191,5 +197,14 @@ private struct Options {
         self.output = URL(filePath: output)
         input = URL(filePath: files[0])
         self.download = download
+    }
+
+    /// Of samples with two channels in turn; after the end of the song it is
+    /// silent.
+    func piece(of song: [Float], rate: Double) -> [Float] {
+        let first = min(Int(from * rate) * 2, song.count)
+        let count = length.map { Int(($0 * rate).rounded()) * 2 } ?? song.count - first
+        let piece = song[first..<min(first + count, song.count)]
+        return piece + [Float](repeating: 0, count: count - piece.count)
     }
 }

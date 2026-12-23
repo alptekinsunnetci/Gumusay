@@ -338,6 +338,20 @@ final class Session: ObservableObject {
         edit(new.clips.first?.id)
     }
 
+    /// What can be asked about a new part; nil if there is nothing to hear.
+    var partQuestion: PartQuestion? {
+        let length = project.length
+        guard length > 0 else { return nil }
+        let loop = project.loop.flatMap { $0.on && $0.start < length ? $0.start..<$0.end : nil }
+        return PartQuestion(loop: loop, song: 0..<length)
+    }
+
+    func addParts(_ files: [URL], name: String, start: Double) {
+        change { project in
+            project.addParts(files.compactMap { url in engine.length(of: url).map { project.addFile(url.path, length: $0) } }, name: name, start: start)
+        }
+    }
+
     func addTrack() { change { $0.tracks.append(Project.Track(name: newTrackName)) } }
 
     private var newTrackName: String {

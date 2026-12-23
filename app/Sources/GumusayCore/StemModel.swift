@@ -79,16 +79,19 @@ public enum NoteModel {
     public static let licenseSource = URL(string: "https://github.com/spotify/basic-pitch/blob/main/LICENSE")!
 }
 
-/// Where models and finished stems are kept.
+/// Where models and what they made are kept.
 public struct StemStore: Sendable {
     public let models: URL
     public let stems: URL
+    /// What the AI wrote itself.
+    public let parts: URL
     /// What the model for notes heard; macOS may clear this folder.
     private let heard: URL
 
     public init(folder: URL = .applicationSupportDirectory.appending(path: "Gumusay"), caches: URL = .cachesDirectory.appending(path: "Gumusay")) {
         models = folder.appending(path: "Models")
         stems = folder.appending(path: "Stems")
+        parts = folder.appending(path: "Parts")
         heard = caches.appending(path: "Notes")
     }
 
@@ -111,6 +114,18 @@ public struct StemStore: Sendable {
     private var noteModel: URL { models.appending(path: "basic-pitch") }
     public var hasNoteModel: Bool { FileManager.default.fileExists(atPath: noteModel.appending(path: "nmp.mlpackage/Manifest.json").path) }
     public func deleteNoteModel() throws { try FileManager.default.removeItem(at: noteModel) }
+
+    private var partModel: URL { models.appending(path: "ace-step") }
+    public var hasPartModel: Bool { FileManager.default.fileExists(atPath: partModel.appending(path: "config.json").path) }
+    /// Whether there is anything of it, also a download that did not finish.
+    public var hasSomeOfPartModel: Bool { FileManager.default.fileExists(atPath: partModel.path) }
+    public func deletePartModel() throws { try FileManager.default.removeItem(at: partModel) }
+
+    /// The bytes that may be written where the models are; nil if unknown.
+    public var freeSpace: Int64? {
+        let folder = models.deletingLastPathComponent().deletingLastPathComponent()
+        return (try? folder.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage
+    }
 
     /// The folder for the stems of a song. It depends on the contents of the
     /// file and on the model, so that nothing is computed twice.

@@ -133,6 +133,7 @@ struct Behaviour final : te::EngineBehaviour
     }
 
     bool muteTrackContentsWhilstRecording() override { return true; }
+    bool shouldProcessAuxSendWhenTrackIsMuted (te::AuxSendPlugin&) override { return false; }
     File getFileForNewAudioRecording (te::Track&, const String& extension) override
     {
         for (int number = 1;; ++number)
@@ -218,6 +219,14 @@ struct GMEngine
         edit->clickTrackEmphasiseBars = true;
         edit->setCountInMode (te::Edit::CountIn::none);
 
+        // A fader and a meter at the end of the master's effects; Tracktion's
+        // own master fader comes after them and stays at 0 dB.
+        auto& master = edit->getMasterPluginList();
+        masterVolume = dynamic_cast<te::VolumeAndPanPlugin*> (edit->getPluginCache().createNewPlugin (te::VolumeAndPanPlugin::create()).get());
+        masterMeter = dynamic_cast<te::LevelMeterPlugin*> (edit->getPluginCache().createNewPlugin (te::LevelMeterPlugin::create()).get());
+        master.insertPlugin (*masterVolume, -1, nullptr);
+        master.insertPlugin (*masterMeter, -1, nullptr);
+
         for (auto* format : engine.getPluginManager().pluginFormatManager.getFormats())
             if (format->getName() == "AudioUnit")
                 for (auto& id : format->searchPathsForPlugins ({}, true, false))
@@ -236,6 +245,8 @@ struct GMEngine
         plugins.clear();
         clips.clear();
         tracks.clear();
+        masterVolume = nullptr;
+        masterMeter = nullptr;
         edit.reset();
     }
 
@@ -243,6 +254,30 @@ struct GMEngine
     {
         auto found = tracks.find (id);
         return found != tracks.end() ? found->second.get() : nullptr;
+    }
+
+    /// What a track, a bus and the master have in common.
+    struct Strip
+    {
+        te::PluginList* plugins = nullptr;
+        te::VolumeAndPanPlugin* volume = nullptr;
+        te::LevelMeterPlugin* meter = nullptr;
+    };
+
+    Strip strip (const std::string& id) const
+    {
+        if (id == GM_MASTER)
+            return { &edit->getMasterPluginList(), masterVolume.get(), masterMeter.get() };
+        if (auto* found = track (id.c_str()))
+            return { &found->pluginList, found->getVolumePlugin(), found->getLevelMeterPlugin() };
+        return {};
+    }
+
+    /// The number of a bus; 0 if it is not one.
+    int bus (const te::AudioTrack& track) const
+    {
+        auto* entry = track.pluginList.findFirstPluginOfType<te::AuxReturnPlugin>();
+        return entry != nullptr ? entry->busNumber.get() : 0;
     }
 
     te::ExternalPlugin* effect (const char* id) const
@@ -404,6 +439,9 @@ struct GMEngine
     ScopedJuceInitialiser_GUI juce;
     te::Engine engine;
     std::unique_ptr<te::Edit> edit;
+    te::VolumeAndPanPlugin::Ptr masterVolume;
+    juce::ReferenceCountedObjectPtr<te::LevelMeterPlugin> masterMeter;
+    int lastBus = 0;
     // By the names the app gave them.
     std::map<std::string, te::AudioTrack::Ptr> tracks;
     std::map<std::string, te::WaveAudioClip::Ptr> clips;
@@ -570,25 +608,69 @@ void gm_track_remove (GMEngine* e, const char* id)
         gm_track_input (e, id, 0, 0, false);
         e->inputs.erase (id);
     }
+    if (e->bus (*track) > 0)
+        for (auto& [other, unused] : e->tracks)
+            gm_track_send (e, other.c_str(), id, silence);
     e->edit->deleteTrack (track);
     e->tracks.erase (id);
 }
 
 void gm_track_set (GMEngine* e, const char* id, float db, float pan, bool mute, bool solo)
 {
+    if (auto* volume = e->strip (id).volume)
+    {
+        volume->setVolumeDb (db);
+        volume->setPan (jlimit (-1.0f, 1.0f, pan));
+    }
     if (auto* track = e->track (id))
     {
-        track->getVolumePlugin()->setVolumeDb (db);
-        track->getVolumePlugin()->setPan (jlimit (-1.0f, 1.0f, pan));
         track->setMute (mute);
         track->setSolo (solo);
     }
 }
 
-float gm_track_level (GMEngine* e, const char* id)
+void gm_bus_add (GMEngine* e, const char* id)
+{
+    gm_track_add (e, id);
+    auto* track = e->track (id);
+    if (track == nullptr || e->bus (*track) > 0)
+        return;
+    auto entry = e->edit->getPluginCache().createNewPlugin (te::AuxReturnPlugin::xmlTypeName, {});
+    dynamic_cast<te::AuxReturnPlugin&> (*entry).busNumber = ++e->lastBus;
+    track->pluginList.insertPlugin (entry, 0, nullptr);
+    track->setSoloIsolate (true);
+}
+
+void gm_track_send (GMEngine* e, const char* id, const char* busID, float db)
 {
     auto* track = e->track (id);
-    auto* plugin = track != nullptr ? track->getLevelMeterPlugin() : nullptr;
+    auto* target = e->track (busID);
+    const int bus = target != nullptr ? e->bus (*target) : 0;
+    if (track == nullptr || bus == 0)
+        return;
+    te::AuxSendPlugin* send = nullptr;
+    for (auto* plugin : track->pluginList)
+        if (auto* found = dynamic_cast<te::AuxSendPlugin*> (plugin); found != nullptr && found->busNumber == bus)
+            send = found;
+    if (db <= silence)
+    {
+        if (send != nullptr)
+            send->deleteFromParent();
+        return;
+    }
+    if (send == nullptr)
+    {
+        auto added = e->edit->getPluginCache().createNewPlugin (te::AuxSendPlugin::create());
+        send = dynamic_cast<te::AuxSendPlugin*> (added.get());
+        send->busNumber = bus;
+        track->pluginList.insertPlugin (added, track->pluginList.indexOf (track->getVolumePlugin()) + 1, nullptr);
+    }
+    send->setGainDb (db);
+}
+
+float gm_track_level (GMEngine* e, const char* id)
+{
+    auto* plugin = e->strip (id).meter;
     if (plugin == nullptr)
         return silence;
     auto& meter = e->meters[id];
@@ -832,6 +914,8 @@ bool gm_export_wav (GMEngine* e, const char* path)
     parameters.sampleRateForAudio = rate;
     parameters.time = { te::TimePosition(), e->edit->getLength() };
     parameters.tracksToDo = te::toBitSet (te::getAllTracks (*e->edit));
+    // For what still sounds then, such as a reverb; it ends with the sound.
+    parameters.endAllowance = te::TimeDuration::fromSeconds (10);
     parameters.useMasterPlugins = true;
     parameters.canRenderInMono = false;
     parameters.checkNodesForAudio = false;
@@ -864,10 +948,10 @@ const char* gm_plugin_identifier (GMEngine* e, int index)
 
 bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index, const char* identifier, const char* state)
 {
-    auto* track = e->track (trackID);
+    const auto strip = e->strip (trackID);
     const auto plugin = std::find_if (e->installed.begin(), e->installed.end(),
                                       [&] (auto& p) { return p.id == String::fromUTF8 (identifier); });
-    if (track == nullptr || plugin == e->installed.end())
+    if (strip.plugins == nullptr || plugin == e->installed.end())
         return e->fail (String::fromUTF8 (identifier));
 
     OwnedArray<PluginDescription> found;
@@ -884,9 +968,10 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
     if (external == nullptr)
         return e->fail (plugin->name);
 
-    // Never behind the volume, so that the fader works on the processed sound.
-    const int volume = track->pluginList.indexOf (track->getVolumePlugin());
-    track->pluginList.insertPlugin (loaded, jlimit (0, volume, index), nullptr);
+    // Never behind the volume, so that the fader works on the processed sound,
+    // nor before what comes into a bus.
+    const int first = strip.plugins->findFirstPluginOfType<te::AuxReturnPlugin>() != nullptr ? 1 : 0;
+    strip.plugins->insertPlugin (loaded, jlimit (first, strip.plugins->indexOf (strip.volume), first + index), nullptr);
     if (external->getAudioPluginInstance() == nullptr)
     {
         const auto message = external->getLoadError();
@@ -904,6 +989,12 @@ void gm_effect_remove (GMEngine* e, const char* id)
         found->second->deleteFromParent();
         e->plugins.erase (found);
     }
+}
+
+void gm_effect_enable (GMEngine* e, const char* id, bool on)
+{
+    if (auto* plugin = e->effect (id))
+        plugin->setEnabled (on);
 }
 
 const char* gm_effect_state (GMEngine* e, const char* id)

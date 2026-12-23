@@ -71,6 +71,9 @@ final class Session: ObservableObject {
         didSet { UserDefaults.standard.set(showsBars, forKey: "bars") }
     }
     @Published var showsTempo = false
+    @Published var showsMixer = UserDefaults.standard.bool(forKey: "mixer") {
+        didSet { UserDefaults.standard.set(showsMixer, forKey: "mixer") }
+    }
     @Published var errorMessage: String?
     let playback = Playback()
     let engine: AudioEngine
@@ -126,7 +129,7 @@ final class Session: ObservableObject {
         }
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
         var levels: [UUID: Double] = [:]
-        for track in project.tracks {
+        for track in project.strips {
             var level = engine.level(of: track.id)
             if armed.contains(track.id) {
                 let input = usedInput(of: track)
@@ -244,7 +247,12 @@ final class Session: ObservableObject {
         return (1...).lazy.map { L("Kanal %ld", $0) }.first { !names.contains($0) }!
     }
 
-    func remove(track id: UUID) { change { $0.tracks.removeAll { $0.id == id } } }
+    func remove(track id: UUID) {
+        change {
+            $0.tracks.removeAll { $0.id == id }
+            $0.removeBus(id)
+        }
+    }
     func move(track id: UUID, by places: Int) { change { $0.moveTrack(id, by: places) } }
 
     func rename(track id: UUID, to name: String) {
@@ -263,6 +271,17 @@ final class Session: ObservableObject {
 
     func toggleMute(_ id: UUID) { change(whileRecording: true) { $0.update(track: id) { $0.mute.toggle() } } }
     func toggleSolo(_ id: UUID) { change(whileRecording: true) { $0.update(track: id) { $0.solo.toggle() } } }
+
+    // MARK: - Mixer
+
+    func addBus() {
+        let names = Set(project.buses.map(\.name))
+        change { $0.addBus(name: (1...).lazy.map { "Bus \($0)" }.first { !names.contains($0) }!) }
+    }
+
+    func setSend(_ level: Double, from track: UUID, to bus: UUID) {
+        change(gesture: "send \(track) \(bus)", whileRecording: true) { $0.setSend(from: track, to: bus, level) }
+    }
 
     // MARK: - Clips
 
@@ -364,6 +383,16 @@ final class Session: ObservableObject {
     func removeEffect(_ effect: UUID, of id: UUID) {
         change { $0.update(track: id) { $0.effects.removeAll { $0.id == effect } } }
     }
+
+    func toggleEffect(_ effect: UUID, of id: UUID) {
+        change(whileRecording: true) {
+            $0.update(track: id) { strip in
+                if let index = strip.effects.firstIndex(where: { $0.id == effect }) { strip.effects[index].on.toggle() }
+            }
+        }
+    }
+
+    func moveEffect(_ effect: UUID, by places: Int) { change { $0.moveEffect(effect, by: places) } }
 
     func showEffect(_ effect: UUID) { engine.showEffect(effect) }
 
@@ -532,7 +561,7 @@ final class Session: ObservableObject {
     static let projectType = UTType(exportedAs: "net.sunnetci.gumusay.project", conformingTo: .package)
 
     var name: String { package?.name ?? L("Adsız") }
-    var isEdited: Bool { project.tracks != saved.tracks || project.tempo != saved.tempo }
+    var isEdited: Bool { !project.isSameSong(as: saved) }
 
     /// Shows a project in place of the open one.
     private func replace(with new: Project, saved: Project, package: ProjectPackage?) {

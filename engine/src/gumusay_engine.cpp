@@ -177,7 +177,8 @@ constexpr float silence = -100.0f;
 struct GMEngine
 {
     GMEngine (const File& folder, bool openDevice)
-        : engine (std::make_unique<Storage> (folder), std::make_unique<UI>(), std::make_unique<Behaviour>())
+        : engine (std::make_unique<Storage> (folder), std::make_unique<UI>(), std::make_unique<Behaviour>()),
+          hosted (! openDevice)
     {
         auto& devices = engine.getDeviceManager();
         if (openDevice)
@@ -200,9 +201,9 @@ struct GMEngine
         }
         else
         {
-            auto& hosted = devices.getHostedAudioDeviceInterface();
-            hosted.initialise ({ .sampleRate = 48000.0, .blockSize = 512, .inputChannels = 2, .outputChannels = 2 });
-            hosted.prepareToPlay (48000.0, 512);
+            auto& device = devices.getHostedAudioDeviceInterface();
+            device.initialise ({ .sampleRate = 48000.0, .blockSize = 512, .inputChannels = 2, .outputChannels = 2 });
+            device.prepareToPlay (48000.0, 512);
             devices.applyWaveDeviceLayout (XmlElement ("LAYOUT")); // it made all inputs mono
             devices.dispatchPendingUpdates();
         }
@@ -295,6 +296,39 @@ struct GMEngine
        #endif
     }
 
+    /// Puts the playhead where a recording is to begin, and waits until the
+    /// audio device has taken note of it. Right after a device was opened, or
+    /// after the playhead was moved, the first block would else be recorded
+    /// as if it belonged to the old position, and the rest after it.
+    bool prepareToRecord()
+    {
+        if (hosted)
+            return true;
+        auto& transport = edit->getTransport();
+        transport.ensureContextAllocated();
+        auto* context = transport.getCurrentPlaybackContext();
+        if (context == nullptr)
+            return false;
+        auto& tempos = edit->tempoSequence;
+        auto start = transport.getPosition();
+        if (const auto countIn = edit->getNumCountInBeats(); countIn > 0)
+            start = tempos.toTime (tempos.toBeats (start) - te::BeatDuration::fromBeats (countIn + 0.5));
+        context->postPosition (start);
+        for (int i = 0; i < 1000; ++i) // a wireless device can need seconds
+        {
+            context = transport.getCurrentPlaybackContext();
+            if (context != nullptr && ! context->getPendingPositionChange()
+                && std::abs ((context->getPosition() - start).inSeconds()) < 0.001)
+                return true;
+           #if JUCE_MAC
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false); // opening a device ends here
+           #else
+            Thread::sleep (5);
+           #endif
+        }
+        return false;
+    }
+
     /// What is being recorded now.
     void findTakes()
     {
@@ -358,6 +392,8 @@ struct GMEngine
     std::map<std::string, std::unique_ptr<Meter>> meters;
     std::map<std::string, Input> inputs;
     std::vector<Take> takes;
+    /// For tests: there is no device, and nothing runs by itself.
+    const bool hosted;
     std::vector<Installed> installed;
     InputMeter inputMeter;
     String returned, error;
@@ -615,6 +651,8 @@ bool gm_record (GMEngine* e, const char* folder)
     behaviour.recordings.createDirectory();
     ui.lastMessage = {};
     e->takes.clear();
+    if (! e->prepareToRecord())
+        return e->fail ("The audio device does not run");
     e->edit->getTransport().record (false);
     e->findTakes();
     if (! e->takes.empty())

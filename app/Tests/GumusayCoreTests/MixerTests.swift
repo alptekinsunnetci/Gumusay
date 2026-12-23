@@ -80,6 +80,51 @@ final class MixerTests: XCTestCase {
         XCTAssertFalse(project.isSameSong(as: saved))
     }
 
+    private func song() -> (Project, UUID) {
+        var project = Project()
+        project.addTrack(name: "Song", file: project.addFile("/tmp/a.wav", length: 10))
+        return (project, project.clips[0].id)
+    }
+
+    func testFades() {
+        var (project, id) = song()
+        project.fadeClip(id, .leading, to: 3)
+        project.fadeClip(id, .trailing, to: 1)
+        XCTAssertEqual([project.clips[0].fadeIn, project.clips[0].fadeOut], [3, 7], "they do not overlap")
+        project.fadeClip(id, .leading, to: -1)
+        XCTAssertEqual(project.clips[0].fadeIn, 0)
+        project.fadeClip(id, .leading, to: 3)
+        project.trimClip(id, .trailing, to: 4)
+        XCTAssertEqual([project.clips[0].fadeIn, project.clips[0].fadeOut], [3, 1])
+        project.splitClips([], at: 2)
+        XCTAssertEqual(project.clips.map(\.fadeIn), [2, 0], "not where it was cut")
+        XCTAssertEqual(project.clips.map(\.fadeOut), [0, 1])
+    }
+
+    func testGain() {
+        var (project, id) = song()
+        project.setGain({ $0.gain + 3 }, clips: [id])
+        project.setGain({ $0.gain + 3 }, clips: [id])
+        XCTAssertEqual(project.clips[0].gain, 6)
+        project.setGain({ _ in 99 }, clips: [id])
+        XCTAssertEqual(project.clips[0].gain, 24)
+        project.splitClips([], at: 5)
+        XCTAssertEqual(project.clips.map(\.gain), [24, 24])
+        XCTAssertEqual(project.duplicateClips([id]).count, 1)
+        XCTAssertEqual(project.clips.map(\.gain), [24, 24], "the copy replaced the second half")
+        let file = project.files[0]
+        project.addStems([(name: "Drums", file: project.addFile("/tmp/drums.wav", length: 10))], of: file.id, below: project.tracks[0].id)
+        XCTAssertEqual(project.tracks[1].clips.map(\.gain), [24, 24])
+    }
+
+    func testClipsFromBeforeFades() throws {
+        let id = "9F0C6E1C-3B0A-4C39-9E0B-5B4D5B0E0001"
+        let clip = try JSONDecoder().decode(Project.Clip.self, from: Data(#"""
+            {"id": "\#(id)", "file": "\#(id)", "start": 1, "offset": 2, "length": 3, "mute": true}
+            """#.utf8))
+        XCTAssertEqual(clip, Project.Clip(id: clip.id, file: clip.file, start: 1, offset: 2, length: 3, mute: true))
+    }
+
     func testFader() {
         XCTAssertEqual(FaderScale.position(of: 0), 0.82)
         XCTAssertEqual(FaderScale.position(of: 6), 1)

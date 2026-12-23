@@ -37,6 +37,8 @@ Click the tempo to type it or to tap it along with a song; the metronome (K) and
 
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
+Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
+
 ## Projects
 
 A project is one file in the Finder, `Name.gumusay`. It contains all of its audio, so you can move it to another Mac or back it up as it is. Changes to tracks, clips and effects can be undone, and if the app ever quits unexpectedly, it offers your unsaved work the next time you open it.
@@ -68,8 +70,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.0.4 | Project files, clip editing, undo, recovery after a crash | Released |
 | 0.0.5 | Multitrack recording with monitoring, choice of audio devices | Released |
 | 0.1 | Tempo, metronome, count-in, loops and a grid | Released |
-| 0.2 | Mixer with buses, sends and a master | Released |
-| 0.2.x | Fades, automation, VST3 plug-ins | Next |
+| 0.2 | Mixer with buses, sends and a master; fades; automation | Released |
+| 0.2.x | VST3 plug-ins | Next |
 | 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |

@@ -163,29 +163,29 @@ private struct TrackHeader: View {
                 StripSwitches(strip: track)
             }
             HStack(spacing: 8) {
-                Slider(value: Binding(
-                    get: { FaderScale.position(of: track.volume) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
-                       onEditingChanged: endGesture)
-                    .help(L("Ses düzeyi"))
-                Text(FaderScale.text(track.volume)).monospacedDigit().frame(width: 38, alignment: .trailing)
-                Slider(value: Binding(get: { track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
-                       onEditingChanged: endGesture)
-                    .frame(width: 56)
-                    .help(L("Sol / sağ"))
+                Automated(automation: track.automation(of: .volume), playback: playback) { value in
+                    let level = value.map(Automation.level) ?? track.volume
+                    HStack(spacing: 8) {
+                        Slider(value: Binding(
+                            get: { FaderScale.position(of: level) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
+                               onEditingChanged: endGesture)
+                            .help(L("Ses düzeyi"))
+                        Text(FaderScale.text(level)).monospacedDigit().frame(width: 38, alignment: .trailing)
+                    }
+                }
+                Automated(automation: track.automation(of: .pan), playback: playback) { value in
+                    Slider(value: Binding(get: { value.map(Automation.pan) ?? track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
+                           onEditingChanged: endGesture)
+                        .help(L("Sol / sağ"))
+                }
+                .frame(width: 56)
             }
             .controlSize(.mini)
             .font(.caption)
-            HStack(spacing: 4) {
-                effects
-                Spacer(minLength: 4)
-                if session.armed.contains(track.id) {
-                    input
-                } else {
-                    Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
-                        .controlSize(.mini)
-                        .fixedSize()
-                        .disabled(splitter.work != nil || track.clips.isEmpty)
-                }
+            if session.showsAutomation {
+                AutomationMenu(track: track)
+            } else {
+                chain
             }
             LevelMeter(playback: playback, id: track.id)
         }
@@ -203,6 +203,21 @@ private struct TrackHeader: View {
                 .disabled(splitter.work != nil || track.clips.isEmpty)
             Divider()
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
+        }
+    }
+
+    private var chain: some View {
+        HStack(spacing: 4) {
+            effects
+            Spacer(minLength: 4)
+            if session.armed.contains(track.id) {
+                input
+            } else {
+                Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
+                    .controlSize(.mini)
+                    .fixedSize()
+                    .disabled(splitter.work != nil || track.clips.isEmpty)
+            }
         }
     }
 
@@ -272,6 +287,7 @@ final class ClipDrag: ObservableObject {
     enum Kind: Equatable {
         case move(seconds: Double, tracks: Int)
         case trim(TimelineMath.TrimEdge, to: Double)
+        case fade(TimelineMath.TrimEdge, to: Double)
     }
 
     @Published private(set) var ids: Set<UUID> = []
@@ -305,6 +321,7 @@ private struct TrackLane: View {
             if session.isRecording, session.armed.contains(track.id) {
                 LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond)
             }
+            if session.showsAutomation { AutomationLane(track: track, width: width) }
         }
         .frame(width: width, height: Theme.trackHeight, alignment: .leading)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
@@ -316,6 +333,7 @@ private struct ClipView: View {
     let clip: Project.Clip
     let track: Project.Track
     @ObservedObject var drag: ClipDrag
+    @State private var hovering = false
     private static let tile = 800.0
     private static let handle = 7.0
 
@@ -330,6 +348,8 @@ private struct ClipView: View {
         case .trim(let edge, let time):
             (clip.start, clip.offset, clip.length) = session.project.trimmed(clip, edge, to: time)
             return (clip, 0)
+        case .fade(let edge, let time):
+            return (clip.faded(edge, to: time), 0)
         }
     }
 
@@ -341,16 +361,18 @@ private struct ClipView: View {
             ForEach(0..<Int((width / Self.tile).rounded(.up)), id: \.self) { index in
                 let from = Double(index) * Self.tile
                 WaveformTile(waveform: session.waveforms[clip.file], start: clip.offset + from / session.pointsPerSecond,
-                             pointsPerSecond: session.pointsPerSecond)
+                             pointsPerSecond: session.pointsPerSecond, gain: pow(10, clip.gain / 20))
                     .frame(width: min(Self.tile, width - from))
             }
         }
         .frame(width: width, height: Theme.trackHeight - 12)
+        .overlay(alignment: .leading) { FadeShape(rising: true).fill(.black.opacity(0.5)).frame(width: clip.fadeIn * session.pointsPerSecond) }
+        .overlay(alignment: .trailing) { FadeShape(rising: false).fill(.black.opacity(0.5)).frame(width: clip.fadeOut * session.pointsPerSecond) }
         .background(selected ? Theme.selectedClip : Theme.clip)
         .clipShape(.rect(cornerRadius: 6))
         .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1) }
         .overlay(alignment: .topLeading) {
-            Text(track.name).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
+            Text(clip.gain == 0 ? track.name : track.name + String(format: "  %+.1f dB", clip.gain)).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
                 .frame(width: width, alignment: .leading)
         }
         .opacity(track.mute || clip.mute ? 0.4 : 1)
@@ -359,6 +381,9 @@ private struct ClipView: View {
         .gesture(moving)
         .overlay(alignment: .leading) { handle(.leading) }
         .overlay(alignment: .trailing) { handle(.trailing) }
+        .overlay(alignment: .topLeading) { fadeHandle(.leading, clip, width: width) }
+        .overlay(alignment: .topTrailing) { fadeHandle(.trailing, clip, width: width) }
+        .onHover { hovering = $0 }
         .contextMenu { menu }
         .offset(x: clip.start * session.pointsPerSecond, y: 6 + Double(tracks) * Theme.trackHeight)
         .accessibilityElement()
@@ -412,6 +437,31 @@ private struct ClipView: View {
             )
     }
 
+    /// A dot at the end of the fade, or in the corner where there is none.
+    @ViewBuilder private func fadeHandle(_ edge: TimelineMath.TrimEdge, _ shown: Project.Clip, width: Double) -> some View {
+        let fade = (edge == .leading ? shown.fadeIn : shown.fadeOut) * session.pointsPerSecond
+        if width > 50, hovering || session.selection.contains(clip.id) {
+            Circle().fill(Theme.silver).stroke(.black.opacity(0.6))
+                .frame(width: 9, height: 9)
+                .padding(3)
+                .contentShape(Rectangle())
+                .offset(x: (edge == .leading ? 1 : -1) * max(Self.handle, fade - 7.5))
+                .gesture(
+                    DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                        .onChanged { value in
+                            let from = edge == .leading ? clip.start + clip.fadeIn : clip.end - clip.fadeOut
+                            session.selection = [clip.id]
+                            drag.update([clip.id], .fade(edge, to: from + value.translation.width / session.pointsPerSecond))
+                        }
+                        .onEnded { _ in
+                            if case .fade(let edge, let time) = drag.kind { session.fade(clip.id, edge, to: time) }
+                            drag.end()
+                        }
+                )
+                .help(edge == .leading ? L("Yumuşak giriş") : L("Yumuşak bitiş"))
+        }
+    }
+
     @ViewBuilder private var menu: some View {
         Button(L("Çalma çizgisinde böl")) { perform { session.splitAtPlayhead() } }
         Button(L("Çoğalt")) { perform { session.duplicateSelection() } }
@@ -427,6 +477,20 @@ private struct ClipView: View {
     private func perform(_ action: () -> Void) {
         if !session.selection.contains(clip.id) { session.selection = [clip.id] }
         action()
+    }
+}
+
+/// What a fade takes away: above the line from silence to the full level.
+private struct FadeShape: Shape {
+    let rising: Bool
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.addLines([
+            CGPoint(x: rect.minX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.minY),
+            CGPoint(x: rising ? rect.minX : rect.maxX, y: rect.maxY),
+        ])
+        return path
     }
 }
 
@@ -461,6 +525,7 @@ private struct WaveformTile: View {
     let waveform: Waveform?
     let start: Double
     let pointsPerSecond: Double
+    var gain = 1.0
 
     var body: some View {
         Canvas { context, size in
@@ -468,7 +533,7 @@ private struct WaveformTile: View {
             var path = Path()
             for x in stride(from: 0.0, to: size.width, by: 1) {
                 let time = start + x / pointsPerSecond
-                let peak = Double(waveform.peak(from: time, to: time + 1 / pointsPerSecond))
+                let peak = min(1, gain * Double(waveform.peak(from: time, to: time + 1 / pointsPerSecond)))
                 let height = max(1, peak * (size.height - 8))
                 path.addRect(CGRect(x: x, y: (size.height - height) / 2, width: 1, height: height))
             }

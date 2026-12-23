@@ -54,6 +54,7 @@ private struct ProjectCommands: Commands {
             Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
             Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
             GridPicker(session: session)
+            Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.renaming != nil)
             Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.renaming != nil)
             Divider()
         }
@@ -74,6 +75,12 @@ private struct ProjectCommands: Commands {
             Group {
                 Button(L("Çoğalt")) { session.duplicateSelection() }.keyboardShortcut("d")
                 Button(L("Sustur / Aç")) { session.toggleMuteOfSelection() }.keyboardShortcut("m", modifiers: [.command, .option])
+                Divider()
+                Button(L("Sesini artır (+1 dB)")) { session.changeGainOfSelection(by: 1) }.keyboardShortcut(.upArrow, modifiers: [.command, .option])
+                Button(L("Sesini azalt (−1 dB)")) { session.changeGainOfSelection(by: -1) }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
+                Button(L("En yüksek sesi −1 dB yap")) { session.normalizeSelection() }
+                Button(L("Sesini sıfırla")) { session.resetGainOfSelection() }
+                Divider()
                 Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
             }
             .disabled(session.selection.isEmpty || session.renaming != nil || session.showsTempo)

@@ -6,6 +6,10 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <tracktion_engine/tracktion_engine.h>
 
+#if JUCE_MAC
+ #include <CoreFoundation/CoreFoundation.h>
+#endif
+
 namespace te = tracktion;
 using namespace juce;
 
@@ -402,11 +406,40 @@ void gm_set_position (GMEngine* e, double position)
     e->edit->getTransport().setPosition (te::TimePosition::fromSeconds (jmax (0.0, position)));
 }
 
+/// Compressed files are unpacked in the background before they can be played.
+/// The engine's timers, which run on this thread, start that; a mix that
+/// began earlier would wait for them for ever.
+static bool waitUntilUnpacked (GMEngine* e, te::WaveAudioClip& clip)
+{
+    auto& files = e->engine.getAudioFileManager();
+    clip.beginRenderingNewProxyIfNeeded();
+    const auto playback = clip.getPlaybackFile();
+    if (playback == clip.getAudioFile())
+        return true;
+
+    for (int idle = 0; ! playback.getFile().existsAsFile() || files.proxyGenerator.isProxyBeingGenerated (playback);)
+    {
+        idle = files.proxyGenerator.isProxyBeingGenerated (playback) ? 0 : idle + 1;
+        if (idle > 250) // five seconds in which nothing happened
+            return false;
+       #if JUCE_MAC
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.02, false);
+       #else
+        Thread::sleep (20);
+       #endif
+    }
+    files.forceFileUpdate (playback);
+    return playback.isValid();
+}
+
 bool gm_export_wav (GMEngine* e, const char* path)
 {
     const File file (String::fromUTF8 (path));
     if (gm_length (e) <= 0.0)
         return e->fail ({});
+    for (int i = 0; i < gm_track_count (e); ++i)
+        if (auto* clip = e->clip (i); clip != nullptr && ! waitUntilUnpacked (e, *clip))
+            return e->fail (clip->getName());
 
     // The highest sample rate of the files, so that none loses quality.
     double rate = 44100.0;

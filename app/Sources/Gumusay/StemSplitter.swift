@@ -62,7 +62,7 @@ struct StemDialog: View {
     var body: some View {
         let downloaded = splitter.store.isDownloaded(model)
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("“%@” stem'lere ayrılsın", song.name)).font(.headline).lineLimit(2)
+            Text(L("“%@” stem'lere ayrılsın mı?", song.name)).font(.headline).lineLimit(2)
             Picker(L("Model"), selection: $model) {
                 ForEach(StemModel.allCases) { model in
                     VStack(alignment: .leading, spacing: 2) {

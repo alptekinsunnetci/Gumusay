@@ -27,10 +27,8 @@ struct Service {
         do {
             let (stems, statistics) = try await job.value
             report(["event": "finished", "stems": stems, "seconds": statistics.elapsedSeconds, "speed": statistics.rtfx])
-        } catch is CancellationError {
-            exit(2)
         } catch {
-            if job.isCancelled { exit(2) }
+            if job.isCancelled { _exit(2) }
             report(["event": "failed", "message": error.localizedDescription])
             exit(1)
         }
@@ -61,7 +59,7 @@ struct Service {
         let cancel: @Sendable () -> Void = {
             job.cancel()
             // The model stops between two passages; do not wait for long.
-            DispatchQueue.global().asyncAfter(deadline: .now() + 5) { exit(2) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + 5) { _exit(2) }
         }
         signal(SIGTERM, SIG_IGN) // the source below takes over
         let terminated = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .global())

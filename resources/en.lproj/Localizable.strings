@@ -80,7 +80,7 @@
 "Ayrıştırılamadı: %@" = "The track could not be split: %@";
 "Ayrıştırma süreci beklenmedik biçimde kapandı (%ld). Projeniz etkilenmedi." = "The separation process ended unexpectedly (%ld). Your project is not affected.";
 "Stem'lere ayır…" = "Split into Stems…";
-"“%@” stem'lere ayrılsın" = "Split “%@” into stems";
+"“%@” stem'lere ayrılsın mı?" = "Split “%@” into stems";
 "Model" = "Model";
 "Ayrıştırma bu Mac'te yapılır; ses dosyanız hiçbir yere gönderilmez." = "The work is done on this Mac; your audio is not sent anywhere.";
 "Ayır" = "Split";

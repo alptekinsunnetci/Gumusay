@@ -44,7 +44,7 @@ if separate --models "$MODELS" --output "$WORK/bad" "$WORK/text.wav"; then fail 
 [ ! -e "$WORK/bad" ] || fail "it left something behind"
 
 echo "==> cancelling"
-separate --models "$MODELS" --output "$WORK/cancelled/out" "$WORK/song.m4a" >"$WORK/log" &
+"$AI" separate --model htdemucs_6s --models "$MODELS" --output "$WORK/cancelled/out" "$WORK/song.m4a" >"$WORK/log" &
 JOB=$!
 for _ in $(seq 100); do grep -q '"separating"' "$WORK/log" && break; sleep 0.1; done
 kill "$JOB"

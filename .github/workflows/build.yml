@@ -77,11 +77,15 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
+      # As with the engine: MLX is only compiled again when its version changes.
       - uses: actions/cache@v5
         id: cache
         with:
-          path: build/ai
-          key: ai-macos-26-${{ hashFiles('ai/**', 'scripts/build-ai.sh', 'scripts/collect-licenses.py', 'resources/AI-Info.plist') }}
+          path: |
+            build/ai
+            build/ai-build
+          key: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-${{ hashFiles('ai/**', 'scripts/build-ai.sh', 'scripts/collect-licenses.py', 'resources/AI-Info.plist') }}
+          restore-keys: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
       - name: Build
         if: steps.cache.outputs.cache-hit != 'true'
         run: bash scripts/build-ai.sh
@@ -101,7 +105,7 @@ jobs:
       matrix:
         os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

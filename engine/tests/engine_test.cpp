@@ -105,6 +105,16 @@ static Wav readWav (const fs::path& path)
 }
 
 #ifdef __APPLE__
+/// Makes a compressed file of a tone.
+static fs::path makePacked (const fs::path& folder, double frequency)
+{
+    const auto source = folder / "source.wav", packed = folder / "packed.m4a";
+    writeTone (source, frequency, 0.25, 8.0, 48000);
+    const auto command = "afconvert -f m4af -d aac '" + source.string() + "' '" + packed.string() + "'";
+    check (std::system (command.c_str()) == 0, "make an M4A file");
+    return packed;
+}
+
 static void testDevice (const fs::path& folder, const fs::path& file)
 {
     auto* e = gm_create ((folder / "device settings").string().c_str(), true);
@@ -135,6 +145,20 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         gm_stop (e);
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);
         check (! gm_is_playing (e), "stopped");
+
+        // A compressed file is unpacked while it already plays.
+        gm_track_remove (e, 0);
+        gm_track_add (e, makePacked (folder, 440).string().c_str(), 0, -1);
+        gm_set_position (e, 0);
+        gm_track_level (e, 0);
+        gm_play (e);
+        level = -100;
+        for (int i = 0; i < 100 && level < -20; ++i)
+        {
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+            level = std::max (level, gm_track_level (e, 0));
+        }
+        checkNear (level, -12, 3, "an M4A file is heard at " + std::to_string (gm_position (e)) + " s");
     }
     gm_destroy (e);
 }
@@ -240,6 +264,12 @@ int main (int argc, char** argv)
     checkNear (gm_position (e), 1.5, 1e-3, "position");
 
 #ifdef __APPLE__
+    // A compressed file has to be unpacked first, and the export waits for it.
+    const int m = gm_track_add (e, makePacked (folder, 3000).string().c_str(), 0, -1);
+    const auto level = mix().tone (3000, 0, 0.5, 1.5);
+    check (m >= 0 && level > 0.2, "an M4A file is in a mix made at once: " + std::to_string (level));
+    check (gm_track_remove (e, m), "remove its track");
+
     int lowpass = -1;
     for (int i = 0; i < gm_effect_count (e); ++i)
         if (std::strstr (gm_effect_name (e, i), "AULowpass"))

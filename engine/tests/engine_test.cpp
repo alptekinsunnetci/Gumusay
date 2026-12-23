@@ -11,6 +11,7 @@
 #endif
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -117,15 +118,17 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         gm_track_level (e, 0); // attaches the meter
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false); // like an app that has just opened
         gm_play (e);
+        const auto begin = std::chrono::steady_clock::now();
+        double elapsed = 0;
         float level = -100;
-        for (int i = 0; i < 20; ++i)
+        while (elapsed < 1.5)
         {
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false); // the engine's timers
             level = std::max (level, gm_track_level (e, 0));
-            std::printf ("  %s %.3f s, %.1f dB\n", gm_is_playing (e) ? "playing" : "stopped", gm_position (e), level);
+            elapsed = std::chrono::duration<double> (std::chrono::steady_clock::now() - begin).count();
         }
         check (gm_is_playing (e), "playing on " + device);
-        checkNear (gm_position (e), 1.0, 0.4, "position after a second");
+        checkNear (gm_position (e), elapsed, 0.25, "position follows the clock");
         checkNear (level, -12, 3, "level of the meter");
         gm_stop (e);
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);

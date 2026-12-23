@@ -33,7 +33,7 @@ Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom 
 
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 
-![Piano roll'da bir bas partisi](docs/images/notes-en.png)
+![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
 ## Mikser
 

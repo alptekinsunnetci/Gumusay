@@ -41,7 +41,7 @@ Double-click in the track for a clip, and in the piano roll below for a note. Dr
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one.
 
-![A bass line in the piano roll](docs/images/notes-en.png)
+![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
 ## Mixer
 

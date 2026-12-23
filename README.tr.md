@@ -35,7 +35,7 @@ Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları s
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz.
 
-![Piano roll'da bir bas partisi](docs/images/notes-en.png)
+![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
 ## Mikser
 

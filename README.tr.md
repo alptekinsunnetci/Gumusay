@@ -23,6 +23,10 @@ Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağı
 
 Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
 
+## Tempo ve döngü
+
+Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler kaymaz ve uzamaz.
+
 ## Projeler
 
 Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler içindedir; olduğu gibi başka bir Mac'e taşıyabilir veya yedekleyebilirsiniz. Kanal, klip ve efekt değişiklikleri geri alınabilir. Uygulama beklenmedik biçimde kapanırsa bir sonraki açılışta kaydedilmemiş işinizi kurtarmayı önerir.
@@ -51,8 +55,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.0.3 | MLX ile 6 stem'e kadar ayrıştırma, ayrı süreçte | Yayımlandı |
 | 0.0.4 | Proje dosyası, klip düzenleme, geri alma, çökme sonrası kurtarma | Yayımlandı |
 | 0.0.5 | Çok kanallı kayıt ve dinleme, ses aygıtı seçimi | Yayımlandı |
-| 0.1 | Tempo, metronom, ön sayım ve döngü | Sırada |
-| 0.2 | Mikser, gönderimler, otomasyon, AU ve VST3 eklentileri | Planlandı |
+| 0.1 | Tempo, metronom, ön sayım, döngü ve ızgara | Yayımlandı |
+| 0.2 | Mikser, gönderimler, otomasyon, AU ve VST3 eklentileri | Sırada |
 | 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Planlandı |
 | 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Planlandı |
 | 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |

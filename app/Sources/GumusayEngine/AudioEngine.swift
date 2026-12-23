@@ -39,15 +39,17 @@ public final class AudioEngine {
 
     public var trackCount: Int { Int(gm_track_count(engine)) }
 
-    /// Adds a track that plays a file; returns its index.
-    public func addTrack(file: URL, start: Double) throws -> Int {
-        let index = gm_track_add(engine, file.path, start)
+    /// Adds a track that plays a file, below the given track or at the end;
+    /// returns its index.
+    public func addTrack(file: URL, start: Double, below: Int? = nil) throws -> Int {
+        let index = gm_track_add(engine, file.path, start, Int32(below ?? -1))
         try check(index >= 0)
         return Int(index)
     }
 
     public func removeTrack(_ track: Int) { _ = gm_track_remove(engine, Int32(track)) }
     public func name(of track: Int) -> String { String(cString: gm_track_name(engine, Int32(track))) }
+    public func setName(_ name: String, of track: Int) { gm_track_set_name(engine, Int32(track), name) }
     public func start(of track: Int) -> Double { gm_track_start(engine, Int32(track)) }
     public func length(of track: Int) -> Double { gm_track_length(engine, Int32(track)) }
     public func setStart(_ start: Double, of track: Int) { gm_track_set_start(engine, Int32(track), start) }

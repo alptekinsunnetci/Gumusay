@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Joins the license texts of the software in the engine (THIRD_PARTY.md) into
-one file for the app, as those licenses ask for.
+"""Joins the license texts of the software in the app (THIRD_PARTY.md) into
+files for the app, as those licenses ask for.
 
-    collect-licenses.py <Tracktion modules folder> <JUCE folder> <output>
+    collect-licenses.py engine <folder with tracktion-src and juce-src> <output>
+    collect-licenses.py ai <folder with the Swift packages> <output>
 """
 import re
 import sys
 from pathlib import Path
 
-tracktion, juce, output = map(Path, sys.argv[1:])
+part, sources, output = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
+tracktion, juce = sources / "tracktion-src/modules", sources / "juce-src"
+mlx = sources / "mlx-swift/Source/Cmlx"
 audio, graphics = juce / "modules/juce_audio_formats/codecs", juce / "modules/juce_graphics"
 BSD2 = """Redistribution and use in source and binary forms, with or without modification,
 are permitted provided that the following conditions are met:
@@ -34,7 +37,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."""
 
 # Name, file, and a word the text has to contain. Source files give the
 # comments at their top.
-PARTS = [
+ENGINE = [
     ("Tracktion Engine", tracktion.parent / "LICENSE.md", "GPL"),
     ("JUCE", juce / "LICENSE.md", "AGPL"),
     ("CHOC", tracktion / "3rd_party/choc/LICENSE.md", "ISC"),
@@ -61,6 +64,18 @@ PARTS = [
     ("opusfile", audio / "opus/opusfile/COPYING", "Redistribution"),
     ("libopusenc", audio / "opus/libopusenc/COPYING", "Redistribution"),
 ]
+AI = [
+    ("demucs-mlx-swift, with parts of Demucs and mlx-audio-io", sources / "demucs-mlx-swift/LICENSE", "Meta Platforms"),
+    ("MLX Swift", sources / "mlx-swift/LICENSE", "Permission is hereby granted"),
+    ("MLX", mlx / "mlx/LICENSE", "Permission is hereby granted"),
+    ("MLX C", mlx / "mlx-c/LICENSE", "Permission is hereby granted"),
+    ("PocketFFT", mlx / "mlx/mlx/3rdparty/pocketfft.h", "Redistribution"),
+    ("metal-cpp", mlx / "metal-cpp/LICENSE.txt", "Apache"),
+    ("{fmt}", mlx / "fmt/LICENSE", "Permission is hereby granted"),
+    ("JSON for Modern C++", mlx / "json/LICENSE.MIT", "Permission is hereby granted"),
+    ("Swift Numerics", sources / "swift-numerics/LICENSE.txt", "Apache"),
+]
+PARTS = {"engine": ENGINE, "ai": AI}[part]
 
 
 def leading_comments(source):

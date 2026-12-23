@@ -3,6 +3,7 @@
 
 // Mixes tones of a known level and frequency and measures the result. With
 // --device it plays on the audio output of this Mac instead, if there is one.
+// With --mix <output> <file>... it only mixes the files, for other tests.
 
 #include "gumusay_engine.h"
 
@@ -114,7 +115,7 @@ static void testDevice (const fs::path& folder, const fs::path& file)
     }
     else
     {
-        gm_track_add (e, file.string().c_str(), 0);
+        gm_track_add (e, file.string().c_str(), 0, -1);
         gm_track_level (e, 0); // attaches the meter
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false); // like an app that has just opened
         gm_play (e);
@@ -139,10 +140,30 @@ static void testDevice (const fs::path& folder, const fs::path& file)
 }
 #endif
 
+static int mixFiles (const fs::path& folder, int count, char** files)
+{
+    auto* e = gm_create ((folder / "settings").string().c_str(), false);
+    bool ok = true;
+    for (int i = 1; i < count; ++i)
+        ok = ok && gm_track_add (e, files[i], 0, -1) >= 0;
+    ok = ok && gm_export_wav (e, files[0]);
+    if (! ok)
+        std::printf ("FAIL mix: %s\n", gm_last_error (e));
+    gm_destroy (e);
+    return ok ? 0 : 1;
+}
+
 int main (int argc, char** argv)
 {
     const auto folder = fs::temp_directory_path() / ("gumusay-engine-test-" + std::to_string (std::rand()) + std::to_string ((long long) fs::file_time_type::clock::now().time_since_epoch().count()));
     fs::create_directories (folder);
+    if (argc > 3 && ! std::strcmp (argv[1], "--mix"))
+    {
+        const int status = mixFiles (folder, argc - 2, argv + 2);
+        fs::remove_all (folder);
+        return status;
+    }
+
     const auto low = folder / "low.wav", high = folder / "yüksek ses.wav", out = folder / "mix.wav";
     writeTone (low, 440, 0.25, 2.0, 48000);
     writeTone (high, 1000, 0.25, 2.0, 44100); // another sample rate
@@ -156,8 +177,6 @@ int main (int argc, char** argv)
         fs::remove_all (folder);
         return failures == 0 ? 0 : 1;
     }
-#else
-    (void) argc, (void) argv;
 #endif
 
     auto* e = gm_create ((folder / "settings").string().c_str(), false);
@@ -169,10 +188,10 @@ int main (int argc, char** argv)
 
     check (gm_track_count (e) == 0, "a new project is empty");
     check (! gm_export_wav (e, out.string().c_str()), "an empty project is not exported");
-    check (gm_track_add (e, (folder / "missing.wav").string().c_str(), 0) == -1 && gm_track_count (e) == 0, "a missing file is refused");
+    check (gm_track_add (e, (folder / "missing.wav").string().c_str(), 0, -1) == -1 && gm_track_count (e) == 0, "a missing file is refused");
 
-    check (gm_track_add (e, low.string().c_str(), 0) == 0, "first track");
-    check (gm_track_add (e, high.string().c_str(), 1.0) == 1, "second track");
+    check (gm_track_add (e, low.string().c_str(), 0, -1) == 0, "first track");
+    check (gm_track_add (e, high.string().c_str(), 1.0, -1) == 1, "second track");
     check (gm_track_name (e, 1) == std::string ("yüksek ses"), std::string ("track name: ") + gm_track_name (e, 1));
     check (fs::path (gm_track_file (e, 0)).filename() == "low.wav", "track file");
     checkNear (gm_track_start (e, 1), 1.0, 1e-6, "clip start");
@@ -229,7 +248,7 @@ int main (int argc, char** argv)
     // Its cutoff starts at 6.9 kHz, so a high tone shows whether it works.
     const auto top = folder / "top.wav";
     writeTone (top, 15000, 0.25, 2.0, 48000);
-    const int t = gm_track_add (e, top.string().c_str(), 0);
+    const int t = gm_track_add (e, top.string().c_str(), 0, -1);
     const auto dry = mix().tone (15000, 0, 0.5, 1.5);
     const bool loaded = gm_track_add_effect (e, t, lowpass);
     check (loaded, loaded ? "load it" : std::string ("load it: ") + gm_last_error (e));
@@ -239,6 +258,11 @@ int main (int argc, char** argv)
     check (gm_track_remove_effect (e, t, 0) && gm_track_effect_count (e, t) == 0, "remove it");
     check (gm_track_remove (e, t), "remove its track");
 #endif
+
+    check (gm_track_add (e, high.string().c_str(), 0, 0) == 1 && gm_track_count (e) == 3, "a track below the first");
+    gm_track_set_name (e, 1, "Çalgı");
+    check (gm_track_name (e, 1) == std::string ("Çalgı") && gm_track_name (e, 2) == high.stem().string(), "it has a name of its own");
+    check (gm_track_remove (e, 1), "remove it");
 
     check (gm_track_remove (e, 0) && gm_track_count (e) == 1, "remove a track");
     check (! gm_track_remove (e, 5), "a track that does not exist");

@@ -72,6 +72,50 @@ jobs:
           name: engine
       - run: chmod +x engine_test && ./engine_test ${{ matrix.option }}
 
+  ai:
+    name: AI service
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: build/ai
+          key: ai-macos-26-${{ hashFiles('ai/**', 'scripts/build-ai.sh', 'scripts/collect-licenses.py', 'resources/AI-Info.plist') }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-ai.sh
+      - name: Pack
+        run: tar -cf ai.tar -C build ai # keeps the program executable
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ai
+          path: |
+            ai.tar
+            ai/Package.resolved
+          retention-days: 3
+
+  ai-test:
+    name: AI test (${{ matrix.os }})
+    needs: [engine, ai]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine
+          path: build/engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai
+      - run: tar -xf ai.tar -C build && chmod +x build/engine/engine_test
+      - run: bash scripts/test-ai.sh build/ai/GumusayAI.app build/engine/engine_test "$RUNNER_TEMP/models"
+
   test:
     name: Unit tests
     needs: engine

@@ -15,6 +15,8 @@ Today it plays and mixes audio files, with volume, pan, mute, solo and Audio Uni
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
+![The main window with three tracks playing](docs/images/main-en.png)
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.

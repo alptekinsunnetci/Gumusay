@@ -90,9 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ai
-          path: |
-            ai.tar
-            ai/Package.resolved
+          path: ai.tar
           retention-days: 3
 
   ai-test:

@@ -18,7 +18,7 @@ separate() { "$AI" separate --model htdemucs_6s "$@"; }
 fail() { echo "FAIL: $1"; exit 1; }
 
 python3 scripts/make-demo.py "$WORK/song" --mix
-afconvert -f m4af -d aac -b 256000 "$WORK/song/Song.wav" "$WORK/song.m4a"
+afconvert -f m4af -d aac@44100 -c 2 -b 192000 "$WORK/song/Song.wav" "$WORK/song.m4a"
 
 echo "==> no download without consent"
 if separate --models "$WORK/none" --output "$WORK/out" "$WORK/song.m4a" >"$WORK/log"; then fail "it went on"; fi

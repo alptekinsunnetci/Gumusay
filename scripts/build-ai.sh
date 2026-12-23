@@ -13,7 +13,7 @@ WORK="$PWD/build/ai-build"
 # xcodebuild and not swift build: it compiles the Metal shaders of MLX.
 (cd ai && xcodebuild -scheme GumusayAI -configuration Release \
 	-destination 'platform=macOS,arch=arm64' -derivedDataPath "$WORK" \
-	-skipPackagePluginValidation MTL_IGNORE_WARNINGS=YES -quiet build)
+	-skipPackagePluginValidation -onlyUsePackageVersionsFromResolvedFile MTL_IGNORE_WARNINGS=YES -quiet build)
 
 APP=build/ai/GumusayAI.app
 PRODUCTS="$WORK/Build/Products/Release"

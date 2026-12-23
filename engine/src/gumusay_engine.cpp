@@ -121,6 +121,9 @@ struct GMEngine
         if (openDevice)
         {
             devices.initialise (0, 2);
+            // Nothing uses MIDI yet, and the first scan for MIDI devices, four
+            // seconds after the start, would stop the playback.
+            devices.setMidiDeviceScanIntervalSeconds (0);
             // Until its preparation has run, the device plays nothing.
             devices.dispatchPendingUpdates();
         }

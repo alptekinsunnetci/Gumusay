@@ -299,37 +299,53 @@ struct GMEngine
        #endif
     }
 
-    /// Puts the playhead where a recording is to begin, and waits until the
-    /// audio device has taken note of it. Right after a device was opened, or
-    /// after the playhead was moved, the first block would else be recorded
-    /// as if it belonged to the old position, and the rest after it.
+    /// Waits until the audio device runs and has the playhead where a
+    /// recording is to begin. Right after a device was opened, or after the
+    /// playhead was moved, the first block would else be recorded as if it
+    /// belonged to the old position, and the rest after it.
     bool prepareToRecord()
     {
         if (hosted)
             return true;
         auto& transport = edit->getTransport();
+        const auto start = transport.getPosition();
         transport.ensureContextAllocated();
-        auto* context = transport.getCurrentPlaybackContext();
-        if (context == nullptr)
-            return false;
-        auto& tempos = edit->tempoSequence;
-        auto start = transport.getPosition();
-        if (const auto countIn = edit->getNumCountInBeats(); countIn > 0)
-            start = tempos.toTime (tempos.toBeats (start) - te::BeatDuration::fromBeats (countIn + 0.5));
-        context->postPosition (start);
-        for (int i = 0; i < 1000; ++i) // a wireless device can need seconds
+
+        // Opening a device ends in the run loop, and can take seconds.
+        const auto block = [&transport]() -> int64
         {
-            context = transport.getCurrentPlaybackContext();
-            if (context != nullptr && ! context->getPendingPositionChange()
-                && std::abs ((context->getPosition() - start).inSeconds()) < 0.001)
-                return true;
+            auto* context = transport.getCurrentPlaybackContext();
+            const auto point = context != nullptr ? context->getSyncPoint() : std::nullopt;
+            return point ? point->referenceSamplePosition : 0;
+        };
+        const auto first = block();
+        for (int i = 0; block() == first; ++i)
+        {
+            if (i == 1000)
+                return false;
            #if JUCE_MAC
-            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false); // opening a device ends here
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false);
            #else
             Thread::sleep (5);
            #endif
         }
-        return false;
+
+        // From here on without the run loop, in which the transport takes the
+        // position of the playhead over.
+        auto& tempos = edit->tempoSequence;
+        auto playhead = start;
+        if (const auto countIn = edit->getNumCountInBeats(); countIn > 0)
+            playhead = tempos.toTime (tempos.toBeats (start) - te::BeatDuration::fromBeats (countIn + 0.5));
+        transport.setPosition (start);
+        auto* context = transport.getCurrentPlaybackContext();
+        context->postPosition (playhead);
+        for (int i = 0; context->getPendingPositionChange() || std::abs ((context->getPosition() - playhead).inSeconds()) > 0.001; ++i)
+        {
+            if (i == 1000)
+                return false;
+            Thread::sleep (1);
+        }
+        return true;
     }
 
     /// What is being recorded now.

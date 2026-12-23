@@ -82,10 +82,10 @@ void gm_set_position(GMEngine *, double position);
 bool gm_record(GMEngine *, const char *folder);
 bool gm_is_recording(GMEngine *);
 
-// The takes of the last gm_record. Once the recording has ended,
-// gm_takes_finish says how many there are, without those that got no sound;
-// before that, their lengths are 0. They are not clips yet: that is up to the
-// app.
+// The takes of the last gm_record. While it runs their lengths are 0, and a
+// track can go on in a new file, for example when the audio device changes.
+// Once it has ended, gm_takes_finish says how many takes there are, in all
+// files that got sound. They are not clips yet: that is up to the app.
 int gm_take_count(GMEngine *);
 int gm_takes_finish(GMEngine *);
 const char *gm_take_track(GMEngine *, int take);

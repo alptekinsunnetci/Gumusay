@@ -288,6 +288,22 @@ struct GMEngine
             device->setMonitorMode (monitor ? te::InputDevice::MonitorMode::on : te::InputDevice::MonitorMode::off);
         }
         edit->dispatchPendingUpdatesSynchronously();
+        // The inputs take note of their tracks a moment later, and would end
+        // a recording that has begun by then.
+       #if JUCE_MAC
+        for (int i = 0; i < 100 && CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.002, true) == kCFRunLoopRunHandledSource; ++i) {}
+       #endif
+    }
+
+    /// What is being recorded now.
+    void findTakes()
+    {
+        std::vector<Take> found;
+        for (auto* instance : edit->getAllInputDevices())
+            for (auto& [id, input] : inputs)
+                if (auto* target = track (id.c_str()); target != nullptr && instance->isRecording (target->itemID))
+                    found.push_back ({ id, instance->getRecordingFile (target->itemID), instance->getPunchInTime (target->itemID).inSeconds() });
+        takes = std::move (found);
     }
 
     const char* text (const String& string)
@@ -600,12 +616,7 @@ bool gm_record (GMEngine* e, const char* folder)
     ui.lastMessage = {};
     e->takes.clear();
     e->edit->getTransport().record (false);
-
-    for (auto* instance : e->edit->getAllInputDevices())
-        for (auto& [id, input] : e->inputs)
-            if (auto* track = e->track (id.c_str()); track != nullptr && instance->isRecording (track->itemID))
-                e->takes.push_back ({ id, instance->getRecordingFile (track->itemID),
-                                      instance->getPunchInTime (track->itemID).inSeconds() });
+    e->findTakes();
     if (! e->takes.empty())
         return true;
     e->edit->getTransport().stop (true, false);
@@ -614,36 +625,44 @@ bool gm_record (GMEngine* e, const char* folder)
 
 bool gm_is_recording (GMEngine* e) { return e->edit->getTransport().isRecording(); }
 
-int gm_take_count (GMEngine* e) { return (int) e->takes.size(); }
+int gm_take_count (GMEngine* e)
+{
+    if (gm_is_recording (e))
+        e->findTakes();
+    return (int) e->takes.size();
+}
 
 int gm_takes_finish (GMEngine* e)
 {
-    std::erase_if (e->takes, [e] (GMEngine::Take& take)
+    // The engine has made clips of them, which the app does not know.
+    std::vector<te::WaveAudioClip::Ptr> made;
+    e->takes.clear();
+    for (auto& [id, input] : e->inputs)
     {
-        auto* track = e->track (take.track.c_str());
-        if (take.length > 0)
-            return false;
-        if (track != nullptr)
+        auto* track = e->track (id.c_str());
+        if (track == nullptr)
+            continue;
+        for (auto* clip : track->getClips())
         {
-            for (auto* clip : track->getClips())
-            {
-                auto* wave = dynamic_cast<te::WaveAudioClip*> (clip);
-                if (wave == nullptr || wave->getSourceFileReference().getFile() != take.file)
-                    continue;
-                take.start = wave->getPosition().getStart().inSeconds();
-                take.length = jmin (wave->getPosition().getLength().inSeconds(), gm_file_length (e, take.file.getFullPathName().toRawUTF8()));
-                wave->removeFromParent(); // the app decides what becomes of it
-                break;
-            }
+            const auto known = std::any_of (e->clips.begin(), e->clips.end(), [clip] (auto& entry) { return entry.second.get() == clip; });
+            auto* wave = dynamic_cast<te::WaveAudioClip*> (clip);
+            if (known || wave == nullptr)
+                continue;
+            const auto file = wave->getSourceFileReference().getFile();
+            const auto position = wave->getPosition();
+            e->takes.push_back ({ id, file, position.getStart().inSeconds(),
+                                  jmin (position.getLength().inSeconds(), gm_file_length (e, file.getFullPathName().toRawUTF8())) });
+            made.push_back (wave);
         }
-        return take.length <= 0;
-    });
-    return gm_take_count (e);
+    }
+    for (auto& clip : made)
+        clip->removeFromParent();
+    return (int) e->takes.size();
 }
 
 static GMEngine::Take takeAt (GMEngine* e, int index)
 {
-    return isPositiveAndBelow (index, gm_take_count (e)) ? e->takes[(size_t) index] : GMEngine::Take();
+    return isPositiveAndBelow (index, (int) e->takes.size()) ? e->takes[(size_t) index] : GMEngine::Take();
 }
 
 const char* gm_take_track (GMEngine* e, int index) { return e->text (String::fromUTF8 (takeAt (e, index).track.c_str())); }

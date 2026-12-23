@@ -9,7 +9,7 @@ Bugün ses dosyalarını çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi,
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
-![Üç kanal çalarken ana pencere](docs/images/main-en.png)
+![Kliplere bölünmüş üç kanallı bir proje](docs/images/main-en.png)
 
 ## Şarkıyı stem'lere ayırma
 

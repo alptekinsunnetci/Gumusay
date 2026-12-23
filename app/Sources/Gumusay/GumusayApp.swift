@@ -15,7 +15,9 @@ struct GumusayApp: App {
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 860, minHeight: 480)
         }
-        .defaultSize(width: 1180, height: 720)
+        // Not wider than the screen: a question at the start keeps macOS from
+        // moving the window into view.
+        .defaultSize(width: min(1180, NSScreen.main?.visibleFrame.width ?? 1180), height: 720)
         .commands { ProjectCommands(session: .shared) }
         Settings {
             SettingsView().environmentObject(Updater.shared)

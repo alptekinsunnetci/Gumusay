@@ -13,13 +13,13 @@ import Foundation
 let arguments = CommandLine.arguments.dropFirst()
 let numbers = arguments.compactMap(Double.init)
 
-func pause(_ seconds: Double = 0.05) { Thread.sleep(forTimeInterval: seconds) }
+func rest(_ seconds: Double = 0.05) { Thread.sleep(forTimeInterval: seconds) }
 
 func mouse(_ type: CGEventType, _ x: Double, _ y: Double, clicks: Int64 = 1) {
     let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)!
     event.setIntegerValueField(.mouseEventClickState, value: clicks)
     event.post(tap: .cghidEventTap)
-    pause()
+    rest()
 }
 
 func key(_ code: CGKeyCode, _ flags: CGEventFlags = [], text: String? = nil) {
@@ -28,7 +28,7 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags = [], text: String? = nil) {
         event.flags = flags
         if let text { event.keyboardSetUnicodeString(stringLength: text.utf16.count, unicodeString: Array(text.utf16)) }
         event.post(tap: .cghidEventTap)
-        pause()
+        rest()
     }
 }
 
@@ -48,7 +48,7 @@ case "drag":
     mouse(.mouseMoved, x, y)
     mouse(.leftMouseDown, x, y)
     for step in 1...10 { mouse(.leftMouseDragged, x + dx * Double(step) / 10, y + dy * Double(step) / 10) }
-    pause(0.2)
+    rest(0.2)
     mouse(.leftMouseUp, x + dx, y + dy)
 case "key":
     var flags: CGEventFlags = []
@@ -61,4 +61,4 @@ case "type":
 default:
     exit(64)
 }
-pause(0.3)
+rest(0.3)

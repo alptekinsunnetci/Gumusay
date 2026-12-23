@@ -15,7 +15,7 @@ Today it plays, cuts and mixes audio files, with volume, pan, mute, solo and Aud
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
-![The main window with three tracks playing](docs/images/main-en.png)
+![A project with three tracks, cut into clips](docs/images/main-en.png)
 
 ## Splitting songs into stems
 

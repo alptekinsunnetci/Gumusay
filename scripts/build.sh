@@ -3,19 +3,23 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Builds build/Gumusay.app (ad-hoc signed) and build/Gumusay-<version>.dmg.
-# Needs an Apple silicon Mac with Xcode 26 or its Command Line Tools.
+# Needs an Apple silicon Mac with Xcode 26, CMake and Ninja.
 #
-#   bash scripts/build.sh [--debug] [--skip-dmg]
+#   bash scripts/build.sh [--debug] [--skip-dmg] [--skip-engine]
+#
+# --skip-engine uses the engine that is already in build/engine.
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 CONFIG=release
 DMG=1
+ENGINE=1
 for option in "$@"; do
 	case "$option" in
 	--debug) CONFIG=debug ;;
 	--skip-dmg) DMG=0 ;;
+	--skip-engine) ENGINE=0 ;;
 	*)
 		echo "unknown option: $option" >&2
 		exit 1
@@ -30,6 +34,9 @@ APP=build/Gumusay.app
 echo "==> Gümüşay $VERSION ($BUILD), $CONFIG"
 
 python3 scripts/check-strings.py
+[ "$ENGINE" = 0 ] || bash scripts/build-engine.sh
+# SwiftPM does not notice a new engine: link again.
+rm -f app/.build/*/"$CONFIG"/Gumusay
 swift build -c "$CONFIG" --package-path app --product Gumusay
 BIN="$(swift build -c "$CONFIG" --package-path app --show-bin-path)"
 

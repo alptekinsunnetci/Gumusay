@@ -33,12 +33,31 @@
 "Kaynak kodu" = "Source Code";
 "Yeni sürümleri günde bir kez denetle" = "Check for new versions once a day";
 "Sürüm" = "Version";
-"Sürüm %@" = "Version %@";
 
-/* Welcome window */
-"Açık kaynaklı DAW. Yapay zekâ Mac'inizde çalışır, sesiniz Mac'inizden çıkmaz." = "An open-source DAW. The AI runs on your Mac, and your audio never leaves it.";
-"Bu, kurulum ve güncelleme zincirini deneyen ilk ön sürüm; henüz ses düzenlemiyor. Sırada:" = "This first preview tests installing and updating; it does not edit audio yet. Coming next:";
-"Çok kanallı kayıt, klip düzenleme, 6 stem ayrıştırma" = "Multitrack recording, clip editing, 6-stem separation";
-"Mikser, otomasyon, AU ve VST3 eklentileri" = "Mixer, automation, AU and VST3 plug-ins";
-"Piano roll, enstrümanlar, sesten MIDI'ye" = "Piano roll, instruments, audio to MIDI";
-"Projenin tonuna ve temposuna uyan parça üretimi" = "Generated parts that fit the key and tempo of the project";
+/* Project window */
+"Ses dosyalarını buraya bırakın" = "Drop audio files here";
+"Ses dosyası ekle…" = "Add Audio Files…";
+"Dışa aktar…" = "Export…";
+"Miks" = "Mix";
+"Çalma" = "Playback";
+"Çal / Durdur" = "Play / Stop";
+"Çal" = "Play";
+"Durdur" = "Stop";
+"Başa dön" = "Return to Start";
+"Yakınlaştır" = "Zoom";
+"Ses çıkışı yok" = "No audio output";
+"Ses çıkışı bulunamadı." = "No audio output was found.";
+"Sustur" = "Mute";
+"Yalnızca bunu çal" = "Solo";
+"Ses düzeyi" = "Volume";
+"Sol / sağ" = "Left / right";
+"Efekt" = "Effect";
+"Efekti kaldır" = "Remove Effect";
+"Kanalı sil" = "Delete Track";
+"Taşımak için sürükleyin" = "Drag to move";
+"Şu dosyalar açılamadı: %@" = "These files could not be opened: %@";
+"%@ eklentisi açılamadı." = "The plug-in %@ could not be opened.";
+"%@ dışa aktarılamadı." = "%@ could not be exported.";
+"Proje kaydedilmeden kapatılsın mı?" = "Close the project without saving?";
+"Bu ön sürüm proje kaydedemiyor. Sonucu saklamak için önce WAV olarak dışa aktarın." = "This preview cannot save projects. To keep the result, export it as WAV first.";
+"Vazgeç" = "Keep Editing";

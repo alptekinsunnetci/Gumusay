@@ -11,6 +11,8 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
+Today it plays and mixes audio files, with volume, pan, mute, solo and Audio Unit effects, and exports the mix. It cannot record or save projects yet.
+
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
 ## Installing
@@ -35,7 +37,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | Version | Contents | State |
 | --- | --- | --- |
 | 0.0.1 | Installing and updating | Released |
-| 0.0.x | Proofs: audio engine in a SwiftUI app, stem separation on MLX, generating a part for a project | Next |
+| 0.0.2 | Audio engine: playing and mixing audio files, Audio Unit effects, WAV export | Released |
+| 0.0.3 | Stem separation on MLX, in a process of its own | Next |
 | 0.1 | Multitrack recording, clip editing, project files, 6-stem separation, WAV export | Planned |
 | 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Planned |
 | 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
@@ -47,6 +50,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 With Xcode 26 on an Apple silicon Mac:
 
 ```bash
+brew install cmake ninja
 bash scripts/build.sh      # build/Gumusay.app and the disk image
 swift test --package-path app
 ```

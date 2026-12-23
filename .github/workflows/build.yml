@@ -9,7 +9,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, "work/**"]
     tags: ["v*"]
     paths-ignore: ["Casks/**", "docs/**", "*.md"] # does not apply to tags
   pull_request:
@@ -19,8 +19,42 @@ permissions:
   contents: read
 
 jobs:
+  engine:
+    name: Audio engine
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: build/engine
+          key: engine-${{ runner.os }}-${{ hashFiles('engine/**', 'scripts/build-engine.sh') }}
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-engine.sh
+      - name: Test
+        run: build/engine/engine_test --device
+      - uses: actions/upload-artifact@v7
+        with:
+          name: engine
+          path: build/engine/libGumusayEngine.a
+          retention-days: 3
+
+  test:
+    name: Unit tests
+    needs: engine
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine
+          path: build/engine
+      - run: swift test --package-path app
+
   app:
-    name: Build and test
+    name: App
+    needs: engine
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -29,10 +63,12 @@ jobs:
       - name: The tag matches VERSION
         if: startsWith(github.ref, 'refs/tags/v')
         run: test "$GITHUB_REF_NAME" = "v$(tr -d '[:space:]' <VERSION)"
-      - name: Unit tests
-        run: swift test --package-path app
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine
+          path: build/engine
       - name: Build
-        run: bash scripts/build.sh
+        run: bash scripts/build.sh --skip-engine
       - name: Checksum
         run: cd build && shasum -a 256 Gumusay-*.dmg | tee SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
@@ -78,7 +114,7 @@ jobs:
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [app, update, screenshots]
+    needs: [test, app, update, screenshots]
     runs-on: ubuntu-latest
     permissions:
       contents: write

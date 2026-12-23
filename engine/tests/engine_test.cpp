@@ -1,0 +1,237 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+// Mixes tones of a known level and frequency and measures the result. With
+// --device it also plays on the audio output of this Mac, if there is one.
+
+#include "gumusay_engine.h"
+
+#ifdef __APPLE__
+ #include <CoreFoundation/CoreFoundation.h>
+#endif
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+static int failures = 0;
+
+static void check (bool ok, const std::string& what)
+{
+    std::printf ("%s %s\n", ok ? "PASS" : "FAIL", what.c_str());
+    std::fflush (stdout);
+    failures += ok ? 0 : 1;
+}
+
+static void checkNear (double value, double expected, double tolerance, const std::string& what)
+{
+    char text[256];
+    std::snprintf (text, sizeof (text), "%s: %.4f (expected %.4f)", what.c_str(), value, expected);
+    check (std::abs (value - expected) <= tolerance, text);
+}
+
+template <typename T>
+static void put (std::ofstream& out, T value) { out.write (reinterpret_cast<const char*> (&value), sizeof (value)); }
+
+/// A mono 16-bit WAV file with a sine wave.
+static void writeTone (const fs::path& path, double frequency, double amplitude, double seconds, int rate)
+{
+    std::ofstream out (path, std::ios::binary);
+    const auto frames = (uint32_t) (seconds * rate);
+    out << "RIFF"; put<uint32_t> (out, 36 + frames * 2);
+    out << "WAVEfmt "; put<uint32_t> (out, 16); put<uint16_t> (out, 1); put<uint16_t> (out, 1);
+    put<uint32_t> (out, (uint32_t) rate); put<uint32_t> (out, (uint32_t) rate * 2);
+    put<uint16_t> (out, 2); put<uint16_t> (out, 16);
+    out << "data"; put<uint32_t> (out, frames * 2);
+    for (uint32_t i = 0; i < frames; ++i)
+        put<int16_t> (out, (int16_t) std::lround (32767 * amplitude * std::sin (2 * M_PI * frequency * i / rate)));
+}
+
+struct Wav
+{
+    int rate = 0, channels = 0, bits = 0;
+    std::vector<double> samples;
+
+    double seconds() const { return channels ? (double) samples.size() / channels / rate : 0; }
+
+    /// The amplitude of one frequency in part of a channel.
+    double tone (double frequency, int channel, double from, double to) const
+    {
+        double re = 0, im = 0;
+        const auto first = (size_t) (from * rate), last = (size_t) (to * rate);
+        for (auto i = first; i < last && i * (size_t) channels + (size_t) channel < samples.size(); ++i)
+        {
+            const auto s = samples[i * (size_t) channels + (size_t) channel];
+            re += s * std::cos (2 * M_PI * frequency * (double) i / rate);
+            im += s * std::sin (2 * M_PI * frequency * (double) i / rate);
+        }
+        return 2 * std::hypot (re, im) / (double) (last - first);
+    }
+};
+
+static Wav readWav (const fs::path& path)
+{
+    std::ifstream in (path, std::ios::binary);
+    std::vector<unsigned char> b ((std::istreambuf_iterator<char> (in)), {});
+    auto u16 = [&] (size_t i) { return b[i] | b[i + 1] << 8; };
+    auto u32 = [&] (size_t i) { return (uint32_t) u16 (i) | (uint32_t) u16 (i + 2) << 16; };
+    Wav wav;
+    for (size_t at = 12; at + 8 <= b.size(); at += 8 + u32 (at + 4) + (u32 (at + 4) & 1))
+    {
+        if (! std::memcmp (&b[at], "fmt ", 4))
+        {
+            wav.channels = u16 (at + 10);
+            wav.rate = (int) u32 (at + 12);
+            wav.bits = u16 (at + 22);
+        }
+        else if (! std::memcmp (&b[at], "data", 4) && wav.bits == 24)
+        {
+            for (size_t i = at + 8; i + 3 <= at + 8 + u32 (at + 4) && i + 3 <= b.size(); i += 3)
+                wav.samples.push_back ((int32_t) ((uint32_t) b[i] << 8 | (uint32_t) b[i + 1] << 16 | (uint32_t) b[i + 2] << 24) / 2147483648.0);
+        }
+    }
+    return wav;
+}
+
+#ifdef __APPLE__
+static void testDevice (const fs::path& folder, const fs::path& file)
+{
+    auto* e = gm_create ((folder / "device settings").string().c_str(), true);
+    const std::string device = gm_device_name (e);
+    if (device.empty())
+    {
+        std::printf ("SKIP playback: no audio output\n");
+    }
+    else
+    {
+        gm_track_add (e, file.string().c_str(), 0);
+        gm_track_level (e, 0); // attaches the meter
+        gm_play (e);
+        float level = -100;
+        for (int i = 0; i < 20; ++i)
+        {
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false); // the engine's timers
+            level = std::max (level, gm_track_level (e, 0));
+        }
+        check (gm_is_playing (e), "playing on " + device);
+        checkNear (gm_position (e), 1.0, 0.4, "position after a second");
+        checkNear (level, -12, 3, "level of the meter");
+        gm_stop (e);
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);
+        check (! gm_is_playing (e), "stopped");
+    }
+    gm_destroy (e);
+}
+#endif
+
+int main (int argc, char** argv)
+{
+    const auto folder = fs::temp_directory_path() / ("gumusay-engine-test-" + std::to_string (std::rand()) + std::to_string ((long long) fs::file_time_type::clock::now().time_since_epoch().count()));
+    fs::create_directories (folder);
+    const auto low = folder / "low.wav", high = folder / "yüksek ses.wav", out = folder / "mix.wav";
+    writeTone (low, 440, 0.25, 2.0, 48000);
+    writeTone (high, 1000, 0.25, 2.0, 44100); // another sample rate
+
+    auto* e = gm_create ((folder / "settings").string().c_str(), false);
+    auto mix = [&] {
+        check (gm_export_wav (e, out.string().c_str()), std::string ("export ") + gm_last_error (e));
+        return readWav (out);
+    };
+
+    check (gm_track_count (e) == 0, "a new project is empty");
+    check (! gm_export_wav (e, out.string().c_str()), "an empty project is not exported");
+    check (gm_track_add (e, (folder / "missing.wav").string().c_str(), 0) == -1 && gm_track_count (e) == 0, "a missing file is refused");
+
+    check (gm_track_add (e, low.string().c_str(), 0) == 0, "first track");
+    check (gm_track_add (e, high.string().c_str(), 1.0) == 1, "second track");
+    check (gm_track_name (e, 1) == std::string ("yüksek ses"), std::string ("track name: ") + gm_track_name (e, 1));
+    check (fs::path (gm_track_file (e, 0)).filename() == "low.wav", "track file");
+    checkNear (gm_track_start (e, 1), 1.0, 1e-6, "clip start");
+    checkNear (gm_track_length (e, 1), 2.0, 0.001, "clip length");
+    checkNear (gm_length (e), 3.0, 0.001, "project length");
+
+    auto wav = mix();
+    check (wav.rate == 48000 && wav.channels == 2 && wav.bits == 24, "48 kHz, stereo, 24 bit");
+    checkNear (wav.seconds(), 3.0, 0.01, "length of the mix");
+    const auto centre = wav.tone (440, 0, 0.2, 0.8);
+    check (centre > 0.15 && centre < 0.26, "level of a centred track: " + std::to_string (centre));
+    checkNear (wav.tone (440, 1, 0.2, 0.8), centre, 1e-3, "left equals right");
+    checkNear (wav.tone (1000, 0, 0.2, 0.8), 0, 1e-3, "the second clip has not started");
+    checkNear (wav.tone (1000, 0, 1.2, 1.8), centre, 0.01, "both clips play");
+    checkNear (wav.tone (440, 0, 1.2, 1.8), centre, 1e-3, "the first goes on");
+    checkNear (wav.tone (440, 0, 2.2, 2.8), 0, 1e-3, "the first has ended");
+
+    gm_track_set_volume (e, 0, -12);
+    checkNear (gm_track_volume (e, 0), -12, 0.05, "volume");
+    wav = mix();
+    checkNear (20 * std::log10 (wav.tone (440, 0, 0.2, 0.8) / centre), -12, 0.1, "the mix is 12 dB lower");
+    gm_track_set_volume (e, 0, 0);
+
+    gm_track_set_pan (e, 0, -1);
+    wav = mix();
+    check (wav.tone (440, 0, 0.2, 0.8) > 0.2 && wav.tone (440, 1, 0.2, 0.8) < 1e-3, "panned to the left");
+    gm_track_set_pan (e, 0, 0);
+
+    gm_track_set_mute (e, 0, true);
+    check (gm_track_mute (e, 0), "mute");
+    wav = mix();
+    check (wav.tone (440, 0, 1.2, 1.8) < 1e-3 && wav.tone (1000, 0, 1.2, 1.8) > 0.1, "a muted track is silent");
+    gm_track_set_mute (e, 0, false);
+
+    gm_track_set_solo (e, 0, true);
+    check (gm_track_solo (e, 0), "solo");
+    wav = mix();
+    check (wav.tone (440, 0, 1.2, 1.8) > 0.1 && wav.tone (1000, 0, 1.2, 1.8) < 1e-3, "only the solo track plays");
+    gm_track_set_solo (e, 0, false);
+
+    gm_track_set_start (e, 1, 0.0);
+    wav = mix();
+    check (wav.tone (1000, 0, 0.2, 0.8) > 0.1, "a moved clip plays at its new place");
+
+    gm_set_position (e, 1.5);
+    checkNear (gm_position (e), 1.5, 1e-3, "position");
+
+#ifdef __APPLE__
+    int lowpass = -1;
+    for (int i = 0; i < gm_effect_count (e); ++i)
+        if (std::strstr (gm_effect_name (e, i), "AULowpass"))
+            lowpass = i;
+    check (lowpass >= 0, "found Apple's low-pass filter among " + std::to_string (gm_effect_count (e)) + " Audio Units");
+    // Its cutoff starts at 6.9 kHz, so a high tone shows whether it works.
+    const auto top = folder / "top.wav";
+    writeTone (top, 15000, 0.25, 2.0, 48000);
+    const int t = gm_track_add (e, top.string().c_str(), 0);
+    const auto dry = mix().tone (15000, 0, 0.5, 1.5);
+    check (gm_track_add_effect (e, t, lowpass), std::string ("load it: ") + gm_last_error (e));
+    check (gm_track_effect_count (e, t) == 1, std::string ("in the chain: ") + gm_track_effect_name (e, t, 0));
+    const auto wet = mix().tone (15000, 0, 0.5, 1.5);
+    check (dry > 0.1 && wet < dry * 0.5, "it filters: " + std::to_string (dry) + " -> " + std::to_string (wet));
+    check (gm_track_remove_effect (e, t, 0) && gm_track_effect_count (e, t) == 0, "remove it");
+    check (gm_track_remove (e, t), "remove its track");
+#endif
+
+    check (gm_track_remove (e, 0) && gm_track_count (e) == 1, "remove a track");
+    check (! gm_track_remove (e, 5), "a track that does not exist");
+    wav = mix();
+    check (wav.tone (440, 0, 0.2, 0.8) < 1e-3 && wav.tone (1000, 0, 0.2, 0.8) > 0.1, "a removed track is silent");
+
+    gm_destroy (e);
+#ifdef __APPLE__
+    if (argc > 1 && ! std::strcmp (argv[1], "--device"))
+        testDevice (folder, low);
+#else
+    (void) argc, (void) argv;
+#endif
+    fs::remove_all (folder);
+    std::printf ("%d failures\n", failures);
+    return failures == 0 ? 0 : 1;
+}

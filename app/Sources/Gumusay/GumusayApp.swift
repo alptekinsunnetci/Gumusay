@@ -10,14 +10,23 @@ struct GumusayApp: App {
 
     var body: some Scene {
         Window("Gümüşay", id: "main") {
-            WelcomeView()
-                .environmentObject(Updater.shared)
+            ArrangeView()
+                .environmentObject(Session.shared)
                 .preferredColorScheme(.dark)
+                .frame(minWidth: 860, minHeight: 480)
         }
-        .windowResizability(.contentSize)
+        .defaultSize(width: 1180, height: 720)
         .commands {
             CommandGroup(after: .appInfo) {
                 Button(L("Güncellemeleri denetle…")) { Updater.shared.checkNow() }
+            }
+            CommandGroup(replacing: .newItem) {
+                Button(L("Ses dosyası ekle…")) { Session.shared.chooseFiles() }.keyboardShortcut("i")
+                Button(L("Dışa aktar…")) { Session.shared.export() }.keyboardShortcut("e")
+            }
+            CommandMenu(L("Çalma")) {
+                Button(L("Çal / Durdur")) { Session.shared.togglePlay() }.keyboardShortcut(.space, modifiers: [])
+                Button(L("Başa dön")) { Session.shared.seek(0) }.keyboardShortcut(.return, modifiers: [])
             }
             CommandGroup(replacing: .help) {
                 Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
@@ -30,9 +39,19 @@ struct GumusayApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Set when the question about the open project was already asked.
+    static var mayQuit = false
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        Session.shared.add(CommandLineTool.filesToOpen(CommandLine.arguments))
         Updater.shared.start()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        AppDelegate.mayQuit || Session.shared.confirmClosing() ? .terminateNow : .terminateCancel
+    }
+
+    func applicationWillTerminate(_ notification: Notification) { Session.shared.close() }
 }

@@ -91,7 +91,7 @@ final class Updater: ObservableObject {
 
     /// Downloads, checks and installs the new version, then restarts.
     func install() {
-        guard let release, phase == .available else { return }
+        guard let release, phase == .available, Session.shared.confirmClosing() else { return }
         phase = .downloading(0)
         download = Task {
             do {
@@ -110,6 +110,7 @@ final class Updater: ObservableObject {
                     try installer.install(try installer.prepare(image: image, version: release.version))
                 }.value
                 try installer.relaunchAfterExit(removing: old)
+                AppDelegate.mayQuit = true
                 NSApp.terminate(nil)
             } catch {
                 let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled

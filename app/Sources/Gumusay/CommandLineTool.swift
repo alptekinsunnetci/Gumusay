@@ -12,7 +12,10 @@ import GumusayCore
 ///
 /// and with a window:
 ///
-///   --open <file> …            adds these audio files to the new project
+///   --open=<file>              adds an audio file to the new project; may be
+///                              repeated. (A path on its own would make macOS
+///                              open a document instead of the window.)
+///   --play                     starts playing
 ///
 /// The release tests use it to prove that every version can be updated.
 enum CommandLineTool {
@@ -40,8 +43,7 @@ enum CommandLineTool {
     }
 
     static func filesToOpen(_ arguments: [String]) -> [URL] {
-        guard let option = arguments.firstIndex(of: "--open") else { return [] }
-        return arguments[(option + 1)...].prefix { !$0.hasPrefix("-") }.map { URL(filePath: $0) }
+        arguments.filter { $0.hasPrefix("--open=") }.map { URL(filePath: String($0.dropFirst("--open=".count))) }
     }
 
     private static func selfUpdate(relaunch: Bool) async throws {

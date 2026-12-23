@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Session.shared.add(CommandLineTool.filesToOpen(CommandLine.arguments))
+        if CommandLine.arguments.contains("--play") { Session.shared.togglePlay() }
         Updater.shared.start()
     }
 

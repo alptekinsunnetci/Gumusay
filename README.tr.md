@@ -1,0 +1,36 @@
+<p align="center"><img src="docs/images/icon.png" width="128" height="128" alt="Gümüşay simgesi"></p>
+<h1 align="center">Gümüşay</h1>
+<p align="center">macOS için açık kaynaklı müzik prodüksiyon programı (DAW). Yapay zekâsı kendi Mac'inizde çalışır.</p>
+<p align="center"><a href="README.md">English</a> · <strong>Türkçe</strong></p>
+
+> **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
+
+Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
+
+## Kurulum
+
+Apple silicon işlemcili bir Mac ve macOS 15 Sequoia veya üstü gerekir.
+
+```bash
+brew install --cask alptekinsunnetci/tap/gumusay
+```
+
+Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunnetci/Gumusay/releases/latest) da indirebilirsiniz. Uygulama henüz Apple onaylı (notarized) olmadığı için macOS indirilen kopyanın ilk açılışını engeller; **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç** ile izin verin. Homebrew ile kurulumda bu adım gerekmez.
+
+## Güncelleme
+
+**Gümüşay > Güncellemeleri denetle…** yenilikleri gösterir ve yeni sürümü kurar. Uygulama kendini değiştirmeden önce indirilen dosyayı yayımlanan SHA-256 sağlamasıyla karşılaştırır; yeni kopyanın kimliğini, sürümünü ve kod imzasını denetler, sonra yeniden açılır. Yeni sürüm var mı diye günde bir kez kendisi de bakar; bunu Ayarlar'dan kapatabilirsiniz. `brew upgrade --cask gumusay` da çalışır.
+
+## Durum
+
+| Sürüm | İçerik | Durum |
+| --- | --- | --- |
+| 0.0.1 | Kurulum ve güncelleme | Yayımlandı |
+| 0.0.x | Denemeler: SwiftUI içinde ses motoru, MLX ile stem ayrıştırma, projeye uyumlu parça üretimi | Sırada |
+| 0.1 | Çok kanallı kayıt, klip düzenleme, proje dosyası, 6 stem ayrıştırma, WAV dışa aktarma | Planlandı |
+| 0.2 | Mikser, gönderimler, otomasyon, AU ve VST3 eklentileri | Planlandı |
+| 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Planlandı |
+| 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Planlandı |
+| 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
+
+Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

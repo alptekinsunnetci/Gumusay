@@ -1,0 +1,57 @@
+<p align="center"><img src="docs/images/icon.png" width="128" height="128" alt="Gümüşay icon"></p>
+<h1 align="center">Gümüşay</h1>
+<p align="center">An open-source digital audio workstation for macOS whose AI runs on your own Mac.</p>
+<p align="center">
+  <a href="https://github.com/alptekinsunnetci/Gumusay/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/alptekinsunnetci/Gumusay?label=release&color=3a4a8c"></a>
+  <a href="https://github.com/alptekinsunnetci/Gumusay/actions/workflows/build.yml"><img alt="Build" src="https://github.com/alptekinsunnetci/Gumusay/actions/workflows/build.yml/badge.svg?branch=main"></a>
+  <img alt="macOS 15 or later, Apple silicon" src="https://img.shields.io/badge/macOS-15%2B%20Apple%20silicon-0a1028?logo=apple&logoColor=white">
+  <a href="LICENSE"><img alt="AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-555555"></a>
+</p>
+<p align="center"><strong>English</strong> · <a href="README.tr.md">Türkçe</a></p>
+
+> **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
+
+The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
+
+## Installing
+
+You need a Mac with Apple silicon and macOS 15 Sequoia or later.
+
+```bash
+brew install --cask alptekinsunnetci/tap/gumusay
+```
+
+You can also download the disk image from the [releases page](https://github.com/alptekinsunnetci/Gumusay/releases/latest). The app is not notarized by Apple yet, so macOS blocks the first start of a downloaded copy; allow it in **System Settings > Privacy & Security > Open Anyway**. With Homebrew this step is not needed.
+
+## Updating
+
+**Gümüşay > Check for Updates…** shows what is new and installs it. The app checks the download against the published SHA-256 checksums, and the new copy's identity, version and code signature, before it replaces itself and reopens. It also looks for a new version once a day; you can turn that off in Settings. `brew upgrade --cask gumusay` works too.
+
+Every build has to update itself in a [test](scripts/test-update.sh) before it can be released.
+
+## Status
+
+| Version | Contents | State |
+| --- | --- | --- |
+| 0.0.1 | Installing and updating | Released |
+| 0.0.x | Proofs: audio engine in a SwiftUI app, stem separation on MLX, generating a part for a project | Next |
+| 0.1 | Multitrack recording, clip editing, project files, 6-stem separation, WAV export | Planned |
+| 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Planned |
+| 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
+| 0.4 | Generated parts in the key and tempo of the project | Planned |
+| 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
+
+## Building
+
+With Xcode 26 on an Apple silicon Mac:
+
+```bash
+bash scripts/build.sh      # build/Gumusay.app and the disk image
+swift test --package-path app
+```
+
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, [CONTRIBUTING.md](CONTRIBUTING.md) how to contribute and release.
+
+## License
+
+[AGPL-3.0](LICENSE). Software from other projects is listed in [THIRD_PARTY.md](THIRD_PARTY.md).

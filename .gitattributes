@@ -1,0 +1,5 @@
+# Text files use LF everywhere (the build runs on macOS).
+* text=auto eol=lf
+*.icns binary
+*.png binary
+*.dmg binary

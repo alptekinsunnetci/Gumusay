@@ -1,0 +1,76 @@
+# Copyright (c) 2026 Alptekin Sünnetci
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Checks a published release the way users get it: installs it with Homebrew,
+# and lets the release before it update itself from GitHub.
+
+name: Released
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  homebrew:
+    name: brew install
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Install
+        run: |
+          want="$(gh release view --repo "$REPO" --json tagName --jq '.tagName | ltrimstr("v")')"
+          # scripts/publish.py updates the tap right after publishing.
+          for _ in $(seq 1 40); do
+            brew tap alptekinsunnetci/tap >/dev/null 2>&1 || true
+            tap="$(brew --repository)/Library/Taps/alptekinsunnetci/homebrew-tap"
+            git -C "$tap" pull -q --ff-only || true
+            grep -q "version \"$want\"" "$tap/Casks/gumusay.rb" 2>/dev/null && break
+            sleep 15
+          done
+          grep "version \"$want\"" "$tap/Casks/gumusay.rb"
+          brew install --cask alptekinsunnetci/tap/gumusay
+          test "$(/Applications/Gumusay.app/Contents/MacOS/Gumusay --version)" = "$want"
+          ! xattr -r /Applications/Gumusay.app | grep com.apple.quarantine
+      - name: Open
+        run: |
+          open /Applications/Gumusay.app
+          sleep 10
+          pgrep -f /Applications/Gumusay.app/Contents/MacOS/Gumusay
+      - name: Uninstall
+        run: |
+          pkill -f /Applications/Gumusay.app || true
+          brew uninstall --cask gumusay
+          test ! -e /Applications/Gumusay.app
+
+  previous:
+    name: Update from the previous release
+    runs-on: macos-15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Update
+        run: |
+          tags="$(gh release list --repo "$REPO" --exclude-drafts --exclude-pre-releases --limit 2 --json tagName --jq '.[].tagName')"
+          new="$(echo "$tags" | sed -n 1p)"
+          old="$(echo "$tags" | sed -n 2p)"
+          if [ -z "$old" ]; then
+            echo "The first release: nothing to update from."
+            exit 0
+          fi
+          gh release download "$old" --repo "$REPO" --pattern 'Gumusay-*.dmg'
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" Gumusay-*.dmg
+          ditto "$RUNNER_TEMP/dmg/Gumusay.app" /Applications/Gumusay.app
+          hdiutil detach "$RUNNER_TEMP/dmg"
+          app=/Applications/Gumusay.app/Contents/MacOS/Gumusay
+          test "v$("$app" --version)" = "$old"
+          "$app" --self-update --relaunch
+          test "v$("$app" --version)" = "$new"
+          sleep 10
+          pgrep -f "$app"

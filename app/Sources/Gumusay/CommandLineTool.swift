@@ -1,0 +1,68 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+import GumusayCore
+
+/// What Gumusay.app/Contents/MacOS/Gumusay does without a window:
+///
+///   --version                  prints the version
+///   --self-update [--relaunch] installs the newest release in place of
+///                              this app, like the update window does
+///
+/// The release tests use it to prove that every version can be updated.
+enum CommandLineTool {
+    /// The exit status, or nil if there is no option for this tool.
+    static func run(_ arguments: [String]) -> Int32? {
+        if arguments.contains("--version") {
+            print(AppInfo.version)
+            return 0
+        }
+        guard arguments.contains("--self-update") else { return nil }
+        let relaunch = arguments.contains("--relaunch")
+        var status: Int32 = 1
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            do {
+                try await selfUpdate(relaunch: relaunch)
+                status = 0
+            } catch {
+                FileHandle.standardError.write(Data("error: \(error.localizedDescription)\n".utf8))
+            }
+            done.signal()
+        }
+        done.wait()
+        return status
+    }
+
+    private static func selfUpdate(relaunch: Bool) async throws {
+        guard let current = AppVersion(AppInfo.version) else { throw UpdateError.badFeed }
+        let client = UpdateClient()
+        let installer = UpdateInstaller()
+        let release = try await client.latest()
+        guard current < release.version else {
+            print("up to date: \(current)")
+            return
+        }
+        try installer.checkInstallable()
+        print("updating: \(current) -> \(release.version)")
+        let folder = try UpdateDownloadFolder()
+        defer { folder.remove() }
+        let image = try await client.download(release, to: folder.url)
+        print("downloaded and verified: \(release.image.name)")
+        let old = try installer.install(try installer.prepare(image: image, version: release.version))
+        print("installed: \(release.version)")
+        if relaunch {
+            try installer.relaunchAfterExit(removing: old)
+        } else {
+            try? FileManager.default.removeItem(at: old)
+        }
+    }
+}
+
+/// A temporary folder for one download.
+struct UpdateDownloadFolder {
+    let url = FileManager.default.temporaryDirectory.appending(path: "gumusay-download-\(UUID().uuidString)")
+    init() throws { try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true) }
+    func remove() { try? FileManager.default.removeItem(at: url) }
+}

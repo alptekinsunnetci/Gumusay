@@ -1,0 +1,44 @@
+/* GumusayCore: updates */
+"Sürüm bilgisi okunamadı." = "The release information could not be read.";
+"Sunucu %ld yanıtını verdi." = "The server answered %ld.";
+"Sürümde %@ dosyası yok." = "The release has no file named %@.";
+"İndirilen dosyanın sağlaması tutmuyor; dosya kurulmadı." = "The checksum of the download does not match; it was not installed.";
+"Beklenmeyen indirme adresi: %@" = "Unexpected download address: %@";
+"Disk görüntüsü açılamadı: %@" = "The disk image could not be opened: %@";
+"İndirilen uygulama doğrulanamadı: %@" = "The downloaded app could not be verified: %@";
+"Gümüşay bir uygulama paketinden çalışmıyor; güncellenemez." = "Gümüşay is not running from an app bundle and cannot be updated.";
+"Önce Gümüşay'ı Uygulamalar klasörüne taşıyın, sonra yeniden deneyin." = "Move Gümüşay to the Applications folder first, then try again.";
+"%@ klasörüne yazma izniniz yok." = "You do not have permission to write to the folder %@.";
+
+/* Update window and settings */
+"Yazılım güncellemesi" = "Software Update";
+"Güncellemeler denetleniyor…" = "Checking for updates…";
+"Gümüşay güncel" = "Gümüşay is up to date";
+"Gümüşay'ın yeni bir sürümü var" = "A new version of Gümüşay is available";
+"Gümüşay %@ indiriliyor…" = "Downloading Gümüşay %@…";
+"Gümüşay %@ kuruluyor…" = "Installing Gümüşay %@…";
+"Güncelleme yapılamadı" = "The update failed";
+"Kullandığınız sürüm: %@" = "Your version: %@";
+"Gümüşay %@ yayımlandı; kullandığınız sürüm %@." = "Gümüşay %@ is out; you have version %@.";
+"Kurulum bitince Gümüşay yeniden açılacak." = "Gümüşay will reopen when the installation is finished.";
+"Bu sürümü atla" = "Skip This Version";
+"Daha sonra" = "Later";
+"Güncelle ve yeniden başlat" = "Update and Restart";
+"İptal" = "Cancel";
+"İndirme sayfasını aç" = "Open Download Page";
+"Kapat" = "Close";
+"Yeniden dene" = "Try Again";
+"Tamam" = "OK";
+"Güncellemeleri denetle…" = "Check for Updates…";
+"Kaynak kodu" = "Source Code";
+"Yeni sürümleri günde bir kez denetle" = "Check for new versions once a day";
+"Sürüm" = "Version";
+"Sürüm %@" = "Version %@";
+
+/* Welcome window */
+"Açık kaynaklı DAW. Yapay zekâ Mac'inizde çalışır, sesiniz Mac'inizden çıkmaz." = "An open-source DAW. The AI runs on your Mac, and your audio never leaves it.";
+"Bu, kurulum ve güncelleme zincirini deneyen ilk ön sürüm; henüz ses düzenlemiyor. Sırada:" = "This first preview tests installing and updating; it does not edit audio yet. Coming next:";
+"Çok kanallı kayıt, klip düzenleme, 6 stem ayrıştırma" = "Multitrack recording, clip editing, 6-stem separation";
+"Mikser, otomasyon, AU ve VST3 eklentileri" = "Mixer, automation, AU and VST3 plug-ins";
+"Piano roll, enstrümanlar, sesten MIDI'ye" = "Piano roll, instruments, audio to MIDI";
+"Projenin tonuna ve temposuna uyan parça üretimi" = "Generated parts that fit the key and tempo of the project";

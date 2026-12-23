@@ -1,0 +1,80 @@
+# Copyright (c) 2026 Alptekin Sünnetci
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Tests and builds the app, proves that the build can update itself, and for
+# a v* tag attaches it to a draft release. scripts/publish.py publishes the
+# draft.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Build and test
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the build number is the commit count
+      - name: The tag matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: test "$GITHUB_REF_NAME" = "v$(tr -d '[:space:]' <VERSION)"
+      - name: Unit tests
+        run: swift test --package-path app
+      - name: Build
+        run: bash scripts/build.sh
+      - name: Checksum
+        run: cd build && shasum -a 256 Gumusay-*.dmg | tee SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Gumusay
+          path: |
+            build/Gumusay-*.dmg
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+
+  update:
+    name: Self-update (${{ matrix.os }})
+    needs: app
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26] # the oldest supported macOS and the build's
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Gumusay
+          path: dist
+      - run: bash scripts/test-update.sh dist/Gumusay-*.dmg
+
+  release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [app, update]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Gumusay
+          path: dist
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/Gumusay-*.dmg dist/SHA256SUMS.txt --draft \
+            --title "Gümüşay ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md"

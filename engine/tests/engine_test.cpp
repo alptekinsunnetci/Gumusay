@@ -121,13 +121,14 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         const auto begin = std::chrono::steady_clock::now();
         double elapsed = 0;
         float level = -100;
-        while (elapsed < 1.5)
+        // Long enough for all that the engine does by itself after the start.
+        while (elapsed < 6 && gm_is_playing (e))
         {
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false); // the engine's timers
             level = std::max (level, gm_track_level (e, 0));
             elapsed = std::chrono::duration<double> (std::chrono::steady_clock::now() - begin).count();
         }
-        check (gm_is_playing (e), "playing on " + device);
+        check (gm_is_playing (e), "still playing on " + device + " after " + std::to_string (elapsed) + " s");
         checkNear (gm_position (e), elapsed, 0.25, "position follows the clock");
         checkNear (level, -12, 3, "level of the meter");
         gm_stop (e);
@@ -149,7 +150,9 @@ int main (int argc, char** argv)
 #ifdef __APPLE__
     if (argc > 1 && ! std::strcmp (argv[1], "--device"))
     {
-        testDevice (folder, low);
+        const auto tone = folder / "long.wav";
+        writeTone (tone, 440, 0.25, 10.0, 48000);
+        testDevice (folder, tone);
         fs::remove_all (folder);
         return failures == 0 ? 0 : 1;
     }

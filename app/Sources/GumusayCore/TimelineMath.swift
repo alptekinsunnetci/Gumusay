@@ -5,26 +5,33 @@
 // Adapted from Majik's Music Studio, StudioTimelineMath.swift
 // (https://github.com/Majiks-Studio/majiks-music-studio, commit 5efc421),
 // licensed under the Apache License 2.0. Changed for Gümüşay: seconds in
-// place of ticks, snapping to given times in place of a bar grid, and
+// place of ticks, snapping to given times as well as to a grid, and
 // trimming that stops at the ends of the audio file.
 
 import Foundation
 
 public enum TimelineMath {
     /// Magnetic snap: pulls a time to the nearest target, but only when it is
-    /// within `threshold` points of it.
-    public static func snap(_ time: Double, to targets: [Double], pointsPerSecond: Double, threshold: Double = 8) -> Double {
-        guard let nearest = targets.min(by: { abs($0 - time) < abs($1 - time) }) else { return time }
+    /// within `threshold` points of it. `grid` is the distance of lines that
+    /// are targets too.
+    public static func snap(
+        _ time: Double, to targets: [Double], grid: Double? = nil, pointsPerSecond: Double, threshold: Double = 8
+    ) -> Double {
+        let lines = grid.map { [line(time, step: $0)] } ?? []
+        guard let nearest = (targets + lines).min(by: { abs($0 - time) < abs($1 - time) }) else { return time }
         return abs(nearest - time) * pointsPerSecond <= threshold ? nearest : time
     }
+
+    /// The nearest line of a grid that begins at 0.
+    public static func line(_ time: Double, step: Double) -> Double { max(0, (time / step).rounded()) * step }
 
     /// Snaps a moving clip with whichever of its ends is nearer to a target.
     /// Returns how far to move it.
     public static func snapMove(
-        from start: Double, length: Double, by distance: Double, to targets: [Double], pointsPerSecond: Double
+        from start: Double, length: Double, by distance: Double, to targets: [Double], grid: Double? = nil, pointsPerSecond: Double
     ) -> Double {
         let snapped = [start, start + length].compactMap { edge -> Double? in
-            let time = snap(edge + distance, to: targets, pointsPerSecond: pointsPerSecond)
+            let time = snap(edge + distance, to: targets, grid: grid, pointsPerSecond: pointsPerSecond)
             return time == edge + distance ? nil : time - edge
         }
         return snapped.min { abs($0 - distance) < abs($1 - distance) } ?? distance

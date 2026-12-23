@@ -11,11 +11,11 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once, plays, cuts and mixes audio, with volume, pan, mute, solo and Audio Unit effects, splits songs into up to six stems, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, with volume, pan, mute, solo and Audio Unit effects, splits songs into up to six stems, saves projects, and exports the mix.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
-![A project with three tracks, cut into clips](docs/images/main-en.png)
+![Three tracks cut into clips, with a loop of two bars playing](docs/images/main-en.png)
 
 ## Splitting songs into stems
 
@@ -28,6 +28,10 @@ The models do not come with the app. Before the first use, Gümüşay shows the 
 ## Recording
 
 Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track. macOS asks for access to the microphone the first time, and the input is only open while a track is armed. If the app quits unexpectedly while it records, the take can be recovered as well.
+
+## Tempo and loops
+
+Click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
 
 ## Projects
 
@@ -59,8 +63,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.0.3 | Stem separation with up to six stems, on MLX in a process of its own | Released |
 | 0.0.4 | Project files, clip editing, undo, recovery after a crash | Released |
 | 0.0.5 | Multitrack recording with monitoring, choice of audio devices | Released |
-| 0.1 | Tempo, metronome, count-in and loops | Next |
-| 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Planned |
+| 0.1 | Tempo, metronome, count-in, loops and a grid | Released |
+| 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Next |
 | 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |

@@ -19,7 +19,7 @@ Code:
 
 | Version | File | From |
 | --- | --- | --- |
-| 0.0.4 | `app/Sources/GumusayCore/TimelineMath.swift`: magnetic snapping and trimming | Majiks Music Studio, `StudioTimelineMath.swift` |
+| 0.0.4, 0.1 | `app/Sources/GumusayCore/TimelineMath.swift`: magnetic snapping, also to a grid, and trimming | Majiks Music Studio, `StudioTimelineMath.swift` |
 
 Ideas:
 

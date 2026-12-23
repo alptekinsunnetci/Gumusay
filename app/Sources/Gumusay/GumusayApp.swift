@@ -49,6 +49,13 @@ private struct ProjectCommands: Commands {
             Button(L("Kaydet")) { session.save() }.keyboardShortcut("s")
             Button(L("Farklı kaydet…")) { session.saveAs() }.keyboardShortcut("s", modifiers: [.command, .shift])
         }
+        CommandGroup(before: .toolbar) {
+            Button(L("Yakınlaştır")) { session.zoom(to: session.pointsPerSecond * 1.5) }.keyboardShortcut("+")
+            Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
+            Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
+            GridPicker(session: session)
+            Divider()
+        }
         // While a name is typed, these keys belong to the text.
         CommandGroup(replacing: .undoRedo) {
             Button(L("Geri al")) { session.undo() }.keyboardShortcut("z")
@@ -67,7 +74,7 @@ private struct ProjectCommands: Commands {
                 Button(L("Sustur / Aç")) { session.toggleMuteOfSelection() }.keyboardShortcut("m", modifiers: [.command, .option])
                 Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
             }
-            .disabled(session.selection.isEmpty || session.renaming != nil)
+            .disabled(session.selection.isEmpty || session.renaming != nil || session.showsTempo)
             Divider()
             Button(L("Tüm klipleri seç")) { session.selectAll() }.keyboardShortcut("a", modifiers: [.command, .option])
                 .disabled(session.project.tracks.isEmpty)
@@ -77,9 +84,15 @@ private struct ProjectCommands: Commands {
                 Button(L("Çal / Durdur")) { session.togglePlay() }.keyboardShortcut(.space, modifiers: [])
                 Button(session.isRecording ? L("Kaydı bitir") : L("Kayda başla")) { session.toggleRecording() }
                     .keyboardShortcut("r", modifiers: [])
-                Button(L("Başa dön")) { session.seek(0) }.keyboardShortcut(.return, modifiers: [])
+                Button(L("Başa dön")) { session.seek(0) }.keyboardShortcut(.return, modifiers: []).disabled(session.showsTempo)
+                Divider()
+                Toggle(L("Döngü"), isOn: Binding(get: { session.project.loop?.on ?? false }, set: { _ in session.toggleLoop() }))
+                    .keyboardShortcut("c", modifiers: [])
+                Toggle(L("Metronom"), isOn: $session.metronome).keyboardShortcut("k", modifiers: [])
             }
             .disabled(session.renaming != nil)
+            Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
+            Button(L("Tempo ve ölçü…")) { session.showsTempo = true }.keyboardShortcut("t", modifiers: [.command, .option])
         }
         CommandGroup(replacing: .help) {
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)

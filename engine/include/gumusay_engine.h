@@ -69,16 +69,26 @@ bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *au
                  double start, double offset, double length, bool mute);
 void gm_clip_remove(GMEngine *, const char *clip);
 
+/// Quarter notes per minute, and bars of `beats` notes of the length 1/`unit`.
+/// Only the metronome and the count-in use it: clips stay where they are.
+void gm_set_tempo(GMEngine *, double bpm, int beats, int unit);
+/// The metronome, and how many bars it counts before a recording starts (0 to
+/// 2; also when it is off). It is not in the export.
+void gm_set_metronome(GMEngine *, bool on, int count_in);
+
 // Playback.
 void gm_play(GMEngine *);
 void gm_stop(GMEngine *);
 bool gm_is_playing(GMEngine *);
 double gm_position(GMEngine *);
 void gm_set_position(GMEngine *, double position);
+/// Repeats a part, but not while recording.
+void gm_set_loop(GMEngine *, bool on, double start, double end);
 
 /// Records on all tracks that have an input, each into a new WAV file in the
 /// folder. What is on these tracks is silent meanwhile. gm_stop ends it, but
-/// so can the engine itself, if the disk is full.
+/// so can the engine itself, if the disk is full. With a count-in the position
+/// first runs up to the start, from before 0 if need be.
 bool gm_record(GMEngine *, const char *folder);
 bool gm_is_recording(GMEngine *);
 

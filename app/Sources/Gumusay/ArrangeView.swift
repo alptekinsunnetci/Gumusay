@@ -12,9 +12,11 @@ enum Theme {
     static let silver = Color(red: 0.78, green: 0.82, blue: 0.94)
     static let clip = Color(red: 0.2, green: 0.26, blue: 0.48)
     static let selectedClip = Color(red: 0.31, green: 0.39, blue: 0.68)
+    static let loop = Color(red: 0.95, green: 0.77, blue: 0.36)
     static let headerWidth = 250.0
     static let trackHeight = 96.0
-    static let rulerHeight = 26.0
+    static let rulerHeight = 40.0
+    static let loopHeight = 14.0
 }
 
 /// The main window: track controls on the left, the timeline on the right.
@@ -24,6 +26,9 @@ struct ArrangeView: View {
     @StateObject private var drag = ClipDrag()
     @State private var dropping = false
     @State private var newName = ""
+    @State private var scroll = ScrollPosition(edge: .leading)
+    @State private var viewport = Viewport()
+    @State private var zoomBefore: Double?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,6 +86,7 @@ struct ArrangeView: View {
                 .background(Theme.panel)
                 ScrollView(.horizontal) {
                     ZStack(alignment: .topLeading) {
+                        GridLines(width: content).padding(.top, Theme.rulerHeight)
                         VStack(alignment: .leading, spacing: 0) {
                             Ruler(width: content)
                             ForEach(session.project.tracks) { track in
@@ -93,6 +99,22 @@ struct ArrangeView: View {
                     }
                     .frame(width: content, alignment: .leading)
                 }
+                .scrollPosition($scroll)
+                .onScrollGeometryChange(for: ClosedRange<Double>.self) {
+                    $0.visibleRect.minX...max($0.visibleRect.minX, $0.visibleRect.maxX)
+                } action: { viewport.visible = $1 }
+                .background {
+                    PlayheadFollower(playback: session.playback, pointsPerSecond: session.pointsPerSecond, viewport: viewport, scroll: $scroll)
+                }
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .onChanged { value in
+                            let before = zoomBefore ?? session.pointsPerSecond
+                            zoomBefore = before
+                            session.zoom(to: before * value.magnification)
+                        }
+                        .onEnded { _ in zoomBefore = nil }
+                )
             }
         }
     }
@@ -116,42 +138,6 @@ private struct EmptyProjectView: View {
             .controlSize(.large)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private struct TransportBar: View {
-    @EnvironmentObject private var session: Session
-    @ObservedObject var playback: Session.Playback
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Button { session.seek(0) } label: { Image(systemName: "backward.end.fill") }
-                .help(L("Başa dön"))
-            Button { session.togglePlay() } label: {
-                Image(systemName: playback.isPlaying ? "stop.fill" : "play.fill").font(.title2).frame(width: 24)
-            }
-            .help(playback.isPlaying ? L("Durdur") : L("Çal"))
-            Button { session.toggleRecording() } label: {
-                Image(systemName: session.isRecording ? "record.circle.fill" : "record.circle").font(.title2)
-                    .foregroundStyle(.red)
-            }
-            .help(session.isRecording ? L("Kaydı bitir") : L("Kayda başla"))
-            Text(Timecode.text(playback.position))
-                .font(.system(size: 20, weight: .medium, design: .monospaced))
-                .foregroundStyle(session.isRecording ? .red : Theme.silver)
-            Spacer()
-            Label(session.engine.device(.output) ?? L("Ses çıkışı yok"), systemImage: "hifispeaker")
-                .font(.callout).foregroundStyle(.secondary).lineLimit(1)
-            Slider(value: $session.pointsPerSecond, in: 4...300) { Image(systemName: "plus.magnifyingglass") }
-                .frame(width: 140)
-                .help(L("Yakınlaştır"))
-            Button(L("Ses dosyası ekle…")) { session.chooseFiles() }
-            Button(L("Dışa aktar…")) { session.export() }.disabled(session.project.tracks.isEmpty)
-        }
-        .buttonStyle(.borderless)
-        .padding(.horizontal, 14)
-        .frame(height: 48)
-        .background(Theme.panel)
     }
 }
 
@@ -298,32 +284,6 @@ private struct LevelMeter: View {
 
 // MARK: - Timeline
 
-private struct Ruler: View {
-    @EnvironmentObject private var session: Session
-    let width: Double
-
-    var body: some View {
-        let scale = session.pointsPerSecond
-        let step = Timecode.rulerStep(pointsPerSecond: scale)
-        // One view per mark: a single drawing as wide as a long project
-        // would be larger than the graphics hardware allows.
-        LazyHStack(alignment: .top, spacing: 0) {
-            ForEach(0..<max(1, Int((width / (step * scale)).rounded(.up))), id: \.self) { index in
-                Text(Timecode.rulerText(Double(index) * step, step: step))
-                    .font(.caption2).foregroundStyle(.secondary)
-                    .padding(.leading, 4)
-                    .frame(width: step * scale, height: Theme.rulerHeight, alignment: .leading)
-                    .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
-            }
-        }
-        .frame(width: width, height: Theme.rulerHeight, alignment: .leading)
-        .background(Theme.panel)
-        .clipped()
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0).onChanged { session.seek($0.location.x / scale) })
-    }
-}
-
 /// The clips that are being dragged or trimmed. The project changes when the
 /// mouse is released; until then only the picture does.
 @MainActor
@@ -358,7 +318,7 @@ private struct TrackLane: View {
             Color.clear.contentShape(Rectangle())
                 .gesture(SpatialTapGesture().onEnded {
                     session.selection = []
-                    session.seek($0.location.x / session.pointsPerSecond)
+                    session.seekSnapping(to: $0.location.x / session.pointsPerSecond)
                 })
             ForEach(track.clips) { ClipView(clip: $0, track: track, drag: drag) }
             if session.isRecording, session.armed.contains(track.id) {
@@ -414,7 +374,7 @@ private struct ClipView: View {
         }
         .opacity(track.mute || clip.mute ? 0.4 : 1)
         .contentShape(Rectangle())
-        .onTapGesture { select(adding: !NSEvent.modifierFlags.isDisjoint(with: [.shift, .command])) }
+        .onTapGesture { select(adding: NSApp.currentEvent.map { !$0.modifierFlags.isDisjoint(with: [.shift, .command]) } ?? false) }
         .gesture(moving)
         .overlay(alignment: .leading) { handle(.leading) }
         .overlay(alignment: .trailing) { handle(.trailing) }
@@ -439,7 +399,7 @@ private struct ClipView: View {
                 if !session.selection.contains(clip.id) { session.selection = [clip.id] }
                 let seconds = TimelineMath.snapMove(
                     from: clip.start, length: clip.length, by: value.translation.width / session.pointsPerSecond,
-                    to: session.snapTargets(without: session.selection), pointsPerSecond: session.pointsPerSecond)
+                    to: session.snapTargets(without: session.selection), grid: session.snapGrid, pointsPerSecond: session.pointsPerSecond)
                 let move = session.project.possibleMove(
                     of: session.selection, by: seconds, tracks: Int((value.translation.height / Theme.trackHeight).rounded()))
                 drag.update(session.selection, .move(seconds: move.seconds, tracks: move.tracks))
@@ -460,7 +420,7 @@ private struct ClipView: View {
                     .onChanged { value in
                         let time = (edge == .leading ? clip.start : clip.end) + value.translation.width / session.pointsPerSecond
                         let snapped = TimelineMath.snap(
-                            time, to: session.snapTargets(without: [clip.id]), pointsPerSecond: session.pointsPerSecond)
+                            time, to: session.snapTargets(without: [clip.id]), grid: session.snapGrid, pointsPerSecond: session.pointsPerSecond)
                         session.selection = [clip.id]
                         drag.update([clip.id], .trim(edge, to: snapped))
                     }
@@ -534,16 +494,5 @@ private struct WaveformTile: View {
             context.fill(path, with: .color(Theme.silver))
         }
         .allowsHitTesting(false)
-    }
-}
-
-private struct Playhead: View {
-    @ObservedObject var playback: Session.Playback
-    let pointsPerSecond: Double
-
-    var body: some View {
-        Rectangle().fill(.white).frame(width: 1.5)
-            .offset(x: playback.position * pointsPerSecond)
-            .allowsHitTesting(false)
     }
 }

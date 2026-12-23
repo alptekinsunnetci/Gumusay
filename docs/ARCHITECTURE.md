@@ -20,6 +20,8 @@ Two rules shape the design:
 
 `Project` is a plain Swift value. Every change goes through `Session.change`, which makes a new value and does three things with it: `History` keeps the old one for undo, `AudioEngine.apply` compares the new one with what the engine has and sends only the difference, and `RecoveryStore` writes a copy a second later. Tracks, clips and effects have ids that never change, also in the engine. Clips on one track do not overlap: where one is put on another, it cuts it.
 
+All times are in seconds. A project has one tempo, which gives the ruler, the grid and the metronome their lines; clips do not follow it. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
+
 A project on disk is a folder that the Finder shows as one file:
 
 | In `Name.gumusay` | Contents |
@@ -36,6 +38,8 @@ The engine lives on the main thread, like JUCE's message loop, which runs inside
 ### Recording
 
 Tracktion Engine offers every input channel and every pair as a device of its own, writes the files, and makes up for the latency. When a recording ends, `gm_takes_finish` takes the new clips out of the engine again and hands over their files, starts and lengths; the project adds them like any other change, so undo works. The files are written to `Recordings` in `~/Library/Application Support/Gumusay` and copied into the package when the project is saved.
+
+The first block of a recording tells Tracktion Engine where in the song the file begins. `gm_record` therefore waits until the device runs and has moved to the start, which takes a moment after an input was opened. The device test records right after opening one and compares the start and the length with the file.
 
 The recovery copy also names the takes that are being recorded. A WAV file that was never closed says that it is empty; `WavRepair` writes the lengths into its header. The engine never opens an input by itself, and the app closes it when no track is armed.
 

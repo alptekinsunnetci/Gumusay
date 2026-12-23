@@ -27,6 +27,7 @@ public final class AudioEngine {
         plugins = (0..<gm_plugin_count(engine)).map { [engine] in
             Plugin(identifier: String(cString: gm_plugin_identifier(engine, $0)), name: String(cString: gm_plugin_name(engine, $0)))
         }
+        applyTempo()
     }
 
     /// Closes the audio device. The engine cannot be used afterwards.
@@ -78,6 +79,8 @@ public final class AudioEngine {
         var failed: [String] = []
         let old = project
         project = new
+        if new.tempo != old.tempo { applyTempo() }
+        if new.loop != old.loop { gm_set_loop(engine, new.loop?.on ?? false, new.loop?.start ?? 0, new.loop?.end ?? 0) }
 
         let oldTracks = Dictionary(uniqueKeysWithValues: old.tracks.map { ($0.id, $0) })
         for track in new.tracks where oldTracks[track.id] == nil { gm_track_add(engine, track.id.uuidString) }
@@ -163,6 +166,12 @@ public final class AudioEngine {
     }
 
     // MARK: Playback
+
+    private func applyTempo() { gm_set_tempo(engine, project.tempo.bpm, Int32(project.tempo.beats), Int32(project.tempo.unit)) }
+
+    /// Whether the beats are heard, and how many bars are counted before a
+    /// recording.
+    public func setMetronome(_ on: Bool, countIn: Int) { gm_set_metronome(engine, on, Int32(countIn)) }
 
     public func play() { gm_play(engine) }
     public func stop() { gm_stop(engine) }

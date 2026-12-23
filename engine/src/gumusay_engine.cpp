@@ -215,6 +215,9 @@ struct GMEngine
                                        .numAudioTracks = 0,
                                        .defaultMasterVolumedB = 0.0f });
 
+        edit->clickTrackEmphasiseBars = true;
+        edit->setCountInMode (te::Edit::CountIn::none);
+
         for (auto* format : engine.getPluginManager().pluginFormatManager.getFormats())
             if (format->getName() == "AudioUnit")
                 for (auto& id : format->searchPathsForPlugins ({}, true, false))
@@ -411,6 +414,7 @@ struct GMEngine
     /// For tests: there is no device, and nothing runs by itself.
     const bool hosted;
     std::vector<Installed> installed;
+    bool looping = false; // the transport's own flag is off while recording
     InputMeter inputMeter;
     String returned, error;
 };
@@ -626,6 +630,7 @@ bool gm_clip_set (GMEngine* e, const char* id, const char* trackID, const char* 
         // Files play as recorded: no stretching to the tempo of the project.
         clip->setAutoTempo (false);
         clip->setAutoPitch (false);
+        clip->setSyncType (te::Clip::syncAbsolute);
         found = e->clips.emplace (id, clip).first;
     }
     auto& clip = *found->second;
@@ -646,8 +651,44 @@ void gm_clip_remove (GMEngine* e, const char* id)
 }
 
 //==============================================================================
+void gm_set_tempo (GMEngine* e, double bpm, int beats, int unit)
+{
+    auto& sequence = e->edit->tempoSequence;
+    if (auto* signature = sequence.getTimeSig (0); signature->numerator != beats || signature->denominator != unit)
+    {
+        signature->numerator = beats;
+        signature->denominator = unit;
+    }
+    if (auto* tempo = sequence.getTempo (0); ! approximatelyEqual (tempo->getBpm(), bpm))
+        tempo->set (te::BeatPosition(), bpm, 0.0f, false);
+    sequence.updateTempoData();
+}
+
+void gm_set_metronome (GMEngine* e, bool on, int countIn)
+{
+    e->edit->clickTrackEnabled = on;
+    e->edit->setCountInMode (countIn <= 0 ? te::Edit::CountIn::none : countIn == 1 ? te::Edit::CountIn::oneBar : te::Edit::CountIn::twoBar);
+}
+
+void gm_set_loop (GMEngine* e, bool on, double start, double end)
+{
+    e->looping = on && end - start >= 0.1;
+    auto& transport = e->edit->getTransport();
+    if (e->looping)
+        transport.setLoopRange ({ te::TimePosition::fromSeconds (start), te::TimePosition::fromSeconds (end) });
+    if (! gm_is_recording (e))
+        transport.looping = e->looping;
+}
+
+//==============================================================================
 void gm_play (GMEngine* e) { e->edit->getTransport().play (false); }
-void gm_stop (GMEngine* e) { e->edit->getTransport().stop (false, false); }
+
+void gm_stop (GMEngine* e)
+{
+    e->edit->getTransport().stop (false, false);
+    e->edit->getTransport().looping = e->looping;
+}
+
 bool gm_is_playing (GMEngine* e) { return e->edit->getTransport().isPlaying(); }
 double gm_position (GMEngine* e) { return e->edit->getTransport().getPosition().inSeconds(); }
 
@@ -667,13 +708,17 @@ bool gm_record (GMEngine* e, const char* folder)
     behaviour.recordings.createDirectory();
     ui.lastMessage = {};
     e->takes.clear();
-    if (! e->prepareToRecord())
-        return e->fail ("The audio device does not run");
-    e->edit->getTransport().record (false);
+    e->edit->getTransport().looping = false; // would make many takes of one
+    const bool ready = e->prepareToRecord();
+    if (ready)
+        e->edit->getTransport().record (false);
     e->findTakes();
     if (! e->takes.empty())
         return true;
+    if (! ready)
+        ui.lastMessage = "The audio device does not run";
     e->edit->getTransport().stop (true, false);
+    e->edit->getTransport().looping = e->looping;
     return e->fail (ui.lastMessage);
 }
 
@@ -688,6 +733,7 @@ int gm_take_count (GMEngine* e)
 
 int gm_takes_finish (GMEngine* e)
 {
+    e->edit->getTransport().looping = e->looping;
     // The engine has made clips of them, which the app does not know.
     std::vector<te::WaveAudioClip::Ptr> made;
     e->takes.clear();

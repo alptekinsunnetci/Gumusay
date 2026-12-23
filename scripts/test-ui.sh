@@ -4,8 +4,8 @@
 #
 # Edits a project in the window with the mouse and the keyboard, and looks at
 # what is saved: move a clip to another track, undo and redo, trim, split,
-# delete, rename, record, and recover after a crash. It takes over the mouse, and the
-# positions fit the 1024 x 768 screen of a GitHub runner, so it is not for the
+# delete, rename, loop, change the tempo, record, and recover after a crash. It
+# takes over the mouse, and the positions fit the 1024 x 768 screen of a GitHub runner, so it is not for the
 # Mac you work on.
 #
 #   bash scripts/test-ui.sh <disk image of the app> <folder for pictures>
@@ -69,26 +69,26 @@ START="Drums 0+0:4 4+0:4 10+8:6; $BASS; $PAD"
 start "$PROJECT"
 expect "open and save" "$START"
 MOVED="Drums 0+0:4 4+0:4; Bass 2+2:6 8+8:2 10+10:2 12+8:6; $PAD"
-ui drag 770 176 80 96
+ui drag 770 190 80 96
 expect "drag a clip to another track" "$MOVED"
 undo
 expect "undo" "$START"
 ui key 6 command shift
 expect "redo" "$MOVED"
 undo
-ui drag 770 176 -76 0
+ui drag 770 190 -76 0
 expect "a clip snaps to its neighbour" "Drums 0+0:4 4+0:4 8+8:6; $BASS; $PAD"
 undo
-ui drag 886 176 -80 0
+ui drag 886 190 -80 0
 expect "trim the end" "Drums 0+0:4 4+0:4 10+8:4; $BASS; $PAD"
-ui drag 653 176 40 0
+ui drag 653 190 40 0
 expect "trim the beginning" "Drums 0+0:4 4+0:4 11+9:3; $BASS; $PAD"
-ui click 730 115
+ui click 730 129
 ui key 17 command
 expect "split at the playhead" "Drums 0+0:4 4+0:4 11+9:1 12+10:2; $BASS; $PAD"
 ui key 51
 expect "delete the selected clip" "Drums 0+0:4 4+0:4 12+10:2; $BASS; $PAD"
-ui doubleclick 28 154
+ui doubleclick 28 168
 ui key 0 command
 ui type "My Beat"
 screencapture -x "$OUT/rename-en.png"
@@ -96,7 +96,53 @@ ui key 36
 EDITED="My Beat 0+0:4 4+0:4 12+10:2; $BASS; $PAD"
 expect "rename a track" "$EDITED"
 
-ui click 450 176
+# song <what was done> <tempo> <loop>: saves, and compares both
+song() {
+	ui key 1 command
+	sleep 1
+	local now
+	now="$(python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+project = json.load(open(sys.argv[1]))["project"]
+tempo, loop = project["tempo"], project.get("loop")
+print(f"{tempo['bpm']:g} {tempo['beats']}/{tempo['unit']}", loop and f"{loop['start']:g}-{loop['end']:g} {'on' if loop['on'] else 'off'}")
+END
+)"
+	if [ "$now" != "$2 $3" ]; then
+		screencapture -x "$OUT/ui-failed.png"
+		printf 'FAIL: %s\n  expected %s\n  found    %s\n' "$1" "$2 $3" "$now"
+		exit 1
+	fi
+	echo "PASS: $1"
+}
+ui drag 333 109 158 0 # 2.1 to 6 seconds; it goes to the beats
+song "choose a loop" "120 4/4" "2-6 on"
+ui drag 410 109 80 0
+song "move the loop" "120 4/4" "4-8 on"
+ui key 49
+sleep 6
+screencapture -x "$OUT/loop-en.png"
+ui key 49
+ui key 8
+song "turn the loop off" "120 4/4" "4-8 off"
+ui key 17 command option
+sleep 1
+ui key 0 command
+ui type "90"
+screencapture -x "$OUT/tempo-en.png"
+ui key 36
+ui key 53
+song "change the tempo" "90 4/4" "4-8 off"
+undo
+song "undo the tempo" "120 4/4" "4-8 off"
+expect "the clips stay where they are" "$EDITED"
+for _ in 1 2 3; do ui key 24 command shift; done
+sleep 1
+screencapture -x "$OUT/zoom-en.png"
+for _ in 1 2 3; do ui key 27 command; done
+sleep 1
+
+ui click 450 190
 ui key 51
 sleep 2
 pkill -9 -x Gumusay

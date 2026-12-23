@@ -87,8 +87,19 @@ public struct Project: Codable, Equatable, Sendable {
     /// Also those that no clip uses any more.
     public private(set) var files: [AudioFile] = []
     public var tracks: [Track] = []
+    public var tempo = Tempo()
+    public var loop: Loop?
 
     public init() {}
+
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        files = try values.decode([AudioFile].self, forKey: .files)
+        tracks = try values.decode([Track].self, forKey: .tracks)
+        // Projects from before version 0.1 have none.
+        tempo = try values.decodeIfPresent(Tempo.self, forKey: .tempo) ?? Tempo()
+        loop = try values.decodeIfPresent(Loop.self, forKey: .loop).flatMap { $0.isValid ? $0 : nil }
+    }
 
     public static let shortestClip = 0.01
 

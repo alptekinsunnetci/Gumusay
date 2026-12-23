@@ -29,10 +29,25 @@ void gm_destroy(GMEngine *);
 
 /// Why the last call that can fail did so.
 const char *gm_last_error(GMEngine *);
-/// The output device, or an empty string if there is none.
-const char *gm_device_name(GMEngine *);
 /// How long an audio file is; 0 if it cannot be read.
 double gm_file_length(GMEngine *, const char *audio_file);
+
+// Audio devices. No input is open until the app opens one, because macOS asks
+// the user about the microphone then.
+int gm_device_count(GMEngine *, bool input);
+const char *gm_device_at(GMEngine *, bool input, int index);
+/// The device that is open, or an empty string.
+const char *gm_device_name(GMEngine *, bool input);
+/// Opens a device; without a name, the one used last or else the default of
+/// this Mac. Stops the playback. Remembered for the next start.
+bool gm_device_open(GMEngine *, bool input, const char *name);
+void gm_input_close(GMEngine *);
+/// The input that gm_device_open opens without a name.
+const char *gm_input_preferred(GMEngine *);
+/// Of the input device that is open.
+int gm_input_channels(GMEngine *);
+/// The highest level of an input channel since the last call.
+float gm_input_level(GMEngine *, int channel);
 
 // Tracks.
 void gm_track_add(GMEngine *, const char *track);
@@ -42,6 +57,11 @@ void gm_track_remove(GMEngine *, const char *track);
 void gm_track_set(GMEngine *, const char *track, float db, float pan, bool mute, bool solo);
 /// The highest level since the last call.
 float gm_track_level(GMEngine *, const char *track);
+
+/// Records one or two channels of the input, from `channel` on, on this track;
+/// `channels` is 0 for none. With `monitor` the input is heard through the
+/// track's effects. Not while recording.
+void gm_track_input(GMEngine *, const char *track, int channel, int channels, bool monitor);
 
 /// Adds a clip, or moves and trims the one with this name; the file of a clip
 /// does not change. It plays `length` seconds of the file from `offset` on.
@@ -55,6 +75,23 @@ void gm_stop(GMEngine *);
 bool gm_is_playing(GMEngine *);
 double gm_position(GMEngine *);
 void gm_set_position(GMEngine *, double position);
+
+/// Records on all tracks that have an input, each into a new WAV file in the
+/// folder. What is on these tracks is silent meanwhile. gm_stop ends it, but
+/// so can the engine itself, if the disk is full.
+bool gm_record(GMEngine *, const char *folder);
+bool gm_is_recording(GMEngine *);
+
+// The takes of the last gm_record. Once the recording has ended,
+// gm_takes_finish says how many there are, without those that got no sound;
+// before that, their lengths are 0. They are not clips yet: that is up to the
+// app.
+int gm_take_count(GMEngine *);
+int gm_takes_finish(GMEngine *);
+const char *gm_take_track(GMEngine *, int take);
+const char *gm_take_file(GMEngine *, int take);
+double gm_take_start(GMEngine *, int take);
+double gm_take_length(GMEngine *, int take);
 
 /// Mixes everything into a 24-bit stereo WAV file.
 bool gm_export_wav(GMEngine *, const char *file);

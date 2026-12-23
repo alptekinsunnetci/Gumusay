@@ -57,6 +57,14 @@ final class UpdateTests: XCTestCase {
         XCTAssertFalse(client.isTrusted(URL(string: "https://github.com/other/Gumusay/releases/download/v1/x.dmg")!))
     }
 
+    func testReleaseByItsTag() throws {
+        let release = try Release.named("v0.0.2", at: UpdateClient.releases)
+        let feed = try Release.parse(feed())
+        XCTAssertEqual([release.image.url, release.checksums.url], [feed.image.url, feed.checksums.url])
+        XCTAssertEqual(release.version, feed.version)
+        XCTAssertThrowsError(try Release.named("latest", at: UpdateClient.releases), "there is no release yet")
+    }
+
     func testFeedOverrideIsLocalOnly() {
         XCTAssertEqual(UpdateClient(environment: ["GUMUSAY_UPDATE_FEED": "https://example.com/feed"]).feed, UpdateClient.gitHubFeed)
         XCTAssertEqual(UpdateClient(environment: ["GUMUSAY_UPDATE_FEED": "http://127.0.0.1:8000/f.json"]).feed.port, 8000)

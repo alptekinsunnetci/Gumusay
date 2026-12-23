@@ -19,6 +19,20 @@ final class Session: ObservableObject {
         @Published fileprivate(set) var isPlaying = false
         @Published fileprivate(set) var position = 0.0
         @Published fileprivate(set) var levels: [UUID: Double] = [:]
+        /// What is being recorded, by track.
+        @Published fileprivate(set) var takes: [UUID: LiveTake] = [:]
+    }
+
+    struct LiveTake {
+        static let peaksPerSecond = 20.0
+        let start: Double
+        var peaks: [Float] = []
+
+        /// The input had this level until now.
+        mutating func add(_ db: Double, at time: Double) {
+            let count = Int((time - start) * Self.peaksPerSecond)
+            while peaks.count < count { peaks.append(Float(pow(10, db / 20))) }
+        }
     }
 
     @Published private(set) var project = Project()
@@ -29,6 +43,12 @@ final class Session: ObservableObject {
     @Published var selection: Set<UUID> = []
     /// The track whose name is being edited.
     @Published var renaming: UUID?
+    /// The tracks that will be recorded.
+    @Published private(set) var armed: Set<UUID> = []
+    /// Those whose input is heard. Never saved: it could howl.
+    @Published private(set) var monitored: Set<UUID> = []
+    @Published private(set) var inputChannels = 0
+    @Published private(set) var isRecording = false
     @Published var pointsPerSecond = 40.0
     @Published var errorMessage: String?
     let playback = Playback()
@@ -38,6 +58,11 @@ final class Session: ObservableObject {
     /// The project as it is on disk.
     private var saved = Project()
     private let recovery: RecoveryStore
+    private let recordings: URL
+    /// The files recorded since the project was opened. When it is closed
+    /// they are in its package or not wanted.
+    private var recorded: [URL] = []
+    private var takes: [Take] = []
     private var recoveryTask: Task<Void, Never>?
     private var timer: Timer?
 
@@ -45,6 +70,7 @@ final class Session: ObservableObject {
         let folder = URL.applicationSupportDirectory.appending(path: "Gumusay")
         engine = AudioEngine(settingsFolder: folder)
         recovery = RecoveryStore(folder: folder.appending(path: "Recovery"))
+        recordings = folder.appending(path: "Recordings")
         let timer = Timer(timeInterval: 1 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -58,6 +84,7 @@ final class Session: ObservableObject {
         recoveryTask?.cancel()
         recovery.clear()
         engine.close()
+        removeRecordings()
     }
 
     private func poll() {
@@ -65,11 +92,23 @@ final class Session: ObservableObject {
         if playback.isPlaying != playing { playback.isPlaying = playing }
         let position = engine.position
         if playback.position != position { playback.position = position }
-        if playing, position > project.length + 1 { stop() } // a second for echoes to fade
+        if isRecording {
+            if !engine.isRecording { finishRecording() } // by itself, for example because the disk is full
+        } else if playing, position > project.length + 1 { // a second for echoes to fade
+            stop()
+        }
+        let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
         var levels: [UUID: Double] = [:]
         for track in project.tracks {
+            var level = engine.level(of: track.id)
+            if armed.contains(track.id) {
+                let input = usedInput(of: track)
+                let heard = inputs.dropFirst(input.channel).prefix(input.channels).max() ?? -100
+                if isRecording { playback.takes[track.id]?.add(heard, at: position) }
+                level = max(level, heard)
+            }
             // A meter falls slowly, so that short peaks can be seen.
-            levels[track.id] = max(engine.level(of: track.id), (playback.levels[track.id] ?? -100) - 2, -100)
+            levels[track.id] = max(level, (playback.levels[track.id] ?? -100) - 2, -100)
         }
         if playback.levels != levels { playback.levels = levels }
     }
@@ -78,7 +117,8 @@ final class Session: ObservableObject {
 
     /// Changes the project so that it can be undone. The steps of one
     /// `gesture`, up to `endGesture`, are undone together.
-    private func change(gesture: String? = nil, _ body: (inout Project) -> Void) {
+    private func change(gesture: String? = nil, whileRecording: Bool = false, _ body: (inout Project) -> Void) {
+        guard whileRecording || !isRecording else { return NSSound.beep() }
         var new = project
         body(&new)
         guard new != project else { return }
@@ -88,16 +128,16 @@ final class Session: ObservableObject {
 
     func endGesture() { history.endGesture() }
 
-    var canUndo: Bool { history.canUndo }
-    var canRedo: Bool { history.canRedo }
+    var canUndo: Bool { history.canUndo && !isRecording }
+    var canRedo: Bool { history.canRedo && !isRecording }
 
     func undo() {
-        guard let old = history.undo(from: engine.withEffectStates(project)) else { return }
+        guard canUndo, let old = history.undo(from: engine.withEffectStates(project)) else { return }
         show(old)
     }
 
     func redo() {
-        guard let new = history.redo(from: engine.withEffectStates(project)) else { return }
+        guard canRedo, let new = history.redo(from: engine.withEffectStates(project)) else { return }
         show(new)
     }
 
@@ -108,10 +148,14 @@ final class Session: ObservableObject {
     }
 
     private func show(_ new: Project) {
+        let inputs = Dictionary(uniqueKeysWithValues: project.tracks.map { ($0.id, $0.input) })
         project = new
         selection.formIntersection(new.clips.map(\.id))
         let failed = engine.apply(new)
         if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
+        armed.formIntersection(new.tracks.map(\.id))
+        monitored.formIntersection(armed)
+        for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
         for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
         scheduleRecovery()
     }
@@ -164,6 +208,13 @@ final class Session: ObservableObject {
         return StemRequest(track: track.id, name: track.name, file: file)
     }
 
+    func addTrack() { change { $0.tracks.append(Project.Track(name: newTrackName)) } }
+
+    private var newTrackName: String {
+        let names = Set(project.tracks.map(\.name))
+        return (1...).lazy.map { L("Kanal %ld", $0) }.first { !names.contains($0) }!
+    }
+
     func remove(track id: UUID) { change { $0.tracks.removeAll { $0.id == id } } }
     func move(track id: UUID, by places: Int) { change { $0.moveTrack(id, by: places) } }
 
@@ -173,16 +224,16 @@ final class Session: ObservableObject {
     }
 
     func setVolume(_ db: Double, of id: UUID) {
-        change(gesture: "volume \(id)") { $0.update(track: id) { $0.volume = db } }
+        change(gesture: "volume \(id)", whileRecording: true) { $0.update(track: id) { $0.volume = db } }
     }
 
     func setPan(_ pan: Double, of id: UUID) {
         let pan = abs(pan) < 0.05 ? 0 : pan // the centre is easy to hit
-        change(gesture: "pan \(id)") { $0.update(track: id) { $0.pan = pan } }
+        change(gesture: "pan \(id)", whileRecording: true) { $0.update(track: id) { $0.pan = pan } }
     }
 
-    func toggleMute(_ id: UUID) { change { $0.update(track: id) { $0.mute.toggle() } } }
-    func toggleSolo(_ id: UUID) { change { $0.update(track: id) { $0.solo.toggle() } } }
+    func toggleMute(_ id: UUID) { change(whileRecording: true) { $0.update(track: id) { $0.mute.toggle() } } }
+    func toggleSolo(_ id: UUID) { change(whileRecording: true) { $0.update(track: id) { $0.solo.toggle() } } }
 
     // MARK: - Clips
 
@@ -208,6 +259,7 @@ final class Session: ObservableObject {
     // MARK: - Effects
 
     func addEffect(_ plugin: AudioEngine.Plugin, to id: UUID) {
+        guard !isRecording else { return NSSound.beep() }
         let effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         var new = project
         new.update(track: id) { $0.effects.append(effect) }
@@ -231,7 +283,7 @@ final class Session: ObservableObject {
     func togglePlay() {
         if engine.isPlaying {
             stop()
-        } else if engine.deviceName == nil {
+        } else if engine.device(.output) == nil {
             errorMessage = L("Ses çıkışı bulunamadı.")
         } else if project.length > 0 {
             if engine.position >= project.length { engine.position = 0 }
@@ -239,9 +291,142 @@ final class Session: ObservableObject {
         }
     }
 
-    func stop() { engine.stop() }
+    func stop() {
+        engine.stop()
+        if isRecording { finishRecording() }
+    }
 
-    func seek(_ position: Double) { engine.position = max(0, position) }
+    func seek(_ position: Double) {
+        if !isRecording { engine.position = max(0, position) }
+    }
+
+    // MARK: - Recording
+
+    /// What a track records from the input that is open.
+    func usedInput(of track: Project.Track) -> Project.Input {
+        guard let input = track.input, input.channel + input.channels <= inputChannels else { return Project.Input() }
+        return input
+    }
+
+    func toggleArmed(_ id: UUID) {
+        guard !isRecording else { return NSSound.beep() }
+        if armed.remove(id) != nil {
+            monitored.remove(id)
+            applyInput(of: id)
+            // The sign of macOS for an open microphone goes away with it.
+            if armed.isEmpty, !engine.isPlaying { closeInput() }
+        } else {
+            Task { if await openInput() { arm(id) } }
+        }
+    }
+
+    private func arm(_ id: UUID) {
+        armed.insert(id)
+        applyInput(of: id)
+    }
+
+    func toggleMonitored(_ id: UUID) {
+        guard !isRecording else { return NSSound.beep() }
+        if monitored.remove(id) == nil { monitored.insert(id) }
+        applyInput(of: id)
+    }
+
+    func setInput(_ input: Project.Input, of id: UUID) {
+        change { $0.update(track: id) { $0.input = input } }
+    }
+
+    private func applyInput(of id: UUID) {
+        guard let track = project.tracks.first(where: { $0.id == id }) else { return }
+        engine.setInput(armed.contains(id) ? usedInput(of: track) : nil, of: id, monitor: monitored.contains(id))
+    }
+
+    /// Asks macOS for permission the first time.
+    private func openInput() async -> Bool {
+        if inputChannels > 0, engine.device(.input) != nil { return true }
+        guard await Microphone.ask() else { return false }
+        return use(.input, "")
+    }
+
+    private func closeInput() {
+        engine.closeInput()
+        inputChannels = 0
+    }
+
+    /// Opens another device, from the settings.
+    func choose(_ direction: AudioEngine.Direction, _ name: String) async {
+        stop()
+        if direction == .input {
+            guard await Microphone.ask() else { return }
+        }
+        if use(direction, name), direction == .input, armed.isEmpty { closeInput() }
+        objectWillChange.send()
+    }
+
+    /// The device that is open, or the input that would be opened.
+    func device(_ direction: AudioEngine.Direction) -> String {
+        engine.device(direction) ?? (direction == .input ? engine.preferredInput : "")
+    }
+
+    private func use(_ direction: AudioEngine.Direction, _ name: String) -> Bool {
+        do {
+            try engine.open(direction, name)
+        } catch {
+            errorMessage = direction == .input ? L("Ses girişi açılamadı.") : L("Ses çıkışı açılamadı.")
+        }
+        inputChannels = engine.inputChannels
+        for id in armed { applyInput(of: id) }
+        return direction == .output ? engine.device(.output) != nil : inputChannels > 0
+    }
+
+    func toggleRecording() {
+        if isRecording { stop() } else { Task { await record() } }
+    }
+
+    /// Records on the armed tracks, or on a new one if there are none.
+    private func record() async {
+        guard await openInput(), !isRecording else { return }
+        if armed.isEmpty {
+            addTrack()
+            if let track = project.tracks.last { arm(track.id) }
+        }
+        do {
+            takes = try engine.record(into: recordings)
+        } catch {
+            errorMessage = L("Kayıt başlatılamadı.")
+            return
+        }
+        recorded += takes.map { URL(filePath: $0.path) }
+        playback.takes = Dictionary(takes.map { ($0.track, LiveTake(start: $0.start)) }) { first, _ in first }
+        isRecording = true
+        writeRecovery()
+    }
+
+    private func finishRecording() {
+        isRecording = false
+        playback.takes = [:]
+        let finished = engine.finishTakes()
+        if finished.count < takes.count { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
+        takes = []
+        let clips = addTakes(finished)
+        if !clips.isEmpty { selection = clips }
+        scheduleRecovery()
+    }
+
+    private func addTakes(_ finished: [(take: Take, length: Double)]) -> Set<UUID> {
+        var clips: Set<UUID> = []
+        change { project in
+            for (take, length) in finished {
+                let file = project.addFile(take.path, length: length)
+                if let clip = project.addTake(file, on: take.track, start: take.start) { clips.insert(clip) }
+            }
+        }
+        return clips
+    }
+
+    private func removeRecordings() {
+        for file in recorded { try? FileManager.default.removeItem(at: file) }
+        recorded = []
+    }
 
     // MARK: - Projects
 
@@ -255,6 +440,10 @@ final class Session: ObservableObject {
         StemSplitter.shared.cancel()
         stop()
         seek(0)
+        removeRecordings()
+        for id in armed { engine.setInput(nil, of: id, monitor: false) }
+        armed = []
+        if inputChannels > 0 { closeInput() }
         history = History()
         selection = []
         waveforms = [:]
@@ -330,6 +519,7 @@ final class Session: ObservableObject {
 
     /// Asks what to do with changes. False if the project is to stay open.
     func confirmClosing() -> Bool {
+        if isRecording { stop() } // the recording is a change too
         project = engine.withEffectStates(project)
         guard isEdited else { return true }
         let alert = NSAlert()
@@ -350,24 +540,43 @@ final class Session: ObservableObject {
     /// Writes the copy for after a crash, soon but not at every step.
     private func scheduleRecovery() {
         recoveryTask?.cancel()
-        guard isEdited else { return recovery.clear() }
+        guard isEdited || isRecording else { return recovery.clear() }
         recoveryTask = Task {
             try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled { try? recovery.write(engine.withEffectStates(project), package: package?.url) }
+            if !Task.isCancelled { writeRecovery() }
         }
     }
 
-    /// Offers what was open when the app ended unexpectedly.
+    private func writeRecovery() {
+        try? recovery.write(engine.withEffectStates(project), package: package?.url, takes: takes)
+    }
+
+    /// Offers what was open when the app ended unexpectedly, with what was
+    /// being recorded.
     func offerRecovery() {
-        guard let (project, url) = recovery.read() else { return }
+        // Not while another copy of the app works with these files.
+        guard NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").count < 2 else { return }
+        guard let (project, url, takes) = recovery.read() else {
+            try? FileManager.default.removeItem(at: recordings) // of a time long ago
+            return
+        }
         let alert = NSAlert()
         alert.messageText = L("Kaydedilmemiş proje kurtarılsın mı?")
         alert.informativeText = L("Gümüşay beklenmedik biçimde kapanmış. Son değişiklikleriniz duruyor.")
         alert.addButton(withTitle: L("Kurtar"))
         alert.addButton(withTitle: L("Sil")).hasDestructiveAction = true
-        guard alert.runModal() == .alertFirstButtonReturn else { return recovery.clear() }
+        guard alert.runModal() == .alertFirstButtonReturn else {
+            try? FileManager.default.removeItem(at: recordings)
+            return recovery.clear()
+        }
         let package = url.map(ProjectPackage.init(url:))
         replace(with: project, saved: (try? package?.read()) ?? Project(), package: package)
+        _ = addTakes(takes.compactMap { take in
+            let file = URL(filePath: take.path)
+            guard (try? WavRepair.repair(file)) == true, let length = engine.length(of: file) else { return nil }
+            return (take, length)
+        })
+        recorded = (try? FileManager.default.contentsOfDirectory(at: recordings, includingPropertiesForKeys: nil)) ?? []
     }
 
     // MARK: - Audio files
@@ -380,6 +589,7 @@ final class Session: ObservableObject {
     }
 
     func export() {
+        guard !isRecording else { return NSSound.beep() }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.wav]
         panel.nameFieldStringValue = (package?.name ?? L("Miks")) + ".wav"

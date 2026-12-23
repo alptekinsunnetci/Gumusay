@@ -4,7 +4,7 @@
 #
 # Edits a project in the window with the mouse and the keyboard, and looks at
 # what is saved: move a clip to another track, undo and redo, trim, split,
-# delete, rename, and recover after a crash. It takes over the mouse, and the
+# delete, rename, record, and recover after a crash. It takes over the mouse, and the
 # positions fit the 1024 x 768 screen of a GitHub runner, so it is not for the
 # Mac you work on.
 #
@@ -26,6 +26,12 @@ PROJECT="$WORK/song/Demo.gumusay"
 RECOVERY="$HOME/Library/Application Support/Gumusay/Recovery/project.json"
 ui() { "$WORK/ui" "$@"; }
 undo() { ui key 6 command; }
+# macOS asks a person before an app may record. A runner has none.
+for data in "$HOME/Library" /Library; do
+	sudo sqlite3 "$data/Application Support/com.apple.TCC/TCC.db" "insert or replace into access
+		(service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier)
+		values ('kTCCServiceMicrophone', 'net.sunnetci.Gumusay', 0, 2, 3, 1, 'UNUSED')"
+done
 start() {
 	open -a "$WORK/Gumusay.app" "$@" --args -AppleLanguages "(en)"
 	sleep 6
@@ -104,8 +110,51 @@ screencapture -x "$OUT/recovered-en.png"
 expect "recover after a crash" "$LOST"
 [ ! -e "$RECOVERY" ] || { echo "FAIL: the recovery copy is still there"; exit 1; }
 
+# Records on a new track, and again where that ended, until the app is killed.
+RECORDINGS="$HOME/Library/Application Support/Gumusay/Recordings"
+# recorded <clips>: the recorded track has clips of 2 to 7 seconds without gaps
+recorded() {
+	ui key 1 command
+	sleep 1
+	python3 - "$PROJECT" "$1" <<'END'
+import json, struct, sys
+from pathlib import Path
+package, count = Path(sys.argv[1]), int(sys.argv[2])
+project = json.loads((package / "project.json").read_text())["project"]
+track, files = project["tracks"][-1], {f["id"]: f for f in project["files"]}
+print("     ", track["name"], [(round(c["start"], 2), round(c["length"], 2)) for c in track["clips"]])
+assert track["name"] == "Track 1" and len(track["clips"]) == count, "FAIL: the number of recordings"
+end = 0
+for clip in track["clips"]:
+    assert abs(clip["start"] - end) < 0.1 and 2 < clip["length"] < 7, "FAIL: the place of a recording"
+    end = clip["start"] + clip["length"]
+    data = (package / "Audio" / files[clip["file"]]["path"]).read_bytes()
+    sound = data.index(b"data") + 8
+    length = struct.unpack("<I", data[sound - 4:sound])[0]
+    assert abs(length / 3 / 48000 - clip["length"]) < 0.1 and len(data) - sound - length < 8, "FAIL: the length in the file"
+END
+	echo "PASS: $2"
+}
+ui key 36 # back to the beginning
+ui key 15
+sleep 3
+screencapture -x "$OUT/record-en.png"
+ui key 49
+sleep 1
+recorded 1 "record on a new track"
+ui key 15
+sleep 3
+pkill -9 -x Gumusay
+sleep 1
+start "$PROJECT"
+ui key 36
+sleep 3
+screencapture -x "$OUT/recovered-take-en.png"
+recorded 2 "a crash does not lose a recording"
+
 ui key 12 command
 sleep 2
 ! pgrep -x Gumusay >/dev/null || { screencapture -x "$OUT/ui-failed.png"; echo "FAIL: the app did not quit"; exit 1; }
 echo "PASS: quit without a question"
+[ -z "$(ls "$RECORDINGS" 2>/dev/null)" ] || { echo "FAIL: recordings are left"; exit 1; }
 rm -rf "$WORK"

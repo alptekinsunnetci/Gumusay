@@ -25,6 +25,8 @@
 
 namespace fs = std::filesystem;
 
+extern "C" void gm_test_process (GMEngine*, float* left, float* right, int frames);
+
 static int failures = 0;
 
 static void check (bool ok, const std::string& what)
@@ -118,7 +120,7 @@ static fs::path makePacked (const fs::path& folder, double frequency)
 static void testDevice (const fs::path& folder, const fs::path& file)
 {
     auto* e = gm_create ((folder / "device settings").string().c_str(), true);
-    const std::string device = gm_device_name (e);
+    const std::string device = gm_device_name (e, false);
     if (device.empty())
     {
         std::printf ("SKIP playback: no audio output\n");
@@ -169,10 +171,142 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         }
         checkNear (gm_position (e) - from, 2, 0.25, "and goes on from " + std::to_string (from) + " s");
         checkNear (level, -12, 3, "still heard");
+        gm_stop (e);
+
+        for (int i = 0; i < gm_device_count (e, true); ++i)
+            std::printf ("     input: %s\n", gm_device_at (e, true, i));
+        if (gm_device_count (e, true) == 0)
+        {
+            std::printf ("SKIP recording: no audio input\n");
+        }
+        else
+        {
+            check (gm_input_channels (e) == 0, "the input is closed until it is needed");
+            const bool opened = gm_device_open (e, true, "");
+            check (opened, opened ? "open " + std::string (gm_device_name (e, true)) : std::string ("open the input: ") + gm_last_error (e));
+            check (gm_device_name (e, false) == device, "the output stays: " + std::string (gm_device_name (e, false)));
+            check (gm_input_channels (e) > 0, std::to_string (gm_input_channels (e)) + " input channels");
+            gm_track_add (e, "take");
+            gm_track_input (e, "take", 0, 1, false);
+            gm_set_position (e, 1);
+            const auto takes = (folder / "takes").string();
+            const bool started = gm_record (e, takes.c_str());
+            check (started, started ? "record" : std::string ("record: ") + gm_last_error (e));
+            const auto start = std::chrono::steady_clock::now();
+            level = -100;
+            while (std::chrono::steady_clock::now() - start < std::chrono::seconds (3))
+            {
+                CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+                level = std::max (level, gm_track_level (e, "t"));
+            }
+            checkNear (level, -12, 3, "the other track is heard meanwhile");
+            gm_stop (e);
+            check (gm_takes_finish (e) == 1, "one take");
+            checkNear (gm_take_start (e, 0), 1, 0.001, "its start");
+            checkNear (gm_take_length (e, 0), 3, 0.3, "its length");
+            checkNear (readWav (gm_take_file (e, 0)).seconds(), gm_take_length (e, 0), 0.05, "the length of its file");
+            gm_input_close (e);
+            check (gm_input_channels (e) == 0 && std::string (gm_device_name (e, false)) == device, "close the input");
+        }
     }
     gm_destroy (e);
 }
 #endif
+
+/// Records tones that come in on the two channels of an engine without a
+/// device, while a clip plays, and looks at what is in the files.
+static void testRecording (const fs::path& folder)
+{
+    const auto tone = folder / "playing.wav", takes = folder / "kayıtlar";
+    writeTone (tone, 3000, 0.25, 4.0, 48000);
+    auto* e = gm_create ((folder / "recording settings").string().c_str(), false);
+    for (auto* track : { "a", "b", "both", "playing" })
+        gm_track_add (e, track);
+    gm_clip_set (e, "clip", "playing", tone.string().c_str(), 0, 0, 4, false);
+    gm_clip_set (e, "under", "a", tone.string().c_str(), 0, 0, 4, false);
+    check (gm_input_channels (e) == 2, "two input channels");
+    check (! gm_record (e, takes.string().c_str()), std::string ("no track has an input: ") + gm_last_error (e));
+
+    // 440 Hz on the left and 1000 Hz on the right, in step with the clock.
+    int64_t clock = 0;
+    Wav played;
+    auto run = [&] (double seconds) {
+        played = { 48000, 2, 24, {} };
+        for (int block = 0; block < (int) (seconds * 48000 / 512); ++block)
+        {
+            float left[512], right[512];
+            for (int i = 0; i < 512; ++i, ++clock)
+            {
+                left[i] = 0.25f * (float) std::sin (2 * M_PI * 440 * (double) clock / 48000);
+                right[i] = 0.125f * (float) std::sin (2 * M_PI * 1000 * (double) clock / 48000);
+            }
+            gm_test_process (e, left, right, 512);
+            for (int i = 0; i < 512; ++i)
+            {
+                played.samples.push_back (left[i]);
+                played.samples.push_back (right[i]);
+            }
+        }
+    };
+
+    gm_track_input (e, "a", 0, 1, false);
+    gm_track_input (e, "b", 1, 1, false);
+    gm_track_input (e, "both", 0, 2, false);
+    run (0.2);
+    checkNear (gm_input_level (e, 0), -12, 0.2, "level of the first input");
+    checkNear (gm_input_level (e, 1), -18, 0.2, "level of the second input");
+    check (played.tone (440, 0, 0, 0.2) < 1e-3, "the input is not heard");
+    gm_track_input (e, "a", 0, 1, true);
+    run (0.5);
+    check (played.tone (440, 0, 0.3, 0.5) > 0.1, "with monitoring it is: " + std::to_string (played.tone (440, 0, 0.3, 0.5)));
+    gm_track_input (e, "a", 0, 1, false);
+
+    gm_set_position (e, 1);
+    const bool started = gm_record (e, takes.string().c_str());
+    check (started, started ? "record" : std::string ("record: ") + gm_last_error (e));
+    check (gm_is_recording (e) && gm_take_count (e) == 3, "three takes");
+    for (int i = 0; i < gm_take_count (e); ++i)
+        std::printf ("     %s\n", (gm_take_track (e, i) + std::string (": ") + gm_take_file (e, i)).c_str());
+    gm_track_input (e, "a", 0, 0, false); // is ignored now
+    run (2);
+    check (played.tone (3000, 0, 0.5, 1.5) > 0.1, "the other tracks play");
+    check (played.tone (3000, 0, 0.5, 1.5) < 0.25, "but not what is on a track that records");
+    gm_stop (e);
+    check (! gm_is_recording (e) && ! gm_is_playing (e), "stopped");
+    check (gm_takes_finish (e) == 3, "three finished takes");
+    for (int i = 0; i < gm_take_count (e); ++i)
+    {
+        const std::string track = gm_take_track (e, i), file = gm_take_file (e, i);
+        const auto wav = readWav (file);
+        checkNear (gm_take_start (e, i), 1, 0.001, track + " starts where it was recorded");
+        checkNear (gm_take_length (e, i), 2, 0.03, "its length");
+        checkNear (wav.seconds(), gm_take_length (e, i), 0.03, "the length of " + fs::path (file).filename().string());
+        check (wav.channels == (track == "both" ? 2 : 1), "its channels");
+        checkNear (wav.tone (track == "b" ? 1000 : 440, 0, 0.5, 1.5), track == "b" ? 0.125 : 0.25, 0.005, "its tone");
+        if (track == "both")
+            checkNear (wav.tone (1000, 1, 0.5, 1.5), 0.125, 0.005, "the tone on the right");
+    }
+
+    // Recording can begin while the song plays.
+    gm_track_input (e, "b", 0, 0, false);
+    gm_track_input (e, "both", 0, 0, false);
+    gm_set_position (e, 0);
+    gm_play (e);
+    run (1);
+    check (gm_record (e, takes.string().c_str()) && gm_take_count (e) == 1, "record while playing");
+    run (1);
+    gm_stop (e);
+    check (gm_takes_finish (e) == 1, "one take");
+    checkNear (gm_take_start (e, 0), 1, 0.03, "it starts there");
+    checkNear (gm_take_length (e, 0), 1, 0.05, "and is as long");
+    check (std::string (gm_take_file (e, 0)).find ("Recording 4.wav") != std::string::npos, "in a new file");
+    const auto mixed = folder / "recording mix.wav";
+    gm_clip_remove (e, "clip");
+    gm_clip_remove (e, "under");
+    check (! gm_export_wav (e, mixed.string().c_str()), "takes are not in the project by themselves");
+    gm_track_remove (e, "a");
+    gm_destroy (e);
+}
 
 static int mixFiles (const fs::path& folder, int count, char** files)
 {
@@ -325,6 +459,8 @@ int main (int argc, char** argv)
     gm_track_remove (e, "c");
     check (std::string (gm_effect_state (e, "again")).empty(), "the effects of a track go with it");
 #endif
+
+    testRecording (folder);
 
     gm_track_remove (e, "a");
     gm_track_remove (e, "a");

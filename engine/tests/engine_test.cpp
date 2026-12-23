@@ -504,6 +504,32 @@ static void testMixer (const fs::path& folder)
     check (master > -9 && master < 0, "meter of the master: " + std::to_string (master));
     check (bus > -22 && bus < -14, "meter of the bus: " + std::to_string (bus));
 
+    // Volume: 1 is 6 dB, and 0.5 is 20 ln (0.5) + 6 = -7.86 dB.
+    const auto at = [&] (double tone, double time, int channel = 0) { return readWav (out).tone (tone, channel, time - 0.04, time + 0.04); };
+    const double times[] = { 0.5, 1.5 };
+    const float up[] = { 0, 1 };
+    gm_track_send (e, "a", "bus", -100);
+    check (gm_automation_set (e, "a", "", "volume", times, up, 2), "automate the volume");
+    gm_export_wav (e, out.string().c_str());
+    checkNear (at (440, 0.3), 0, 3e-3, "silent before the first point");
+    checkNear (dB (at (440, 1) / dry), -7.86, 0.7, "half way up");
+    checkNear (dB (at (440, 1.8) / dry), 6, 0.1, "loud after the last");
+    checkNear (dB (at (1000, 0.3) / dry), 0, 0.1, "not the other track");
+    gm_track_set (e, "a", -20, 0, false, false);
+    checkNear (dB (level (440) / dry), dB (level (440) / dry), 0.01, "the fader does not matter meanwhile");
+    checkNear (dB (at (440, 1.8) / dry), 6, 0.1, "it still follows the points");
+    gm_automation_set (e, "a", "", "volume", nullptr, nullptr, 0);
+    checkNear (dB (level (440) / dry), -20, 0.1, "then the fader is back");
+    gm_track_set (e, "a", 0, 0, false, false);
+    const float across[] = { 0, 1 };
+    gm_automation_set (e, "a", "", "pan", times, across, 2);
+    gm_export_wav (e, out.string().c_str());
+    checkNear (at (440, 0.3, 1), 0, 3e-3, "on the left: " + std::to_string (at (440, 0.3)));
+    checkNear (at (440, 1.8), 0, 3e-3, "then on the right: " + std::to_string (at (440, 1.8, 1)));
+    gm_automation_set (e, "a", "", "pan", nullptr, nullptr, 0);
+    checkNear (dB (level (440) / dry), 0, 0.1, "back in the centre");
+    check (! gm_automation_set (e, "a", "", "colour", times, up, 2), "a parameter that is not there");
+
     gm_track_remove (e, "bus");
     checkNear (dB (level (440) / dry), 0, 0.1, "remove the bus");
     gm_bus_add (e, "second");
@@ -524,6 +550,17 @@ static void testMixer (const fs::path& folder)
     gm_effect_enable (e, "on master", false);
     checkNear (level (15000) / bright, 1, 0.02, "turn it off");
     gm_effect_enable (e, "on master", true);
+    std::string cutoff;
+    for (int i = 0; i < gm_parameter_count (e, "on master"); ++i)
+        if (std::strstr (gm_parameter_name (e, "on master", i), "utoff"))
+            cutoff = gm_parameter_id (e, "on master", i);
+    check (! cutoff.empty(), "its cutoff is the parameter " + cutoff + " of " + std::to_string (gm_parameter_count (e, "on master")));
+    const float open[] = { 0, 1 };
+    check (gm_automation_set (e, GM_MASTER, "on master", cutoff.c_str(), times, open, 2), "automate it");
+    gm_export_wav (e, out.string().c_str());
+    check (at (15000, 0.3) < bright * 0.05 && at (15000, 1.8) > bright * 0.7,
+           "the filter opens: " + std::to_string (at (15000, 0.3) / bright) + " -> " + std::to_string (at (15000, 1.8) / bright));
+    gm_automation_set (e, GM_MASTER, "on master", cutoff.c_str(), nullptr, nullptr, 0);
     check (level (15000) < bright * 0.5, "and on");
     gm_effect_remove (e, "on master");
     gm_track_send (e, "a", "second", -100);

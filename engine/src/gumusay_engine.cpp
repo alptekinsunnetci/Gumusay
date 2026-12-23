@@ -8,6 +8,7 @@
 
 #include <array>
 #include <atomic>
+#include <cstring>
 #include <map>
 #include <string>
 
@@ -242,6 +243,7 @@ struct GMEngine
         edit->getTransport().stop (false, true);
         engine.getDeviceManager().deviceManager.removeAudioCallback (&inputMeter);
         meters.clear();
+        byHand.clear();
         plugins.clear();
         clips.clear();
         tracks.clear();
@@ -278,6 +280,15 @@ struct GMEngine
     {
         auto* entry = track.pluginList.findFirstPluginOfType<te::AuxReturnPlugin>();
         return entry != nullptr ? entry->busNumber.get() : 0;
+    }
+
+    /// Sets a value for as long as no automation changes it.
+    void setByHand (te::AutomatableParameter& parameter, float value)
+    {
+        if (parameter.hasAutomationPoints())
+            byHand[&parameter] = value;
+        else
+            parameter.setParameter (value, sendNotification);
     }
 
     te::ExternalPlugin* effect (const char* id) const
@@ -439,6 +450,8 @@ struct GMEngine
     ScopedJuceInitialiser_GUI juce;
     te::Engine engine;
     std::unique_ptr<te::Edit> edit;
+    /// The values that automated parameters had before, and will have again.
+    std::map<te::AutomatableParameter::Ptr, float> byHand;
     te::VolumeAndPanPlugin::Ptr masterVolume;
     juce::ReferenceCountedObjectPtr<te::LevelMeterPlugin> masterMeter;
     int lastBus = 0;
@@ -602,6 +615,7 @@ void gm_track_remove (GMEngine* e, const char* id)
         return;
     std::erase_if (e->clips, [track] (auto& entry) { return entry.second->getTrack() == track; });
     std::erase_if (e->plugins, [track] (auto& entry) { return entry.second->getOwnerTrack() == track; });
+    std::erase_if (e->byHand, [track] (auto& entry) { return entry.first->getTrack() == track; });
     e->meters.erase (id);
     if (e->inputs.contains (id))
     {
@@ -619,8 +633,8 @@ void gm_track_set (GMEngine* e, const char* id, float db, float pan, bool mute, 
 {
     if (auto* volume = e->strip (id).volume)
     {
-        volume->setVolumeDb (db);
-        volume->setPan (jlimit (-1.0f, 1.0f, pan));
+        e->setByHand (*volume->volParam, te::decibelsToVolumeFaderPosition (db));
+        e->setByHand (*volume->panParam, jlimit (-1.0f, 1.0f, pan));
     }
     if (auto* track = e->track (id))
     {
@@ -1000,6 +1014,7 @@ void gm_effect_remove (GMEngine* e, const char* id)
 {
     if (auto found = e->plugins.find (id); found != e->plugins.end())
     {
+        std::erase_if (e->byHand, [&found] (auto& entry) { return entry.first->getPlugin() == found->second.get(); });
         found->second->deleteFromParent();
         e->plugins.erase (found);
     }
@@ -1018,6 +1033,62 @@ const char* gm_effect_state (GMEngine* e, const char* id)
         return e->text ({});
     plugin->flushPluginStateToValueTree();
     return e->text (plugin->state[te::IDs::state].toString());
+}
+
+static te::AutomatableParameter* parameterAt (GMEngine* e, const char* effect, int index)
+{
+    auto* plugin = e->effect (effect);
+    return plugin != nullptr && isPositiveAndBelow (index, plugin->getNumAutomatableParameters())
+             ? plugin->getAutomatableParameter (index).get() : nullptr;
+}
+
+int gm_parameter_count (GMEngine* e, const char* effect)
+{
+    auto* plugin = e->effect (effect);
+    return plugin != nullptr ? plugin->getNumAutomatableParameters() : 0;
+}
+
+const char* gm_parameter_id (GMEngine* e, const char* effect, int index)
+{
+    auto* parameter = parameterAt (e, effect, index);
+    return e->text (parameter != nullptr ? parameter->paramID : String());
+}
+
+const char* gm_parameter_name (GMEngine* e, const char* effect, int index)
+{
+    auto* parameter = parameterAt (e, effect, index);
+    return e->text (parameter != nullptr ? parameter->getParameterName() : String());
+}
+
+bool gm_automation_set (GMEngine* e, const char* track, const char* effect, const char* name, const double* times, const float* values, int count)
+{
+    te::AutomatableParameter::Ptr parameter;
+    if (*effect != 0)
+    {
+        if (auto* plugin = e->effect (effect))
+            parameter = plugin->getAutomatableParameterByID (String::fromUTF8 (name));
+    }
+    else if (auto* volume = e->strip (track).volume)
+    {
+        parameter = std::strcmp (name, "volume") == 0 ? volume->volParam : std::strcmp (name, "pan") == 0 ? volume->panParam : nullptr;
+    }
+    if (parameter == nullptr)
+        return e->fail (String::fromUTF8 (name));
+
+    auto& curve = parameter->getCurve();
+    if (count > 0 && curve.getNumPoints() == 0)
+        e->byHand[parameter] = parameter->getCurrentValue();
+    curve.clear (nullptr);
+    const auto range = parameter->getValueRange();
+    for (int i = 0; i < count; ++i)
+        curve.addPoint (te::TimePosition::fromSeconds (jmax (0.0, times[i])),
+                        range.getStart() + jlimit (0.0f, 1.0f, values[i]) * range.getLength(), 0.0f, nullptr);
+    parameter->updateStream();
+    if (count > 0)
+        parameter->updateToFollowCurve (e->edit->getTransport().getPosition()); // also while it is stopped
+    else if (auto before = e->byHand.extract (parameter))
+        parameter->setParameter (before.mapped(), sendNotification);
+    return true;
 }
 
 void gm_effect_show (GMEngine* e, const char* id)

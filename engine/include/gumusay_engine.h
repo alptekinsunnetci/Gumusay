@@ -133,6 +133,20 @@ void gm_effect_remove(GMEngine *, const char *effect);
 /// An effect that is off lets the sound through.
 void gm_effect_enable(GMEngine *, const char *effect, bool on);
 const char *gm_effect_state(GMEngine *, const char *effect);
+// The settings of an effect. An id stays the same, also in other versions of
+// the effect.
+int gm_parameter_count(GMEngine *, const char *effect);
+const char *gm_parameter_id(GMEngine *, const char *effect, int parameter);
+const char *gm_parameter_name(GMEngine *, const char *effect, int parameter);
+
+/// Lets a setting follow points in time: straight from one to the next, and
+/// without a change before the first and after the last. No points end it.
+/// Values are from 0 to 1. The parameter is one of the effect, or without an
+/// effect (an empty string) "volume", where the level is 20 ln(value) + 6 dB,
+/// or "pan" with the centre at 0.5.
+bool gm_automation_set(GMEngine *, const char *track, const char *effect, const char *parameter, const double *times,
+                       const float *values, int count);
+
 /// Opens the effect's own window.
 void gm_effect_show(GMEngine *, const char *effect);
 

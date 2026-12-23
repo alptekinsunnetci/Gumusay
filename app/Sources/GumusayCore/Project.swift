@@ -155,7 +155,7 @@ public struct Project: Codable, Equatable, Sendable {
             effects = try values.decode([Effect].self, forKey: .effects)
             input = try values.decodeIfPresent(Input.self, forKey: .input)
             sends = try values.decodeIfPresent([Send].self, forKey: .sends) ?? [] // new in version 0.2
-            automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.2
+            automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.1
         }
 
         public func automation(of target: Automation.Target) -> Automation? { automation.first { $0.target == target } }

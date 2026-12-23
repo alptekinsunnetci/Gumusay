@@ -37,6 +37,8 @@ The engine lives on the main thread, like JUCE's message loop, which runs inside
 
 A bus is a track of Tracktion Engine that begins with an aux return, and a send is an aux send behind the fader of a track. The master is a chain of effects with a fader and a meter of its own at the end. In the project all of them are a `Track`, so volume, pan, effects and undo work the same everywhere. A project from before a feature existed gets its defaults in `init(from:)`.
 
+`Automation` has values from 0 to 1 for every setting, so that the lane, the project and the engine agree on what a straight line is; for the volume that is an even move of a fader. The engine remembers the value that was set by hand and returns to it when the last point is gone.
+
 ### Recording
 
 Tracktion Engine offers every input channel and every pair as a device of its own, writes the files, and makes up for the latency. When a recording ends, `gm_takes_finish` takes the new clips out of the engine again and hands over their files, starts and lengths; the project adds them like any other change, so undo works. The files are written to `Recordings` in `~/Library/Application Support/Gumusay` and copied into the package when the project is saved.

@@ -11,7 +11,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 cmake -S engine -B build/engine-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_OSX_ARCHITECTURES=arm64
-cmake --build build/engine-build --target GumusayEngine engine_test
+cmake --build build/engine-build --target GumusayEngine engine_test TestGain_VST3 TestCrash_VST3
 mkdir -p build/engine
 python3 scripts/collect-licenses.py engine build/engine-build/_deps build/engine/Licenses.txt
 cp build/engine-build/libGumusayEngine.a build/engine-build/engine_test build/engine/
+rm -rf build/engine/test-plugins
+cp -R build/engine-build/test-plugins build/engine/

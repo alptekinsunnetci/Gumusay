@@ -119,11 +119,29 @@ double gm_take_length(GMEngine *, int take);
 /// Mixes everything into a 24-bit stereo WAV file.
 bool gm_export_wav(GMEngine *, const char *file);
 
-// The Audio Unit effects installed on this Mac. The identifier is the same on
-// every Mac.
+// The effects installed on this Mac: the Audio Units, and the VST3 plug-ins
+// that gm_plugins_scan has found, now or earlier. The identifier is the same
+// on every Mac.
 int gm_plugin_count(GMEngine *);
 const char *gm_plugin_name(GMEngine *, int plugin);
+const char *gm_plugin_maker(GMEngine *, int plugin);
+/// Starts with "AudioUnit:" or "VST3:".
 const char *gm_plugin_identifier(GMEngine *, int plugin);
+
+/// Looks for new and changed VST3 plug-ins in the background. To know what is
+/// in a file it has to be loaded, and a broken one could take the app with it.
+/// So `program` is started for each file, with the arguments --scan-plugin,
+/// the file and another one for the result; it has to call
+/// gm_plugin_scan_file and end. `folder` is instead of the folders for VST3
+/// plug-ins of macOS, or NULL. With `again` it also tries those that failed.
+void gm_plugins_scan(GMEngine *, const char *program, const char *folder, bool again);
+/// How many files are left. The list above has changed when this comes to 0.
+int gm_plugins_left(GMEngine *);
+/// The VST3 files that could not be loaded.
+int gm_plugins_failed(GMEngine *);
+const char *gm_plugin_failed(GMEngine *, int file);
+/// Only for a program of its own, see above.
+bool gm_plugin_scan_file(const char *file, const char *result);
 
 /// Loads an effect at the given place in the track's chain, with the state
 /// that gm_effect_state returned earlier or an empty string.

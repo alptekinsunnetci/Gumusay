@@ -78,6 +78,9 @@ final class Session: ObservableObject {
         didSet { UserDefaults.standard.set(showsMixer, forKey: "mixer") }
     }
     @Published var errorMessage: String?
+    /// The effects of this Mac, and how many files are still to be looked into.
+    @Published private(set) var plugins: [Plugin] = []
+    @Published private(set) var pluginsLeft = 0
     let playback = Playback()
     let engine: AudioEngine
 
@@ -105,6 +108,25 @@ final class Session: ObservableObject {
         RunLoop.main.add(timer, forMode: .common) // also while a menu is open
         self.timer = timer
         applyMetronome()
+        plugins = engine.plugins
+    }
+
+    /// Finds plug-ins that were installed, changed or removed.
+    func scanPlugins(again: Bool = false) {
+        guard pluginsLeft == 0, !isRecording else { return }
+        engine.scanPlugins(again: again)
+        watchPlugins()
+    }
+
+    private func watchPlugins() {
+        let left = engine.pluginsLeft
+        if left != pluginsLeft { pluginsLeft = left }
+        guard left == 0 else { return }
+        let now = engine.plugins
+        guard now != plugins else { return }
+        plugins = now
+        let failed = engine.loadMissingEffects()
+        if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
     }
 
     /// The app quits; the user has been asked before.
@@ -144,6 +166,7 @@ final class Session: ObservableObject {
             levels[track.id] = max(level, (playback.levels[track.id] ?? -100) - 2, -100)
         }
         if playback.levels != levels { playback.levels = levels }
+        if pluginsLeft > 0 { watchPlugins() }
     }
 
     // MARK: - Changes
@@ -396,7 +419,7 @@ final class Session: ObservableObject {
 
     // MARK: - Effects
 
-    func addEffect(_ plugin: AudioEngine.Plugin, to id: UUID) {
+    func addEffect(_ plugin: Plugin, to id: UUID) {
         guard !isRecording else { return NSSound.beep() }
         let effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         var new = project

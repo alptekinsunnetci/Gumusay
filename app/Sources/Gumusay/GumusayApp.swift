@@ -134,8 +134,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
             }
         }
+        session.scanPlugins()
         Updater.shared.start()
     }
+
+    /// Often from the installer of a plug-in.
+    func applicationDidBecomeActive(_ notification: Notification) { if launched { Session.shared.scanPlugins() } }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         if launched { Session.shared.open(urls) } else { toOpen += urls }

@@ -4,11 +4,12 @@
 #
 # Edits a project in the window with the mouse and the keyboard, and looks at
 # what is saved: move a clip to another track, undo and redo, trim, split,
-# delete, rename, loop, change the tempo, record, and recover after a crash. It
-# takes over the mouse, and the positions fit the 1024 x 768 screen of a GitHub runner, so it is not for the
-# Mac you work on.
+# delete, rename, loop, change the tempo, fade, automate, add a VST3 plug-in,
+# record, and recover after a crash. It takes over the mouse, and the positions
+# fit the 1024 x 768 screen of a GitHub runner, so it is not for the Mac you
+# work on.
 #
-#   bash scripts/test-ui.sh <disk image of the app> <folder for pictures>
+#   bash scripts/test-ui.sh <disk image of the app> <folder for pictures> <folder with the test plug-ins>
 
 set -euo pipefail
 [ -n "${CI:-}" ] || { echo "This test takes over the mouse. It only runs with CI=1."; exit 1; }
@@ -32,6 +33,8 @@ for data in "$HOME/Library" /Library; do
 		(service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier)
 		values ('kTCCServiceMicrophone', 'net.sunnetci.Gumusay', 0, 2, 3, 1, 'UNUSED')"
 done
+mkdir -p "$HOME/Library/Audio/Plug-Ins/VST3"
+cp -R "$3"/*.vst3 "$HOME/Library/Audio/Plug-Ins/VST3/"
 start() {
 	open -a "$WORK/Gumusay.app" "$@" --args -AppleLanguages "(en)"
 	sleep 6
@@ -186,6 +189,31 @@ points "remove a point" "5:0.5"
 for _ in 1 2 3 4; do undo; done
 points "undo the automation" ""
 ui key 0
+
+# Of the two VST3 plug-ins one crashes, which must not take the app with it.
+# The menu has a menu for each maker.
+ui click 28 206
+sleep 1
+ui type "Gumusay"
+ui key 124
+sleep 1
+screencapture -x "$OUT/plugin-menu-en.png"
+ui key 36
+sleep 3
+screencapture -x "$OUT/plugin-en.png"
+ui key 1 command
+sleep 1
+python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+effects = json.load(open(sys.argv[1]))["project"]["tracks"][0]["effects"]
+print("     ", [(e["name"], e["plugin"], len(e["state"])) for e in effects])
+assert [e["name"] for e in effects] == ["Gumusay TestGain"] and effects[0]["state"], "FAIL: add a VST3 plug-in"
+END
+grep -q TestCrash "$HOME/Library/Application Support/Gumusay/VST3.xml" || { echo "FAIL: the broken plug-in is not known"; exit 1; }
+[ -z "$(find "$HOME/Library/Logs/DiagnosticReports" -iname "gumusay*")" ] || { echo "FAIL: its crash was reported"; exit 1; }
+echo "PASS: add a VST3 plug-in"
+undo
+expect "undo it" "$EDITED"
 
 ui key 7
 ui key 11 command option

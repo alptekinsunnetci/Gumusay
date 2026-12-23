@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -62,9 +62,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.0.4 | Proje dosyası, klip düzenleme, geri alma, çökme sonrası kurtarma | Yayımlandı |
 | 0.0.5 | Çok kanallı kayıt ve dinleme, ses aygıtı seçimi | Yayımlandı |
 | 0.1 | Tempo, metronom, ön sayım, döngü ve ızgara | Yayımlandı |
-| 0.2 | Bus, gönderim ve ana çıkışlı mikser, yumuşak geçişler, otomasyon | Yayımlandı |
-| 0.2.x | VST3 eklentileri | Sırada |
-| 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Planlandı |
+| 0.2 | Bus, gönderim ve ana çıkışlı mikser, yumuşak geçişler, otomasyon, VST3 efektleri | Yayımlandı |
+| 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Sırada |
 | 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Planlandı |
 | 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
 

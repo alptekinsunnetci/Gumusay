@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, with a mixer, buses, sends and Audio Unit effects, splits songs into up to six stems, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, with a mixer, buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, saves projects, and exports the mix.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -70,9 +70,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.0.4 | Project files, clip editing, undo, recovery after a crash | Released |
 | 0.0.5 | Multitrack recording with monitoring, choice of audio devices | Released |
 | 0.1 | Tempo, metronome, count-in, loops and a grid | Released |
-| 0.2 | Mixer with buses, sends and a master; fades; automation | Released |
-| 0.2.x | VST3 plug-ins | Next |
-| 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
+| 0.2 | Mixer with buses, sends and a master; fades; automation; VST3 effects | Released |
+| 0.3 | Piano roll, basic instruments, audio to MIDI | Next |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
 

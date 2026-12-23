@@ -308,6 +308,123 @@ static void testRecording (const fs::path& folder)
     gm_destroy (e);
 }
 
+/// The times in seconds at which something begins to sound after silence.
+static std::vector<double> onsets (const Wav& wav)
+{
+    std::vector<double> times;
+    double last = -1;
+    for (size_t i = 0; i < wav.samples.size() / 2; ++i)
+    {
+        if (std::abs (wav.samples[i * 2]) < 0.02)
+            continue;
+        const auto time = (double) i / wav.rate;
+        if (time - last > 0.15)
+            times.push_back (time);
+        last = time;
+    }
+    return times;
+}
+
+static std::string text (const std::vector<double>& times)
+{
+    std::string result;
+    for (auto time : times)
+        result += (result.empty() ? "" : " ") + std::to_string (time).substr (0, 5);
+    return result;
+}
+
+/// The clicks are `step` apart, starting with `first`.
+static void checkClicks (const std::vector<double>& times, double first, double step, size_t count, const std::string& what)
+{
+    bool ok = times.size() == count;
+    for (size_t i = 0; ok && i < count; ++i)
+        ok = std::abs (times[i] - first - step * (double) i) < 0.03;
+    check (ok, what + ": " + text (times));
+}
+
+static void testTempo (const fs::path& folder)
+{
+    const auto tone = folder / "tempo.wav", out = folder / "tempo mix.wav";
+    writeTone (tone, 3000, 0.25, 2.0, 48000);
+    auto* e = gm_create ((folder / "tempo settings").string().c_str(), false);
+    Wav played;
+    auto run = [&] (double seconds) {
+        played = { 48000, 2, 24, {} };
+        for (int block = 0; block < (int) std::lround (seconds * 48000 / 512); ++block)
+        {
+            float left[512] {}, right[512] {};
+            gm_test_process (e, left, right, 512);
+            for (int i = 0; i < 512; ++i)
+            {
+                played.samples.push_back (left[i]);
+                played.samples.push_back (right[i]);
+            }
+        }
+    };
+    auto playFrom = [&] (double position, double seconds) {
+        gm_stop (e);
+        run (0.1);
+        gm_set_position (e, position);
+        gm_play (e);
+        run (seconds);
+        const auto times = onsets (played);
+        gm_stop (e);
+        return times;
+    };
+
+    checkClicks (playFrom (0, 1), 0, 1, 0, "no metronome");
+    gm_set_metronome (e, true, 0);
+    checkClicks (playFrom (0, 2.2), 0, 0.5, 5, "120 bpm");
+    gm_set_tempo (e, 90, 3, 4);
+    checkClicks (playFrom (0, 2.2), 0, 60.0 / 90, 4, "90 bpm");
+    gm_set_tempo (e, 120, 6, 8);
+    checkClicks (playFrom (0, 1.1), 0, 0.25, 5, "eighths at 120 bpm");
+    // The first beat of a bar is louder or higher: it differs from the next.
+    const auto beat = [&] (double at) { double sum = 0; for (size_t i = (size_t) (at * 48000) * 2; i < (size_t) ((at + 0.05) * 48000) * 2; ++i) sum += std::abs (played.samples[i]); return sum; };
+    playFrom (0, 1.8);
+    checkNear (beat (0.25) / beat (0.5), 1, 0.05, "two ordinary beats");
+    check (std::abs (beat (1.5) / beat (0.5) - 1) > 0.05, "the first beat of the second bar is another: " + std::to_string (beat (1.5) / beat (0.5)));
+
+    // Clips do not move or change their speed with the tempo.
+    gm_set_metronome (e, false, 0);
+    gm_track_add (e, "t");
+    gm_clip_set (e, "c", "t", tone.string().c_str(), 1, 0, 2, false);
+    gm_set_tempo (e, 60, 4, 4);
+    gm_set_metronome (e, true, 0);
+    check (gm_export_wav (e, out.string().c_str()), "export with the metronome on");
+    auto wav = readWav (out);
+    checkNear (wav.seconds(), 3, 0.01, "the length stays");
+    checkClicks (onsets (wav), 1, 1, 1, "only the clip is in the mix");
+    check (wav.tone (3000, 0, 1.2, 2.8) > 0.2, "with its tone");
+    gm_set_metronome (e, false, 0);
+
+    gm_set_loop (e, true, 0.5, 1.5); // half a second of silence, then of sound
+    checkClicks (playFrom (0.5, 3.4), 0.5, 1, 3, "a loop");
+    gm_set_loop (e, false, 0.5, 1.5);
+    checkClicks (playFrom (0.5, 2.4), 0.5, 1, 1, "no loop");
+
+    // One bar of count-in before the recording, also from the beginning.
+    gm_set_tempo (e, 240, 4, 4);
+    gm_set_metronome (e, false, 1);
+    gm_set_loop (e, true, 0.5, 1.5);
+    gm_track_add (e, "r");
+    gm_track_input (e, "r", 0, 1, false);
+    gm_set_position (e, 0);
+    run (0.1);
+    check (gm_record (e, (folder / "counted").string().c_str()), "record with a count-in");
+    run (3.1);
+    auto heard = onsets (played); // half a beat of silence, four beats, and the clip after a second
+    checkNear (heard.empty() ? 0 : heard.back(), 2.125, 0.03, "then the clip plays");
+    heard.pop_back();
+    checkClicks (heard, 0.125, 0.25, 4, "one bar is counted");
+    gm_stop (e);
+    check (gm_takes_finish (e) == 1, "one take although a loop is set");
+    checkNear (gm_take_start (e, 0), 0, 0.001, "it starts after the count-in");
+    checkNear (gm_take_length (e, 0), 3.1 - 1.125, 0.03, "its length");
+    checkClicks (playFrom (0.5, 3.4), 0.5, 1, 3, "the loop is back");
+    gm_destroy (e);
+}
+
 static int mixFiles (const fs::path& folder, int count, char** files)
 {
     auto* e = gm_create ((folder / "settings").string().c_str(), false);
@@ -461,6 +578,7 @@ int main (int argc, char** argv)
 #endif
 
     testRecording (folder);
+    testTempo (folder);
 
     gm_track_remove (e, "a");
     gm_track_remove (e, "a");

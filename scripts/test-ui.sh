@@ -160,6 +160,33 @@ screencapture -x "$OUT/fades-en.png"
 for _ in 1 2 3 4 5; do undo; done
 expect "undo them" "$EDITED"
 
+# Volume automation on the first track, whose lane goes from 142 to 237.
+# points <what was done> <time:value ...>
+points() {
+	ui key 1 command
+	sleep 1
+	python3 - "$PROJECT/project.json" "$1" "$2" <<'END'
+import json, sys
+found = [p for a in json.load(open(sys.argv[1]))["project"]["tracks"][0].get("automation", []) for p in a["points"]]
+found = " ".join(f"{round(p['time'], 1):g}:{round(p['value'], 1):g}" for p in found)
+assert found == sys.argv[3], f"FAIL: {sys.argv[2]}: expected {sys.argv[3]}, found {found}"
+END
+	echo "PASS: $1"
+}
+ui key 0
+sleep 1
+ui click 330 151
+ui click 410 228
+points "add points" "2:1 4:0"
+ui drag 410 228 40 -39
+points "move a point" "2:1 5:0.5"
+screencapture -x "$OUT/automation-en.png"
+ui doubleclick 330 151
+points "remove a point" "5:0.5"
+for _ in 1 2 3 4; do undo; done
+points "undo the automation" ""
+ui key 0
+
 ui key 7
 ui key 11 command option
 sleep 1

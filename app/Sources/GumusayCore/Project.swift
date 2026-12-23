@@ -136,6 +136,8 @@ public struct Project: Codable, Equatable, Sendable {
         /// nil: the first channel.
         public var input: Input?
         public var sends: [Send] = []
+        /// At most one for each target, all with points.
+        public private(set) var automation: [Automation] = []
 
         public init(id: UUID = UUID(), name: String, clips: [Clip] = []) {
             (self.id, self.name, self.clips) = (id, name, clips)
@@ -153,6 +155,27 @@ public struct Project: Codable, Equatable, Sendable {
             effects = try values.decode([Effect].self, forKey: .effects)
             input = try values.decodeIfPresent(Input.self, forKey: .input)
             sends = try values.decodeIfPresent([Send].self, forKey: .sends) ?? [] // new in version 0.2
+            automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.2
+        }
+
+        public func automation(of target: Automation.Target) -> Automation? { automation.first { $0.target == target } }
+
+        /// Without points it is gone.
+        public mutating func set(_ new: Automation) {
+            let index = automation.firstIndex { $0.target == new.target }
+            if new.points.isEmpty {
+                if let index { automation.remove(at: index) }
+            } else if let index {
+                automation[index] = new
+            } else {
+                automation.append(new)
+            }
+        }
+
+        /// With its automation.
+        public mutating func removeEffect(_ id: UUID) {
+            effects.removeAll { $0.id == id }
+            automation.removeAll { if case .effect(id, _) = $0.target { true } else { false } }
         }
 
         /// In dB; nil if nothing goes to the bus.

@@ -56,16 +56,23 @@ private struct ChannelStrip: View {
             }
             .scrollIndicators(.never)
             .frame(height: 108)
-            Slider(value: Binding(get: { strip.pan }, set: { session.setPan($0, of: strip.id) }), in: -1...1) {
-                if !$0 { session.endGesture() }
+            Automated(automation: strip.automation(of: .pan), playback: playback) { value in
+                Slider(value: Binding(get: { value.map(Automation.pan) ?? strip.pan }, set: { session.setPan($0, of: strip.id) }), in: -1...1) {
+                    if !$0 { session.endGesture() }
+                }
+                .controlSize(.mini)
+                .help(L("Sol / sağ"))
             }
-            .controlSize(.mini)
-            .help(L("Sol / sağ"))
-            HStack(spacing: 6) {
-                Fader(level: strip.volume) { session.setVolume($0, of: strip.id) } end: { session.endGesture() }
-                StripMeter(playback: playback, id: strip.id)
+            Automated(automation: strip.automation(of: .volume), playback: playback) { value in
+                let level = value.map(Automation.level) ?? strip.volume
+                VStack(spacing: 6) {
+                    HStack(spacing: 6) {
+                        Fader(level: level) { session.setVolume($0, of: strip.id) } end: { session.endGesture() }
+                        StripMeter(playback: playback, id: strip.id)
+                    }
+                    Text(FaderScale.text(level)).font(.caption.monospacedDigit())
+                }
             }
-            Text(FaderScale.text(strip.volume)).font(.caption.monospacedDigit())
             HStack(spacing: 3) { if kind != .master { StripSwitches(strip: strip, isBus: kind == .bus) } }
                 .frame(height: 18)
             Text(kind == .master ? L("Ana çıkış") : strip.name).font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)

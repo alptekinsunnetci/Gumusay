@@ -54,6 +54,7 @@ private struct ProjectCommands: Commands {
             Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
             Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
             GridPicker(session: session)
+            Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.renaming != nil)
             Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.renaming != nil)
             Divider()
         }

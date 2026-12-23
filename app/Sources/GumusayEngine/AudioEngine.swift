@@ -109,13 +109,20 @@ public final class AudioEngine {
             for bus in new.buses where strip.send(to: bus.id) != known?.send(to: bus.id) {
                 gm_track_send(engine, strip.id.uuidString, bus.id.uuidString, Self.level(strip.send(to: bus.id) ?? Project.silence))
             }
-            if let known, known.volume == strip.volume, known.pan == strip.pan, known.mute == strip.mute, known.solo == strip.solo { continue }
-            gm_track_set(engine, Self.name(strip.id), Self.level(strip.volume), Float(strip.pan), strip.mute, strip.solo)
+            if known == nil || known?.volume != strip.volume || known?.pan != strip.pan || known?.mute != strip.mute || known?.solo != strip.solo {
+                gm_track_set(engine, Self.name(strip.id), Self.level(strip.volume), Float(strip.pan), strip.mute, strip.solo)
+            }
+            applyAutomation(of: strip)
         }
 
         // Last, because their clips may have moved to other tracks.
         let newStrips = Set(new.strips.map(\.id))
         for strip in old.strips where !newStrips.contains(strip.id) { gm_track_remove(engine, strip.id.uuidString) }
+        // Their automation went with them.
+        automation = automation.filter { entry, _ in
+            if case .effect(let id, _) = entry.target, !newEffects.contains(id) { return false }
+            return newStrips.contains(entry.strip)
+        }
         return Array(Set(failed)).sorted()
     }
 
@@ -134,6 +141,7 @@ public final class AudioEngine {
                     let now = String(cString: gm_effect_state(engine, id))
                     if !now.isEmpty { state = now }
                     gm_effect_remove(engine, id)
+                    automation = automation.filter { if case .effect(effect.id, _) = $0.key.target { false } else { true } }
                     chain.removeAll { $0 == effect.id }
                 }
                 chain.insert(effect.id, at: min(index, chain.count))
@@ -144,6 +152,45 @@ public final class AudioEngine {
             }
         }
         return failed
+    }
+
+    /// What the engine follows now.
+    private var automation: [Automated: [Automation.Point]] = [:]
+    private struct Automated: Hashable {
+        let strip: UUID
+        let target: Automation.Target
+    }
+
+    private func applyAutomation(of strip: Project.Track) {
+        for known in automation.keys where known.strip == strip.id && strip.automation(of: known.target) == nil {
+            setAutomation(of: known, to: [])
+        }
+        for new in strip.automation where automation[Automated(strip: strip.id, target: new.target)] != new.points {
+            setAutomation(of: Automated(strip: strip.id, target: new.target), to: new.points)
+        }
+    }
+
+    private func setAutomation(of automated: Automated, to points: [Automation.Point]) {
+        let (effect, parameter) = switch automated.target {
+        case .volume: ("", "volume")
+        case .pan: ("", "pan")
+        case .effect(let id, let parameter): (id.uuidString, parameter)
+        }
+        _ = gm_automation_set(engine, Self.name(automated.strip), effect, parameter, points.map(\.time), points.map { Float($0.value) }, Int32(points.count))
+        automation[automated] = points.isEmpty ? nil : points
+    }
+
+    public struct Parameter: Hashable, Sendable {
+        public let id: String
+        public let name: String
+    }
+
+    /// The settings of an effect that can be automated.
+    public func parameters(of effect: UUID) -> [Parameter] {
+        (0..<gm_parameter_count(engine, effect.uuidString)).map {
+            let id = String(cString: gm_parameter_id(engine, effect.uuidString, $0))
+            return Parameter(id: id, name: String(cString: gm_parameter_name(engine, effect.uuidString, $0)))
+        }
     }
 
     /// What the engine calls a track, a bus or the master.

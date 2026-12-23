@@ -192,3 +192,9 @@
 "Sesini sıfırla" = "Reset Clip Level";
 "Yumuşak giriş" = "Fade in";
 "Yumuşak bitiş" = "Fade out";
+
+/* Automation */
+"Otomasyon" = "Automation";
+"Otomasyon: %@" = "Automation: %@";
+"Otomasyonu izliyor" = "Follows its automation";
+"Bu otomasyonu sil" = "Delete this automation";

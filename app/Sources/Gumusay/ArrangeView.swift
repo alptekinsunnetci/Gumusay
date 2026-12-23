@@ -163,29 +163,29 @@ private struct TrackHeader: View {
                 StripSwitches(strip: track)
             }
             HStack(spacing: 8) {
-                Slider(value: Binding(
-                    get: { FaderScale.position(of: track.volume) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
-                       onEditingChanged: endGesture)
-                    .help(L("Ses düzeyi"))
-                Text(FaderScale.text(track.volume)).monospacedDigit().frame(width: 38, alignment: .trailing)
-                Slider(value: Binding(get: { track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
-                       onEditingChanged: endGesture)
-                    .frame(width: 56)
-                    .help(L("Sol / sağ"))
+                Automated(automation: track.automation(of: .volume), playback: playback) { value in
+                    let level = value.map(Automation.level) ?? track.volume
+                    HStack(spacing: 8) {
+                        Slider(value: Binding(
+                            get: { FaderScale.position(of: level) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
+                               onEditingChanged: endGesture)
+                            .help(L("Ses düzeyi"))
+                        Text(FaderScale.text(level)).monospacedDigit().frame(width: 38, alignment: .trailing)
+                    }
+                }
+                Automated(automation: track.automation(of: .pan), playback: playback) { value in
+                    Slider(value: Binding(get: { value.map(Automation.pan) ?? track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
+                           onEditingChanged: endGesture)
+                        .help(L("Sol / sağ"))
+                }
+                .frame(width: 56)
             }
             .controlSize(.mini)
             .font(.caption)
-            HStack(spacing: 4) {
-                effects
-                Spacer(minLength: 4)
-                if session.armed.contains(track.id) {
-                    input
-                } else {
-                    Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
-                        .controlSize(.mini)
-                        .fixedSize()
-                        .disabled(splitter.work != nil || track.clips.isEmpty)
-                }
+            if session.showsAutomation {
+                AutomationMenu(track: track)
+            } else {
+                chain
             }
             LevelMeter(playback: playback, id: track.id)
         }
@@ -203,6 +203,21 @@ private struct TrackHeader: View {
                 .disabled(splitter.work != nil || track.clips.isEmpty)
             Divider()
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
+        }
+    }
+
+    private var chain: some View {
+        HStack(spacing: 4) {
+            effects
+            Spacer(minLength: 4)
+            if session.armed.contains(track.id) {
+                input
+            } else {
+                Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
+                    .controlSize(.mini)
+                    .fixedSize()
+                    .disabled(splitter.work != nil || track.clips.isEmpty)
+            }
         }
     }
 
@@ -306,6 +321,7 @@ private struct TrackLane: View {
             if session.isRecording, session.armed.contains(track.id) {
                 LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond)
             }
+            if session.showsAutomation { AutomationLane(track: track, width: width) }
         }
         .frame(width: width, height: Theme.trackHeight, alignment: .leading)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }

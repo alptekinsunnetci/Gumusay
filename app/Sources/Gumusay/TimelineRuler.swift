@@ -8,7 +8,7 @@ import SwiftUI
 /// larger than the graphics hardware allows. All pieces have the same width,
 /// because a lazy stack puts pieces it has not made yet where they would be
 /// if they were like the others.
-private struct Tiles: View {
+struct Tiles: View {
     let width: Double
     /// Draws the piece that begins at the given distance.
     let draw: (GraphicsContext, CGSize, Double) -> Void

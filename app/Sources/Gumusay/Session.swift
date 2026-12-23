@@ -71,6 +71,9 @@ final class Session: ObservableObject {
         didSet { UserDefaults.standard.set(showsBars, forKey: "bars") }
     }
     @Published var showsTempo = false
+    /// The automation is over the clips, for the setting chosen for a track.
+    @Published var showsAutomation = false
+    @Published private var automationTargets: [UUID: Automation.Target] = [:]
     @Published var showsMixer = UserDefaults.standard.bool(forKey: "mixer") {
         didSet { UserDefaults.standard.set(showsMixer, forKey: "mixer") }
     }
@@ -283,6 +286,20 @@ final class Session: ObservableObject {
         change(gesture: "send \(track) \(bus)", whileRecording: true) { $0.setSend(from: track, to: bus, level) }
     }
 
+    // MARK: - Automation
+
+    func automationTarget(of track: Project.Track) -> Automation.Target {
+        guard let target = automationTargets[track.id] else { return .volume }
+        if case .effect(let id, _) = target, !track.effects.contains(where: { $0.id == id }) { return .volume }
+        return target
+    }
+
+    func show(_ target: Automation.Target, of track: UUID) { automationTargets[track] = target }
+
+    func setAutomation(_ automation: Automation, of track: UUID) {
+        change(whileRecording: true) { $0.update(track: track) { $0.set(automation) } }
+    }
+
     // MARK: - Clips
 
     func moveSelection(by seconds: Double, tracks: Int) { change { $0.moveClips(selection, by: seconds, tracks: tracks) } }
@@ -364,9 +381,8 @@ final class Session: ObservableObject {
         return max(0, TimelineMath.snap(time, to: snapTargets(without: []), pointsPerSecond: pointsPerSecond))
     }
 
-    func seekSnapping(to time: Double) {
-        seek(TimelineMath.snap(time, to: [], grid: snapGrid, pointsPerSecond: pointsPerSecond))
-    }
+    func snapped(_ time: Double) -> Double { TimelineMath.snap(time, to: [], grid: snapGrid, pointsPerSecond: pointsPerSecond) }
+    func seekSnapping(to time: Double) { seek(snapped(time)) }
 
     // MARK: - View
 
@@ -395,7 +411,7 @@ final class Session: ObservableObject {
     }
 
     func removeEffect(_ effect: UUID, of id: UUID) {
-        change { $0.update(track: id) { $0.effects.removeAll { $0.id == effect } } }
+        change { $0.update(track: id) { $0.removeEffect(effect) } }
     }
 
     func toggleEffect(_ effect: UUID, of id: UUID) {

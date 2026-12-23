@@ -121,6 +121,8 @@ struct GMEngine
         if (openDevice)
         {
             devices.initialise (0, 2);
+            // Until its preparation has run, the device plays nothing.
+            devices.dispatchPendingUpdates();
         }
         else
         {
@@ -445,6 +447,8 @@ bool gm_track_add_effect (GMEngine* e, int index, int effect)
     format->findAllTypesForFile (found, id);
     if (found.isEmpty())
         return e->fail (name);
+    // Tracktion loads only plug-ins from this list.
+    e->engine.getPluginManager().knownPluginList.addType (*found[0]);
     auto plugin = e->edit->getPluginCache().createNewPlugin (te::ExternalPlugin::xmlTypeName, *found[0]);
     auto* external = dynamic_cast<te::ExternalPlugin*> (plugin.get());
     if (external == nullptr)

@@ -1,6 +1,6 @@
 # Third-party software
 
-Gümüşay's audio engine is built from the projects below, at the versions fixed in [engine/CMakeLists.txt](engine/CMakeLists.txt). Nothing is copied into this repository; the build downloads the sources. The app contains the compiled code.
+Gümüşay's audio engine is built from the projects below, at the versions fixed in [engine/CMakeLists.txt](engine/CMakeLists.txt). Nothing is copied into this repository; the build downloads the sources. The app contains the compiled code and, in `Contents/Resources/Licenses.txt`, all license texts.
 
 | Project | License | Used for |
 | --- | --- | --- |
@@ -32,8 +32,6 @@ JUCE brings along:
 | libpng | libpng-2.0 |
 | jpeglib (this software is based in part on the work of the Independent JPEG Group) | IJG |
 | libwebp | BSD-3-Clause |
-| Chromium cubic_bezier | BSD-3-Clause |
 | FLAC, libogg, libvorbis, Opus, opusfile, libopusenc | BSD-3-Clause |
-| AudioUnitSDK | Apache-2.0 |
 
 JUCE's full list with versions is its [software bill of materials](https://github.com/juce-framework/JUCE/blob/f01dd340875e9858201327f703ea0ecea26a1623/JUCE.spdx.json).

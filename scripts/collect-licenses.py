@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Alptekin Sünnetci
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Joins the license texts of the software in the engine (THIRD_PARTY.md) into
+one file for the app, as those licenses ask for.
+
+    collect-licenses.py <Tracktion modules folder> <JUCE folder> <output>
+"""
+import re
+import sys
+from pathlib import Path
+
+tracktion, juce, output = map(Path, sys.argv[1:])
+audio, graphics = juce / "modules/juce_audio_formats/codecs", juce / "modules/juce_graphics"
+BSD2 = """Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."""
+
+# Name, file, and a word the text has to contain. Source files give the
+# comments at their top.
+PARTS = [
+    ("Tracktion Engine", tracktion.parent / "LICENSE.md", "GPL"),
+    ("JUCE", juce / "LICENSE.md", "AGPL"),
+    ("CHOC", tracktion / "3rd_party/choc/LICENSE.md", "ISC"),
+    ("crill", tracktion / "3rd_party/crill/LICENSE.txt", "Boost"),
+    ("expected", tracktion / "3rd_party/expected/expected.hpp", "public domain"),
+    ("libsamplerate", tracktion / "3rd_party/libsamplerate/samplerate.c", "Copyright"),
+    ("magic_enum", tracktion / "3rd_party/magic_enum/magic_enum.hpp", "Permission is hereby granted"),
+    ("MPMCQueue", tracktion / "3rd_party/rigtorp/MPMCQueue.h", "Permission is hereby granted"),
+    ("rpmalloc", tracktion / "3rd_party/rpmalloc/rpmalloc.h", "public domain"),
+    ("concurrentqueue", tracktion / "tracktion_graph/3rd_party/concurrentqueue.h", "Redistribution"),
+    ("farbot", tracktion / "tracktion_graph/3rd_party/farbot/LICENSE", "Permission is hereby granted"),
+    ("zlib", juce / "modules/juce_core/zip/zlib/LICENSE", "Gailly"),
+    ("HarfBuzz", graphics / "fonts/harfbuzz/COPYING", "Permission is hereby granted"),
+    ("SheenBidi", graphics / "unicode/sheenbidi/LICENSE", "Apache"),
+    ("LunaSVG", graphics / "drawables/lunasvg/LICENSE", "Permission is hereby granted"),
+    ("PlutoVG", graphics / "drawables/lunasvg/plutovg/LICENSE", "Permission is hereby granted"),
+    ("libpng", graphics / "image_formats/pnglib/LICENSE", "PNG"),
+    ("jpeglib", graphics / "image_formats/jpglib/README", "Independent JPEG Group"),
+    ("libwebp", graphics / "image_formats/libwebp/COPYING", "Redistribution"),
+    ("FLAC", audio / "flac/Flac Licence.txt", "Redistribution"),
+    ("libogg", audio / "ogg/COPYING", "Redistribution"),
+    ("libvorbis", audio / "vorbis/COPYING", "Redistribution"),
+    ("Opus", audio / "opus/opus/COPYING", "Redistribution"),
+    ("opusfile", audio / "opus/opusfile/COPYING", "Redistribution"),
+    ("libopusenc", audio / "opus/libopusenc/COPYING", "Redistribution"),
+]
+
+
+def leading_comments(source):
+    match = re.match(r"(?:\s*(?://[^\n]*|/\*.*?\*/|#pragma once|#ifndef \w+|#define \w+))*", source, re.S)
+    lines = re.sub(r"/\*+|\*/", "", match.group(0)).splitlines()
+    return "\n".join(re.sub(r"^\s*(//+|\*+) ?", "", line) for line in lines if not line.startswith("#"))
+
+
+result = []
+for name, path, expected in PARTS:
+    text = path.read_text("utf-8", errors="replace")
+    if path.suffix in {".h", ".hpp", ".c"}:
+        text = leading_comments(text)
+    if name == "libsamplerate":
+        text += "\n\n" + BSD2
+    if expected.lower() not in " ".join(text.lower().split()):
+        sys.exit(f"{path}: no '{expected}' in the license of {name}")
+    result.append(f"{'=' * 72}\n{name}\n{'=' * 72}\n\n{text.strip()}\n")
+output.write_text("\n\n".join(result), "utf-8")
+print(f"licenses of {len(PARTS)} projects")

@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Mixes tones of a known level and frequency and measures the result. With
-// --device it also plays on the audio output of this Mac, if there is one.
+// --device it plays on the audio output of this Mac instead, if there is one.
 
 #include "gumusay_engine.h"
 
@@ -115,12 +115,14 @@ static void testDevice (const fs::path& folder, const fs::path& file)
     {
         gm_track_add (e, file.string().c_str(), 0);
         gm_track_level (e, 0); // attaches the meter
+        CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false); // like an app that has just opened
         gm_play (e);
         float level = -100;
         for (int i = 0; i < 20; ++i)
         {
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false); // the engine's timers
             level = std::max (level, gm_track_level (e, 0));
+            std::printf ("  %s %.3f s, %.1f dB\n", gm_is_playing (e) ? "playing" : "stopped", gm_position (e), level);
         }
         check (gm_is_playing (e), "playing on " + device);
         checkNear (gm_position (e), 1.0, 0.4, "position after a second");
@@ -141,9 +143,21 @@ int main (int argc, char** argv)
     writeTone (low, 440, 0.25, 2.0, 48000);
     writeTone (high, 1000, 0.25, 2.0, 44100); // another sample rate
 
+#ifdef __APPLE__
+    if (argc > 1 && ! std::strcmp (argv[1], "--device"))
+    {
+        testDevice (folder, low);
+        fs::remove_all (folder);
+        return failures == 0 ? 0 : 1;
+    }
+#else
+    (void) argc, (void) argv;
+#endif
+
     auto* e = gm_create ((folder / "settings").string().c_str(), false);
     auto mix = [&] {
-        check (gm_export_wav (e, out.string().c_str()), std::string ("export ") + gm_last_error (e));
+        const bool ok = gm_export_wav (e, out.string().c_str());
+        check (ok, ok ? "export" : std::string ("export: ") + gm_last_error (e));
         return readWav (out);
     };
 
@@ -211,7 +225,8 @@ int main (int argc, char** argv)
     writeTone (top, 15000, 0.25, 2.0, 48000);
     const int t = gm_track_add (e, top.string().c_str(), 0);
     const auto dry = mix().tone (15000, 0, 0.5, 1.5);
-    check (gm_track_add_effect (e, t, lowpass), std::string ("load it: ") + gm_last_error (e));
+    const bool loaded = gm_track_add_effect (e, t, lowpass);
+    check (loaded, loaded ? "load it" : std::string ("load it: ") + gm_last_error (e));
     check (gm_track_effect_count (e, t) == 1, std::string ("in the chain: ") + gm_track_effect_name (e, t, 0));
     const auto wet = mix().tone (15000, 0, 0.5, 1.5);
     check (dry > 0.1 && wet < dry * 0.5, "it filters: " + std::to_string (dry) + " -> " + std::to_string (wet));
@@ -225,12 +240,6 @@ int main (int argc, char** argv)
     check (wav.tone (440, 0, 0.2, 0.8) < 1e-3 && wav.tone (1000, 0, 0.2, 0.8) > 0.1, "a removed track is silent");
 
     gm_destroy (e);
-#ifdef __APPLE__
-    if (argc > 1 && ! std::strcmp (argv[1], "--device"))
-        testDevice (folder, low);
-#else
-    (void) argc, (void) argv;
-#endif
     fs::remove_all (folder);
     std::printf ("%d failures\n", failures);
     return failures == 0 ? 0 : 1;

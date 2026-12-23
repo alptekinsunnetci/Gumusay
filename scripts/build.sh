@@ -47,7 +47,7 @@ cp "$BIN/Gumusay" "$APP/Contents/MacOS/"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" resources/Info.plist >"$APP/Contents/Info.plist"
 cp -R resources/AppIcon.icns resources/Logo.png resources/en.lproj resources/tr.lproj "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
-cp THIRD_PARTY.md "$APP/Contents/Resources/"
+cp THIRD_PARTY.md build/engine/Licenses.txt "$APP/Contents/Resources/"
 plutil -lint "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 xattr -cr "$APP"
 codesign --force --sign - --timestamp=none "$APP"

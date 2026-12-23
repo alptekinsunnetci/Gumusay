@@ -20,13 +20,13 @@ Two rules shape the design:
 
 `Project` is a plain Swift value. Every change goes through `Session.change`, which makes a new value and does three things with it: `History` keeps the old one for undo, `AudioEngine.apply` compares the new one with what the engine has and sends only the difference, and `RecoveryStore` writes a copy a second later. Tracks, clips and effects have ids that never change, also in the engine. Clips on one track do not overlap: where one is put on another, it cuts it.
 
-All times are in seconds. A project has one tempo, which gives the ruler, the grid and the metronome their lines; clips do not follow it. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
+All times are in seconds. A project has one tempo, which gives the ruler, the grid and the metronome their lines; audio does not follow it, while `Project.setTempo` moves clips of notes and what is in them, so that they stay on their beats. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
 
 A project on disk is a folder that the Finder shows as one file:
 
 | In `Name.gumusay` | Contents |
 | --- | --- |
-| `project.json` | `format`, the version of the format, and `project`. An app refuses a format newer than it knows. |
+| `project.json` | `format`, the version of the format, and `project`. An app refuses a format newer than it knows. A project without instruments is still written in format 1, which older versions can open. |
 | `Audio` | Copies of all audio files. On the same APFS disk a copy takes no space. |
 
 `project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
@@ -40,6 +40,12 @@ A VST3 file has to be loaded to know what is in it, and a broken one could take 
 A bus is a track of Tracktion Engine that begins with an aux return, and a send is an aux send behind the fader of a track. The master is a chain of effects with a fader and a meter of its own at the end. In the project all of them are a `Track`, so volume, pan, effects and undo work the same everywhere. A project from before a feature existed gets its defaults in `init(from:)`.
 
 `Automation` has values from 0 to 1 for every setting, so that the lane, the project and the engine agree on what a straight line is; for the volume that is an even move of a fader. The engine remembers the value that was set by hand and returns to it when the last point is gone.
+
+### Instruments and notes
+
+A clip has either a file or notes, and a note has a time from the beginning of its clip, a length, a pitch and a velocity. The instrument of a track is an effect at the beginning of its chain. `engine/src/instruments.cpp` has the instruments of Gümüşay: nine settings of Tracktion's 4OSC synthesizer, and drums that are calculated when the kit is loaded, so there are no samples to license or to download. The General MIDI sounds come from the synthesizer that is a part of macOS; the app only stores their number.
+
+`NoteEditing` moves, lengthens and quantizes notes, and `PianoRollLayout` knows where each one is drawn and which one is under the mouse. Both are in `GumusayCore` and have tests, so the view only draws and passes on the mouse.
 
 ### Recording
 

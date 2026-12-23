@@ -40,7 +40,8 @@ python3 scripts/compare-audio.py "$WORK/song-mix.wav" "$WORK/stems-mix.wav" 10
 
 echo "==> a file that is not audio"
 echo "no audio" >"$WORK/text.wav"
-if separate --models "$MODELS" --output "$WORK/bad" "$WORK/text.wav"; then fail "it went on"; fi
+if separate --models "$MODELS" --output "$WORK/bad" "$WORK/text.wav" >"$WORK/log"; then fail "it went on"; fi
+grep '"unreadable"' "$WORK/log"
 [ ! -e "$WORK/bad" ] || fail "it left something behind"
 
 echo "==> cancelling"

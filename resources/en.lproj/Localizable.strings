@@ -78,6 +78,7 @@
 "Lisansı belirsiz. Demucs'un yazarına göre büyük olasılıkla yalnızca ticari olmayan kullanıma izin var (CC BY-NC)." = "Not clear. According to the author of Demucs, probably only non-commercial use is allowed (CC BY-NC).";
 "Lisansı belirsiz. Demucs'un yazarına göre eğitim verilerinin bir kısmı yalnızca araştırma içindi." = "Not clear. According to the author of Demucs, some of the training data was for research only.";
 "Ayrıştırılamadı: %@" = "The track could not be split: %@";
+"Bu dosya biçimi stem'lere ayrılamıyor. Dosyayı WAV veya M4A biçimine çevirip yeniden deneyin." = "Files of this format cannot be split into stems. Convert the file to WAV or M4A and try again.";
 "Ayrıştırma süreci beklenmedik biçimde kapandı (%ld). Projeniz etkilenmedi." = "The separation process ended unexpectedly (%ld). Your project is not affected.";
 "Stem'lere ayır…" = "Split into Stems…";
 "“%@” stem'lere ayrılsın mı?" = "Split “%@” into stems";

@@ -11,12 +11,15 @@ public enum StemProgress: Equatable, Sendable {
 
 public enum StemError: LocalizedError, Equatable {
     case failed(String)
+    /// macOS cannot read the format of the file.
+    case unreadable
     /// The process ended without a result, for example out of memory.
     case crashed(Int)
 
     public var errorDescription: String? {
         switch self {
         case .failed(let message): L("Ayrıştırılamadı: %@", message)
+        case .unreadable: L("Bu dosya biçimi stem'lere ayrılamıyor. Dosyayı WAV veya M4A biçimine çevirip yeniden deneyin.")
         case .crashed(let status): L("Ayrıştırma süreci beklenmedik biçimde kapandı (%ld). Projeniz etkilenmedi.", status)
         }
     }
@@ -28,7 +31,7 @@ public final class StemJob: @unchecked Sendable {
     enum Message: Equatable {
         case progress(StemProgress)
         case finished
-        case failed(String)
+        case failed(StemError)
 
         /// Reads a line of the service; nil for lines that are not for the app.
         init?(line: String) {
@@ -42,7 +45,8 @@ public final class StemJob: @unchecked Sendable {
             case "downloading": self = .progress(.downloading(fields.fraction ?? 0))
             case "separating": self = .progress(.separating(fields.fraction ?? 0))
             case "finished": self = .finished
-            case "failed": self = .failed(fields.message ?? "")
+            case "failed": self = .failed(.failed(fields.message ?? ""))
+            case "unreadable": self = .failed(.unreadable)
             default: return nil
             }
         }
@@ -88,7 +92,7 @@ public final class StemJob: @unchecked Sendable {
         try Task.checkCancellation()
         switch result {
         case .finished where status == 0: return
-        case .failed(let message): throw StemError.failed(message)
+        case .failed(let error): throw error
         default: throw StemError.crashed(Int(status))
         }
     }

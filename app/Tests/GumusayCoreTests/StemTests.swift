@@ -36,7 +36,8 @@ final class StemTests: XCTestCase {
         XCTAssertEqual(StemJob.Message(line: #"{"event":"downloading","fraction":0.25}"#), .progress(.downloading(0.25)))
         XCTAssertEqual(StemJob.Message(line: #"{"event":"separating","fraction":1}"#), .progress(.separating(1)))
         XCTAssertEqual(StemJob.Message(line: #"{"event":"finished","seconds":2.5,"stems":["bass"]}"#), .finished)
-        XCTAssertEqual(StemJob.Message(line: #"{"event":"failed","message":"no"}"#), .failed("no"))
+        XCTAssertEqual(StemJob.Message(line: #"{"event":"failed","message":"no"}"#), .failed(.failed("no")))
+        XCTAssertEqual(StemJob.Message(line: #"{"event":"unreadable"}"#), .failed(.unreadable))
         XCTAssertNil(StemJob.Message(line: "something a library prints"))
         XCTAssertNil(StemJob.Message(line: #"{"event":"new in a later version"}"#))
     }

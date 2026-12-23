@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Alptekin Sünnetci
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import AVFAudio
 import DemucsAudio
 import DemucsMLX
 import Foundation
@@ -16,7 +17,8 @@ import Foundation
 ///
 /// Standard output has one JSON object per line: "downloading" and
 /// "separating" with a "fraction", then "finished" with the "stems", or
-/// "failed" with a "message". A cancelled job just ends. It is cancelled by
+/// "failed" with a "message", or "unreadable" if macOS cannot read the audio
+/// file. A cancelled job just ends. It is cancelled by
 /// SIGTERM, and when the program that started it has gone.
 @main
 struct Service {
@@ -35,6 +37,10 @@ struct Service {
     }
 
     private static func separate(_ options: Options) async throws -> ([String], InferenceStatistics) {
+        guard (try? AVAudioFile(forReading: options.input)) != nil else {
+            report(["event": "unreadable"])
+            _exit(1)
+        }
         let separator = try await Separator.load(
             model: options.model, cacheDirectory: options.models, download: options.download ? .ifMissing : .never
         ) { report(["event": "downloading", "fraction": $0.fractionCompleted]) }

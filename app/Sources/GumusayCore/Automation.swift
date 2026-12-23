@@ -61,6 +61,11 @@ public struct Automation: Codable, Equatable, Sendable {
         if points.indices.contains(index) { points.remove(at: index) }
     }
 
+    /// To another tempo.
+    mutating func stretch(by ratio: Double) {
+        for index in points.indices { points[index].time *= ratio }
+    }
+
     /// The point near a place in a lane, if there is one within `reach`.
     public func point(near time: Double, _ value: Double, pointsPerSecond: Double, height: Double, reach: Double = 8) -> Int? {
         func distance(_ index: Int) -> Double {

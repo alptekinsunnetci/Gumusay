@@ -41,6 +41,7 @@ private struct ChannelStrip: View {
         VStack(spacing: 6) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 3) {
+                    InstrumentMenu(track: strip)
                     ForEach(strip.effects) { EffectButton(effect: $0, strip: strip).frame(maxWidth: .infinity, alignment: .leading) }
                     EffectMenu(strip: strip)
                     if kind == .track {
@@ -100,7 +101,7 @@ struct StripSwitches: View {
     var isBus = false
 
     var body: some View {
-        if !isBus {
+        if !isBus, strip.instrument == nil {
             toggle("R", on: session.armed.contains(strip.id), color: .red, help: L("Kayda hazırla")) { session.toggleArmed(strip.id) }
         }
         toggle("M", on: strip.mute, color: .orange, help: L("Sustur")) { session.toggleMute(strip.id) }
@@ -148,7 +149,7 @@ struct EffectMenu: View {
 
     var body: some View {
         Menu(L("Efekt")) {
-            let groups = Plugin.groups(session.plugins)
+            let groups = Plugin.groups(session.plugins.filter { !$0.isInstrument })
             ForEach(groups, id: \.maker) { group in
                 if groups.count == 1 {
                     entries(of: group)

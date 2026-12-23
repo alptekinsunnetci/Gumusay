@@ -66,7 +66,8 @@ private struct ProjectCommands: Commands {
                 .disabled(!session.canRedo || session.renaming != nil)
         }
         CommandMenu(L("Kanal")) {
-            Button(L("Yeni kanal")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
+            Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
+            Menu(L("Yeni enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
         }
         CommandMenu(L("Klip")) {
@@ -83,10 +84,18 @@ private struct ProjectCommands: Commands {
                 Divider()
                 Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
             }
-            .disabled(session.selection.isEmpty || session.renaming != nil || session.showsTempo)
+            .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.renaming != nil || session.showsTempo)
             Divider()
             Button(L("Tüm klipleri seç")) { session.selectAll() }.keyboardShortcut("a", modifiers: [.command, .option])
                 .disabled(session.project.tracks.isEmpty)
+        }
+        CommandMenu(L("Nota")) {
+            Group {
+                Button(L("Izgaraya oturt")) { session.quantizeNotes() }.keyboardShortcut("q", modifiers: [])
+                Button(L("Bir oktav yukarı")) { session.transposeNotes(by: 12) }
+                Button(L("Bir oktav aşağı")) { session.transposeNotes(by: -12) }
+            }
+            .disabled(session.selectedNotes.isEmpty || session.renaming != nil)
         }
         CommandMenu(L("Çalma")) {
             Group {

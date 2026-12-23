@@ -3,18 +3,40 @@
 
 import Foundation
 
-/// An effect that is installed on this Mac.
+/// An effect or an instrument of this Mac.
 public struct Plugin: Hashable, Sendable {
     /// The same on every Mac; begins with the format, as in "VST3:1a2b3c".
     public let identifier: String
     public let name: String
     public let maker: String
+    public let isInstrument: Bool
 
-    public init(identifier: String, name: String, maker: String) {
-        (self.identifier, self.name, self.maker) = (identifier, name, maker)
+    public init(identifier: String, name: String, maker: String, isInstrument: Bool = false) {
+        (self.identifier, self.name, self.maker, self.isInstrument) = (identifier, name, maker, isInstrument)
     }
 
+    /// It comes with the app or with macOS, and has no window.
+    public var isBuiltIn: Bool { identifier.hasPrefix("Gumusay:") || identifier.hasPrefix("GM:") }
+
     var format: String { identifier.hasPrefix("VST3:") ? "VST3" : "AU" }
+
+    /// The names of the instruments that come with the app.
+    public static func name(ofBuiltIn identifier: String) -> String? {
+        switch identifier {
+        case "Gumusay:drums": L("Davul seti")
+        case "Gumusay:deep-drums": L("Elektronik davul")
+        case "Gumusay:electric-piano": L("Elektrikli piyano")
+        case "Gumusay:organ": L("Org")
+        case "Gumusay:bells": L("Çanlar")
+        case "Gumusay:pluck": L("Tını (pluck)")
+        case "Gumusay:bass": L("Synth bas")
+        case "Gumusay:sub-bass": L("Alt bas (sub)")
+        case "Gumusay:lead": L("Solo synth")
+        case "Gumusay:strings": L("Yaylılar")
+        case "Gumusay:pad": L("Sıcak zemin (pad)")
+        default: nil
+        }
+    }
 
     public struct Group: Equatable, Sendable {
         public let maker: String

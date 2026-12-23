@@ -215,6 +215,58 @@ echo "PASS: add a VST3 plug-in"
 undo
 expect "undo it" "$EDITED"
 
+# An instrument: a new track from the menu of the plus, a clip of four bars,
+# and notes in the piano roll. Its grid is from 58, 423 to 1024, 651, with the
+# whole clip of 16 quarter notes in it.
+# notes <what was done> <what the notes have to be, in Python>
+notes() {
+	ui key 1 command
+	sleep 1
+	python3 - "$PROJECT/project.json" "$1" "$2" <<'END'
+import json, sys
+document = json.load(open(sys.argv[1]))
+track = document["project"]["tracks"][-1]
+clip = track["clips"][0] if track["clips"] else {"notes": []}
+n = [(round(n["start"], 2), round(n["length"], 2), n["pitch"], n["velocity"]) for n in clip["notes"]]
+print("     ", track["name"], track.get("instrument", {}).get("plugin"), n)
+assert document["format"] == 2 and eval(sys.argv[3]), f"FAIL: {sys.argv[2]}"
+END
+	echo "PASS: $1"
+}
+ui click 232 123
+sleep 1
+ui type "Instrument"
+ui key 124
+sleep 1
+ui type "Electric"
+screencapture -x "$OUT/instrument-menu-en.png"
+ui key 36
+sleep 1
+notes "a track with an instrument" "track['instrument']['plugin'] == 'Gumusay:electric-piano' and track['instrument']['state']"
+ui doubleclick 300 480
+sleep 1
+ui doubleclick 65 540
+ui doubleclick 125 520
+ui doubleclick 185 500
+screencapture -x "$OUT/notes-en.png"
+notes "write notes" "[x[:2] for x in n] == [(0, 1), (1, 1), (2, 1)] and n[0][2] < n[1][2] < n[2][2]"
+ui drag 195 500 60 0
+notes "move a note" "n[2][:2] == (3, 1)"
+ui key 126
+notes "a semitone up" "n[2][2] - n[1][2] == 3 or n[2][2] - n[1][2] == 2"
+ui key 0 command
+ui key 2 command
+notes "repeat all notes" "len(n) == 6 and n[3][0] == 4 and n[3][2:] == n[0][2:]"
+ui key 49
+sleep 3
+screencapture -x "$OUT/piano-roll-en.png"
+ui key 49
+ui key 51
+notes "delete the new notes" "len(n) == 3"
+ui key 53
+for _ in 1 2 3 4 5 6 7 8 9; do undo; done
+expect "undo the instrument" "$EDITED"
+
 ui key 7
 ui key 11 command option
 sleep 1

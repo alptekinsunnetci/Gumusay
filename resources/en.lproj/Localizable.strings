@@ -201,8 +201,38 @@
 
 /* Plug-ins */
 "Eklentiler" = "Plug-ins";
-"Bulunan efektler" = "Effects found";
+"Bulunan efekt ve enstrümanlar" = "Effects and instruments found";
 "Açılamayanlar" = "Could not be opened";
 "Eklentiler taranıyor: %ld kaldı" = "Looking for plug-ins: %ld left";
 "Eklentileri yeniden tara" = "Look for Plug-ins Again";
 "Diğer" = "Other";
+
+/* Instruments and notes */
+"Ses kanalı" = "Audio Track";
+"Enstrüman kanalı" = "Instrument Track";
+"Yeni ses kanalı" = "New Audio Track";
+"Yeni enstrüman kanalı" = "New Instrument Track";
+"Enstrüman ekle" = "Add an Instrument";
+"Enstrümanı değiştir" = "Choose another instrument";
+"Penceresini aç" = "Open Its Window";
+"Nota yazmak için çift tıklayın" = "Double-click to write notes";
+"Notaları düzenle" = "Edit Notes";
+"Nota" = "Notes";
+"Vuruş" = "Velocity";
+"Piano roll" = "Piano roll";
+"Piano roll'u kapat" = "Close the piano roll";
+"Izgaraya oturt" = "Quantize";
+"Seçili notaların başını en yakın çizgiye taşı (Q)" = "Move the beginning of the selected notes to the nearest line (Q)";
+"Bir oktav yukarı" = "Up an Octave";
+"Bir oktav aşağı" = "Down an Octave";
+"Davul seti" = "Drum Kit";
+"Elektronik davul" = "Electronic Drums";
+"Elektrikli piyano" = "Electric Piano";
+"Org" = "Organ";
+"Çanlar" = "Bells";
+"Tını (pluck)" = "Pluck";
+"Synth bas" = "Synth Bass";
+"Alt bas (sub)" = "Sub Bass";
+"Solo synth" = "Lead";
+"Yaylılar" = "Strings";
+"Sıcak zemin (pad)" = "Warm Pad";

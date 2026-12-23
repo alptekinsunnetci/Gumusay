@@ -55,11 +55,13 @@ public final class AudioEngine {
 
     // MARK: Plug-ins
 
-    /// The effects of this Mac.
+    /// The effects and instruments of this Mac.
     public var plugins: [Plugin] {
         (0..<gm_plugin_count(engine)).map {
             let identifier = String(cString: gm_plugin_identifier(engine, $0)), name = String(cString: gm_plugin_name(engine, $0))
-            return Plugin(identifier: identifier, name: name, maker: String(cString: gm_plugin_maker(engine, $0)))
+            let builtIn = Plugin.name(ofBuiltIn: identifier)
+            return Plugin(identifier: identifier, name: builtIn ?? name, maker: builtIn == nil ? String(cString: gm_plugin_maker(engine, $0)) : "Gümüşay",
+                          isInstrument: gm_plugin_is_instrument(engine, $0))
         }
     }
 
@@ -92,8 +94,11 @@ public final class AudioEngine {
         guard !found.isEmpty else { return [] }
         let all = project
         var without = project
-        for strip in project.strips where !strip.effects.isEmpty {
-            without.update(track: strip.id) { strip in for effect in found { strip.removeEffect(effect.id) } }
+        for strip in project.strips where !strip.chain.isEmpty {
+            without.update(track: strip.id) { strip in
+                for effect in found { strip.removeEffect(effect.id) }
+                if let instrument = strip.instrument, found.contains(instrument) { strip.instrument = nil }
+            }
         }
         apply(without)
         return apply(all)
@@ -127,8 +132,14 @@ public final class AudioEngine {
         for track in old.tracks { for clip in track.clips { oldClips[clip.id] = (clip, track.id) } }
         for track in new.tracks {
             for clip in track.clips {
-                if let (known, row) = oldClips[clip.id], known == clip, row == track.id { continue }
-                let path = new.file(clip.file)?.path ?? ""
+                let known = oldClips[clip.id].map { $0.0 == clip && $0.1 == track.id } ?? false
+                if clip.hasNotes {
+                    // The engine keeps notes in beats.
+                    if !known || new.tempo != old.tempo { setNotes(of: clip, on: track.id, new.tempo) }
+                    continue
+                }
+                if known { continue }
+                let path = clip.file.flatMap(new.file)?.path ?? ""
                 if !gm_clip_set(engine, clip.id.uuidString, track.id.uuidString, path, clip.start, clip.offset, clip.length, clip.mute) {
                     failed.append((path as NSString).lastPathComponent)
                 }
@@ -161,13 +172,21 @@ public final class AudioEngine {
         return Array(Set(failed)).sorted()
     }
 
+    private func setNotes(of clip: Project.Clip, on track: UUID, _ tempo: Tempo) {
+        let notes = clip.heardNotes(tempo).map { GMNote(start: $0.start, length: $0.length, pitch: Int32($0.pitch), velocity: Int32($0.velocity)) }
+        _ = gm_notes_set(engine, clip.id.uuidString, track.uuidString, clip.start, clip.length, clip.mute, notes, Int32(notes.count))
+    }
+
+    /// Plays a note right away; a velocity of 0 ends it.
+    public func playNote(_ pitch: Int, velocity: Int, on track: UUID) { gm_note_play(engine, track.uuidString, Int32(pitch), Int32(velocity)) }
+
     /// Returns the names of those that cannot be loaded.
     private func applyEffects(of strip: Project.Track, known: Project.Track?) -> [String] {
         var failed: [String] = []
-        let loaded = Dictionary(uniqueKeysWithValues: (known?.effects ?? []).map { ($0.id, $0) })
+        let loaded = Dictionary(uniqueKeysWithValues: (known?.chain ?? []).map { ($0.id, $0) })
         // What the engine has now, without those that went.
-        var chain = (known?.effects ?? []).map(\.id).filter { id in strip.effects.contains { $0.id == id } }
-        for (index, effect) in strip.effects.enumerated() {
+        var chain = (known?.chain ?? []).map(\.id).filter { id in strip.chain.contains { $0.id == id } }
+        for (index, effect) in strip.chain.enumerated() {
             let id = effect.id.uuidString
             if loaded[effect.id] == nil || chain.firstIndex(of: effect.id) != index {
                 // An effect that moves is loaded anew at its place.
@@ -243,19 +262,23 @@ public final class AudioEngine {
     /// The project with the settings that its effects have now.
     public func withEffectStates(_ project: Project) -> Project {
         var project = project
-        for strip in project.strips where !strip.effects.isEmpty {
+        func update(_ effect: inout Project.Effect) {
+            let state = String(cString: gm_effect_state(engine, effect.id.uuidString))
+            // An effect that is not installed here keeps what it had.
+            if !state.isEmpty { effect.state = state }
+        }
+        for strip in project.strips where !strip.chain.isEmpty {
             project.update(track: strip.id) { strip in
-                for index in strip.effects.indices {
-                    let state = String(cString: gm_effect_state(engine, strip.effects[index].id.uuidString))
-                    // An effect that is not installed here keeps what it had.
-                    if !state.isEmpty { strip.effects[index].state = state }
-                }
+                for index in strip.effects.indices { update(&strip.effects[index]) }
+                if strip.instrument != nil { update(&strip.instrument!) }
             }
         }
         return project
     }
 
-    public func showEffect(_ id: UUID) { gm_effect_show(engine, id.uuidString) }
+    /// False if it has no window.
+    @discardableResult
+    public func showEffect(_ id: UUID) -> Bool { gm_effect_show(engine, id.uuidString) }
 
     /// The highest level of a track, a bus or the master in dB since the last
     /// call.

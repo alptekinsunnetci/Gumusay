@@ -41,7 +41,10 @@ struct ArrangeView: View {
                     timeline(width: area.size.width - Theme.headerWidth)
                 }
             }
-            if session.showsMixer {
+            if let id = session.editedClip, let clip = session.project.clip(id), let row = session.project.trackIndex(ofClip: id) {
+                Divider()
+                PianoRollPanel(clip: clip, track: session.project.tracks[row])
+            } else if session.showsMixer {
                 Divider()
                 MixerView()
             }
@@ -79,8 +82,11 @@ struct ArrangeView: View {
                 VStack(spacing: 0) {
                     HStack {
                         Spacer()
-                        Button { session.addTrack() } label: { Image(systemName: "plus") }
-                            .buttonStyle(.borderless).help(L("Yeni kanal"))
+                        Menu {
+                            Button(L("Ses kanalı")) { session.addTrack() }
+                            Menu(L("Enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
+                        } label: { Image(systemName: "plus") }
+                            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("Yeni kanal"))
                     }
                     .padding(.trailing, 10)
                     .frame(height: Theme.rulerHeight)
@@ -138,6 +144,7 @@ private struct EmptyProjectView: View {
             HStack {
                 Button(L("Ses dosyası ekle…")) { session.chooseFiles() }
                 Button(L("Kayda başla")) { session.toggleRecording() }
+                Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
             }
             .controlSize(.large)
         }
@@ -199,9 +206,11 @@ private struct TrackHeader: View {
             Button(L("Aşağı taşı")) { session.move(track: track.id, by: 1) }
                 .disabled(track.id == session.project.tracks.last?.id)
             Divider()
-            Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
-                .disabled(splitter.work != nil || track.clips.isEmpty)
-            Divider()
+            if track.instrument == nil {
+                Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
+                    .disabled(splitter.work != nil || track.clips.isEmpty)
+                Divider()
+            }
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
         }
     }
@@ -210,7 +219,9 @@ private struct TrackHeader: View {
         HStack(spacing: 4) {
             effects
             Spacer(minLength: 4)
-            if session.armed.contains(track.id) {
+            if track.instrument != nil {
+                InstrumentMenu(track: track).controlSize(.mini)
+            } else if session.armed.contains(track.id) {
                 input
             } else {
                 Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
@@ -317,6 +328,10 @@ private struct TrackLane: View {
                     session.selection = []
                     session.seekSnapping(to: $0.location.x / session.pointsPerSecond)
                 })
+                .simultaneousGesture(SpatialTapGesture(count: 2).onEnded {
+                    if track.instrument != nil { session.addNotesClip(on: track.id, at: $0.location.x / session.pointsPerSecond) }
+                })
+                .help(track.instrument != nil && track.clips.isEmpty ? L("Nota yazmak için çift tıklayın") : "")
             ForEach(track.clips) { ClipView(clip: $0, track: track, drag: drag) }
             if session.isRecording, session.armed.contains(track.id) {
                 LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond)
@@ -360,9 +375,15 @@ private struct ClipView: View {
         LazyHStack(spacing: 0) {
             ForEach(0..<Int((width / Self.tile).rounded(.up)), id: \.self) { index in
                 let from = Double(index) * Self.tile
-                WaveformTile(waveform: session.waveforms[clip.file], start: clip.offset + from / session.pointsPerSecond,
-                             pointsPerSecond: session.pointsPerSecond, gain: pow(10, clip.gain / 20))
-                    .frame(width: min(Self.tile, width - from))
+                Group {
+                    if let file = clip.file {
+                        WaveformTile(waveform: session.waveforms[file], start: clip.offset + from / session.pointsPerSecond,
+                                     pointsPerSecond: session.pointsPerSecond, gain: pow(10, clip.gain / 20))
+                    } else {
+                        NotesTile(clip: clip, tempo: session.project.tempo, start: from / session.pointsPerSecond, pointsPerSecond: session.pointsPerSecond)
+                    }
+                }
+                .frame(width: min(Self.tile, width - from))
             }
         }
         .frame(width: width, height: Theme.trackHeight - 12)
@@ -370,7 +391,11 @@ private struct ClipView: View {
         .overlay(alignment: .trailing) { FadeShape(rising: false).fill(.black.opacity(0.5)).frame(width: clip.fadeOut * session.pointsPerSecond) }
         .background(selected ? Theme.selectedClip : Theme.clip)
         .clipShape(.rect(cornerRadius: 6))
-        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1) }
+        .overlay {
+            // The one in the piano roll has a border of another colour.
+            RoundedRectangle(cornerRadius: 6)
+                .strokeBorder(session.editedClip == clip.id && !selected ? Theme.loop : .white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1)
+        }
         .overlay(alignment: .topLeading) {
             Text(clip.gain == 0 ? track.name : track.name + String(format: "  %+.1f dB", clip.gain)).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
                 .frame(width: width, alignment: .leading)
@@ -378,6 +403,7 @@ private struct ClipView: View {
         .opacity(track.mute || clip.mute ? 0.4 : 1)
         .contentShape(Rectangle())
         .onTapGesture { select(adding: NSApp.currentEvent.map { !$0.modifierFlags.isDisjoint(with: [.shift, .command]) } ?? false) }
+        .simultaneousGesture(TapGesture(count: 2).onEnded { if clip.hasNotes { session.edit(clip.id) } })
         .gesture(moving)
         .overlay(alignment: .leading) { handle(.leading) }
         .overlay(alignment: .trailing) { handle(.trailing) }
@@ -392,6 +418,8 @@ private struct ClipView: View {
     }
 
     private func select(adding: Bool) {
+        // The piano roll goes on with the clip that is clicked.
+        if session.editedClip != nil, clip.hasNotes, !adding { session.edit(clip.id) }
         if !adding {
             session.selection = [clip.id]
         } else if session.selection.remove(clip.id) == nil {
@@ -440,7 +468,7 @@ private struct ClipView: View {
     /// A dot at the end of the fade, or in the corner where there is none.
     @ViewBuilder private func fadeHandle(_ edge: TimelineMath.TrimEdge, _ shown: Project.Clip, width: Double) -> some View {
         let fade = (edge == .leading ? shown.fadeIn : shown.fadeOut) * session.pointsPerSecond
-        if width > 50, hovering || session.selection.contains(clip.id) {
+        if width > 50, !clip.hasNotes, hovering || session.selection.contains(clip.id) {
             Circle().fill(Theme.silver).stroke(.black.opacity(0.6))
                 .frame(width: 9, height: 9)
                 .padding(3)
@@ -466,7 +494,8 @@ private struct ClipView: View {
         Button(L("Çalma çizgisinde böl")) { perform { session.splitAtPlayhead() } }
         Button(L("Çoğalt")) { perform { session.duplicateSelection() } }
         Button(clip.mute ? L("Klibin sesini aç") : L("Klibi sustur")) { perform { session.toggleMuteOfSelection() } }
-        if let file = session.project.file(clip.file) {
+        if clip.hasNotes { Button(L("Notaları düzenle")) { session.edit(clip.id) } }
+        if let file = clip.file.flatMap(session.project.file) {
             Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
         }
         Divider()
@@ -536,6 +565,33 @@ private struct WaveformTile: View {
                 let peak = min(1, gain * Double(waveform.peak(from: time, to: time + 1 / pointsPerSecond)))
                 let height = max(1, peak * (size.height - 8))
                 path.addRect(CGRect(x: x, y: (size.height - height) / 2, width: 1, height: height))
+            }
+            context.fill(path, with: .color(Theme.silver))
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// A part of a clip with notes, from `start` seconds behind its beginning on.
+private struct NotesTile: View {
+    let clip: Project.Clip
+    let tempo: Tempo
+    let start: Double
+    let pointsPerSecond: Double
+
+    var body: some View {
+        Canvas { context, size in
+            let notes = clip.heardNotes(tempo)
+            guard let low = notes.map(\.pitch).min(), let high = notes.map(\.pitch).max() else { return }
+            // At least an octave, below the name of the clip.
+            let rows = Double(max(12, high - low + 1)), top = 18.0
+            let row = (size.height - top - 6) / rows
+            let highest = Double(high) + (rows - Double(high - low + 1)) / 2
+            var path = Path()
+            for note in notes {
+                let x = (note.start - start) * pointsPerSecond, width = max(1.5, note.length * pointsPerSecond - 0.5)
+                guard x < size.width, x + width > 0 else { continue }
+                path.addRect(CGRect(x: x, y: top + (highest - Double(note.pitch)) * row, width: width, height: max(1.5, row - 0.5)))
             }
             context.fill(path, with: .color(Theme.silver))
         }

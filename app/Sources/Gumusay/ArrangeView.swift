@@ -374,7 +374,7 @@ private struct ClipView: View {
         }
         .opacity(track.mute || clip.mute ? 0.4 : 1)
         .contentShape(Rectangle())
-        .onTapGesture { select(adding: !NSEvent.modifierFlags.isDisjoint(with: [.shift, .command])) }
+        .onTapGesture { select(adding: NSApp.currentEvent.map { !$0.modifierFlags.isDisjoint(with: [.shift, .command]) } ?? false) }
         .gesture(moving)
         .overlay(alignment: .leading) { handle(.leading) }
         .overlay(alignment: .trailing) { handle(.trailing) }

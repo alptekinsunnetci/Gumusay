@@ -286,7 +286,7 @@ final class Session: ObservableObject {
         return [0, playback.position] + project.clips.filter { !ids.contains($0.id) }.flatMap { [$0.start, $0.end] }
     }
 
-    private static var isFree: Bool { NSEvent.modifierFlags.contains(.command) }
+    private static var isFree: Bool { NSApp.currentEvent?.modifierFlags.contains(.command) ?? false }
 
     /// The distance of the lines that a drag snaps to now.
     var snapGrid: Double? { Self.isFree ? nil : gridStep }

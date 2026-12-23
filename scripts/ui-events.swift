@@ -18,6 +18,7 @@ func rest(_ seconds: Double = 0.05) { Thread.sleep(forTimeInterval: seconds) }
 func mouse(_ type: CGEventType, _ x: Double, _ y: Double, clicks: Int64 = 1) {
     let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: x, y: y), mouseButton: .left)!
     event.setIntegerValueField(.mouseEventClickState, value: clicks)
+    event.flags = [] // not those of the key before
     event.post(tap: .cghidEventTap)
     rest()
 }

@@ -914,6 +914,8 @@ bool gm_export_wav (GMEngine* e, const char* path)
     parameters.sampleRateForAudio = rate;
     parameters.time = { te::TimePosition(), e->edit->getLength() };
     parameters.tracksToDo = te::toBitSet (te::getAllTracks (*e->edit));
+    // For what still sounds then, such as a reverb; it ends with the sound.
+    parameters.endAllowance = te::TimeDuration::fromSeconds (10);
     parameters.useMasterPlugins = true;
     parameters.canRenderInMono = false;
     parameters.checkNodesForAudio = false;

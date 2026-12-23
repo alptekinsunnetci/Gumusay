@@ -46,10 +46,27 @@ public struct Project: Codable, Equatable, Sendable {
         /// The settings as the plug-in stores them; brought up to date when
         /// the project is saved or the effect is removed.
         public var state = ""
+        /// Otherwise it lets the sound through.
+        public var on = true
 
         public init(id: UUID = UUID(), plugin: String, name: String) {
             (self.id, self.plugin, self.name) = (id, plugin, name)
         }
+
+        public init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            id = try values.decode(UUID.self, forKey: .id)
+            plugin = try values.decode(String.self, forKey: .plugin)
+            name = try values.decode(String.self, forKey: .name)
+            state = try values.decode(String.self, forKey: .state)
+            on = try values.decodeIfPresent(Bool.self, forKey: .on) ?? true // new in version 0.2
+        }
+    }
+
+    /// What of a track goes to a bus as well, after its fader.
+    public struct Send: Codable, Hashable, Sendable {
+        public let bus: UUID
+        public var level: Double
     }
 
     /// What a track records: one channel of the audio input, or two from
@@ -67,6 +84,7 @@ public struct Project: Codable, Equatable, Sendable {
         }
     }
 
+    /// A track, or in the mixer a bus or the master, which have no clips.
     public struct Track: Codable, Equatable, Identifiable, Sendable {
         public let id: UUID
         public var name: String
@@ -78,15 +96,38 @@ public struct Project: Codable, Equatable, Sendable {
         public var effects: [Effect] = []
         /// nil: the first channel.
         public var input: Input?
+        public var sends: [Send] = []
 
         public init(id: UUID = UUID(), name: String, clips: [Clip] = []) {
             (self.id, self.name, self.clips) = (id, name, clips)
         }
+
+        public init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            id = try values.decode(UUID.self, forKey: .id)
+            name = try values.decode(String.self, forKey: .name)
+            volume = try values.decode(Double.self, forKey: .volume)
+            pan = try values.decode(Double.self, forKey: .pan)
+            mute = try values.decode(Bool.self, forKey: .mute)
+            solo = try values.decode(Bool.self, forKey: .solo)
+            clips = try values.decode([Clip].self, forKey: .clips)
+            effects = try values.decode([Effect].self, forKey: .effects)
+            input = try values.decodeIfPresent(Input.self, forKey: .input)
+            sends = try values.decodeIfPresent([Send].self, forKey: .sends) ?? [] // new in version 0.2
+        }
+
+        /// In dB; nil if nothing goes to the bus.
+        public func send(to bus: UUID) -> Double? { sends.first { $0.bus == bus }?.level }
     }
 
     /// Also those that no clip uses any more.
     public private(set) var files: [AudioFile] = []
     public var tracks: [Track] = []
+    /// They play what the tracks send to them.
+    public private(set) var buses: [Track] = []
+    /// The sum of all tracks and buses.
+    public private(set) var master = Track(id: masterID, name: "Master")
+    public static let masterID = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
     public var tempo = Tempo()
     public var loop: Loop?
 
@@ -96,16 +137,30 @@ public struct Project: Codable, Equatable, Sendable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         files = try values.decode([AudioFile].self, forKey: .files)
         tracks = try values.decode([Track].self, forKey: .tracks)
-        // Projects from before version 0.1 have none.
+        // Projects from before version 0.2 have no buses, and from before
+        // version 0.1 no tempo.
+        buses = try values.decodeIfPresent([Track].self, forKey: .buses) ?? []
+        master = try values.decodeIfPresent(Track.self, forKey: .master) ?? master
         tempo = try values.decodeIfPresent(Tempo.self, forKey: .tempo) ?? Tempo()
         loop = try values.decodeIfPresent(Loop.self, forKey: .loop).flatMap { $0.isValid ? $0 : nil }
     }
 
     public static let shortestClip = 0.01
+    /// A fader at the lowest level is off.
+    public static let silence = -60.0
+    public static let loudest = 6.0
 
     public var length: Double { tracks.flatMap(\.clips).map(\.end).max() ?? 0 }
     public var clips: [Clip] { tracks.flatMap(\.clips) }
-    public var effects: [Effect] { tracks.flatMap(\.effects) }
+    /// Everything with a fader.
+    public var strips: [Track] { tracks + buses + [master] }
+    public var effects: [Effect] { strips.flatMap(\.effects) }
+
+    /// Whether it sounds the same. Without the loop, and the files that were
+    /// recorded or added meanwhile but are not used.
+    public func isSameSong(as other: Project) -> Bool {
+        tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo
+    }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
     public func trackIndex(ofClip id: UUID) -> Int? { tracks.firstIndex { $0.clips.contains { $0.id == id } } }
@@ -149,7 +204,46 @@ public struct Project: Codable, Equatable, Sendable {
     }
 
     public mutating func update(track id: UUID, _ change: (inout Track) -> Void) {
+        if id == Self.masterID { return change(&master) }
         if let index = tracks.firstIndex(where: { $0.id == id }) { change(&tracks[index]) }
+        if let index = buses.firstIndex(where: { $0.id == id }) { change(&buses[index]) }
+    }
+
+    /// Returns the new bus.
+    @discardableResult
+    public mutating func addBus(name: String) -> UUID {
+        let bus = Track(name: name)
+        buses.append(bus)
+        return bus.id
+    }
+
+    public mutating func removeBus(_ id: UUID) {
+        buses.removeAll { $0.id == id }
+        for index in tracks.indices { tracks[index].sends.removeAll { $0.bus == id } }
+    }
+
+    /// `silence` ends a send.
+    public mutating func setSend(from track: UUID, to bus: UUID, _ level: Double) {
+        guard buses.contains(where: { $0.id == bus }), let index = tracks.firstIndex(where: { $0.id == track }) else { return }
+        let send = Send(bus: bus, level: min(level, Self.loudest))
+        let known = tracks[index].sends.firstIndex { $0.bus == bus }
+        if level <= Self.silence {
+            tracks[index].sends.removeAll { $0.bus == bus }
+        } else if let known {
+            tracks[index].sends[known] = send
+        } else {
+            tracks[index].sends.append(send)
+        }
+    }
+
+    /// Moves an effect to another place in its chain.
+    public mutating func moveEffect(_ id: UUID, by places: Int) {
+        guard let strip = strips.first(where: { $0.effects.contains { $0.id == id } }) else { return }
+        update(track: strip.id) { strip in
+            guard let index = strip.effects.firstIndex(where: { $0.id == id }) else { return }
+            let effect = strip.effects.remove(at: index)
+            strip.effects.insert(effect, at: min(max(0, index + places), strip.effects.count))
+        }
     }
 
     /// Moves a track up (-1) or down (1).
@@ -170,6 +264,7 @@ public struct Project: Codable, Equatable, Sendable {
             var track = Track(name: stem.name)
             track.volume = song.volume
             track.pan = song.pan
+            track.sends = song.sends
             track.clips = parts.map {
                 Clip(file: stem.file.id, start: $0.start, offset: $0.offset, length: min($0.length, stem.file.length - $0.offset), mute: $0.mute)
             }

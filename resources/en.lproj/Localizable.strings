@@ -171,3 +171,16 @@
 "Ölçü veya dakika göster" = "Show bars or minutes";
 "Cetvelde ölçüleri göster" = "Show Bars in the Ruler";
 "Uzaklaştır" = "Zoom Out";
+
+/* Mixer */
+"Mikser" = "Mixer";
+"Bus ekle" = "Add Bus";
+"Yeni bus" = "New Bus";
+"Birkaç kanalı aynı efektten geçirmek için" = "To send several tracks through the same effect";
+"Bus'ı sil" = "Delete Bus";
+"Ana çıkış" = "Master";
+"Efekti kapat" = "Turn Effect Off";
+"Efekti aç" = "Turn Effect On";
+"Öne al" = "Move Forward in the Chain";
+"Arkaya al" = "Move Back in the Chain";
+"%@: göndermek için sürükleyin" = "%@: drag to send to it";

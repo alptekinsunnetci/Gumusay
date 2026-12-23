@@ -41,6 +41,10 @@ struct ArrangeView: View {
                     timeline(width: area.size.width - Theme.headerWidth)
                 }
             }
+            if session.showsMixer {
+                Divider()
+                MixerView()
+            }
             StemProgressBar()
         }
         .background(Theme.background)
@@ -61,7 +65,7 @@ struct ArrangeView: View {
             Button(L("İptal"), role: .cancel) {}
         }
         .onChange(of: session.renaming) { _, id in
-            if let track = session.project.tracks.first(where: { $0.id == id }) { newName = track.name }
+            if let track = session.project.strips.first(where: { $0.id == id }) { newName = track.name }
         }
         .navigationTitle(session.name)
         .navigationSubtitle(session.isEdited ? L("Kaydedilmedi") : "")
@@ -156,15 +160,14 @@ private struct TrackHeader: View {
                     .help(L("Adını değiştirmek için çift tıklayın"))
                     .onTapGesture(count: 2) { session.renaming = track.id }
                 Spacer(minLength: 4)
-                toggle("R", on: session.armed.contains(track.id), color: .red, help: L("Kayda hazırla")) { session.toggleArmed(track.id) }
-                toggle("M", on: track.mute, color: .orange, help: L("Sustur")) { session.toggleMute(track.id) }
-                toggle("S", on: track.solo, color: .yellow, help: L("Yalnızca bunu çal")) { session.toggleSolo(track.id) }
+                StripSwitches(strip: track)
             }
             HStack(spacing: 8) {
-                Slider(value: Binding(get: { track.volume }, set: { session.setVolume($0, of: track.id) }), in: -60...6,
+                Slider(value: Binding(
+                    get: { FaderScale.position(of: track.volume) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
                        onEditingChanged: endGesture)
                     .help(L("Ses düzeyi"))
-                Text(String(format: "%+.1f", track.volume)).monospacedDigit().frame(width: 38, alignment: .trailing)
+                Text(FaderScale.text(track.volume)).monospacedDigit().frame(width: 38, alignment: .trailing)
                 Slider(value: Binding(get: { track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
                        onEditingChanged: endGesture)
                     .frame(width: 56)
@@ -207,18 +210,6 @@ private struct TrackHeader: View {
         if !editing { session.endGesture() }
     }
 
-    private func toggle(_ text: String, on: Bool, color: Color, help: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(text).font(.caption.bold()).frame(width: 20, height: 18)
-                .foregroundStyle(on ? .black : .secondary)
-                .background(on ? color : Color.white.opacity(0.08), in: .rect(cornerRadius: 4))
-        }
-        .buttonStyle(.plain)
-        .help(help)
-        .accessibilityLabel(help)
-        .accessibilityAddTraits(on ? .isSelected : [])
-    }
-
     /// What the track records, and whether that is heard.
     private var input: some View {
         HStack(spacing: 4) {
@@ -247,18 +238,8 @@ private struct TrackHeader: View {
 
     private var effects: some View {
         HStack(spacing: 4) {
-            ForEach(track.effects) { effect in
-                Button(effect.name) { session.showEffect(effect.id) }
-                    .contextMenu { Button(L("Efekti kaldır")) { session.removeEffect(effect.id, of: track.id) } }
-                    .lineLimit(1)
-            }
-            Menu(L("Efekt")) {
-                ForEach(session.engine.plugins, id: \.self) { plugin in
-                    Button(plugin.name) { session.addEffect(plugin, to: track.id) }
-                }
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
+            ForEach(track.effects) { EffectButton(effect: $0, strip: track) }
+            EffectMenu(strip: track)
         }
         .controlSize(.mini)
     }

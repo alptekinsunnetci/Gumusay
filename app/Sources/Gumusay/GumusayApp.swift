@@ -54,6 +54,7 @@ private struct ProjectCommands: Commands {
             Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
             Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
             GridPicker(session: session)
+            Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.renaming != nil)
             Divider()
         }
         // While a name is typed, these keys belong to the text.
@@ -65,6 +66,7 @@ private struct ProjectCommands: Commands {
         }
         CommandMenu(L("Kanal")) {
             Button(L("Yeni kanal")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
+            Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
         }
         CommandMenu(L("Klip")) {
             Button(L("Çalma çizgisinde böl")) { session.splitAtPlayhead() }.keyboardShortcut("t")

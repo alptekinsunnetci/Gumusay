@@ -44,6 +44,7 @@ struct TransportBar: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help(L("Izgaraya yasla (⌘ basılıyken serbest)"))
+            toggle("slider.vertical.3", on: session.showsMixer, color: Theme.silver, help: L("Mikser")) { session.showsMixer.toggle() }
             Slider(value: $session.pointsPerSecond, in: Session.zoomRange) { Image(systemName: "plus.magnifyingglass") }
                 .frame(width: 140)
                 .help(L("Yakınlaştır"))

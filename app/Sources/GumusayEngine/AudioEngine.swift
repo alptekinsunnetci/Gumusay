@@ -82,8 +82,9 @@ public final class AudioEngine {
         if new.tempo != old.tempo { applyTempo() }
         if new.loop != old.loop { gm_set_loop(engine, new.loop?.on ?? false, new.loop?.start ?? 0, new.loop?.end ?? 0) }
 
-        let oldTracks = Dictionary(uniqueKeysWithValues: old.tracks.map { ($0.id, $0) })
-        for track in new.tracks where oldTracks[track.id] == nil { gm_track_add(engine, track.id.uuidString) }
+        let oldStrips = Dictionary(uniqueKeysWithValues: old.strips.map { ($0.id, $0) })
+        for track in new.tracks where oldStrips[track.id] == nil { gm_track_add(engine, track.id.uuidString) }
+        for bus in new.buses where oldStrips[bus.id] == nil { gm_bus_add(engine, bus.id.uuidString) }
 
         let newClips = Set(new.clips.map(\.id))
         for clip in old.clips where !newClips.contains(clip.id) { gm_clip_remove(engine, clip.id.uuidString) }
@@ -99,33 +100,67 @@ public final class AudioEngine {
             }
         }
 
-        let newEffects = Set(new.effects.map(\.id)), oldEffects = Set(old.effects.map(\.id))
-        for id in oldEffects.subtracting(newEffects) { gm_effect_remove(engine, id.uuidString) }
-        for track in new.tracks {
-            for (index, effect) in track.effects.enumerated() where !oldEffects.contains(effect.id) {
-                if !gm_effect_add(engine, effect.id.uuidString, track.id.uuidString, Int32(index), effect.plugin, effect.state) {
-                    failed.append(effect.name)
-                }
+        let newEffects = Set(new.effects.map(\.id))
+        for effect in old.effects where !newEffects.contains(effect.id) { gm_effect_remove(engine, effect.id.uuidString) }
+        for strip in new.strips {
+            let known = oldStrips[strip.id]
+            failed += applyEffects(of: strip, known: known)
+            for bus in new.buses where strip.send(to: bus.id) != known?.send(to: bus.id) {
+                gm_track_send(engine, strip.id.uuidString, bus.id.uuidString, Self.level(strip.send(to: bus.id) ?? Project.silence))
             }
-            if let known = oldTracks[track.id], known.volume == track.volume, known.pan == track.pan,
-               known.mute == track.mute, known.solo == track.solo { continue }
-            gm_track_set(engine, track.id.uuidString, Float(track.volume), Float(track.pan), track.mute, track.solo)
+            if let known, known.volume == strip.volume, known.pan == strip.pan, known.mute == strip.mute, known.solo == strip.solo { continue }
+            gm_track_set(engine, Self.name(strip.id), Self.level(strip.volume), Float(strip.pan), strip.mute, strip.solo)
         }
 
         // Last, because their clips may have moved to other tracks.
-        let newTracks = Set(new.tracks.map(\.id))
-        for track in old.tracks where !newTracks.contains(track.id) { gm_track_remove(engine, track.id.uuidString) }
+        let newStrips = Set(new.strips.map(\.id))
+        for strip in old.strips where !newStrips.contains(strip.id) { gm_track_remove(engine, strip.id.uuidString) }
         return Array(Set(failed)).sorted()
     }
+
+    /// Returns the names of those that cannot be loaded.
+    private func applyEffects(of strip: Project.Track, known: Project.Track?) -> [String] {
+        var failed: [String] = []
+        let loaded = Dictionary(uniqueKeysWithValues: (known?.effects ?? []).map { ($0.id, $0) })
+        // What the engine has now, without those that went.
+        var chain = (known?.effects ?? []).map(\.id).filter { id in strip.effects.contains { $0.id == id } }
+        for (index, effect) in strip.effects.enumerated() {
+            let id = effect.id.uuidString
+            if loaded[effect.id] == nil || chain.firstIndex(of: effect.id) != index {
+                // An effect that moves is loaded anew at its place.
+                var state = effect.state
+                if loaded[effect.id] != nil {
+                    let now = String(cString: gm_effect_state(engine, id))
+                    if !now.isEmpty { state = now }
+                    gm_effect_remove(engine, id)
+                    chain.removeAll { $0 == effect.id }
+                }
+                chain.insert(effect.id, at: min(index, chain.count))
+                if !gm_effect_add(engine, id, Self.name(strip.id), Int32(index), effect.plugin, state) { failed.append(effect.name) }
+                gm_effect_enable(engine, id, effect.on)
+            } else if loaded[effect.id]?.on != effect.on {
+                gm_effect_enable(engine, id, effect.on)
+            }
+        }
+        return failed
+    }
+
+    /// What the engine calls a track, a bus or the master.
+    private static func name(_ strip: UUID) -> String { strip == Project.masterID ? GM_MASTER : strip.uuidString }
+
+    /// A fader at the lowest level is off.
+    private static func level(_ level: Double) -> Float { level <= Project.silence ? -100 : Float(level) }
 
     /// The project with the settings that its effects have now.
     public func withEffectStates(_ project: Project) -> Project {
         var project = project
-        for track in project.tracks.indices {
-            for effect in project.tracks[track].effects.indices {
-                let state = String(cString: gm_effect_state(engine, project.tracks[track].effects[effect].id.uuidString))
-                // An effect that is not installed here keeps what it had.
-                if !state.isEmpty { project.tracks[track].effects[effect].state = state }
+        for strip in project.strips where !strip.effects.isEmpty {
+            project.update(track: strip.id) { strip in
+                for index in strip.effects.indices {
+                    let state = String(cString: gm_effect_state(engine, strip.effects[index].id.uuidString))
+                    // An effect that is not installed here keeps what it had.
+                    if !state.isEmpty { strip.effects[index].state = state }
+                }
             }
         }
         return project
@@ -133,8 +168,9 @@ public final class AudioEngine {
 
     public func showEffect(_ id: UUID) { gm_effect_show(engine, id.uuidString) }
 
-    /// The highest level of a track in dB since the last call.
-    public func level(of track: UUID) -> Double { Double(gm_track_level(engine, track.uuidString)) }
+    /// The highest level of a track, a bus or the master in dB since the last
+    /// call.
+    public func level(of strip: UUID) -> Double { Double(gm_track_level(engine, Self.name(strip))) }
 
     // MARK: Recording
 

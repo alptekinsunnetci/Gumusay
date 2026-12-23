@@ -1,6 +1,6 @@
 cask "gumusay" do
-  version "0.0.1"
-  sha256 "da282cb81165ec3ab9dee3d15a55061d6c27c06a23d155d388de8b8942c7af07"
+  version "0.0.2"
+  sha256 "b93672d4ca2f1e1507c8a9653fa0a3d04726032c698386c5f14c4542aee1f780"
 
   url "https://github.com/alptekinsunnetci/Gumusay/releases/download/v#{version}/Gumusay-#{version}.dmg"
   name "Gümüşay"
@@ -29,6 +29,7 @@ cask "gumusay" do
   end
 
   zap trash: [
+    "~/Library/Application Support/Gumusay",
     "~/Library/Preferences/net.sunnetci.Gumusay.plist",
     "~/Library/Saved Application State/net.sunnetci.Gumusay.savedState",
   ]

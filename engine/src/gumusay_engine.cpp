@@ -247,11 +247,19 @@ struct GMEngine
         return found != plugins.end() ? dynamic_cast<te::ExternalPlugin*> (found->second.get()) : nullptr;
     }
 
+    /// The news of a changed device goes from JUCE to Tracktion as a message,
+    /// and from there to the edit as another; this delivers both now.
+    void updateDevices()
+    {
+        engine.getDeviceManager().deviceManager.dispatchPendingMessages();
+        engine.getDeviceManager().dispatchPendingUpdates();
+    }
+
     /// Connects the tracks with the inputs they record. After a device was
     /// opened its inputs are new.
     void connectInputs()
     {
-        engine.getDeviceManager().dispatchPendingUpdates();
+        updateDevices();
         edit->getTransport().ensureContextAllocated();
         for (auto* instance : edit->getAllInputDevices())
         {
@@ -446,7 +454,7 @@ void gm_input_close (GMEngine* e)
     setup.useDefaultInputChannels = false;
     setup.inputChannels.clear();
     devices.setAudioDeviceSetup (setup, true);
-    e->engine.getDeviceManager().dispatchPendingUpdates();
+    e->updateDevices();
 }
 
 int gm_input_channels (GMEngine* e)

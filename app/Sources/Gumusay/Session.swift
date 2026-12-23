@@ -597,6 +597,8 @@ final class Session: ObservableObject {
     /// Opens a project, or adds audio files to the open one.
     func open(_ urls: [URL]) {
         guard let url = urls.first(where: { $0.pathExtension == ProjectPackage.fileExtension }) else { return add(urls) }
+        // It is open already, perhaps with work that was just recovered.
+        if url.resolvingSymlinksInPath() == package?.url.resolvingSymlinksInPath() { return }
         do {
             let package = ProjectPackage(url: url)
             let project = try package.read()

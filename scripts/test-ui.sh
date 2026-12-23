@@ -142,6 +142,14 @@ screencapture -x "$OUT/zoom-en.png"
 for _ in 1 2 3; do ui key 27 command; done
 sleep 1
 
+ui key 7
+ui key 11 command option
+sleep 1
+ui key 49
+sleep 2
+screencapture -x "$OUT/mixer-en.png"
+ui key 49
+
 ui click 450 190
 ui key 51
 sleep 2

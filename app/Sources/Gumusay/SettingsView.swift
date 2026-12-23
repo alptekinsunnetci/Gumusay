@@ -16,6 +16,7 @@ struct SettingsView: View {
             Section(L("Ses aygıtları")) {
                 devices(L("Çıkış"), .output)
                 devices(L("Giriş"), .input)
+                LabeledContent(L("MIDI klavyeleri"), value: session.keyboards.isEmpty ? L("Bağlı değil") : session.keyboards.joined(separator: ", "))
             }
             Section(L("Eklentiler")) {
                 LabeledContent(L("Bulunan efekt ve enstrümanlar"), value: session.plugins.count.formatted())

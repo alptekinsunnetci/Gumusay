@@ -294,7 +294,7 @@ struct PluginScan
 
 constexpr float silence = -100.0f;
 
-constexpr int drumChannel = 10;
+constexpr int drumChannel = 10; // of General MIDI
 
 } // namespace
 
@@ -317,8 +317,8 @@ struct GMEngine
                 storage.setXmlProperty (te::SettingID::audio_device_setup, *setup);
             }
             devices.initialise (0, 2);
-            // Nothing uses MIDI yet, and the first scan for MIDI devices, four
-            // seconds after the start, would stop the playback.
+            // A scan for MIDI devices that finds one stops the playback. So it
+            // only happens when the app asks for it: gm_keyboards_find.
             devices.setMidiDeviceScanIntervalSeconds (0);
             // Until its preparation has run, the device plays nothing.
             devices.dispatchPendingUpdates();
@@ -332,6 +332,8 @@ struct GMEngine
             devices.applyWaveDeviceLayout (XmlElement ("LAYOUT")); // it made all inputs mono
             devices.dispatchPendingUpdates();
         }
+
+        findMidiDevices();
 
         edit = te::Edit::createEdit ({ .engine = engine,
                                        .editState = te::createEmptyEdit (engine),
@@ -408,6 +410,7 @@ struct GMEngine
         meters.clear();
         byHand.clear();
         plugins.clear();
+        programs.clear();
         clips.clear();
         noteClips.clear();
         tracks.clear();
@@ -461,36 +464,6 @@ struct GMEngine
         return found != plugins.end() ? found->second.get() : nullptr;
     }
 
-    /// What the synthesizer of macOS plays on a track.
-    struct Program { std::string effect; int number = 0, channel = 1; };
-
-    Program program (const std::string& track) const
-    {
-        const auto found = programs.find (track);
-        return found != programs.end() ? found->second : Program();
-    }
-
-    void applyProgram (te::MidiClip& clip) const
-    {
-        for (auto& [id, track] : tracks)
-            if (track.get() == clip.getTrack())
-            {
-                const auto used = program (id);
-                clip.setMidiChannel (te::MidiChannel (used.channel));
-                auto& sequence = clip.getSequence();
-                sequence.removeAllControllers (nullptr);
-                if (! used.effect.empty())
-                    sequence.addControllerEvent ({}, te::MidiControllerEvent::programChangeType, used.number << 7, nullptr);
-            }
-    }
-
-    void applyPrograms (te::AudioTrack* track) const
-    {
-        for (auto& [id, clip] : noteClips)
-            if (clip->getTrack() == track)
-                applyProgram (*clip);
-    }
-
     /// The news of a changed device goes from JUCE to Tracktion as a message,
     /// and from there to the edit as another; this delivers both now.
     void updateDevices()
@@ -499,14 +472,57 @@ struct GMEngine
         engine.getDeviceManager().dispatchPendingUpdates();
     }
 
+    /// Makes the list of the MIDI devices, and with it the device that stands
+    /// for all of them. Tracktion only starts a timer for that, which it also
+    /// calls off when it is initialised.
+    void findMidiDevices()
+    {
+        struct Later final : Timer
+        {
+            void timerCallback() override { stopTimer(); }
+        } later;
+        engine.getDeviceManager().rescanMidiDeviceList();
+        later.startTimer (10); // after the one of Tracktion
+        while (later.isTimerRunning())
+        {
+            Thread::sleep (2);
+            Timer::callPendingTimersSynchronously();
+        }
+    }
+
     /// Connects the tracks with the inputs they record. After a device was
     /// opened its inputs are new.
+    /// The device of the engine that gets the notes of all keyboards.
+    te::VirtualMidiInputDevice* keyboard()
+    {
+        for (auto& device : engine.getDeviceManager().getMidiInDevices())
+            if (auto* found = dynamic_cast<te::VirtualMidiInputDevice*> (device.get()); found != nullptr && found->useAllInputs)
+                return found;
+        return nullptr;
+    }
+
     void connectInputs()
     {
         updateDevices();
         edit->getTransport().ensureContextAllocated();
         for (auto* instance : edit->getAllInputDevices())
         {
+            if (auto* keys = dynamic_cast<te::MidiInputDevice*> (&instance->getInputDevice()); keys != nullptr && keys == keyboard())
+            {
+                keys->mergeRecordings = false; // every recording is a clip
+                for (auto& [id, input] : inputs)
+                    if (auto* target = track (id.c_str()); target != nullptr && instance->getTargets().contains (target->itemID) != input.keys)
+                    {
+                        // The notes find their way only once it is built anew.
+                        edit->restartPlayback();
+                        if (! input.keys)
+                            [[maybe_unused]] auto result = instance->removeTarget (target->itemID, nullptr);
+                        else if (instance->setTarget (target->itemID, false, nullptr))
+                            instance->setRecordingEnabled (target->itemID, true);
+                    }
+                keys->setMonitorMode (te::InputDevice::MonitorMode::on);
+                continue;
+            }
             auto* device = dynamic_cast<te::WaveInputDevice*> (&instance->getInputDevice());
             if (device == nullptr || device->isTrackDevice())
                 continue;
@@ -625,7 +641,7 @@ struct GMEngine
     struct Input
     {
         int channel = 0, channels = 0;
-        bool monitor = false;
+        bool monitor = false, keys = false;
     };
 
     struct Take
@@ -633,6 +649,7 @@ struct GMEngine
         std::string track;
         File file;
         double start = 0, length = 0;
+        std::vector<GMNote> notes = {};
     };
 
     struct Installed
@@ -654,7 +671,7 @@ struct GMEngine
     std::map<std::string, te::AudioTrack::Ptr> tracks;
     std::map<std::string, te::WaveAudioClip::Ptr> clips;
     std::map<std::string, te::MidiClip::Ptr> noteClips;
-    std::map<std::string, Program> programs; // by track
+    std::map<std::string, te::Plugin::Ptr> programs; // in front of the instrument with this name
     std::map<std::string, te::Plugin::Ptr> plugins;
     std::map<std::string, std::unique_ptr<Meter>> meters;
     std::map<std::string, Input> inputs;
@@ -669,6 +686,7 @@ struct GMEngine
     std::unique_ptr<PluginScan> pluginScan;
     bool looping = false; // the transport's own flag is off while recording
     InputMeter inputMeter;
+    Array<MidiDeviceInfo> keyboards;
     String returned, error;
 };
 
@@ -817,8 +835,8 @@ void gm_track_remove (GMEngine* e, const char* id)
         return;
     std::erase_if (e->clips, [track] (auto& entry) { return entry.second->getTrack() == track; });
     std::erase_if (e->noteClips, [track] (auto& entry) { return entry.second->getTrack() == track; });
-    e->programs.erase (id);
     std::erase_if (e->plugins, [track] (auto& entry) { return entry.second->getOwnerTrack() == track; });
+    std::erase_if (e->programs, [track] (auto& entry) { return entry.second->getOwnerTrack() == track; });
     std::erase_if (e->byHand, [track] (auto& entry) { return entry.first->getTrack() == track; });
     e->meters.erase (id);
     if (e->inputs.contains (id))
@@ -908,6 +926,45 @@ void gm_track_input (GMEngine* e, const char* id, int channel, int channels, boo
     e->connectInputs();
 }
 
+/// A velocity of 0 ends the note.
+static MidiMessage noteMessage (int pitch, int velocity)
+{
+    return velocity > 0 ? MidiMessage::noteOn (1, pitch, (uint8) jmin (127, velocity)) : MidiMessage::noteOff (1, pitch);
+}
+
+void gm_track_keys (GMEngine* e, const char* id, bool on)
+{
+    if (e->track (id) == nullptr || gm_is_recording (e))
+        return;
+    e->inputs[id] = { .keys = on };
+    e->connectInputs();
+}
+
+int gm_keyboards_find (GMEngine* e)
+{
+    // The names of those that are there now, and of those that the engine has.
+    const auto here = e->hosted ? Array<MidiDeviceInfo>() : MidiInput::getAvailableDevices();
+    auto& devices = e->engine.getDeviceManager();
+    if (here != e->keyboards && ! gm_is_playing (e))
+    {
+        e->keyboards = here;
+        e->findMidiDevices();
+        for (auto& device : devices.getMidiInDevices())
+            if (dynamic_cast<te::PhysicalMidiInputDevice*> (device.get()) != nullptr && ! device->isEnabled())
+                device->setEnabled (true);
+        e->connectInputs();
+    }
+    return e->keyboards.size();
+}
+
+const char* gm_keyboard_name (GMEngine* e, int index) { return e->text (e->keyboards[index].name); }
+
+void gm_keys_play (GMEngine* e, int pitch, int velocity)
+{
+    if (auto* keys = e->keyboard(); keys != nullptr && isPositiveAndBelow (pitch, 128))
+        keys->handleIncomingMidiMessage (noteMessage (pitch, velocity), {});
+}
+
 //==============================================================================
 bool gm_clip_set (GMEngine* e, const char* id, const char* trackID, const char* path,
                   double start, double offset, double length, bool mute)
@@ -987,7 +1044,6 @@ bool gm_notes_set (GMEngine* e, const char* id, const char* trackID, double star
     clip->setMuted (mute);
     auto& sequence = clip->getSequence();
     sequence.clear (nullptr);
-    e->applyProgram (*clip);
     const auto& tempo = e->edit->tempoSequence;
     const auto beat = [&] (double time) { return tempo.toBeats (from + te::TimeDuration::fromSeconds (time)) - tempo.toBeats (from); };
     for (auto& note : Span (notes, (size_t) jmax (0, count)))
@@ -1006,17 +1062,7 @@ void gm_note_play (GMEngine* e, const char* id, int pitch, int velocity)
     if (track == nullptr || ! isPositiveAndBelow (pitch, 128))
         return;
     e->edit->getTransport().ensureContextAllocated();
-    const auto program = e->program (id);
-    if (velocity > 0)
-    {
-        if (! program.effect.empty())
-            track->injectLiveMidiMessage (MidiMessage::programChange (program.channel, program.number), {});
-        track->injectLiveMidiMessage (MidiMessage::noteOn (program.channel, pitch, (uint8) jmin (127, velocity)), {});
-    }
-    else
-    {
-        track->injectLiveMidiMessage (MidiMessage::noteOff (program.channel, pitch), {});
-    }
+    track->injectLiveMidiMessage (noteMessage (pitch, velocity), {});
 }
 
 //==============================================================================
@@ -1100,11 +1146,30 @@ int gm_take_count (GMEngine* e)
     return (int) e->takes.size();
 }
 
+/// The notes of a clip that a recording has made.
+static GMEngine::Take takeOf (te::MidiClip& clip, const std::string& track)
+{
+    const auto range = clip.getEditTimeRange();
+    GMEngine::Take take { track, {}, range.getStart().inSeconds(), range.getLength().inSeconds() };
+    const auto& tempo = clip.edit.tempoSequence;
+    // Where the notes are counted from.
+    const auto origin = tempo.toBeats (range.getStart()) - clip.getOffsetInBeats();
+    for (auto* note : clip.getSequence().getNotes())
+    {
+        const double start = (tempo.toTime (origin + toDuration (note->getStartBeat())) - range.getStart()).inSeconds();
+        const double end = (tempo.toTime (origin + toDuration (note->getEndBeat())) - range.getStart()).inSeconds();
+        // One that was held before the recording began, too.
+        if (end > 0 && start < take.length)
+            take.notes.push_back ({ jmax (0.0, start), end - jmax (0.0, start), note->getNoteNumber(), note->getVelocity() });
+    }
+    return take;
+}
+
 int gm_takes_finish (GMEngine* e)
 {
     e->edit->getTransport().looping = e->looping;
     // The engine has made clips of them, which the app does not know.
-    std::vector<te::WaveAudioClip::Ptr> made;
+    std::vector<te::Clip::Ptr> made;
     e->takes.clear();
     for (auto& [id, input] : e->inputs)
     {
@@ -1114,6 +1179,13 @@ int gm_takes_finish (GMEngine* e)
         for (auto* clip : track->getClips())
         {
             const auto known = std::any_of (e->clips.begin(), e->clips.end(), [clip] (auto& entry) { return entry.second.get() == clip; });
+            if (auto* notes = dynamic_cast<te::MidiClip*> (clip);
+                notes != nullptr && std::none_of (e->noteClips.begin(), e->noteClips.end(), [clip] (auto& entry) { return entry.second.get() == clip; }))
+            {
+                e->takes.push_back (takeOf (*notes, id));
+                made.push_back (notes);
+                continue;
+            }
             auto* wave = dynamic_cast<te::WaveAudioClip*> (clip);
             if (known || wave == nullptr)
                 continue;
@@ -1138,6 +1210,13 @@ const char* gm_take_track (GMEngine* e, int index) { return e->text (String::fro
 const char* gm_take_file (GMEngine* e, int index) { return e->text (takeAt (e, index).file.getFullPathName()); }
 double gm_take_start (GMEngine* e, int index) { return takeAt (e, index).start; }
 double gm_take_length (GMEngine* e, int index) { return takeAt (e, index).length; }
+int gm_take_notes (GMEngine* e, int index) { return (int) takeAt (e, index).notes.size(); }
+
+GMNote gm_take_note (GMEngine* e, int index, int note)
+{
+    const auto take = takeAt (e, index);
+    return isPositiveAndBelow (note, (int) take.notes.size()) ? take.notes[(size_t) note] : GMNote();
+}
 
 /// Only for the test, in an engine without a device: `frames` samples come in
 /// on two channels, and what is played replaces them.
@@ -1347,7 +1426,9 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
 
     // Never behind the volume, so that the fader works on the processed sound,
     // nor before what comes into a bus.
-    const int first = strip.plugins->findFirstPluginOfType<te::AuxReturnPlugin>() != nullptr ? 1 : 0;
+    const bool afterOther = strip.plugins->findFirstPluginOfType<te::AuxReturnPlugin>() != nullptr
+                         || std::any_of (e->programs.begin(), e->programs.end(), [&] (auto& entry) { return strip.plugins->contains (entry.second.get()); });
+    const int first = afterOther ? 1 : 0;
     strip.plugins->insertPlugin (loaded, jlimit (first, strip.plugins->indexOf (strip.volume), first + index), nullptr);
     if (auto* external = dynamic_cast<te::ExternalPlugin*> (loaded.get()); external != nullptr && external->getAudioPluginInstance() == nullptr)
     {
@@ -1359,8 +1440,9 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
     if (isGeneralMidi)
     {
         const bool drums = plugin->id == "GM:drums";
-        e->programs[trackID] = { id, drums ? 0 : plugin->id.getTrailingIntValue(), drums ? drumChannel : 1 };
-        e->applyPrograms (e->track (trackID));
+        auto program = e->edit->getPluginCache().createNewPlugin (createProgram (drums ? drumChannel : 1, drums ? 0 : plugin->id.getTrailingIntValue()));
+        strip.plugins->insertPlugin (program, strip.plugins->indexOf (loaded.get()), nullptr);
+        e->programs[id] = program;
     }
     return true;
 }
@@ -1370,11 +1452,13 @@ void gm_effect_remove (GMEngine* e, const char* id)
     if (auto found = e->plugins.find (id); found != e->plugins.end())
     {
         std::erase_if (e->byHand, [&found] (auto& entry) { return entry.first->getPlugin() == found->second.get(); });
-        auto* track = dynamic_cast<te::AudioTrack*> (found->second->getOwnerTrack());
         found->second->deleteFromParent();
         e->plugins.erase (found);
-        if (std::erase_if (e->programs, [id] (auto& entry) { return entry.second.effect == id; }) > 0)
-            e->applyPrograms (track);
+        if (auto program = e->programs.find (id); program != e->programs.end())
+        {
+            program->second->deleteFromParent();
+            e->programs.erase (program);
+        }
     }
 }
 
@@ -1420,6 +1504,24 @@ const char* gm_parameter_name (GMEngine* e, const char* effect, int index)
 {
     auto* parameter = parameterAt (e, effect, index);
     return e->text (parameter != nullptr ? parameter->getParameterName() : String());
+}
+
+float gm_parameter_value (GMEngine* e, const char* effect, int index)
+{
+    auto* parameter = parameterAt (e, effect, index);
+    return parameter != nullptr ? parameter->valueRange.convertTo0to1 (parameter->getCurrentValue()) : 0.0f;
+}
+
+const char* gm_parameter_text (GMEngine* e, const char* effect, int index)
+{
+    auto* parameter = parameterAt (e, effect, index);
+    return e->text (parameter != nullptr ? parameter->getCurrentValueAsStringWithLabel() : String());
+}
+
+void gm_parameter_set (GMEngine* e, const char* effect, int index, float value)
+{
+    if (auto* parameter = parameterAt (e, effect, index))
+        e->setByHand (*parameter, parameter->valueRange.convertFrom0to1 (jlimit (0.0f, 1.0f, value)));
 }
 
 bool gm_automation_set (GMEngine* e, const char* track, const char* effect, const char* name, const double* times, const float* values, int count)

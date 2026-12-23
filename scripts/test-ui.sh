@@ -264,7 +264,23 @@ ui key 49
 ui key 51
 notes "delete the new notes" "len(n) == 3"
 ui key 53
-for _ in 1 2 3 4 5 6 7 8 9; do undo; done
+
+# The keys A and D of the computer are a C and an E. The new instrument is
+# armed, so this records notes and not the microphone.
+ui key 36
+ui key 40 command
+ui key 15
+sleep 1
+ui key 0
+sleep 1
+ui key 2
+sleep 1
+screencapture -x "$OUT/typing-en.png"
+ui key 49
+sleep 1
+ui key 40 command
+notes "record from a keyboard" "[x[2:] for x in n] == [(60, 100), (64, 100)] and 0.5 < n[1][0] / 2 - n[0][0] / 2 < 2"
+for _ in 1 2 3 4 5 6 7 8 9 10; do undo; done
 expect "undo the instrument" "$EDITED"
 
 ui key 7

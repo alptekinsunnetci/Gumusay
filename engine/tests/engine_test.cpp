@@ -738,8 +738,74 @@ static void testInstruments (const fs::path& folder)
     check (std::string (gm_effect_state (e, "instrument")).find ("ampAttack=\"1.5") != std::string::npos, "it has it");
     check (gm_parameter_count (e, "instrument") > 20, "its parameters: " + std::to_string (gm_parameter_count (e, "instrument")));
 
+    int attack = -1;
+    for (int i = 0; i < gm_parameter_count (e, "instrument"); ++i)
+        if (! std::strcmp (gm_parameter_id (e, "instrument", i), "ampAttack"))
+            attack = i;
+    const auto valueBefore = gm_parameter_value (e, "instrument", attack);
+    gm_parameter_set (e, "instrument", attack, 0.9f);
+    checkNear (gm_parameter_value (e, "instrument", attack), 0.9, 1e-3, "set a parameter that was " + std::to_string (valueBefore) + " to " + gm_parameter_text (e, "instrument", attack));
+
     gm_clip_remove (e, "notes");
     check (! gm_export_wav (e, out.string().c_str()), "remove the clip");
+
+    // Recording from a keyboard, on two tracks at once.
+    gm_track_add (e, "b");
+    gm_effect_add (e, "second", "b", 0, "Gumusay:sub-bass", "");
+    gm_track_add (e, "c");
+    gm_effect_add (e, "third", "c", 0, "Gumusay:sub-bass", "");
+    gm_keyboards_find (e);
+    gm_track_keys (e, "a", true);
+    gm_track_keys (e, "b", true);
+    const auto run = [&] (double seconds) {
+        float highest = 0;
+        for (int i = 0; i < (int) (seconds * 48000 / 512); ++i)
+        {
+            gm_test_process (e, left.data(), right.data(), 512);
+            for (auto s : left)
+                highest = std::max (highest, std::abs (s));
+        }
+        return highest;
+    };
+    run (3);
+    gm_keys_play (e, 60, 100);
+    const float heard = run (0.5);
+    gm_keys_play (e, 60, 0);
+    check (heard > 0.02, "a key is heard: " + std::to_string (heard));
+    run (3);
+    gm_set_position (e, 1);
+    check (gm_record (e, folder.string().c_str()), std::string ("record notes: ") + gm_last_error (e));
+    check (gm_take_count (e) == 2, "two takes of notes");
+    run (0.5);
+    gm_keys_play (e, 60, 100);
+    run (0.5);
+    gm_keys_play (e, 60, 0);
+    gm_keys_play (e, 64, 50);
+    run (0.25);
+    gm_keys_play (e, 64, 0);
+    run (0.75);
+    gm_stop (e);
+    check (gm_takes_finish (e) == 2, "two finished takes: " + std::to_string (gm_take_count (e)));
+    if (gm_take_count (e) == 2)
+    {
+        checkNear (gm_take_start (e, 0), 1, 0.001, "they start where it was recorded");
+        checkNear (gm_take_length (e, 0), 2, 0.05, "their length");
+        check (gm_take_notes (e, 0) == 2 && gm_take_notes (e, 1) == 2 && ! *gm_take_file (e, 0), "with two notes each");
+        // Keys are timed by the clock, which the test runs ahead of.
+        const auto note = gm_take_note (e, 0, 0), next = gm_take_note (e, 1, 1);
+        checkNear (note.start, 0.5, 0.06, "the first note");
+        checkNear (note.length, 0.5, 0.06, "its length");
+        checkNear (next.start, 1.0, 0.06, "the second note");
+        checkNear (next.length, 0.25, 0.06, "its length");
+        check (note.pitch == 60 && note.velocity == 100 && next.pitch == 64 && next.velocity == 50, "their pitch and velocity");
+    }
+    check (! gm_export_wav (e, out.string().c_str()), "takes of notes are not in the project by themselves");
+    gm_track_keys (e, "a", false);
+    gm_track_keys (e, "b", false);
+    run (3);
+    gm_keys_play (e, 60, 100);
+    check (run (0.3) < 1e-3, "no track listens to the keyboard");
+    gm_keys_play (e, 60, 0);
 #ifdef __APPLE__
     std::string organ;
     int instruments = 0;

@@ -4,6 +4,27 @@
 import GumusayCore
 import SwiftUI
 
+/// Draws something as wide as the project in pieces: a single drawing would be
+/// larger than the graphics hardware allows. All pieces have the same width,
+/// because a lazy stack puts pieces it has not made yet where they would be
+/// if they were like the others.
+private struct Tiles: View {
+    let width: Double
+    /// Draws the piece that begins at the given distance.
+    let draw: (GraphicsContext, CGSize, Double) -> Void
+    private static let tile = 800.0
+
+    var body: some View {
+        LazyHStack(spacing: 0) {
+            ForEach(0..<max(1, Int((width / Self.tile).rounded(.up))), id: \.self) { index in
+                Canvas { context, size in draw(context, size, Double(index) * Self.tile) }.frame(width: Self.tile)
+            }
+        }
+        .frame(width: width, alignment: .leading)
+        .clipped()
+    }
+}
+
 /// The loop, and bars or minutes. A click puts the playhead there.
 struct Ruler: View {
     @EnvironmentObject private var session: Session
@@ -14,20 +35,16 @@ struct Ruler: View {
         let step = session.rulerStep
         VStack(spacing: 0) {
             LoopStrip(width: width)
-            // One view per mark: a single drawing as wide as a long project
-            // would be larger than the graphics hardware allows.
-            LazyHStack(alignment: .top, spacing: 0) {
-                ForEach(0..<max(1, Int((width / (step * scale)).rounded(.up))), id: \.self) { index in
-                    let time = Double(index) * step
-                    Text(session.showsBars ? session.project.tempo.rulerText(time) : Timecode.rulerText(time, step: step))
-                        .font(.caption2).foregroundStyle(.secondary)
-                        .padding(.leading, 4)
-                        .frame(width: step * scale, height: Theme.rulerHeight - Theme.loopHeight, alignment: .leading)
-                        .overlay(alignment: .leading) { Theme.line.frame(width: 1) }
+            Tiles(width: width) { context, size, from in
+                // The text of a mark can reach into the next tile.
+                for index in max(0, Int(from / (step * scale)) - 1)...Int((from + size.width) / (step * scale)) + 1 {
+                    let time = Double(index) * step, x = time * scale - from
+                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(Theme.line))
+                    let text = session.showsBars ? session.project.tempo.rulerText(time) : Timecode.rulerText(time, step: step)
+                    context.draw(Text(text).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
                 }
             }
-            .frame(width: width, height: Theme.rulerHeight - Theme.loopHeight, alignment: .leading)
-            .clipped()
+            .frame(height: Theme.rulerHeight - Theme.loopHeight)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0).onChanged { session.seekSnapping(to: $0.location.x / scale) })
         }
@@ -82,7 +99,6 @@ private struct LoopStrip: View {
 struct GridLines: View {
     @EnvironmentObject private var session: Session
     let width: Double
-    private static let tile = 800.0
 
     var body: some View {
         let scale = session.pointsPerSecond
@@ -91,19 +107,13 @@ struct GridLines: View {
             if let loop = session.project.loop, loop.on {
                 Theme.loop.opacity(0.07).frame(width: (loop.end - loop.start) * scale).offset(x: loop.start * scale)
             }
-            LazyHStack(spacing: 0) {
-                ForEach(0..<Int((width / Self.tile).rounded(.up)), id: \.self) { index in
-                    let from = Double(index) * Self.tile
-                    Canvas { context, size in
-                        for (step, opacity) in [(session.gridStep ?? strong, 0.045), (strong, 0.07)] {
-                            var lines = Path()
-                            for line in Int((from / (step * scale)).rounded(.up))...max(0, Int((from + size.width) / (step * scale)) + 1) {
-                                lines.addRect(CGRect(x: Double(line) * step * scale - from, y: 0, width: 1, height: size.height))
-                            }
-                            context.fill(lines, with: .color(.white.opacity(opacity)))
-                        }
+            Tiles(width: width) { context, size, from in
+                for (step, opacity) in [(session.gridStep ?? strong, 0.045), (strong, 0.07)] {
+                    var lines = Path()
+                    for line in Int(from / (step * scale))...Int((from + size.width) / (step * scale)) + 1 {
+                        lines.addRect(CGRect(x: Double(line) * step * scale - from, y: 0, width: 1, height: size.height))
                     }
-                    .frame(width: min(Self.tile, width - from))
+                    context.fill(lines, with: .color(.white.opacity(opacity)))
                 }
             }
         }

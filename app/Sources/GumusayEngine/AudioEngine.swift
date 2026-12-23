@@ -97,6 +97,7 @@ public final class AudioEngine {
                 if !gm_clip_set(engine, clip.id.uuidString, track.id.uuidString, path, clip.start, clip.offset, clip.length, clip.mute) {
                     failed.append((path as NSString).lastPathComponent)
                 }
+                gm_clip_shape(engine, clip.id.uuidString, Float(clip.gain), clip.fadeIn, clip.fadeOut)
             }
         }
 

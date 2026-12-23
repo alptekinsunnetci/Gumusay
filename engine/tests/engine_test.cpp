@@ -632,6 +632,25 @@ int main (int argc, char** argv)
     wav = mix();
     check (first (wav, 440) < 1e-3 && third (wav, 1000) > 0.2, "a removed clip is silent");
 
+    put ("both", "a", low, 0, 0, 2);
+    gm_track_set (e, "a", 0, 0, false, false);
+    gm_clip_remove (e, "both");
+    put ("shaped", "a", low, 0, 0, 2);
+    const auto plain = first (wav = mix(), 440);
+    gm_clip_shape (e, "shaped", -6, 0, 0);
+    wav = mix();
+    checkNear (first (wav, 440) / plain, 0.501, 0.005, "a clip 6 dB lower");
+    gm_clip_shape (e, "shaped", 0, 1, 0.5);
+    wav = mix();
+    checkNear (wav.tone (440, 0, 0.45, 0.55) / plain, 0.5, 0.02, "half way of the fade in");
+    checkNear (wav.tone (440, 0, 1.1, 1.4) / plain, 1, 0.01, "between the fades");
+    checkNear (wav.tone (440, 0, 1.7, 1.8) / plain, 0.5, 0.02, "half way of the fade out");
+    gm_clip_shape (e, "shaped", 0, 0, 2);
+    wav = mix();
+    checkNear (wav.tone (440, 0, 0.95, 1.05) / plain, 0.5, 0.02, "a fade over the whole clip");
+    gm_clip_remove (e, "shaped");
+    put ("both", "a", both, 2, 1, 1);
+
     gm_set_position (e, 1.5);
     checkNear (gm_position (e), 1.5, 1e-3, "position");
 

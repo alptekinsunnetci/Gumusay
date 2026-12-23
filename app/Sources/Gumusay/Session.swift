@@ -290,6 +290,20 @@ final class Session: ObservableObject {
     func splitAtPlayhead() { change { $0.splitClips(selection, at: playback.position) } }
     func deleteSelection() { change { $0.removeClips(selection) } }
     func toggleMuteOfSelection() { change { $0.toggleMute(clips: selection) } }
+    func fade(_ clip: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) { change { $0.fadeClip(clip, edge, to: time) } }
+    func changeGainOfSelection(by db: Double) { change { $0.setGain({ $0.gain + db }, clips: selection) } }
+    func resetGainOfSelection() { change { $0.setGain({ _ in 0 }, clips: selection) } }
+
+    /// Brings the loudest moment of every selected clip to -1 dB.
+    func normalizeSelection() {
+        change {
+            $0.setGain({ [waveforms] clip in
+                guard let peak = waveforms[clip.file]?.peak(from: clip.offset, to: clip.offset + clip.length), peak > 0 else { return clip.gain }
+                return -1 - 20 * log10(Double(peak))
+            }, clips: selection)
+        }
+    }
+
     func selectAll() { selection = Set(project.clips.map(\.id)) }
 
     func duplicateSelection() {

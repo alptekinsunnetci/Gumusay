@@ -28,15 +28,54 @@ public struct Project: Codable, Equatable, Sendable {
         public var offset: Double
         public var length: Double
         public var mute = false
+        /// In dB, before the effects of the track.
+        public var gain = 0.0
+        /// In seconds. Together they are not longer than the clip.
+        public var fadeIn = 0.0
+        public var fadeOut = 0.0
+        public static let gainRange = -24.0...24.0
 
         public init(id: UUID = UUID(), file: UUID, start: Double, offset: Double = 0, length: Double, mute: Bool = false) {
             (self.id, self.file, self.start) = (id, file, start)
             (self.offset, self.length, self.mute) = (offset, length, mute)
         }
 
+        public init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            self.init(
+                id: try values.decode(UUID.self, forKey: .id), file: try values.decode(UUID.self, forKey: .file),
+                start: try values.decode(Double.self, forKey: .start), offset: try values.decode(Double.self, forKey: .offset),
+                length: try values.decode(Double.self, forKey: .length), mute: try values.decode(Bool.self, forKey: .mute))
+            // New in version 0.2.1.
+            gain = try values.decodeIfPresent(Double.self, forKey: .gain) ?? 0
+            fadeIn = try values.decodeIfPresent(Double.self, forKey: .fadeIn) ?? 0
+            fadeOut = try values.decodeIfPresent(Double.self, forKey: .fadeOut) ?? 0
+        }
+
         public var end: Double { start + length }
 
-        func copy() -> Clip { Clip(file: file, start: start, offset: offset, length: length, mute: mute) }
+        /// The same part of another file, or a copy for elsewhere.
+        func copy(of other: UUID? = nil) -> Clip {
+            var copy = Clip(file: other ?? file, start: start, offset: offset, length: length, mute: mute)
+            (copy.gain, copy.fadeIn, copy.fadeOut) = (gain, fadeIn, fadeOut)
+            return copy
+        }
+
+        /// With a fade from one of its ends to a time.
+        public func faded(_ edge: TimelineMath.TrimEdge, to time: Double) -> Clip {
+            var clip = self
+            switch edge {
+            case .leading: clip.fadeIn = min(max(0, time - start), length - fadeOut)
+            case .trailing: clip.fadeOut = min(max(0, end - time), length - fadeIn)
+            }
+            return clip
+        }
+
+        /// After the clip got shorter.
+        mutating func fitFades() {
+            fadeIn = min(max(0, fadeIn), length)
+            fadeOut = min(max(0, fadeOut), length - fadeIn)
+        }
     }
 
     public struct Effect: Codable, Equatable, Identifiable, Sendable {
@@ -266,7 +305,10 @@ public struct Project: Codable, Equatable, Sendable {
             track.pan = song.pan
             track.sends = song.sends
             track.clips = parts.map {
-                Clip(file: stem.file.id, start: $0.start, offset: $0.offset, length: min($0.length, stem.file.length - $0.offset), mute: $0.mute)
+                var clip = $0.copy(of: stem.file.id)
+                clip.length = min(clip.length, stem.file.length - clip.offset)
+                clip.fitFades()
+                return clip
             }
             return track
         }
@@ -307,8 +349,24 @@ public struct Project: Codable, Equatable, Sendable {
     public mutating func trimClip(_ id: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) {
         guard let row = trackIndex(ofClip: id), var clip = clip(id) else { return }
         (clip.start, clip.offset, clip.length) = trimmed(clip, edge, to: time)
+        clip.fitFades()
         tracks[row].clips.removeAll { $0.id == id }
         place(clip, on: row)
+    }
+
+    public mutating func fadeClip(_ id: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) {
+        updateClips([id]) { $0 = $0.faded(edge, to: time) }
+    }
+
+    /// Sets the level of clips.
+    public mutating func setGain(_ gain: (Clip) -> Double, clips ids: Set<UUID>) {
+        updateClips(ids) { $0.gain = min(max(Clip.gainRange.lowerBound, gain($0)), Clip.gainRange.upperBound) }
+    }
+
+    private mutating func updateClips(_ ids: Set<UUID>, _ change: (inout Clip) -> Void) {
+        for row in tracks.indices {
+            for index in tracks[row].clips.indices where ids.contains(tracks[row].clips[index].id) { change(&tracks[row].clips[index]) }
+        }
     }
 
     public func trimmed(_ clip: Clip, _ edge: TimelineMath.TrimEdge, to time: Double) -> (start: Double, offset: Double, length: Double) {
@@ -349,11 +407,7 @@ public struct Project: Codable, Equatable, Sendable {
 
     public mutating func toggleMute(clips ids: Set<UUID>) {
         let mute = clips.contains { ids.contains($0.id) && !$0.mute }
-        for row in tracks.indices {
-            for index in tracks[row].clips.indices where ids.contains(tracks[row].clips[index].id) {
-                tracks[row].clips[index].mute = mute
-            }
-        }
+        updateClips(ids) { $0.mute = mute }
     }
 
     /// Puts a clip on a track and cuts away what is under it.
@@ -374,6 +428,11 @@ public struct Project: Codable, Equatable, Sendable {
         right.start = to
         right.offset += to - clip.start
         right.length = clip.end - to
+        // Where it was cut it does not fade.
+        left.fadeOut = 0
+        right.fadeIn = 0
+        left.fitFades()
+        right.fitFades()
         tracks[row].clips.replaceSubrange(index...index, with: [left, right].filter { $0.length >= Self.shortestClip })
     }
 }

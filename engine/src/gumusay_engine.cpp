@@ -723,6 +723,20 @@ bool gm_clip_set (GMEngine* e, const char* id, const char* trackID, const char* 
     return true;
 }
 
+void gm_clip_shape (GMEngine* e, const char* id, float db, double fadeIn, double fadeOut)
+{
+    auto found = e->clips.find (id);
+    if (found == e->clips.end())
+        return;
+    auto& clip = *found->second;
+    clip.setGainDB (db);
+    // Without the old ones, or it would shrink both to make them fit.
+    clip.setFadeIn ({});
+    clip.setFadeOut ({});
+    clip.setFadeIn (te::TimeDuration::fromSeconds (fadeIn));
+    clip.setFadeOut (te::TimeDuration::fromSeconds (fadeOut));
+}
+
 void gm_clip_remove (GMEngine* e, const char* id)
 {
     if (auto found = e->clips.find (id); found != e->clips.end())

@@ -77,6 +77,9 @@ void gm_track_input(GMEngine *, const char *track, int channel, int channels, bo
 /// does not change. It plays `length` seconds of the file from `offset` on.
 bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *audio_file,
                  double start, double offset, double length, bool mute);
+/// Its level, and how many seconds it takes to come and to go. Call it again
+/// after a change of the length.
+void gm_clip_shape(GMEngine *, const char *clip, float db, double fade_in, double fade_out);
 void gm_clip_remove(GMEngine *, const char *clip);
 
 /// Quarter notes per minute, and bars of `beats` notes of the length 1/`unit`.

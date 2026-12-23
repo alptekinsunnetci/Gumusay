@@ -184,3 +184,11 @@
 "Öne al" = "Move Forward in the Chain";
 "Arkaya al" = "Move Back in the Chain";
 "%@: göndermek için sürükleyin" = "%@: drag to send to it";
+
+/* Clip level and fades */
+"Sesini artır (+1 dB)" = "Louder (+1 dB)";
+"Sesini azalt (−1 dB)" = "Quieter (−1 dB)";
+"En yüksek sesi −1 dB yap" = "Normalize to −1 dB";
+"Sesini sıfırla" = "Reset Clip Level";
+"Yumuşak giriş" = "Fade in";
+"Yumuşak bitiş" = "Fade out";

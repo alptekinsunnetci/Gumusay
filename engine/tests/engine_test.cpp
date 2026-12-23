@@ -566,7 +566,7 @@ static void testMixer (const fs::path& folder)
     gm_track_send (e, "a", "second", -100);
     gm_track_send (e, "b", "second", 0);
     check (gm_effect_add (e, "on bus", "second", 0, lowpass.c_str(), ""), "an effect on a bus");
-    checkNear (level (15000) / bright, 1.25, 0.25, "it filters only what is sent there");
+    checkNear (level (15000) / bright, 1, 0.2, "it filters only what is sent there, which would double the sound else");
 #endif
     gm_destroy (e);
 }

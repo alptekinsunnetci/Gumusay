@@ -10,6 +10,13 @@ import GumusayCore
 ///   --self-update [--relaunch] installs the newest release in place of
 ///                              this app, like the update window does
 ///
+/// and with a window:
+///
+///   --open=<file>              adds an audio file to the new project; may be
+///                              repeated. (A path on its own would make macOS
+///                              open a document instead of the window.)
+///   --play                     starts playing
+///
 /// The release tests use it to prove that every version can be updated.
 enum CommandLineTool {
     /// The exit status, or nil if there is no option for this tool.
@@ -33,6 +40,10 @@ enum CommandLineTool {
         }
         done.wait()
         return status
+    }
+
+    static func filesToOpen(_ arguments: [String]) -> [URL] {
+        arguments.filter { $0.hasPrefix("--open=") }.map { URL(filePath: String($0.dropFirst("--open=".count))) }
     }
 
     private static func selfUpdate(relaunch: Bool) async throws {

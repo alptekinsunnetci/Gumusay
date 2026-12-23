@@ -1,0 +1,4 @@
+module CGumusayEngine {
+    header "../../../engine/include/gumusay_engine.h"
+    export *
+}

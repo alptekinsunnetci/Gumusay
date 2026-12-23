@@ -1,16 +1,22 @@
 # Architecture
 
 ```
-SwiftUI app            app/Sources/Gumusay       windows, menus, update window
-  └ GumusayCore        app/Sources/GumusayCore   no UI: updates today; project file, undo, commands later
-      ├ audio engine   (planned)                 C++: Tracktion Engine and JUCE behind a small C interface
-      └ AI service     (planned)                 separate process, MLX Swift; returns only audio or MIDI clips
+SwiftUI app            app/Sources/Gumusay         windows and menus; Session holds the open project
+  ├ GumusayCore        app/Sources/GumusayCore     no window, no engine: updates, waveforms, time texts
+  ├ GumusayEngine      app/Sources/GumusayEngine   the engine in Swift terms
+  │   └ C interface    engine/include              all that Swift sees of the engine
+  │       └ C++        engine/src                  Tracktion Engine and JUCE
+  └ AI service         (planned)                   separate process, MLX Swift; returns only audio or MIDI clips
 ```
 
 Two rules shape the design:
 
 - **The AI runs in its own process.** If a model crashes or runs out of memory, recording and the project go on. The service returns audio or MIDI clips and nothing else, so every result can be undone and edited by hand.
-- **The engine is replaceable.** Swift code sees one interface, never Tracktion types.
+- **The engine is replaceable.** Swift code sees one small C header, never Tracktion types.
+
+## Audio engine
+
+The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.
 
 ## Updates
 

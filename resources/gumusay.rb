@@ -29,6 +29,7 @@ cask "gumusay" do
   end
 
   zap trash: [
+    "~/Library/Application Support/Gumusay",
     "~/Library/Preferences/net.sunnetci.Gumusay.plist",
     "~/Library/Saved Application State/net.sunnetci.Gumusay.savedState",
   ]

@@ -5,7 +5,11 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
+Bugün ses dosyalarını çalıp miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit efektleri) ve miksi dışa aktarıyor. Henüz kayıt yapamıyor ve proje kaydedemiyor.
+
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
+
+![Üç kanal çalarken ana pencere](docs/images/main-en.png)
 
 ## Kurulum
 
@@ -27,7 +31,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | Sürüm | İçerik | Durum |
 | --- | --- | --- |
 | 0.0.1 | Kurulum ve güncelleme | Yayımlandı |
-| 0.0.x | Denemeler: SwiftUI içinde ses motoru, MLX ile stem ayrıştırma, projeye uyumlu parça üretimi | Sırada |
+| 0.0.2 | Ses motoru: ses dosyalarını çalma ve miksleme, Audio Unit efektleri, WAV dışa aktarma | Yayımlandı |
+| 0.0.3 | MLX ile stem ayrıştırma, ayrı süreçte | Sırada |
 | 0.1 | Çok kanallı kayıt, klip düzenleme, proje dosyası, 6 stem ayrıştırma, WAV dışa aktarma | Planlandı |
 | 0.2 | Mikser, gönderimler, otomasyon, AU ve VST3 eklentileri | Planlandı |
 | 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Planlandı |

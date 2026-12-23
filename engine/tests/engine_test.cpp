@@ -158,7 +158,16 @@ static void testDevice (const fs::path& folder, const fs::path& file)
             CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
             level = std::max (level, gm_track_level (e, 0));
         }
-        checkNear (level, -12, 3, "an M4A file is heard at " + std::to_string (gm_position (e)) + " s");
+        checkNear (level, -12, 3, "an M4A file is heard");
+        const double from = gm_position (e);
+        const auto heard = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - heard < std::chrono::seconds (2))
+        {
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+            level = gm_track_level (e, 0);
+        }
+        checkNear (gm_position (e) - from, 2, 0.25, "and goes on from " + std::to_string (from) + " s");
+        checkNear (level, -12, 3, "still heard");
     }
     gm_destroy (e);
 }

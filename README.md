@@ -43,7 +43,7 @@ A new instrument track is armed, so that you can play it right away: on any conn
 
 MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one.
 
-![A bass line in the piano roll](docs/images/notes-en.png)
+![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
 ## Mixer
 

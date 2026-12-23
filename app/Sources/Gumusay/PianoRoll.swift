@@ -274,7 +274,7 @@ final class PianoRollView: NSView {
     private func drawKeys() {
         NSColor(Theme.panel).setFill()
         CGRect(x: 0, y: 0, width: Self.keysWidth, height: bounds.height).fill()
-        text(L("Vuruş"), at: CGPoint(x: 6, y: grid.maxY + 6), size: 9.5, color: .secondaryLabelColor)
+        text(L("Vuruş gücü"), at: CGPoint(x: 6, y: grid.maxY + 6), size: 9.5, color: .secondaryLabelColor)
         NSGraphicsContext.saveGraphicsState()
         CGRect(x: 0, y: grid.minY, width: Self.keysWidth, height: grid.height).clip()
         for pitch in visiblePitches {

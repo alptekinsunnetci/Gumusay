@@ -39,7 +39,7 @@ Click the tempo to type it or to tap it along with a song; the metronome (K) and
 
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 
-![A bass line in the piano roll](docs/images/notes-en.png)
+![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
 ## Mixer
 

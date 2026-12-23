@@ -205,7 +205,6 @@
 "Açılamayanlar" = "Could not be opened";
 "Eklentiler taranıyor: %ld kaldı" = "Looking for plug-ins: %ld left";
 "Eklentileri yeniden tara" = "Look for Plug-ins Again";
-"Diğer" = "Other";
 
 /* Instruments and notes */
 "Ses kanalı" = "Audio Track";
@@ -218,7 +217,7 @@
 "Nota yazmak için çift tıklayın" = "Double-click to write notes";
 "Notaları düzenle" = "Edit Notes";
 "Nota" = "Notes";
-"Vuruş" = "Velocity";
+"Vuruş gücü" = "Velocity";
 "Piano roll" = "Piano roll";
 "Piano roll'u kapat" = "Close the piano roll";
 "Izgaraya oturt" = "Quantize";

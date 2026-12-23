@@ -121,6 +121,8 @@ public struct RecoveryStore: Sendable {
     private struct Entry: Codable {
         var package: URL?
         var document: ProjectDocument
+        /// What was being recorded.
+        var takes: [Take]?
     }
 
     private let file: URL
@@ -129,15 +131,16 @@ public struct RecoveryStore: Sendable {
         file = folder.appending(path: "project.json")
     }
 
-    public func write(_ project: Project, package: URL?) throws {
+    public func write(_ project: Project, package: URL?, takes: [Take] = []) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(Entry(package: package, document: ProjectDocument(project: project))).write(to: file, options: .atomic)
+        let entry = Entry(package: package, document: ProjectDocument(project: project), takes: takes)
+        try JSONEncoder().encode(entry).write(to: file, options: .atomic)
     }
 
-    public func read() -> (project: Project, package: URL?)? {
+    public func read() -> (project: Project, package: URL?, takes: [Take])? {
         guard let data = try? Data(contentsOf: file), let entry = try? JSONDecoder().decode(Entry.self, from: data),
               entry.document.format <= ProjectDocument.currentFormat else { return nil }
-        return (entry.document.project, entry.package)
+        return (entry.document.project, entry.package, entry.takes ?? [])
     }
 
     public func clear() { try? FileManager.default.removeItem(at: file) }

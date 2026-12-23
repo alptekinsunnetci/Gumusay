@@ -52,6 +52,21 @@ public struct Project: Codable, Equatable, Sendable {
         }
     }
 
+    /// What a track records: one channel of the audio input, or two from
+    /// `channel` on.
+    public struct Input: Codable, Hashable, Sendable {
+        public var channel: Int
+        public var channels: Int
+
+        public init(channel: Int = 0, channels: Int = 1) { (self.channel, self.channels) = (channel, channels) }
+
+        /// Every channel of a device and every pair.
+        public static func all(channels: Int) -> [Input] {
+            (0..<max(0, channels)).map { Input(channel: $0) }
+                + stride(from: 0, to: max(0, channels - 1), by: 2).map { Input(channel: $0, channels: 2) }
+        }
+    }
+
     public struct Track: Codable, Equatable, Identifiable, Sendable {
         public let id: UUID
         public var name: String
@@ -61,6 +76,8 @@ public struct Project: Codable, Equatable, Sendable {
         public var solo = false
         public var clips: [Clip] = []
         public var effects: [Effect] = []
+        /// nil: the first channel.
+        public var input: Input?
 
         public init(id: UUID = UUID(), name: String, clips: [Clip] = []) {
             (self.id, self.name, self.clips) = (id, name, clips)
@@ -110,6 +127,14 @@ public struct Project: Codable, Equatable, Sendable {
     /// A new track that plays a whole file.
     public mutating func addTrack(name: String, file: AudioFile, start: Double = 0) {
         tracks.append(Track(name: name, clips: [Clip(file: file.id, start: start, length: file.length)]))
+    }
+
+    /// Puts a recording on a track. Returns the clip.
+    public mutating func addTake(_ file: AudioFile, on track: UUID, start: Double) -> UUID? {
+        guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
+        let clip = Clip(file: file.id, start: start, length: file.length)
+        place(clip, on: row)
+        return clip.id
     }
 
     public mutating func update(track id: UUID, _ change: (inout Track) -> Void) {

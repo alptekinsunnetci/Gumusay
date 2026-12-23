@@ -81,6 +81,14 @@ public struct Release: Sendable, Equatable {
         )
     }
 
+    /// A release of which only the tag is known. Its files have fixed names.
+    public static func named(_ tag: String, at releases: URL) throws -> Release {
+        guard let version = AppVersion(tag) else { throw UpdateError.badFeed }
+        let files = releases.appending(path: "download").appending(path: tag)
+        func asset(_ name: String) -> Asset { Asset(name: name, size: 0, url: files.appending(path: name), sha256: nil) }
+        return Release(version: version, notes: "", publishedAt: nil, image: asset(imageName(version)), checksums: asset(checksumsName))
+    }
+
     /// The checksum of a file in the output of `shasum -a 256`.
     public static func checksum(of name: String, in text: String) -> String? {
         for line in text.split(whereSeparator: \.isNewline) {

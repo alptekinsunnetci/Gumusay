@@ -33,6 +33,12 @@ A project on disk is a folder that the Finder shows as one file:
 
 The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.
 
+### Recording
+
+Tracktion Engine offers every input channel and every pair as a device of its own, writes the files, and makes up for the latency. When a recording ends, `gm_takes_finish` takes the new clips out of the engine again and hands over their files, starts and lengths; the project adds them like any other change, so undo works. The files are written to `Recordings` in `~/Library/Application Support/Gumusay` and copied into the package when the project is saved.
+
+The recovery copy also names the takes that are being recorded. A WAV file that was never closed says that it is empty; `WavRepair` writes the lengths into its header. The engine never opens an input by itself, and the app closes it when no track is armed.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`StemJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.
@@ -56,5 +62,7 @@ An update is installed only if all of these hold:
 2. The disk image matches `SHA256SUMS.txt` and the digest GitHub computed when it was uploaded.
 3. The new app has the expected bundle identifier and version, and an intact code signature.
 4. Once Gümüşay is signed with a Developer ID: the new app is signed by the same team.
+
+GitHub's API refuses an internet address that asks too often. `UpdateClient` then takes the version from the address that the page of the latest release leads to, and the same four checks apply, without the digest of GitHub in the second.
 
 Whoever controls the GitHub account controls the updates: the releases do not carry a signature of their own yet.

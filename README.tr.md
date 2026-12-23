@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün ses dosyalarını çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor. Henüz kayıt yapamıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -18,6 +18,10 @@ Kanaldaki **Stem'lere ayır…** şarkıyı vokal, davul, bas, gitar, piyano ve 
 Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağını, boyutunu ve lisansını gösterir, onaylarsanız indirir. Demucs ağırlıklarının lisansı belirsiz; yazarına göre 6 stem'li model büyük olasılıkla [ticari kullanıma izin vermiyor](https://github.com/adefossez/demucs#license).
 
 ![6 stem'e ayrılmış bir şarkı](docs/images/stems-en.png)
+
+## Kayıt
+
+Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
 
 ## Projeler
 
@@ -46,7 +50,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.0.2 | Ses motoru: ses dosyalarını çalma ve miksleme, Audio Unit efektleri, WAV dışa aktarma | Yayımlandı |
 | 0.0.3 | MLX ile 6 stem'e kadar ayrıştırma, ayrı süreçte | Yayımlandı |
 | 0.0.4 | Proje dosyası, klip düzenleme, geri alma, çökme sonrası kurtarma | Yayımlandı |
-| 0.1 | Çok kanallı kayıt | Sırada |
+| 0.0.5 | Çok kanallı kayıt ve dinleme, ses aygıtı seçimi | Yayımlandı |
+| 0.1 | Tempo, metronom, ön sayım ve döngü | Sırada |
 | 0.2 | Mikser, gönderimler, otomasyon, AU ve VST3 eklentileri | Planlandı |
 | 0.3 | Piano roll, temel enstrümanlar, sesten MIDI'ye | Planlandı |
 | 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Planlandı |

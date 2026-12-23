@@ -32,11 +32,33 @@ public final class AudioEngine {
     /// Closes the audio device. The engine cannot be used afterwards.
     public func close() { gm_destroy(engine) }
 
-    /// The name of the output device; nil if there is none.
-    public var deviceName: String? {
-        let name = String(cString: gm_device_name(engine))
+    // MARK: Devices
+
+    public enum Direction { case input, output }
+
+    public func devices(_ direction: Direction) -> [String] {
+        (0..<gm_device_count(engine, direction == .input)).map { String(cString: gm_device_at(engine, direction == .input, $0)) }
+    }
+
+    /// The device that is open.
+    public func device(_ direction: Direction) -> String? {
+        let name = String(cString: gm_device_name(engine, direction == .input))
         return name.isEmpty ? nil : name
     }
+
+    /// Stops the playback. Without a name it opens the input used last, or
+    /// the default one.
+    public func open(_ direction: Direction, _ name: String = "") throws {
+        if !gm_device_open(engine, direction == .input, name) { throw lastError }
+    }
+
+    public var preferredInput: String { String(cString: gm_input_preferred(engine)) }
+    public func closeInput() { gm_input_close(engine) }
+    public var inputChannels: Int { Int(gm_input_channels(engine)) }
+    /// The highest level of a channel in dB since the last call.
+    public func inputLevel(_ channel: Int) -> Double { Double(gm_input_level(engine, Int32(channel))) }
+
+    private var lastError: AudioEngineError { AudioEngineError(detail: String(cString: gm_last_error(engine))) }
 
     /// The Audio Unit effects of this Mac.
     public let plugins: [Plugin]
@@ -111,6 +133,35 @@ public final class AudioEngine {
     /// The highest level of a track in dB since the last call.
     public func level(of track: UUID) -> Double { Double(gm_track_level(engine, track.uuidString)) }
 
+    // MARK: Recording
+
+    /// Chooses what a track records; nil for nothing.
+    public func setInput(_ input: Project.Input?, of track: UUID, monitor: Bool) {
+        gm_track_input(engine, track.uuidString, Int32(input?.channel ?? 0), Int32(input?.channels ?? 0), monitor)
+    }
+
+    /// Records on all tracks with an input, into new files in the folder.
+    public func record(into folder: URL) throws -> [Take] {
+        if !gm_record(engine, folder.path) { throw lastError }
+        return runningTakes
+    }
+
+    /// A track can go on in a new file when the audio device changes.
+    public var runningTakes: [Take] { (0..<gm_take_count(engine)).compactMap(take) }
+
+    public var isRecording: Bool { gm_is_recording(engine) }
+
+    /// After the recording: its takes and how long they are.
+    public func finishTakes() -> [(take: Take, length: Double)] {
+        (0..<gm_takes_finish(engine)).compactMap { index in take(index).map { ($0, gm_take_length(engine, index)) } }
+    }
+
+    private func take(_ index: Int32) -> Take? {
+        UUID(uuidString: String(cString: gm_take_track(engine, index))).map {
+            Take(track: $0, path: String(cString: gm_take_file(engine, index)), start: gm_take_start(engine, index))
+        }
+    }
+
     // MARK: Playback
 
     public func play() { gm_play(engine) }
@@ -123,6 +174,6 @@ public final class AudioEngine {
 
     /// Mixes everything into a WAV file.
     public func exportWAV(to file: URL) throws {
-        if !gm_export_wav(engine, file.path) { throw AudioEngineError(detail: String(cString: gm_last_error(engine))) }
+        if !gm_export_wav(engine, file.path) { throw lastError }
     }
 }

@@ -7,7 +7,8 @@ import Foundation
 /// Asks GitHub for the newest release and downloads it.
 public struct UpdateClient: Sendable {
     public static let gitHubFeed = URL(string: "https://api.github.com/repos/alptekinsunnetci/Gumusay/releases/latest")!
-    public static let releasesPage = URL(string: "https://github.com/alptekinsunnetci/Gumusay/releases/latest")!
+    static let releases = URL(string: "https://github.com/alptekinsunnetci/Gumusay/releases")!
+    public static let releasesPage = releases.appending(path: "latest")
 
     let feed: URL
 
@@ -47,11 +48,25 @@ public struct UpdateClient: Sendable {
     }
 
     public func latest() async throws -> Release {
-        let release = try Release.parse(try await get(feed))
+        let release: Release
+        do {
+            release = try Release.parse(try await get(feed))
+        } catch UpdateError.http(let code) where [403, 429].contains(code) && feed == Self.gitHubFeed {
+            // GitHub answers 60 questions an hour for each internet address,
+            // and many people can share one.
+            release = try await latestFromPage()
+        }
         for asset in [release.image, release.checksums] where !isTrusted(asset.url) {
             throw UpdateError.untrustedAddress(asset.url.absoluteString)
         }
         return release
+    }
+
+    /// The page of the newest release has its tag in the address.
+    func latestFromPage() async throws -> Release {
+        let (_, response) = try await URLSession.shared.data(for: request(Self.releasesPage))
+        try Self.check(response)
+        return try Release.named(response.url?.lastPathComponent ?? "", at: Self.releases)
     }
 
     /// Downloads the disk image into a folder and compares it with the

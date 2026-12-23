@@ -56,6 +56,9 @@ private struct ProjectCommands: Commands {
             Button(L("Yinele")) { session.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!session.canRedo || session.renaming != nil)
         }
+        CommandMenu(L("Kanal")) {
+            Button(L("Yeni kanal")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
+        }
         CommandMenu(L("Klip")) {
             Button(L("Çalma çizgisinde böl")) { session.splitAtPlayhead() }.keyboardShortcut("t")
                 .disabled(session.project.tracks.isEmpty)
@@ -72,6 +75,8 @@ private struct ProjectCommands: Commands {
         CommandMenu(L("Çalma")) {
             Group {
                 Button(L("Çal / Durdur")) { session.togglePlay() }.keyboardShortcut(.space, modifiers: [])
+                Button(session.isRecording ? L("Kaydı bitir") : L("Kayda başla")) { session.toggleRecording() }
+                    .keyboardShortcut("r", modifiers: [])
                 Button(L("Başa dön")) { session.seek(0) }.keyboardShortcut(.return, modifiers: [])
             }
             .disabled(session.renaming != nil)
@@ -97,7 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let session = Session.shared
         // After this, so that the window is there first.
         DispatchQueue.main.async { [self] in
-            if toOpen.isEmpty { session.offerRecovery() } else { session.open(toOpen) }
+            // First: another project would take the place of the lost one.
+            session.offerRecovery()
+            if !toOpen.isEmpty { session.open(toOpen) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }
             if let track = session.project.tracks.first, let song = session.stemRequest(for: track),

@@ -49,6 +49,8 @@
 	<true/>
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Alptekin Sünnetci · AGPL-3.0</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Gümüşay records what you play or sing onto the tracks you choose. The recordings stay on this Mac.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>UTExportedTypeDeclarations</key>

@@ -63,11 +63,18 @@ struct ArrangeView: View {
     }
 
     private func timeline(width: Double) -> some View {
-        let content = max(width, (session.project.length + 5) * session.pointsPerSecond)
+        let end = session.project.length + (session.isRecording ? 600 : 5) // room for what comes
+        let content = max(width, end * session.pointsPerSecond)
         return ScrollView(.vertical) {
             HStack(alignment: .top, spacing: 0) {
                 VStack(spacing: 0) {
-                    Color.clear.frame(height: Theme.rulerHeight)
+                    HStack {
+                        Spacer()
+                        Button { session.addTrack() } label: { Image(systemName: "plus") }
+                            .buttonStyle(.borderless).help(L("Yeni kanal"))
+                    }
+                    .padding(.trailing, 10)
+                    .frame(height: Theme.rulerHeight)
                     ForEach(session.project.tracks) { TrackHeader(track: $0, playback: session.playback) }
                 }
                 .frame(width: Theme.headerWidth)
@@ -102,8 +109,11 @@ private struct EmptyProjectView: View {
                     .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 300))
             }
             Text(L("Ses dosyalarını buraya bırakın")).font(.title2)
-            Button(L("Ses dosyası ekle…")) { session.chooseFiles() }
-                .controlSize(.large)
+            HStack {
+                Button(L("Ses dosyası ekle…")) { session.chooseFiles() }
+                Button(L("Kayda başla")) { session.toggleRecording() }
+            }
+            .controlSize(.large)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -121,11 +131,16 @@ private struct TransportBar: View {
                 Image(systemName: playback.isPlaying ? "stop.fill" : "play.fill").font(.title2).frame(width: 24)
             }
             .help(playback.isPlaying ? L("Durdur") : L("Çal"))
+            Button { session.toggleRecording() } label: {
+                Image(systemName: session.isRecording ? "record.circle.fill" : "record.circle").font(.title2)
+                    .foregroundStyle(.red)
+            }
+            .help(session.isRecording ? L("Kaydı bitir") : L("Kayda başla"))
             Text(Timecode.text(playback.position))
                 .font(.system(size: 20, weight: .medium, design: .monospaced))
-                .foregroundStyle(Theme.silver)
+                .foregroundStyle(session.isRecording ? .red : Theme.silver)
             Spacer()
-            Label(session.engine.deviceName ?? L("Ses çıkışı yok"), systemImage: "hifispeaker")
+            Label(session.engine.device(.output) ?? L("Ses çıkışı yok"), systemImage: "hifispeaker")
                 .font(.callout).foregroundStyle(.secondary).lineLimit(1)
             Slider(value: $session.pointsPerSecond, in: 4...300) { Image(systemName: "plus.magnifyingglass") }
                 .frame(width: 140)
@@ -155,6 +170,7 @@ private struct TrackHeader: View {
                     .help(L("Adını değiştirmek için çift tıklayın"))
                     .onTapGesture(count: 2) { session.renaming = track.id }
                 Spacer(minLength: 4)
+                toggle("R", on: session.armed.contains(track.id), color: .red, help: L("Kayda hazırla")) { session.toggleArmed(track.id) }
                 toggle("M", on: track.mute, color: .orange, help: L("Sustur")) { session.toggleMute(track.id) }
                 toggle("S", on: track.solo, color: .yellow, help: L("Yalnızca bunu çal")) { session.toggleSolo(track.id) }
             }
@@ -173,10 +189,14 @@ private struct TrackHeader: View {
             HStack(spacing: 4) {
                 effects
                 Spacer(minLength: 4)
-                Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
-                    .controlSize(.mini)
-                    .fixedSize()
-                    .disabled(splitter.work != nil || track.clips.isEmpty)
+                if session.armed.contains(track.id) {
+                    input
+                } else {
+                    Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
+                        .controlSize(.mini)
+                        .fixedSize()
+                        .disabled(splitter.work != nil || track.clips.isEmpty)
+                }
             }
             LevelMeter(playback: playback, id: track.id)
         }
@@ -211,6 +231,32 @@ private struct TrackHeader: View {
         .help(help)
         .accessibilityLabel(help)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// What the track records, and whether that is heard.
+    private var input: some View {
+        HStack(spacing: 4) {
+            Menu(Self.name(of: session.usedInput(of: track))) {
+                ForEach(Project.Input.all(channels: session.inputChannels), id: \.self) { input in
+                    Button(Self.name(of: input)) { session.setInput(input, of: track.id) }
+                }
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            let heard = session.monitored.contains(track.id)
+            Button { session.toggleMonitored(track.id) } label: {
+                Image(systemName: "headphones").foregroundStyle(heard ? .green : .secondary)
+            }
+            .buttonStyle(.plain)
+            .help(L("Girişi dinle (kulaklıkla)"))
+            .accessibilityAddTraits(heard ? .isSelected : [])
+        }
+        .controlSize(.mini)
+        .disabled(session.isRecording)
+    }
+
+    private static func name(of input: Project.Input) -> String {
+        input.channels == 1 ? L("Giriş %ld", input.channel + 1) : L("Giriş %ld + %ld", input.channel + 1, input.channel + 2)
     }
 
     private var effects: some View {
@@ -315,6 +361,9 @@ private struct TrackLane: View {
                     session.seek($0.location.x / session.pointsPerSecond)
                 })
             ForEach(track.clips) { ClipView(clip: $0, track: track, drag: drag) }
+            if session.isRecording, session.armed.contains(track.id) {
+                LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond)
+            }
         }
         .frame(width: width, height: Theme.trackHeight, alignment: .leading)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
@@ -437,6 +486,33 @@ private struct ClipView: View {
     private func perform(_ action: () -> Void) {
         if !session.selection.contains(clip.id) { session.selection = [clip.id] }
         action()
+    }
+}
+
+/// A take that grows while it is recorded.
+private struct LiveTakeView: View {
+    @ObservedObject var playback: Session.Playback
+    let id: UUID
+    let pointsPerSecond: Double
+    private static let tile = 800.0
+
+    var body: some View {
+        if let take = playback.takes[id] {
+            let waveform = Waveform(peaks: take.peaks, peaksPerSecond: Session.LiveTake.peaksPerSecond)
+            let width = max(2, (playback.position - take.start) * pointsPerSecond)
+            LazyHStack(spacing: 0) {
+                ForEach(0..<Int((width / Self.tile).rounded(.up)), id: \.self) { index in
+                    let from = Double(index) * Self.tile
+                    WaveformTile(waveform: waveform, start: from / pointsPerSecond, pointsPerSecond: pointsPerSecond)
+                        .frame(width: min(Self.tile, width - from))
+                }
+            }
+            .frame(width: width, height: Theme.trackHeight - 12)
+            .background(Color.red.opacity(0.45))
+            .clipShape(.rect(cornerRadius: 6))
+            .offset(x: take.start * pointsPerSecond, y: 6)
+            .allowsHitTesting(false)
+        }
     }
 }
 

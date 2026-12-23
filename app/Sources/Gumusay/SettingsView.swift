@@ -2,15 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import GumusayCore
+import GumusayEngine
 import SwiftUI
 
 struct SettingsView: View {
     @EnvironmentObject private var updater: Updater
     @ObservedObject private var splitter = StemSplitter.shared
+    @ObservedObject private var session = Session.shared
     @State private var downloaded: Set<StemModel> = []
 
     var body: some View {
         Form {
+            Section(L("Ses aygıtları")) {
+                devices(L("Çıkış"), .output)
+                devices(L("Giriş"), .input)
+            }
             Section(L("Güncelleme")) {
                 Toggle(L("Yeni sürümleri günde bir kez denetle"), isOn: $updater.automaticChecks)
                 LabeledContent(L("Sürüm"), value: "\(AppInfo.version) (\(AppInfo.build))")
@@ -33,9 +39,19 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460, height: 440)
+        .frame(width: 460, height: 540)
         .onAppear(perform: refresh)
         .onReceive(splitter.$work) { _ in refresh() }
+    }
+
+    private func devices(_ title: String, _ direction: AudioEngine.Direction) -> some View {
+        Picker(title, selection: Binding(
+            get: { session.device(direction) },
+            set: { name in Task { await session.choose(direction, name) } }
+        )) {
+            ForEach(session.engine.devices(direction), id: \.self) { Text($0).tag($0) }
+        }
+        .disabled(session.isRecording)
     }
 
     private func refresh() {

@@ -6,6 +6,8 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <tracktion_engine/tracktion_engine.h>
 
+#include <array>
+#include <atomic>
 #include <map>
 #include <string>
 
@@ -113,6 +115,59 @@ struct Behaviour final : te::EngineBehaviour
     // The engine opens the output itself, and no microphone before the app records.
     bool autoInitialiseDeviceManager() override { return false; }
     bool shouldOpenAudioInputByDefault() override { return false; }
+
+    // Every channel of the input by itself and every pair, so that a track
+    // can record either, and one pair of the output.
+    bool isDescriptionOfWaveDevicesSupported() override { return true; }
+    void describeWaveDevices (std::vector<te::WaveDeviceDescription>& list, AudioIODevice& device, bool isInput) override
+    {
+        list.clear();
+        const auto channels = (uint32_t) (isInput ? device.getInputChannelNames() : device.getOutputChannelNames()).size();
+        if (isInput)
+            for (uint32_t i = 0; i < channels; ++i)
+                list.push_back (te::WaveDeviceDescription::withNumChannels ({}, i, 1, true));
+        for (uint32_t i = 0; i + 1 < (isInput ? channels : jmin (channels, 2u)); i += 2)
+            list.push_back (te::WaveDeviceDescription::withNumChannels ({}, i, 2, true));
+        if (! isInput && channels == 1)
+            list.push_back (te::WaveDeviceDescription::withNumChannels ({}, 0, 1, true));
+    }
+
+    bool muteTrackContentsWhilstRecording() override { return true; }
+    File getFileForNewAudioRecording (te::Track&, const String& extension) override
+    {
+        for (int number = 1;; ++number)
+            if (const auto file = recordings.getChildFile ("Recording " + String (number) + extension); ! file.exists())
+                return file;
+    }
+
+    File recordings;
+};
+
+/// The levels of all input channels, whether a track uses them or not.
+struct InputMeter final : AudioIODeviceCallback
+{
+    void audioDeviceIOCallbackWithContext (const float* const* in, int inputs, float* const* out, int outputs,
+                                           int samples, const AudioIODeviceCallbackContext&) override
+    {
+        for (int i = 0; i < jmin (inputs, (int) peaks.size()); ++i)
+        {
+            if (in[i] == nullptr)
+                continue;
+            const auto range = FloatVectorOperations::findMinAndMax (in[i], samples);
+            const auto peak = jmax (-range.getStart(), range.getEnd());
+            // Read and reset by the other thread; losing one block is fine.
+            if (peak > peaks[(size_t) i].load (std::memory_order_relaxed))
+                peaks[(size_t) i].store (peak, std::memory_order_relaxed);
+        }
+        for (int i = 0; i < outputs; ++i)
+            if (out[i] != nullptr)
+                FloatVectorOperations::clear (out[i], samples);
+    }
+
+    void audioDeviceAboutToStart (AudioIODevice*) override {}
+    void audioDeviceStopped() override {}
+
+    std::array<std::atomic<float>, 64> peaks {};
 };
 
 constexpr float silence = -100.0f;
@@ -122,23 +177,35 @@ constexpr float silence = -100.0f;
 struct GMEngine
 {
     GMEngine (const File& folder, bool openDevice)
-        : engine (std::make_unique<Storage> (folder), std::make_unique<UI>(), std::make_unique<Behaviour>())
+        : engine (std::make_unique<Storage> (folder), std::make_unique<UI>(), std::make_unique<Behaviour>()),
+          hosted (! openDevice)
     {
         auto& devices = engine.getDeviceManager();
         if (openDevice)
         {
+            // Not the input of the last time, only its name.
+            auto& storage = engine.getPropertyStorage();
+            if (auto setup = storage.getXmlProperty (te::SettingID::audio_device_setup))
+            {
+                setup->removeAttribute ("audioInputDeviceName");
+                setup->setAttribute ("audioDeviceInChans", "0");
+                storage.setXmlProperty (te::SettingID::audio_device_setup, *setup);
+            }
             devices.initialise (0, 2);
             // Nothing uses MIDI yet, and the first scan for MIDI devices, four
             // seconds after the start, would stop the playback.
             devices.setMidiDeviceScanIntervalSeconds (0);
             // Until its preparation has run, the device plays nothing.
             devices.dispatchPendingUpdates();
+            devices.deviceManager.addAudioCallback (&inputMeter);
         }
         else
         {
-            auto& hosted = devices.getHostedAudioDeviceInterface();
-            hosted.initialise ({ .sampleRate = 48000.0, .blockSize = 512, .inputChannels = 0, .outputChannels = 2 });
-            hosted.prepareToPlay (48000.0, 512);
+            auto& device = devices.getHostedAudioDeviceInterface();
+            device.initialise ({ .sampleRate = 48000.0, .blockSize = 512, .inputChannels = 2, .outputChannels = 2 });
+            device.prepareToPlay (48000.0, 512);
+            devices.applyWaveDeviceLayout (XmlElement ("LAYOUT")); // it made all inputs mono
+            devices.dispatchPendingUpdates();
         }
 
         edit = te::Edit::createEdit ({ .engine = engine,
@@ -161,6 +228,7 @@ struct GMEngine
     ~GMEngine()
     {
         edit->getTransport().stop (false, true);
+        engine.getDeviceManager().deviceManager.removeAudioCallback (&inputMeter);
         meters.clear();
         plugins.clear();
         clips.clear();
@@ -178,6 +246,114 @@ struct GMEngine
     {
         auto found = plugins.find (id);
         return found != plugins.end() ? dynamic_cast<te::ExternalPlugin*> (found->second.get()) : nullptr;
+    }
+
+    /// The news of a changed device goes from JUCE to Tracktion as a message,
+    /// and from there to the edit as another; this delivers both now.
+    void updateDevices()
+    {
+        engine.getDeviceManager().deviceManager.dispatchPendingMessages();
+        engine.getDeviceManager().dispatchPendingUpdates();
+    }
+
+    /// Connects the tracks with the inputs they record. After a device was
+    /// opened its inputs are new.
+    void connectInputs()
+    {
+        updateDevices();
+        edit->getTransport().ensureContextAllocated();
+        for (auto* instance : edit->getAllInputDevices())
+        {
+            auto* device = dynamic_cast<te::WaveInputDevice*> (&instance->getInputDevice());
+            if (device == nullptr || device->isTrackDevice())
+                continue;
+            const auto range = device->deviceDescription.getDeviceChannelRange();
+            bool monitor = false;
+            for (auto& [id, input] : inputs)
+            {
+                auto* target = track (id.c_str());
+                if (target == nullptr)
+                    continue;
+                const bool wanted = range == std::pair ((uint32_t) input.channel, (uint32_t) (input.channel + input.channels));
+                monitor = monitor || (wanted && input.monitor);
+                if (wanted && ! instance->getTargets().contains (target->itemID))
+                {
+                    if (instance->setTarget (target->itemID, false, nullptr))
+                        instance->setRecordingEnabled (target->itemID, true);
+                }
+                else if (! wanted)
+                {
+                    [[maybe_unused]] auto result = instance->removeTarget (target->itemID, nullptr);
+                }
+            }
+            device->setMonitorMode (monitor ? te::InputDevice::MonitorMode::on : te::InputDevice::MonitorMode::off);
+        }
+        edit->dispatchPendingUpdatesSynchronously();
+        // The inputs take note of their tracks a moment later, and would end
+        // a recording that has begun by then.
+       #if JUCE_MAC
+        for (int i = 0; i < 100 && CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.002, true) == kCFRunLoopRunHandledSource; ++i) {}
+       #endif
+    }
+
+    /// Waits until the audio device runs and has the playhead where a
+    /// recording is to begin. Right after a device was opened, or after the
+    /// playhead was moved, the first block would else be recorded as if it
+    /// belonged to the old position, and the rest after it.
+    bool prepareToRecord()
+    {
+        if (hosted)
+            return true;
+        auto& transport = edit->getTransport();
+        const auto start = transport.getPosition();
+        transport.ensureContextAllocated();
+
+        // Opening a device ends in the run loop, and can take seconds.
+        const auto block = [&transport]() -> int64
+        {
+            auto* context = transport.getCurrentPlaybackContext();
+            const auto point = context != nullptr ? context->getSyncPoint() : std::nullopt;
+            return point ? point->referenceSamplePosition : 0;
+        };
+        const auto first = block();
+        for (int i = 0; block() == first; ++i)
+        {
+            if (i == 1000)
+                return false;
+           #if JUCE_MAC
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.005, false);
+           #else
+            Thread::sleep (5);
+           #endif
+        }
+
+        // From here on without the run loop, in which the transport takes the
+        // position of the playhead over.
+        auto& tempos = edit->tempoSequence;
+        auto playhead = start;
+        if (const auto countIn = edit->getNumCountInBeats(); countIn > 0)
+            playhead = tempos.toTime (tempos.toBeats (start) - te::BeatDuration::fromBeats (countIn + 0.5));
+        transport.setPosition (start);
+        auto* context = transport.getCurrentPlaybackContext();
+        context->postPosition (playhead);
+        for (int i = 0; context->getPendingPositionChange() || std::abs ((context->getPosition() - playhead).inSeconds()) > 0.001; ++i)
+        {
+            if (i == 1000)
+                return false;
+            Thread::sleep (1);
+        }
+        return true;
+    }
+
+    /// What is being recorded now.
+    void findTakes()
+    {
+        std::vector<Take> found;
+        for (auto* instance : edit->getAllInputDevices())
+            for (auto& [id, input] : inputs)
+                if (auto* target = track (id.c_str()); target != nullptr && instance->isRecording (target->itemID))
+                    found.push_back ({ id, instance->getRecordingFile (target->itemID), instance->getPunchInTime (target->itemID).inSeconds() });
+        takes = std::move (found);
     }
 
     const char* text (const String& string)
@@ -202,6 +378,20 @@ struct GMEngine
         te::LevelMeasurer::Client client;
     };
 
+    /// What a track records; no channels for nothing.
+    struct Input
+    {
+        int channel = 0, channels = 0;
+        bool monitor = false;
+    };
+
+    struct Take
+    {
+        std::string track;
+        File file;
+        double start = 0, length = 0;
+    };
+
     struct Installed
     {
         AudioPluginFormat* format;
@@ -216,7 +406,12 @@ struct GMEngine
     std::map<std::string, te::WaveAudioClip::Ptr> clips;
     std::map<std::string, te::Plugin::Ptr> plugins;
     std::map<std::string, std::unique_ptr<Meter>> meters;
+    std::map<std::string, Input> inputs;
+    std::vector<Take> takes;
+    /// For tests: there is no device, and nothing runs by itself.
+    const bool hosted;
     std::vector<Installed> installed;
+    InputMeter inputMeter;
     String returned, error;
 };
 
@@ -231,10 +426,116 @@ void gm_destroy (GMEngine* e) { delete e; }
 
 const char* gm_last_error (GMEngine* e) { return e->text (e->error); }
 
-const char* gm_device_name (GMEngine* e)
+//==============================================================================
+static StringArray deviceNames (GMEngine* e, bool input)
+{
+    auto* type = e->engine.getDeviceManager().deviceManager.getCurrentDeviceTypeObject();
+    return type != nullptr ? type->getDeviceNames (input) : StringArray();
+}
+
+static constexpr auto lastInput = "lastInputDevice";
+
+static PropertiesFile& settings (GMEngine* e)
+{
+    return static_cast<Storage&> (e->engine.getPropertyStorage()).getPropertiesFile();
+}
+
+int gm_device_count (GMEngine* e, bool input)
+{
+    if (auto* type = e->engine.getDeviceManager().deviceManager.getCurrentDeviceTypeObject())
+        type->scanForDevices();
+    return deviceNames (e, input).size();
+}
+
+const char* gm_device_at (GMEngine* e, bool input, int index) { return e->text (deviceNames (e, input)[index]); }
+
+const char* gm_device_name (GMEngine* e, bool input)
+{
+    auto& devices = e->engine.getDeviceManager().deviceManager;
+    if (devices.getCurrentAudioDevice() == nullptr)
+        return e->text ({});
+    const auto setup = devices.getAudioDeviceSetup();
+    return e->text (input ? setup.inputDeviceName : setup.outputDeviceName);
+}
+
+const char* gm_input_preferred (GMEngine* e)
+{
+    auto* type = e->engine.getDeviceManager().deviceManager.getCurrentDeviceTypeObject();
+    if (type == nullptr)
+        return e->text ({});
+    const auto names = type->getDeviceNames (true);
+    const auto last = settings (e).getValue (lastInput);
+    return e->text (names.contains (last) ? last : names[type->getDefaultDeviceIndex (true)]);
+}
+
+bool gm_device_open (GMEngine* e, bool input, const char* wanted)
+{
+    auto& devices = e->engine.getDeviceManager().deviceManager;
+    auto* type = devices.getCurrentDeviceTypeObject();
+    if (type == nullptr)
+        return e->fail ({});
+    type->scanForDevices();
+    auto name = String::fromUTF8 (wanted);
+    if (input && name.isEmpty())
+        name = String::fromUTF8 (gm_input_preferred (e));
+    if (! type->getDeviceNames (input).contains (name))
+        name = type->getDeviceNames (input)[type->getDefaultDeviceIndex (input)];
+    if (name.isEmpty())
+        return e->fail ({});
+    if (name == String::fromUTF8 (gm_device_name (e, input)))
+        return true;
+
+    e->edit->getTransport().stop (false, false);
+    const auto old = devices.getAudioDeviceSetup();
+    auto setup = old;
+    if (input)
+    {
+        setup.inputDeviceName = name;
+        setup.useDefaultInputChannels = false;
+        setup.inputChannels.clear();
+        setup.inputChannels.setRange (0, (int) e->inputMeter.peaks.size(), true);
+    }
+    else
+    {
+        setup.outputDeviceName = name;
+        setup.useDefaultOutputChannels = false;
+        setup.outputChannels.clear();
+        setup.outputChannels.setRange (0, 2, true);
+    }
+    const auto problem = devices.setAudioDeviceSetup (setup, true);
+    if (problem.isNotEmpty())
+        devices.setAudioDeviceSetup (old, true); // what worked before
+    else if (input)
+        settings (e).setValue (lastInput, name);
+    e->connectInputs();
+    return problem.isEmpty() || e->fail (problem);
+}
+
+void gm_input_close (GMEngine* e)
+{
+    auto& devices = e->engine.getDeviceManager().deviceManager;
+    auto setup = devices.getAudioDeviceSetup();
+    if (setup.inputDeviceName.isEmpty())
+        return;
+    e->edit->getTransport().stop (false, false);
+    setup.inputDeviceName = {};
+    setup.useDefaultInputChannels = false;
+    setup.inputChannels.clear();
+    devices.setAudioDeviceSetup (setup, true);
+    e->updateDevices();
+}
+
+int gm_input_channels (GMEngine* e)
 {
     auto* device = e->engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
-    return e->text (device != nullptr ? device->getName() : String());
+    return device != nullptr ? jmin (device->getActiveInputChannels().countNumberOfSetBits(), (int) e->inputMeter.peaks.size()) : 0;
+}
+
+float gm_input_level (GMEngine* e, int channel)
+{
+    if (! isPositiveAndBelow (channel, (int) e->inputMeter.peaks.size()))
+        return silence;
+    return Decibels::gainToDecibels (e->inputMeter.peaks[(size_t) channel].exchange (0.0f, std::memory_order_relaxed), silence);
 }
 
 //==============================================================================
@@ -260,6 +561,11 @@ void gm_track_remove (GMEngine* e, const char* id)
     std::erase_if (e->clips, [track] (auto& entry) { return entry.second->getTrack() == track; });
     std::erase_if (e->plugins, [track] (auto& entry) { return entry.second->getOwnerTrack() == track; });
     e->meters.erase (id);
+    if (e->inputs.contains (id))
+    {
+        gm_track_input (e, id, 0, 0, false);
+        e->inputs.erase (id);
+    }
     e->edit->deleteTrack (track);
     e->tracks.erase (id);
 }
@@ -288,6 +594,14 @@ float gm_track_level (GMEngine* e, const char* id)
     for (int channel = 0; channel < meter->client.getNumChannelsUsed(); ++channel)
         level = jmax (level, meter->client.getAndClearAudioLevel (channel).dB);
     return level;
+}
+
+void gm_track_input (GMEngine* e, const char* id, int channel, int channels, bool monitor)
+{
+    if (e->track (id) == nullptr || gm_is_recording (e))
+        return;
+    e->inputs[id] = { channel, channels, monitor };
+    e->connectInputs();
 }
 
 //==============================================================================
@@ -342,6 +656,87 @@ void gm_set_position (GMEngine* e, double position)
     e->edit->getTransport().setPosition (te::TimePosition::fromSeconds (jmax (0.0, position)));
 }
 
+//==============================================================================
+bool gm_record (GMEngine* e, const char* folder)
+{
+    if (gm_is_recording (e))
+        return e->fail ({});
+    auto& behaviour = static_cast<Behaviour&> (e->engine.getEngineBehaviour());
+    auto& ui = static_cast<UI&> (e->engine.getUIBehaviour());
+    behaviour.recordings = File (String::fromUTF8 (folder));
+    behaviour.recordings.createDirectory();
+    ui.lastMessage = {};
+    e->takes.clear();
+    if (! e->prepareToRecord())
+        return e->fail ("The audio device does not run");
+    e->edit->getTransport().record (false);
+    e->findTakes();
+    if (! e->takes.empty())
+        return true;
+    e->edit->getTransport().stop (true, false);
+    return e->fail (ui.lastMessage);
+}
+
+bool gm_is_recording (GMEngine* e) { return e->edit->getTransport().isRecording(); }
+
+int gm_take_count (GMEngine* e)
+{
+    if (gm_is_recording (e))
+        e->findTakes();
+    return (int) e->takes.size();
+}
+
+int gm_takes_finish (GMEngine* e)
+{
+    // The engine has made clips of them, which the app does not know.
+    std::vector<te::WaveAudioClip::Ptr> made;
+    e->takes.clear();
+    for (auto& [id, input] : e->inputs)
+    {
+        auto* track = e->track (id.c_str());
+        if (track == nullptr)
+            continue;
+        for (auto* clip : track->getClips())
+        {
+            const auto known = std::any_of (e->clips.begin(), e->clips.end(), [clip] (auto& entry) { return entry.second.get() == clip; });
+            auto* wave = dynamic_cast<te::WaveAudioClip*> (clip);
+            if (known || wave == nullptr)
+                continue;
+            const auto file = wave->getSourceFileReference().getFile();
+            const auto position = wave->getPosition();
+            e->takes.push_back ({ id, file, position.getStart().inSeconds(),
+                                  jmin (position.getLength().inSeconds(), gm_file_length (e, file.getFullPathName().toRawUTF8())) });
+            made.push_back (wave);
+        }
+    }
+    for (auto& clip : made)
+        clip->removeFromParent();
+    return (int) e->takes.size();
+}
+
+static GMEngine::Take takeAt (GMEngine* e, int index)
+{
+    return isPositiveAndBelow (index, (int) e->takes.size()) ? e->takes[(size_t) index] : GMEngine::Take();
+}
+
+const char* gm_take_track (GMEngine* e, int index) { return e->text (String::fromUTF8 (takeAt (e, index).track.c_str())); }
+const char* gm_take_file (GMEngine* e, int index) { return e->text (takeAt (e, index).file.getFullPathName()); }
+double gm_take_start (GMEngine* e, int index) { return takeAt (e, index).start; }
+double gm_take_length (GMEngine* e, int index) { return takeAt (e, index).length; }
+
+/// Only for the test, in an engine without a device: `frames` samples come in
+/// on two channels, and what is played replaces them.
+extern "C" void gm_test_process (GMEngine* e, float* left, float* right, int frames)
+{
+    float* channels[] { left, right };
+    AudioBuffer<float> buffer (channels, 2, frames);
+    // Input and output share the buffer here, unlike in a real device.
+    e->inputMeter.audioDeviceIOCallbackWithContext (channels, 2, nullptr, 0, frames, {});
+    MidiBuffer midi;
+    e->engine.getDeviceManager().getHostedAudioDeviceInterface().processBlock (buffer, midi);
+}
+
+//==============================================================================
 /// Compressed files are unpacked in the background before they can be played.
 /// The engine's timers, which run on this thread, start that; a mix that
 /// began earlier would wait for them for ever.

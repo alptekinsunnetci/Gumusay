@@ -194,10 +194,27 @@ jobs:
           name: screenshots
           path: screenshots
 
+  ui-test:
+    name: Window test
+    needs: app
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Gumusay
+          path: dist
+      - run: bash scripts/test-ui.sh dist/Gumusay-*.dmg pictures
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ui-test
+          path: pictures
+
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [engine-test, ai-test, test, app, update, screenshots]
+    needs: [engine-test, ai-test, test, app, update, screenshots, ui-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write

@@ -1,6 +1,12 @@
 # Third-party software
 
-Nothing is copied into this repository; the build downloads the sources. The app contains the compiled code and, in `Contents/Resources/Licenses.txt`, all license texts. Projects that ideas came from are in [docs/REFERENCES.md](docs/REFERENCES.md).
+Apart from the files in the next section, the build downloads the sources. The app contains the compiled code and, in `Contents/Resources/Licenses.txt`, all license texts. Projects that ideas came from are in [docs/REFERENCES.md](docs/REFERENCES.md).
+
+## Copied code
+
+| Project | License | Used for |
+| --- | --- | --- |
+| [Majik's Music Studio](https://github.com/Majiks-Studio/majiks-music-studio) (commit 5efc421), © 2026 Magic Unicorn Unconventional Technology & Stuff Inc. | [Apache-2.0](LICENSES/majiks-music-studio.txt) | Snapping and trimming in `app/Sources/GumusayCore/TimelineMath.swift`, with changes |
 
 ## Audio engine
 

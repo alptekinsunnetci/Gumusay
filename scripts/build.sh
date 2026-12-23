@@ -53,7 +53,7 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" resources/Info.plist >
 cp -R resources/AppIcon.icns resources/Logo.png resources/en.lproj resources/tr.lproj "$APP/Contents/Resources/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp THIRD_PARTY.md "$APP/Contents/Resources/"
-cat build/engine/Licenses.txt build/ai/Licenses.txt >"$APP/Contents/Resources/Licenses.txt"
+cat LICENSES/*.txt build/engine/Licenses.txt build/ai/Licenses.txt >"$APP/Contents/Resources/Licenses.txt"
 plutil -lint "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 xattr -cr "$APP"
 codesign --force --sign - --timestamp=none "$APP"

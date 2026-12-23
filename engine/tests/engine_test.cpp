@@ -621,6 +621,8 @@ static void testPlugins (const fs::path& folder, const fs::path& program)
     const bool loaded = gm_effect_add (e, "gain", "a", 0, id.c_str(), "");
     check (loaded, loaded ? "load the VST3 plug-in" : std::string ("load it: ") + gm_last_error (e));
     checkNear (level() / dry, 0.5, 0.01, "it halves the level");
+    gm_effect_show (e, "gain");
+    checkNear (level() / dry, 0.5, 0.01, "its window opens");
     const std::string state = gm_effect_state (e, "gain");
     check (! state.empty(), "it has a state");
     std::string parameter;
@@ -916,7 +918,10 @@ int main (int argc, char** argv)
     std::string lowpass;
     for (int i = 0; i < gm_plugin_count (e); ++i)
         if (std::strstr (gm_plugin_name (e, i), "AULowpass"))
+        {
             lowpass = gm_plugin_identifier (e, i);
+            check (! std::strcmp (gm_plugin_maker (e, i), "Apple"), std::string ("it is made by ") + gm_plugin_maker (e, i));
+        }
     check (! lowpass.empty(), "found Apple's low-pass filter among " + std::to_string (gm_plugin_count (e)) + " Audio Units: " + lowpass);
     // Its cutoff starts at 6.9 kHz, so a high tone shows whether it works.
     const auto top = folder / "top.wav";

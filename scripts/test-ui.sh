@@ -142,6 +142,24 @@ screencapture -x "$OUT/zoom-en.png"
 for _ in 1 2 3; do ui key 27 command; done
 sleep 1
 
+# Fades and the level of a clip.
+ui click 330 200
+ui drag 264 155 40 0
+ui drag 396 155 -20 0
+for _ in 1 2 3; do ui key 126 command option; done
+ui key 1 command
+sleep 1
+python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+clip = json.load(open(sys.argv[1]))["project"]["tracks"][0]["clips"][0]
+print("     ", {name: round(clip[name], 2) for name in ("fadeIn", "fadeOut", "gain")})
+assert abs(clip["fadeIn"] - 1) < 0.1 and abs(clip["fadeOut"] - 0.5) < 0.1 and clip["gain"] == 3, "FAIL: fades and the level of a clip"
+END
+echo "PASS: fades and the level of a clip"
+screencapture -x "$OUT/fades-en.png"
+for _ in 1 2 3 4 5; do undo; done
+expect "undo them" "$EDITED"
+
 ui key 7
 ui key 11 command option
 sleep 1

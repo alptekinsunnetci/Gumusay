@@ -143,8 +143,11 @@ public final class AudioEngine {
     /// Records on all tracks with an input, into new files in the folder.
     public func record(into folder: URL) throws -> [Take] {
         if !gm_record(engine, folder.path) { throw lastError }
-        return (0..<gm_take_count(engine)).compactMap(take)
+        return runningTakes
     }
+
+    /// A track can go on in a new file when the audio device changes.
+    public var runningTakes: [Take] { (0..<gm_take_count(engine)).compactMap(take) }
 
     public var isRecording: Bool { gm_is_recording(engine) }
 

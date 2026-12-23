@@ -63,6 +63,7 @@ final class Session: ObservableObject {
     /// they are in its package or not wanted.
     private var recorded: [URL] = []
     private var takes: [Take] = []
+    private var recordedTracks: Set<UUID> = []
     private var recoveryTask: Task<Void, Never>?
     private var timer: Timer?
 
@@ -93,7 +94,11 @@ final class Session: ObservableObject {
         let position = engine.position
         if playback.position != position { playback.position = position }
         if isRecording {
-            if !engine.isRecording { finishRecording() } // by itself, for example because the disk is full
+            if engine.isRecording {
+                watchTakes()
+            } else {
+                finishRecording() // by itself, for example because the disk is full
+            }
         } else if playing, position > project.length + 1 { // a second for echoes to fade
             stop()
         }
@@ -395,9 +400,19 @@ final class Session: ObservableObject {
             errorMessage = L("Kayıt başlatılamadı.")
             return
         }
+        recordedTracks = Set(takes.map(\.track))
         recorded += takes.map { URL(filePath: $0.path) }
         playback.takes = Dictionary(takes.map { ($0.track, LiveTake(start: $0.start)) }) { first, _ in first }
         isRecording = true
+        writeRecovery()
+    }
+
+    /// Remembers the files that a recording goes on in.
+    private func watchTakes() {
+        let new = engine.runningTakes.filter { !takes.contains($0) }
+        if new.isEmpty { return }
+        takes += new
+        recorded += new.map { URL(filePath: $0.path) }
         writeRecovery()
     }
 
@@ -405,7 +420,7 @@ final class Session: ObservableObject {
         isRecording = false
         playback.takes = [:]
         let finished = engine.finishTakes()
-        if finished.count < takes.count { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
+        if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
         takes = []
         let clips = addTakes(finished)
         if !clips.isEmpty { selection = clips }

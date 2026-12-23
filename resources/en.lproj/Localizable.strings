@@ -151,3 +151,23 @@
 "Gümüşay'ın mikrofona erişimi kapalı" = "Gümüşay is not allowed to use the microphone";
 "Kayıt yapmak için Sistem Ayarları > Gizlilik ve Güvenlik > Mikrofon bölümünde Gümüşay'a izin verin." = "To record, allow it in System Settings > Privacy & Security > Microphone.";
 "Sistem Ayarları'nı aç" = "Open System Settings";
+
+/* Tempo */
+"Tempo" = "Tempo";
+"Tempo ve ölçü" = "Tempo and time signature";
+"Tempo ve ölçü…" = "Tempo and Time Signature…";
+"Ritmi tıkla" = "Tap";
+"Şarkının vuruşlarıyla birlikte birkaç kez tıklayın" = "Click a few times along with the beats of the song";
+"Ölçü" = "Bar";
+"Vuruş" = "Beat";
+"1/8 üçleme" = "1/8 triplet";
+"Metronom" = "Metronome";
+"Kayıttan önce bir ölçü say" = "Count In One Bar Before Recording";
+"Izgara" = "Grid";
+"Izgara kapalı" = "Grid off";
+"Izgaraya yasla (⌘ basılıyken serbest)" = "Snap to the grid (hold ⌘ to move freely)";
+"Döngü" = "Loop";
+"Döngü: seçmek için sürükleyin, açıp kapatmak için tıklayın" = "Loop: drag to choose it, click to turn it on or off";
+"Ölçü veya dakika göster" = "Show bars or minutes";
+"Cetvelde ölçüleri göster" = "Show Bars in the Ruler";
+"Uzaklaştır" = "Zoom Out";

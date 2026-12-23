@@ -50,6 +50,27 @@ final class Session: ObservableObject {
     @Published private(set) var inputChannels = 0
     @Published private(set) var isRecording = false
     @Published var pointsPerSecond = 40.0
+    @Published var grid = SnapGrid(rawValue: UserDefaults.standard.string(forKey: "grid") ?? "") ?? .beat {
+        didSet { UserDefaults.standard.set(grid.rawValue, forKey: "grid") }
+    }
+    @Published var metronome = UserDefaults.standard.bool(forKey: "metronome") {
+        didSet {
+            UserDefaults.standard.set(metronome, forKey: "metronome")
+            applyMetronome()
+        }
+    }
+    /// Counts one bar before a recording.
+    @Published var countsIn = UserDefaults.standard.bool(forKey: "countIn") {
+        didSet {
+            UserDefaults.standard.set(countsIn, forKey: "countIn")
+            applyMetronome()
+        }
+    }
+    /// The ruler and the position show bars, or else minutes.
+    @Published var showsBars = UserDefaults.standard.object(forKey: "bars") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showsBars, forKey: "bars") }
+    }
+    @Published var showsTempo = false
     @Published var errorMessage: String?
     let playback = Playback()
     let engine: AudioEngine
@@ -77,6 +98,7 @@ final class Session: ObservableObject {
         }
         RunLoop.main.add(timer, forMode: .common) // also while a menu is open
         self.timer = timer
+        applyMetronome()
     }
 
     /// The app quits; the user has been asked before.
@@ -99,7 +121,7 @@ final class Session: ObservableObject {
             } else {
                 finishRecording() // by itself, for example because the disk is full
             }
-        } else if playing, position > project.length + 1 { // a second for echoes to fade
+        } else if playing, !loops, position > project.length + 1 { // a second for echoes to fade
             stop()
         }
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
@@ -137,12 +159,14 @@ final class Session: ObservableObject {
     var canRedo: Bool { history.canRedo && !isRecording }
 
     func undo() {
-        guard canUndo, let old = history.undo(from: engine.withEffectStates(project)) else { return }
+        guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
+        old.loop = project.loop
         show(old)
     }
 
     func redo() {
-        guard canRedo, let new = history.redo(from: engine.withEffectStates(project)) else { return }
+        guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
+        new.loop = project.loop
         show(new)
     }
 
@@ -256,10 +280,70 @@ final class Session: ObservableObject {
     }
 
     /// Where a dragged edge snaps to: the edges of the other clips, the
-    /// playhead and the beginning.
+    /// playhead, the beginning and the grid. Nowhere while ⌘ is held.
     func snapTargets(without ids: Set<UUID>) -> [Double] {
-        [0, playback.position] + project.clips.filter { !ids.contains($0.id) }.flatMap { [$0.start, $0.end] }
+        if Self.isFree { return [] }
+        return [0, playback.position] + project.clips.filter { !ids.contains($0.id) }.flatMap { [$0.start, $0.end] }
     }
+
+    private static var isFree: Bool { NSEvent.modifierFlags.contains(.command) }
+
+    /// The distance of the lines that a drag snaps to now.
+    var snapGrid: Double? { Self.isFree ? nil : gridStep }
+    var gridStep: Double? { grid.step(project.tempo, pointsPerSecond: pointsPerSecond) }
+
+    // MARK: - Tempo and loop
+
+    func setTempo(_ tempo: Tempo) { change(gesture: "tempo") { $0.tempo = tempo } }
+
+    private func applyMetronome() { engine.setMetronome(metronome, countIn: countsIn ? 1 : 0) }
+
+    private var loops: Bool { project.loop?.on ?? false }
+
+    /// Not a step of undo, like the position of the playhead.
+    func setLoop(_ loop: Loop?) {
+        guard loop != project.loop else { return }
+        var new = project
+        new.loop = loop
+        show(new)
+    }
+
+    /// Without a loop it makes one around the selected clips, or of the first
+    /// four bars from the playhead on.
+    func toggleLoop() {
+        if var loop = project.loop {
+            loop.on.toggle()
+            return setLoop(loop)
+        }
+        let selected = project.clips.filter { selection.contains($0.id) }
+        if let start = selected.map(\.start).min(), let end = selected.map(\.end).max(), end - start >= Loop.shortest {
+            setLoop(Loop(start: start, end: end))
+        } else {
+            let bar = project.tempo.bar
+            let start = (playback.position / bar + 0.001).rounded(.down) * bar
+            setLoop(Loop(start: start, end: start + 4 * bar))
+        }
+    }
+
+    /// Where an end of the loop goes: always to a line, if there is a grid.
+    func loopLine(_ time: Double) -> Double {
+        if let step = snapGrid { return TimelineMath.line(time, step: step) }
+        return max(0, TimelineMath.snap(time, to: snapTargets(without: []), pointsPerSecond: pointsPerSecond))
+    }
+
+    func seekSnapping(to time: Double) {
+        seek(TimelineMath.snap(time, to: [], grid: snapGrid, pointsPerSecond: pointsPerSecond))
+    }
+
+    // MARK: - View
+
+    /// The distance of the marks of the ruler.
+    var rulerStep: Double {
+        showsBars ? project.tempo.rulerStep(pointsPerSecond: pointsPerSecond) : Timecode.rulerStep(pointsPerSecond: pointsPerSecond)
+    }
+
+    static let zoomRange = 4.0...300.0
+    func zoom(to scale: Double) { pointsPerSecond = min(max(Self.zoomRange.lowerBound, scale), Self.zoomRange.upperBound) }
 
     // MARK: - Effects
 
@@ -290,8 +374,8 @@ final class Session: ObservableObject {
             stop()
         } else if engine.device(.output) == nil {
             errorMessage = L("Ses çıkışı bulunamadı.")
-        } else if project.length > 0 {
-            if engine.position >= project.length { engine.position = 0 }
+        } else if project.length > 0 || loops {
+            if engine.position >= project.length, !loops { engine.position = 0 }
             engine.play()
         }
     }
@@ -448,7 +532,7 @@ final class Session: ObservableObject {
     static let projectType = UTType(exportedAs: "net.sunnetci.gumusay.project", conformingTo: .package)
 
     var name: String { package?.name ?? L("Adsız") }
-    var isEdited: Bool { project.tracks != saved.tracks }
+    var isEdited: Bool { project.tracks != saved.tracks || project.tempo != saved.tempo }
 
     /// Shows a project in place of the open one.
     private func replace(with new: Project, saved: Project, package: ProjectPackage?) {

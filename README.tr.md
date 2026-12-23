@@ -37,7 +37,7 @@ Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı b
 
 MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz.
 
-![Piano roll'da bir bas partisi](docs/images/notes-en.png)
+![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
 ## Mikser
 

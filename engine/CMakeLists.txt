@@ -26,7 +26,7 @@ FetchContent_Declare(tracktion
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(juce tracktion)
 
-add_library(GumusayEngine STATIC src/gumusay_engine.cpp)
+add_library(GumusayEngine STATIC src/gumusay_engine.cpp src/audio_unit_maker.cpp)
 target_include_directories(GumusayEngine PUBLIC include)
 target_compile_features(GumusayEngine PUBLIC cxx_std_20)
 set_target_properties(GumusayEngine PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
@@ -49,6 +49,12 @@ enable_testing()
 add_executable(engine_test tests/engine_test.cpp)
 target_link_libraries(engine_test PRIVATE GumusayEngine)
 add_test(NAME engine_test COMMAND engine_test)
+if(APPLE)
+    # A program that shows JUCE's symbols to its plug-ins breaks those that
+    # are made with JUCE themselves: macOS replaces their own tables with the
+    # ones of the program. app/Package.swift does the same for the app.
+    target_link_options(engine_test PRIVATE LINKER:-no_exported_symbols)
+endif()
 
 # Plug-ins to test with: one that works, and one that crashes when it is loaded.
 foreach(plugin TestGain TestCrash)

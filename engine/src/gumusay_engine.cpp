@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Alptekin Sünnetci
 // SPDX-License-Identifier: AGPL-3.0-only
 
+#include "audio_unit_maker.h"
 #include "gumusay_engine.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -366,10 +367,8 @@ struct GMEngine
             for (auto& id : units->searchPathsForPlugins ({}, true, false))
                 if (id.startsWith ("AudioUnit:Effects/"))
                 {
-                    const auto name = units->getNameOfPluginFromIdentifier (id); // "Maker: Name"
-                    const bool both = name.contains (": ");
-                    installed.push_back ({ id, both ? name.fromFirstOccurrenceOf (": ", false, false) : name,
-                                           both ? name.upToFirstOccurrenceOf (": ", false, false) : String(), {} });
+                    installed.push_back ({ id, units->getNameOfPluginFromIdentifier (id),
+                                           String::fromUTF8 (audioUnitMaker (id.toStdString()).c_str()), {} });
                 }
         for (auto& [path, entry] : pluginFiles.entries)
             if (entry.plugins && File (path).exists())

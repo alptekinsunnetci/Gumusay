@@ -44,6 +44,10 @@ rm -f app/.build/*/"$CONFIG"/Gumusay
 swift build -c "$CONFIG" --package-path app --product Gumusay
 BIN="$(swift build -c "$CONFIG" --package-path app --show-bin-path)"
 
+# See app/Package.swift. Without this, plug-ins made with JUCE crash.
+SHOWN="$(xcrun dyld_info -exports "$BIN/Gumusay" | grep -c "0x" || true)"
+[ "$SHOWN" -eq 0 ] || { echo "The app exports $SHOWN symbols"; exit 1; }
+
 echo "==> $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"

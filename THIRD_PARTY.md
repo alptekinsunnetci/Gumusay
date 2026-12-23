@@ -1,6 +1,10 @@
 # Third-party software
 
-Gümüşay's audio engine is built from the projects below, at the versions fixed in [engine/CMakeLists.txt](engine/CMakeLists.txt). Nothing is copied into this repository; the build downloads the sources. The app contains the compiled code and, in `Contents/Resources/Licenses.txt`, all license texts.
+Nothing is copied into this repository; the build downloads the sources. The app contains the compiled code and, in `Contents/Resources/Licenses.txt`, all license texts. Projects that ideas came from are in [docs/REFERENCES.md](docs/REFERENCES.md).
+
+## Audio engine
+
+The versions are fixed in [engine/CMakeLists.txt](engine/CMakeLists.txt).
 
 | Project | License | Used for |
 | --- | --- | --- |
@@ -35,3 +39,33 @@ JUCE brings along:
 | FLAC, libogg, libvorbis, Opus, opusfile, libopusenc | BSD-3-Clause |
 
 JUCE's full list with versions is its [software bill of materials](https://github.com/juce-framework/JUCE/blob/f01dd340875e9858201327f703ea0ecea26a1623/JUCE.spdx.json).
+
+## AI service
+
+The versions are fixed in [ai/Package.resolved](ai/Package.resolved).
+
+| Project | License | Used for |
+| --- | --- | --- |
+| [demucs-mlx-swift](https://github.com/ssmall256/demucs-mlx-swift) 0.1.0, © ssmall256; adapted from [Demucs](https://github.com/adefossez/demucs), © Meta Platforms | MIT | Stem separation |
+| [MLX Swift](https://github.com/ml-explore/mlx-swift) 0.32.3 with MLX and MLX C, © Apple | MIT | Running models on the graphics processor |
+| [Swift Numerics](https://github.com/apple/swift-numerics) 1.1.1, © Apple | Apache-2.0 with runtime library exception | |
+
+MLX brings along:
+
+| Project | License |
+| --- | --- |
+| [{fmt}](https://github.com/fmtlib/fmt) | MIT |
+| [JSON for Modern C++](https://github.com/nlohmann/json) | MIT |
+| metal-cpp | Apache-2.0 |
+| PocketFFT | BSD-3-Clause |
+
+## Models
+
+Model weights are **not** part of the app or this repository. The user downloads them after seeing this information.
+
+| Model | Author | Source | License of the weights |
+| --- | --- | --- | --- |
+| htdemucs, htdemucs_ft | Alexandre Défossez, Meta AI; converted by ssmall256 | [ssmall256/demucs-mlx](https://huggingface.co/ssmall256/demucs-mlx) | Not clear: some of the training data was for research only |
+| htdemucs_6s | as above | as above | Not clear: probably CC BY-NC, so no commercial use |
+
+The [author's statement](https://github.com/adefossez/demucs#license) counts here. The page with the converted weights labels them MIT, like the code.

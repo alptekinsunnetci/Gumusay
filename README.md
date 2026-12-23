@@ -11,11 +11,19 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it plays and mixes audio files, with volume, pan, mute, solo and Audio Unit effects, and exports the mix. It cannot record or save projects yet.
+Today it plays and mixes audio files, with volume, pan, mute, solo and Audio Unit effects, splits songs into up to six stems, and exports the mix. It cannot record or save projects yet.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
 ![The main window with three tracks playing](docs/images/main-en.png)
+
+## Splitting songs into stems
+
+**Split into Stems…** on a track separates it into vocals, drums, bass, guitar, piano and other, each on a track of its own. This runs on the graphics processor of your Mac; the audio is not sent anywhere.
+
+The models do not come with the app. Before the first use, Gümüşay shows the source, size and license of the model and downloads it if you agree. The license of the Demucs weights is not clear, and their author says that the six-stem model probably [does not allow commercial use](https://github.com/adefossez/demucs#license).
+
+![A song split into six stems](docs/images/stems-en.png)
 
 ## Installing
 
@@ -40,8 +48,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | --- | --- | --- |
 | 0.0.1 | Installing and updating | Released |
 | 0.0.2 | Audio engine: playing and mixing audio files, Audio Unit effects, WAV export | Released |
-| 0.0.3 | Stem separation on MLX, in a process of its own | Next |
-| 0.1 | Multitrack recording, clip editing, project files, 6-stem separation, WAV export | Planned |
+| 0.0.3 | Stem separation with up to six stems, on MLX in a process of its own | Released |
+| 0.1 | Multitrack recording, clip editing, project files | Next |
 | 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Planned |
 | 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |
@@ -49,7 +57,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 
 ## Building
 
-With Xcode 26 on an Apple silicon Mac:
+With Xcode 26.4 or later on an Apple silicon Mac:
 
 ```bash
 brew install cmake ninja
@@ -57,7 +65,7 @@ bash scripts/build.sh      # build/Gumusay.app and the disk image
 swift test --package-path app
 ```
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, [CONTRIBUTING.md](CONTRIBUTING.md) how to contribute and release.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the parts fit together, [docs/REFERENCES.md](docs/REFERENCES.md) which projects Gümüşay learns from, [CONTRIBUTING.md](CONTRIBUTING.md) how to contribute and release.
 
 ## License
 

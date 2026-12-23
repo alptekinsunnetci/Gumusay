@@ -15,6 +15,7 @@ final class Session: ObservableObject {
     struct Track: Identifiable {
         let id = UUID()
         let name: String
+        let file: URL
         let length: Double
         var start: Double
         var volume = 0.0
@@ -78,18 +79,35 @@ final class Session: ObservableObject {
         var failed: [String] = []
         for file in files {
             do {
-                let index = try engine.addTrack(file: file, start: 0)
-                let track = Track(name: engine.name(of: index), length: engine.length(of: index), start: 0)
-                tracks.append(track)
-                loadWaveform(of: file, for: track.id)
+                try add(file, start: 0)
             } catch {
                 failed.append(file.lastPathComponent)
             }
         }
-        length = engine.length
         if !failed.isEmpty {
             errorMessage = L("Şu dosyalar açılamadı: %@", failed.joined(separator: ", "))
         }
+    }
+
+    private func add(_ file: URL, name: String? = nil, start: Double, below: Int? = nil) throws {
+        let index = try engine.addTrack(file: file, start: start, below: below)
+        if let name { engine.setName(name, of: index) }
+        let track = Track(name: engine.name(of: index), file: file, length: engine.length(of: index), start: start)
+        tracks.insert(track, at: index)
+        length = engine.length
+        loadWaveform(of: file, for: track.id)
+    }
+
+    /// Puts the stems of a track below it and mutes it, so that the song
+    /// sounds as before. If the track is gone, they go to the end.
+    func addStems(_ stems: [(stem: Stem, file: URL)], of song: Track) throws {
+        var above = tracks.firstIndex { $0.id == song.id }
+        let start = above.map { tracks[$0].start } ?? song.start
+        for (stem, file) in stems {
+            try add(file, name: "\(stem.name) · \(song.name)", start: start, below: above)
+            above = above.map { $0 + 1 }
+        }
+        update(song.id) { $0.mute = true; engine.setMute(true, of: $1) }
     }
 
     private func loadWaveform(of file: URL, for id: UUID) {

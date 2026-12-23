@@ -45,6 +45,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Session.shared.add(CommandLineTool.filesToOpen(CommandLine.arguments))
         if CommandLine.arguments.contains("--play") { Session.shared.togglePlay() }
+        if let song = Session.shared.tracks.first, let model = CommandLineTool.split(CommandLine.arguments) {
+            if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
+        }
         Updater.shared.start()
     }
 
@@ -54,5 +57,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         AppDelegate.mayQuit || Session.shared.confirmClosing() ? .terminateNow : .terminateCancel
     }
 
-    func applicationWillTerminate(_ notification: Notification) { Session.shared.close() }
+    func applicationWillTerminate(_ notification: Notification) {
+        StemSplitter.shared.cancel()
+        Session.shared.close()
+    }
 }

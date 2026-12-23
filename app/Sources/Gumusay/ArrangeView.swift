@@ -19,6 +19,7 @@ enum Theme {
 /// The main window: track controls on the left, the timeline on the right.
 struct ArrangeView: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var splitter = StemSplitter.shared
     @State private var dropping = false
 
     var body: some View {
@@ -32,6 +33,7 @@ struct ArrangeView: View {
                     timeline(width: area.size.width - Theme.headerWidth)
                 }
             }
+            StemProgressBar()
         }
         .background(Theme.background)
         .overlay { if dropping { Rectangle().strokeBorder(Theme.silver, lineWidth: 3) } }
@@ -39,6 +41,7 @@ struct ArrangeView: View {
             session.add(files)
             return true
         } isTargeted: { dropping = $0 }
+        .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
             get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } }
         )) {}
@@ -124,6 +127,7 @@ private struct TrackHeader: View {
     @EnvironmentObject private var session: Session
     let track: Session.Track
     let playback: Session.Playback
+    @ObservedObject private var splitter = StemSplitter.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
@@ -143,13 +147,25 @@ private struct TrackHeader: View {
             }
             .controlSize(.mini)
             .font(.caption)
-            effects
+            HStack(spacing: 4) {
+                effects
+                Spacer(minLength: 4)
+                Button(L("Stem'lere ayır…")) { splitter.asking = track }
+                    .controlSize(.mini)
+                    .fixedSize()
+                    .disabled(splitter.work != nil)
+            }
             LevelMeter(playback: playback, id: track.id)
         }
         .padding(8)
         .frame(height: Theme.trackHeight)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
-        .contextMenu { Button(L("Kanalı sil"), role: .destructive) { session.remove(track.id) } }
+        .contextMenu {
+            Button(L("Stem'lere ayır…")) { splitter.asking = track }.disabled(splitter.work != nil)
+            Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([track.file]) }
+            Divider()
+            Button(L("Kanalı sil"), role: .destructive) { session.remove(track.id) }
+        }
     }
 
     private func toggle(_ text: String, on: Bool, color: Color, help: String, action: @escaping () -> Void) -> some View {

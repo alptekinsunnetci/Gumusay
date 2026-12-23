@@ -3,6 +3,7 @@
 
 // Mixes tones of a known level and frequency and measures the result. With
 // --device it plays on the audio output of this Mac instead, if there is one.
+// With --mix <output> <file>... it only mixes the files, for other tests.
 
 #include "gumusay_engine.h"
 
@@ -104,6 +105,16 @@ static Wav readWav (const fs::path& path)
 }
 
 #ifdef __APPLE__
+/// Makes a compressed file of a tone.
+static fs::path makePacked (const fs::path& folder, double frequency)
+{
+    const auto source = folder / "source.wav", packed = folder / "packed.m4a";
+    writeTone (source, frequency, 0.25, 8.0, 48000);
+    const auto command = "afconvert -f m4af -d aac '" + source.string() + "' '" + packed.string() + "'";
+    check (std::system (command.c_str()) == 0, "make an M4A file");
+    return packed;
+}
+
 static void testDevice (const fs::path& folder, const fs::path& file)
 {
     auto* e = gm_create ((folder / "device settings").string().c_str(), true);
@@ -114,7 +125,7 @@ static void testDevice (const fs::path& folder, const fs::path& file)
     }
     else
     {
-        gm_track_add (e, file.string().c_str(), 0);
+        gm_track_add (e, file.string().c_str(), 0, -1);
         gm_track_level (e, 0); // attaches the meter
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false); // like an app that has just opened
         gm_play (e);
@@ -134,15 +145,58 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         gm_stop (e);
         CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.1, false);
         check (! gm_is_playing (e), "stopped");
+
+        // A compressed file is unpacked while it already plays.
+        gm_track_remove (e, 0);
+        gm_track_add (e, makePacked (folder, 440).string().c_str(), 0, -1);
+        gm_set_position (e, 0);
+        gm_track_level (e, 0);
+        gm_play (e);
+        level = -100;
+        for (int i = 0; i < 100 && level < -20; ++i)
+        {
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+            level = std::max (level, gm_track_level (e, 0));
+        }
+        checkNear (level, -12, 3, "an M4A file is heard");
+        const double from = gm_position (e);
+        const auto heard = std::chrono::steady_clock::now();
+        while (std::chrono::steady_clock::now() - heard < std::chrono::seconds (2))
+        {
+            CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+            level = gm_track_level (e, 0);
+        }
+        checkNear (gm_position (e) - from, 2, 0.25, "and goes on from " + std::to_string (from) + " s");
+        checkNear (level, -12, 3, "still heard");
     }
     gm_destroy (e);
 }
 #endif
 
+static int mixFiles (const fs::path& folder, int count, char** files)
+{
+    auto* e = gm_create ((folder / "settings").string().c_str(), false);
+    bool ok = true;
+    for (int i = 1; i < count; ++i)
+        ok = ok && gm_track_add (e, files[i], 0, -1) >= 0;
+    ok = ok && gm_export_wav (e, files[0]);
+    if (! ok)
+        std::printf ("FAIL mix: %s\n", gm_last_error (e));
+    gm_destroy (e);
+    return ok ? 0 : 1;
+}
+
 int main (int argc, char** argv)
 {
     const auto folder = fs::temp_directory_path() / ("gumusay-engine-test-" + std::to_string (std::rand()) + std::to_string ((long long) fs::file_time_type::clock::now().time_since_epoch().count()));
     fs::create_directories (folder);
+    if (argc > 3 && ! std::strcmp (argv[1], "--mix"))
+    {
+        const int status = mixFiles (folder, argc - 2, argv + 2);
+        fs::remove_all (folder);
+        return status;
+    }
+
     const auto low = folder / "low.wav", high = folder / "yüksek ses.wav", out = folder / "mix.wav";
     writeTone (low, 440, 0.25, 2.0, 48000);
     writeTone (high, 1000, 0.25, 2.0, 44100); // another sample rate
@@ -156,8 +210,6 @@ int main (int argc, char** argv)
         fs::remove_all (folder);
         return failures == 0 ? 0 : 1;
     }
-#else
-    (void) argc, (void) argv;
 #endif
 
     auto* e = gm_create ((folder / "settings").string().c_str(), false);
@@ -169,10 +221,10 @@ int main (int argc, char** argv)
 
     check (gm_track_count (e) == 0, "a new project is empty");
     check (! gm_export_wav (e, out.string().c_str()), "an empty project is not exported");
-    check (gm_track_add (e, (folder / "missing.wav").string().c_str(), 0) == -1 && gm_track_count (e) == 0, "a missing file is refused");
+    check (gm_track_add (e, (folder / "missing.wav").string().c_str(), 0, -1) == -1 && gm_track_count (e) == 0, "a missing file is refused");
 
-    check (gm_track_add (e, low.string().c_str(), 0) == 0, "first track");
-    check (gm_track_add (e, high.string().c_str(), 1.0) == 1, "second track");
+    check (gm_track_add (e, low.string().c_str(), 0, -1) == 0, "first track");
+    check (gm_track_add (e, high.string().c_str(), 1.0, -1) == 1, "second track");
     check (gm_track_name (e, 1) == std::string ("yüksek ses"), std::string ("track name: ") + gm_track_name (e, 1));
     check (fs::path (gm_track_file (e, 0)).filename() == "low.wav", "track file");
     checkNear (gm_track_start (e, 1), 1.0, 1e-6, "clip start");
@@ -221,6 +273,12 @@ int main (int argc, char** argv)
     checkNear (gm_position (e), 1.5, 1e-3, "position");
 
 #ifdef __APPLE__
+    // A compressed file has to be unpacked first, and the export waits for it.
+    const int m = gm_track_add (e, makePacked (folder, 3000).string().c_str(), 0, -1);
+    const auto level = mix().tone (3000, 0, 0.5, 1.5);
+    check (m >= 0 && level > 0.2, "an M4A file is in a mix made at once: " + std::to_string (level));
+    check (gm_track_remove (e, m), "remove its track");
+
     int lowpass = -1;
     for (int i = 0; i < gm_effect_count (e); ++i)
         if (std::strstr (gm_effect_name (e, i), "AULowpass"))
@@ -229,7 +287,7 @@ int main (int argc, char** argv)
     // Its cutoff starts at 6.9 kHz, so a high tone shows whether it works.
     const auto top = folder / "top.wav";
     writeTone (top, 15000, 0.25, 2.0, 48000);
-    const int t = gm_track_add (e, top.string().c_str(), 0);
+    const int t = gm_track_add (e, top.string().c_str(), 0, -1);
     const auto dry = mix().tone (15000, 0, 0.5, 1.5);
     const bool loaded = gm_track_add_effect (e, t, lowpass);
     check (loaded, loaded ? "load it" : std::string ("load it: ") + gm_last_error (e));
@@ -239,6 +297,11 @@ int main (int argc, char** argv)
     check (gm_track_remove_effect (e, t, 0) && gm_track_effect_count (e, t) == 0, "remove it");
     check (gm_track_remove (e, t), "remove its track");
 #endif
+
+    check (gm_track_add (e, high.string().c_str(), 0, 0) == 1 && gm_track_count (e) == 3, "a track below the first");
+    gm_track_set_name (e, 1, "Çalgı");
+    check (gm_track_name (e, 1) == std::string ("Çalgı") && gm_track_name (e, 2) == high.stem().string(), "it has a name of its own");
+    check (gm_track_remove (e, 1), "remove it");
 
     check (gm_track_remove (e, 0) && gm_track_count (e) == 1, "remove a track");
     check (! gm_track_remove (e, 5), "a track that does not exist");

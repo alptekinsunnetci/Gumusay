@@ -2,7 +2,9 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 """Writes a short synthetic song as three WAV files, for pictures and trying
-things out:  python3 scripts/make-demo.py <folder>"""
+things out:  python3 scripts/make-demo.py <folder> [--mix]
+
+--mix also writes Song.wav, all three together."""
 import math
 import random
 import struct
@@ -44,3 +46,9 @@ def root(t):
 save("Drums.wav", drums)
 save("Bass.wav", lambda t: 0.6 * math.exp(-(t % (BEAT / 2)) * 5) * tone(root(t) - 12, t))
 save("Pad.wav", lambda t: 0.14 * min(1, (t % (BEAT * 4)) * 2) * sum(tone(root(t) + n, t) for n in (12, 19, 24)))
+if "--mix" in sys.argv:
+    parts = []
+    for name in ("Drums.wav", "Bass.wav", "Pad.wav"):
+        with wave.open(str(folder / name)) as part:
+            parts.append(struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())))
+    save("Song.wav", lambda t: 0.6 * sum(part[round(t * RATE)] for part in parts) / 32768)

@@ -72,6 +72,52 @@ jobs:
           name: engine
       - run: chmod +x engine_test && ./engine_test ${{ matrix.option }}
 
+  ai:
+    name: AI service
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      # As with the engine: MLX is only compiled again when its version changes.
+      - uses: actions/cache@v5
+        id: cache
+        with:
+          path: |
+            build/ai
+            build/ai-build
+          key: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-${{ hashFiles('ai/**', 'scripts/build-ai.sh', 'scripts/collect-licenses.py', 'resources/AI-Info.plist') }}
+          restore-keys: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
+      - name: Build
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: bash scripts/build-ai.sh
+      - name: Pack
+        run: tar -cf ai.tar -C build ai # keeps the program executable
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ai
+          path: ai.tar
+          retention-days: 3
+
+  ai-test:
+    name: AI test (${{ matrix.os }})
+    needs: [engine, ai]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: engine
+          path: build/engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai
+      - run: tar -xf ai.tar -C build && chmod +x build/engine/engine_test
+      - run: bash scripts/test-ai.sh build/ai/GumusayAI.app build/engine/engine_test "$RUNNER_TEMP/models"
+
   test:
     name: Unit tests
     needs: engine
@@ -86,7 +132,7 @@ jobs:
 
   app:
     name: App
-    needs: engine
+    needs: [engine, ai]
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
@@ -99,8 +145,13 @@ jobs:
         with:
           name: engine
           path: build/engine
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai
       - name: Build
-        run: bash scripts/build.sh --skip-engine
+        run: |
+          tar -xf ai.tar -C build
+          bash scripts/build.sh --app-only
       - name: Checksum
         run: cd build && shasum -a 256 Gumusay-*.dmg | tee SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
@@ -146,7 +197,7 @@ jobs:
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [engine-test, test, app, update, screenshots]
+    needs: [engine-test, ai-test, test, app, update, screenshots]
     runs-on: ubuntu-latest
     permissions:
       contents: write

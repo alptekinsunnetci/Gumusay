@@ -31,10 +31,13 @@ const char *gm_device_name(GMEngine *);
 
 // Tracks. Each has one audio file for now.
 int gm_track_count(GMEngine *);
-/// Adds a track that plays the file from the given time. Returns its index, or -1.
-int gm_track_add(GMEngine *, const char *audio_file, double start);
+/// Adds a track that plays the file from the given time, below the track with
+/// the given index or, with -1, at the end. Returns its index, or -1.
+int gm_track_add(GMEngine *, const char *audio_file, double start, int below);
 bool gm_track_remove(GMEngine *, int track);
+/// At first the name of the file.
 const char *gm_track_name(GMEngine *, int track);
+void gm_track_set_name(GMEngine *, int track, const char *name);
 const char *gm_track_file(GMEngine *, int track);
 double gm_track_start(GMEngine *, int track);
 void gm_track_set_start(GMEngine *, int track, double start);

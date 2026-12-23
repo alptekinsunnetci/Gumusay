@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, with volume, pan, mute, solo and Audio Unit effects, splits songs into up to six stems, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, with a mixer, buses, sends and Audio Unit effects, splits songs into up to six stems, saves projects, and exports the mix.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -32,6 +32,10 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 ## Tempo and loops
 
 Click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
+
+## Mixer
+
+Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
 ## Projects
 
@@ -64,7 +68,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.0.4 | Project files, clip editing, undo, recovery after a crash | Released |
 | 0.0.5 | Multitrack recording with monitoring, choice of audio devices | Released |
 | 0.1 | Tempo, metronome, count-in, loops and a grid | Released |
-| 0.2 | Mixer, sends, automation, AU and VST3 plug-ins | Next |
+| 0.2 | Mixer with buses, sends and a master | Released |
+| 0.2.x | Fades, automation, VST3 plug-ins | Next |
 | 0.3 | Piano roll, basic instruments, audio to MIDI | Planned |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |

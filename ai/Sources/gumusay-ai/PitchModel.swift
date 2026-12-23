@@ -1,7 +1,6 @@
 // Copyright (c) 2026 Alptekin Sünnetci
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import AudioToolbox
 import CoreML
 import CryptoKit
 import Foundation
@@ -57,7 +56,7 @@ struct PitchModel {
     /// For each frame of 256 samples and each of 88 keys how likely it is that
     /// a note sounds, and after all of those, that one begins.
     func activity(in song: URL, progress: (Double) -> Void) throws -> Data {
-        let samples = try Self.samples(of: song)
+        let samples = try Sound.mono(song, rate: Self.rate)
         let step = Self.window - 2 * Self.edge * Self.hop
         let used = Self.frames - 2 * Self.edge
         let input = try MLMultiArray(shape: [1, NSNumber(value: Self.window), 1], dataType: .float32)
@@ -84,39 +83,6 @@ struct PitchModel {
         let wanted = min(sounds.count, samples.count * used / step * Self.keys)
         return [sounds, begins].reduce(into: Data()) { data, half in
             half.prefix(wanted).withUnsafeBytes { data.append(contentsOf: $0) }
-        }
-    }
-
-    /// The whole file, with one channel at 22050 Hz.
-    private static func samples(of url: URL) throws -> [Float] {
-        func check(_ status: OSStatus) throws { if status != noErr { throw Problem("reading the file: \(status)") } }
-        var opened: ExtAudioFileRef?
-        try check(ExtAudioFileOpenURL(url as CFURL, &opened))
-        guard let file = opened else { throw Problem("reading the file") }
-        defer { ExtAudioFileDispose(file) }
-        var format = AudioStreamBasicDescription()
-        var size = UInt32(MemoryLayout.size(ofValue: format))
-        try check(ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileDataFormat, &size, &format))
-        let channels = format.mChannelsPerFrame
-        format = AudioStreamBasicDescription(
-            mSampleRate: rate, mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsFloat | kAudioFormatFlagIsPacked,
-            mBytesPerPacket: 4 * channels, mFramesPerPacket: 1, mBytesPerFrame: 4 * channels, mChannelsPerFrame: channels, mBitsPerChannel: 32, mReserved: 0)
-        try check(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, size, &format))
-
-        let count = 65536
-        var block = [Float](repeating: 0, count: count * Int(channels)), samples: [Float] = []
-        while true {
-            var frames = UInt32(count)
-            try block.withUnsafeMutableBytes { bytes in
-                var list = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(
-                    mNumberChannels: channels, mDataByteSize: UInt32(bytes.count), mData: bytes.baseAddress))
-                try check(ExtAudioFileRead(file, &frames, &list))
-            }
-            if frames == 0 { return samples }
-            for frame in 0..<Int(frames) {
-                let sum = (0..<Int(channels)).reduce(Float(0)) { $0 + block[frame * Int(channels) + $1] }
-                samples.append(sum / Float(channels))
-            }
         }
     }
 }

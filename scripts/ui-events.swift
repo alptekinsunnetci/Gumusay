@@ -5,7 +5,7 @@
 // from the top left of the screen.
 //
 //   ui-events click <x> <y> | doubleclick <x> <y> | drag <x> <y> <dx> <dy>
-//   ui-events key <code> [command|shift]... | type <text>
+//   ui-events key <code> [command|shift|option]... | type <text>
 
 import CoreGraphics
 import Foundation
@@ -54,6 +54,7 @@ case "key":
     var flags: CGEventFlags = []
     if arguments.contains("command") { flags.insert(.maskCommand) }
     if arguments.contains("shift") { flags.insert(.maskShift) }
+    if arguments.contains("option") { flags.insert(.maskAlternate) }
     key(CGKeyCode(numbers[0]), flags)
 case "type":
     // A space is sent as the real key, because it could be a shortcut.

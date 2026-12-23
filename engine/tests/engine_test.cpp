@@ -441,6 +441,99 @@ static int mixFiles (const fs::path& folder, int count, char** files)
     return ok ? 0 : 1;
 }
 
+static void testMixer (const fs::path& folder)
+{
+    auto* e = gm_create ((folder / "mixer settings").string().c_str(), false);
+    const auto low = folder / "mixer low.wav", high = folder / "mixer high.wav", out = folder / "mixer.wav";
+    writeTone (low, 440, 0.25, 2.0, 48000);
+    writeTone (high, 1000, 0.25, 2.0, 48000);
+    for (auto* track : { "a", "b" })
+        gm_track_add (e, track);
+    gm_clip_set (e, "low", "a", low.string().c_str(), 0, 0, 2, false);
+    gm_clip_set (e, "high", "b", high.string().c_str(), 0, 0, 2, false);
+    const auto level = [&] (double tone) {
+        if (! gm_export_wav (e, out.string().c_str()))
+            check (false, std::string ("export: ") + gm_last_error (e));
+        return readWav (out).tone (tone, 0, 0.5, 1.5);
+    };
+    const auto dB = [] (double value) { return 20 * std::log10 (std::max (value, 1e-9)); };
+    const auto dry = level (440);
+
+    gm_bus_add (e, "bus");
+    checkNear (dB (level (440) / dry), 0, 0.1, "a bus that gets nothing changes nothing");
+    gm_track_send (e, "a", "bus", 0);
+    checkNear (dB (level (440) / dry), 6.02, 0.1, "all of a track to a bus as well");
+    checkNear (dB (level (1000) / dry), 0, 0.1, "but not of the other");
+    gm_track_send (e, "a", "bus", -6);
+    checkNear (level (440) / dry, 1 + std::pow (10, -6 / 20.0), 0.02, "half of it");
+    gm_track_set (e, "bus", -6, 0, false, false);
+    checkNear (level (440) / dry, 1 + std::pow (10, -12 / 20.0), 0.02, "the fader of the bus");
+    gm_track_set (e, "bus", 0, 0, true, false);
+    checkNear (level (440) / dry, 1, 0.01, "mute the bus");
+    gm_track_set (e, "bus", 0, 0, false, false);
+    gm_track_set (e, "a", 0, 0, true, false);
+    check (level (440) < 1e-3, "a muted track sends nothing");
+    gm_track_set (e, "a", 0, 0, false, true);
+    checkNear (level (440) / dry, 1 + std::pow (10, -6 / 20.0), 0.02, "the bus is heard with a solo track");
+    check (level (1000) < 1e-3, "without the others");
+    gm_track_send (e, "b", "bus", 0);
+    check (level (1000) < 1e-3, "nor what they send");
+    gm_track_set (e, "a", 0, 0, false, false);
+    gm_track_send (e, "b", "bus", -100);
+    checkNear (dB (level (1000) / dry), 0, 0.1, "a send that is off");
+
+    gm_track_set (e, GM_MASTER, -12, 0, false, false);
+    checkNear (dB (level (1000) / dry), -12, 0.1, "the master fader");
+    gm_track_set (e, GM_MASTER, 0, -1, false, false);
+    gm_export_wav (e, out.string().c_str());
+    check (readWav (out).tone (1000, 1, 0.5, 1.5) < 1e-3, "the master panned to the left");
+    gm_track_set (e, GM_MASTER, 0, 0, false, false);
+
+    gm_track_level (e, GM_MASTER);
+    gm_track_level (e, "bus");
+    gm_play (e);
+    std::vector<float> left (512), right (512);
+    float master = -100, bus = -100;
+    for (int i = 0; i < 40; ++i)
+    {
+        gm_test_process (e, left.data(), right.data(), 512);
+        master = std::max (master, gm_track_level (e, GM_MASTER));
+        bus = std::max (bus, gm_track_level (e, "bus"));
+    }
+    gm_stop (e);
+    check (master > -9 && master < 0, "meter of the master: " + std::to_string (master));
+    check (bus > -22 && bus < -14, "meter of the bus: " + std::to_string (bus));
+
+    gm_track_remove (e, "bus");
+    checkNear (dB (level (440) / dry), 0, 0.1, "remove the bus");
+    gm_bus_add (e, "second");
+    gm_track_send (e, "a", "second", 0);
+    checkNear (dB (level (440) / dry), 6.02, 0.1, "another bus");
+#ifdef __APPLE__
+    std::string lowpass;
+    for (int i = 0; i < gm_plugin_count (e); ++i)
+        if (std::strstr (gm_plugin_name (e, i), "AULowpass"))
+            lowpass = gm_plugin_identifier (e, i);
+    writeTone (high, 15000, 0.25, 2.0, 48000);
+    const auto top = folder / "mixer top.wav";
+    writeTone (top, 15000, 0.25, 2.0, 48000);
+    gm_clip_set (e, "top", "b", top.string().c_str(), 0, 0, 2, false);
+    const auto bright = level (15000);
+    check (gm_effect_add (e, "on master", GM_MASTER, 0, lowpass.c_str(), ""), "an effect on the master");
+    check (level (15000) < bright * 0.5, "it filters everything");
+    gm_effect_enable (e, "on master", false);
+    checkNear (level (15000) / bright, 1, 0.02, "turn it off");
+    gm_effect_enable (e, "on master", true);
+    check (level (15000) < bright * 0.5, "and on");
+    gm_effect_remove (e, "on master");
+    gm_track_send (e, "a", "second", -100);
+    gm_track_send (e, "b", "second", 0);
+    check (gm_effect_add (e, "on bus", "second", 0, lowpass.c_str(), ""), "an effect on a bus");
+    checkNear (level (15000) / bright, 1.25, 0.25, "it filters only what is sent there");
+#endif
+    gm_destroy (e);
+}
+
 int main (int argc, char** argv)
 {
     const auto folder = fs::temp_directory_path() / ("gumusay-engine-test-" + std::to_string (std::rand()) + std::to_string ((long long) fs::file_time_type::clock::now().time_since_epoch().count()));
@@ -579,6 +672,7 @@ int main (int argc, char** argv)
 
     testRecording (folder);
     testTempo (folder);
+    testMixer (folder);
 
     gm_track_remove (e, "a");
     gm_track_remove (e, "a");

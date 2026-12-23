@@ -58,6 +58,16 @@ void gm_track_set(GMEngine *, const char *track, float db, float pan, bool mute,
 /// The highest level since the last call.
 float gm_track_level(GMEngine *, const char *track);
 
+/// A bus plays what the tracks send to it. The calls for tracks work with it
+/// too, but it has no clips and no input. The solo of a track does not
+/// silence it.
+void gm_bus_add(GMEngine *, const char *bus);
+/// How much of a track goes to a bus as well, after its fader; -100 for none.
+void gm_track_send(GMEngine *, const char *track, const char *bus, float db);
+/// This name stands for the sum of all tracks in gm_track_set (without mute
+/// and solo), gm_track_level and gm_effect_add.
+#define GM_MASTER "master"
+
 /// Records one or two channels of the input, from `channel` on, on this track;
 /// `channels` is 0 for none. With `monitor` the input is heard through the
 /// track's effects. Not while recording.
@@ -117,6 +127,8 @@ const char *gm_plugin_identifier(GMEngine *, int plugin);
 bool gm_effect_add(GMEngine *, const char *effect, const char *track, int index, const char *plugin_identifier,
                    const char *state);
 void gm_effect_remove(GMEngine *, const char *effect);
+/// An effect that is off lets the sound through.
+void gm_effect_enable(GMEngine *, const char *effect, bool on);
 const char *gm_effect_state(GMEngine *, const char *effect);
 /// Opens the effect's own window.
 void gm_effect_show(GMEngine *, const char *effect);

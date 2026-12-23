@@ -1,0 +1,48 @@
+name: Try
+on: { push: { branches: [try/parts] } }
+permissions: { contents: read }
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          df -h / ; free -g
+          git clone -q https://github.com/ace-step/ACE-Step-1.5 ace && git -C ace checkout -q 2e59c9d00d62c86ddb3d3b779203a20663f001f7
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers>=4.51,<4.58" "diffusers>=0.37" einops vector-quantize-pytorch loguru tqdm numpy "mlx[cpu]" pytorch_wavelets accelerate
+          mkdir -p try/out; python try/song.py
+          python try/reference.py 20 bass "warm electric bass guitar playing the root notes, steady eighth notes"
+      - uses: actions/upload-artifact@v7
+        with: { name: reference, path: try/out }
+  ours:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: |
+            build/ai
+            build/ai-build
+          key: try-ai-${{ github.sha }}
+          restore-keys: |
+            try-ai-
+            ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
+      - run: bash scripts/build-ai.sh
+      - run: |
+          sysctl hw.memsize; df -h /; mkdir -p try/out; python3 try/song.py
+          AI=build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai
+          run() { name=$1; shift; echo "DEBUG == $name"; /usr/bin/time -l "$AI" part --seed 7 --tempo 120 --beats 4 --key "A minor" --models try/models --output try/out/$name.wav "$@" try/context.wav >log 2>time || true; tail -n 1 log | sed 's/^/DEBUG /'; grep -E "real|maximum resident|peak memory" time | sed 's/^/DEBUG /'; grep -v "real\|  " time | head -5 | sed 's/^/DEBUG /'; }
+          B="warm electric bass guitar playing the root notes, steady eighth notes"
+          time "$AI" part --seed 1 --instrument bass --steps 1 --bits 8 --models try/models --download --output try/first.wav try/context.wav | tail -n 1 | sed 's/^/DEBUG first /'
+          du -sh try/models
+          run bass8-20 --instrument bass --description "$B" --steps 20 --bits 8
+          run bass16-20 --instrument bass --description "$B" --steps 20 --bits 16
+          run bass4-20 --instrument bass --description "$B" --steps 20 --bits 4
+          run bass8-50 --instrument bass --description "$B" --steps 50 --bits 8
+          run bass8-32s3 --instrument bass --description "$B" --steps 32 --shift 3 --bits 8
+          run guitar8-50 --instrument guitar --description "clean electric guitar playing gentle arpeggios of the chords" --steps 50 --bits 8
+          run strings8-50 --instrument strings --description "lush string section, long sustained chords" --steps 50 --bits 8
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: ours, path: try/out }

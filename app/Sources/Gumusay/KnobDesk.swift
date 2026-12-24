@@ -119,14 +119,19 @@ final class KnobDesk: ObservableObject {
 
     private func act(on target: KnobLink.Target, _ knob: Knob, _ position: Double, _ press: Bool, _ session: Session) {
         func takes(_ now: Double) -> Bool { !waits || pickup.takes(knob, at: position, now: now) }
-        /// What automation moves is not moved by hand.
-        func isFree(_ id: UUID, _ target: Automation.Target) -> Bool { session.project.strips.first { $0.id == id }?.automation(of: target) == nil }
+        /// What automation moves is not moved by hand, unless that is written.
+        func automated(_ id: UUID, _ target: Automation.Target) -> (isFree: Bool, value: Double?) {
+            guard let automation = session.project.strips.first(where: { $0.id == id })?.automation(of: target) else { return (true, nil) }
+            return (session.canWrite, automation.value(at: session.playback.position))
+        }
         switch target {
         case .volume(let id):
-            guard isFree(id, .volume), let now = session.project.position(of: target), takes(now) else { return }
+            let (isFree, value) = automated(id, .volume)
+            guard isFree, let now = value.map({ FaderScale.position(of: Automation.level($0)) }) ?? session.project.position(of: target), takes(now) else { return }
             session.setVolume(FaderScale.level(at: position), of: id)
         case .pan(let id):
-            guard isFree(id, .pan), let now = session.project.position(of: target), takes(now) else { return }
+            let (isFree, value) = automated(id, .pan)
+            guard isFree, let now = value ?? session.project.position(of: target), takes(now) else { return }
             session.setPan(position * 2 - 1, of: id)
         case .send(let id, let bus):
             guard let now = session.project.position(of: target), takes(now) else { return }
@@ -134,13 +139,16 @@ final class KnobDesk: ObservableObject {
         case .mute(let id): if press { session.toggleMute(id) }
         case .solo(let id): if press { session.toggleSolo(id) }
         case .effect(let id, let parameter):
-            guard session.project.strips.allSatisfy({ $0.automation(of: .effect(id, parameter: parameter)) == nil }) else { return }
+            guard let strip = session.project.strips.first(where: { $0.chain.contains { $0.id == id } }) else { return }
+            let (isFree, value) = automated(strip.id, .effect(id, parameter: parameter))
+            guard isFree else { return }
             if let setting = session.engine.settings(of: id).first(where: { $0.id == parameter }) {
                 // One of a few is not between two values.
-                guard !setting.choices.isEmpty || takes(setting.value) else { return }
+                guard !setting.choices.isEmpty || takes(value ?? setting.value) else { return }
                 session.set(setting, to: position, of: id)
             } else if let now = session.engine.value(of: parameter, in: id) {
-                guard takes(now) else { return }
+                guard takes(value ?? now) else { return }
+                _ = session.write(position, of: parameter, in: id)
                 session.engine.setValue(position, of: parameter, in: id)
             }
         }

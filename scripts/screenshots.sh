@@ -123,6 +123,9 @@ picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 # The knobs of a MIDI controller move the level, the pan and an effect.
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
+# Faders that move while the song plays write automation.
+picture write-tr tr 7 "--open=$WORK/Saved.gumusay" --play --write
+
 # A track that is turned into audio sounds as before, with its effects, its
 # volume and its pan.
 cp -R "$WORK/Saved.gumusay" "$WORK/Echo.gumusay"

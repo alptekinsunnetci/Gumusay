@@ -54,6 +54,9 @@ struct TransportBar: View {
             toggle("point.topleft.down.to.point.bottomright.curvepath", on: session.showsAutomation, color: Theme.loop, help: L("Otomasyon")) {
                 session.showsAutomation.toggle()
             }
+            toggle("hand.draw", on: session.writesAutomation, color: .red, help: L("Çalarken oynatılan fader ve düğmeler otomasyon yazsın")) {
+                session.writesAutomation.toggle()
+            }
             toggle("slider.vertical.3", on: session.showsMixer, color: Theme.silver, help: L("Mikser")) { session.showsMixer.toggle() }
             Slider(value: $session.pointsPerSecond, in: Session.zoomRange) { Image(systemName: "plus.magnifyingglass") }
                 .frame(width: 140)

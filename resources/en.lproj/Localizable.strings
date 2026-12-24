@@ -1025,3 +1025,5 @@
 "Öğret" = "Learn";
 "Şimdi düğmeyi çevirin" = "Now turn the knob";
 "Şimdi oynatın" = "Now move it";
+"Oynatırken otomasyon yaz" = "Write Automation While Moving";
+"Çalarken oynatılan fader ve düğmeler otomasyon yazsın" = "Faders and knobs that you move while the song plays write automation";

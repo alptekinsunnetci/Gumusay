@@ -18,7 +18,8 @@ struct KeyPicker: View {
     }
 }
 
-/// Asks what the project takes over of what was heard in a song.
+/// Asks what the project takes over of what was heard in a song, or whether
+/// the song is to follow the project.
 struct HeardDialog: View {
     let heard: Session.Heard
     @EnvironmentObject private var session: Session
@@ -26,6 +27,8 @@ struct HeardDialog: View {
     @State private var bpm: Double
     @State private var key: Key?
     @State private var aligning: Bool
+    @State private var fits = false
+    @State private var transposes = true
 
     init(heard: Session.Heard) {
         self.heard = heard
@@ -38,15 +41,27 @@ struct HeardDialog: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L("“%@” içinde duyulanlar", heard.name)).font(.headline).lineLimit(2)
             Form {
+                if heard.song.tempo != nil {
+                    Picker(L("Uyum"), selection: $fits) {
+                        Text(L("Proje şarkıya uysun")).tag(false)
+                        Text(L("Şarkı projeye uysun")).tag(true)
+                    }
+                    .pickerStyle(.radioGroup)
+                }
                 LabeledContent(L("Tempo")) {
                     HStack(spacing: 6) {
                         TextField(L("Tempo"), value: $bpm, format: .number.precision(.fractionLength(0...2)))
                             .labelsHidden().multilineTextAlignment(.trailing).frame(width: 64)
                         Button(L("Yarısı")) { bpm /= 2 }.disabled(bpm / 2 < Tempo.range.lowerBound)
                         Button(L("İki katı")) { bpm *= 2 }.disabled(bpm * 2 > Tempo.range.upperBound)
+                        if fits { Text(verbatim: "→ \(session.project.tempo.bpm.formatted(.number.precision(.fractionLength(0...2))))").foregroundStyle(.secondary) }
                     }
                 }
                 KeyPicker(key: $key, none: L("Belirtilmedi"))
+                if fits, let semitones, semitones != 0, let key = session.project.key {
+                    Toggle(L("Perdesini projenin tonuna taşı: %@, %@ yarım ses", key.name, semitones.formatted(.number.sign(strategy: .always()))),
+                           isOn: $transposes)
+                }
                 if heard.song.tempo != nil {
                     Toggle(L("Sesi kaydır, ölçüleri ızgaraya otursun"), isOn: $aligning)
                 }
@@ -55,9 +70,13 @@ struct HeardDialog: View {
             HStack {
                 Spacer()
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(L("Projede kullan")) {
+                Button(fits ? L("Şarkıyı uydur") : L("Projede kullan")) {
                     dismiss()
-                    session.use(heard, bpm: bpm, key: key, aligning: aligning)
+                    if fits {
+                        session.fit(heard, bpm: bpm, semitones: transposes ? semitones ?? 0 : 0, aligning: aligning)
+                    } else {
+                        session.use(heard, bpm: bpm, key: key, aligning: aligning)
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(session.isRecording)
@@ -67,7 +86,13 @@ struct HeardDialog: View {
         .frame(width: 440)
     }
 
+    /// From the key of the song to that of the project.
+    private var semitones: Int? { key.flatMap { key in session.project.key.map(key.semitones) } }
+
     private var note: String {
+        if fits, heard.song.tempo?.isSteady == true {
+            return L("Klip bundan sonra projenin temposunu izler: tempoyu değiştirirseniz o da hızlanır veya yavaşlar, perdesi değişmez.")
+        }
         guard let tempo = heard.song.tempo else { return L("Düzenli bir vuruş duyulmadı.") }
         return tempo.isSteady
             ? L("Metronomu açıp (K) dinleyerek denetleyin. Ölçü yanlış vuruşta başlıyorsa tempo penceresindeki oklarla sesi bir vuruş kaydırın.")

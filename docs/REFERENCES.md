@@ -40,6 +40,7 @@ Ideas:
 | 0.0.4 | A project carries its audio with it | openDAW |
 | 0.0.4 | A copy for recovery next to the saved project, offered after a crash | Majiks Music Studio |
 | 0.3.2 | Audio to MIDI with Basic Pitch, a model small enough to need no graphics processor | OpenStudio, openDAW |
+| 0.8 | Audio that follows the tempo has the tempo it was played in, and the project says how fast that makes it | openDAW |
 | 0.7 | Tempo from how well the rhythm repeats, fitted to the whole song and measured with sounds whose tempo is known | Majiks Music Studio, `engine/media/src/tempo.rs` |
 | 0.7 | Key profiles from popular music, with a small advantage for minor keys | StemDeck, `app/pipeline/analyze.py` |
 | 0.6 | An audio clip keeps its time in seconds within an arrangement in beats, so that no program stretches it | openDAW's `DawProjectExporter.ts` |
@@ -47,9 +48,3 @@ Ideas:
 | 0.4 | A part is written in answer to the song that is heard, and one model after the other is in memory | Majiks' `gen_protocol.py` (its "layer"), Remiqora, ACE-Step-DAW |
 | 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |
-
-## Planned
-
-| Version | Work | Start with |
-| --- | --- | --- |
-| 0.8 | Audio that follows the tempo | openDAW's `crates/stretch` |

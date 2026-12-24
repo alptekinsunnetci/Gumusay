@@ -47,6 +47,8 @@ final class Session: ObservableObject {
     @Published private(set) var package: ProjectPackage?
     @Published private(set) var recentProjects: [URL] = NSDocumentController.shared.recentDocumentURLs
     @Published private(set) var waveforms: [UUID: Waveform] = [:]
+    /// The files that are being stretched. Their clips are not heard yet.
+    @Published private(set) var stretching: Set<StretchedFile> = []
     /// The selected clips.
     @Published var selection: Set<UUID> = [] { didSet { if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] } } }
     /// The track whose name is being edited.
@@ -96,6 +98,7 @@ final class Session: ObservableObject {
     /// use it.
     @Published var heard: Heard?
     @Published var askingHeard: Heard?
+    @Published var askingStretch: StretchQuestion?
     private var listeningTask: Task<Void, Never>?
     /// Whether the window asks how to export the song.
     @Published var exporting = false
@@ -119,6 +122,7 @@ final class Session: ObservableObject {
     private lazy var typing = TypingMonitor(session: self)
     let playback = Playback()
     let engine: AudioEngine
+    private let stretcher = Stretcher()
 
     private var history = History()
     /// The project as it is on disk.
@@ -146,6 +150,12 @@ final class Session: ObservableObject {
         self.timer = timer
         applyMetronome()
         plugins = engine.plugins
+        stretcher.changed = { [weak self] failed in
+            guard let self else { return }
+            // Not into a recording; it follows when that ends.
+            if !isRecording { playStretched() }
+            if let failed { errorMessage = L("%@ dosyasının hızı ve perdesi değiştirilemedi.", failed) }
+        }
     }
 
     /// Finds plug-ins that were installed, changed or removed.
@@ -253,13 +263,26 @@ final class Session: ObservableObject {
         if let id = editedClip {
             if let clip = new.clip(id) { selectedNotes.formIntersection(clip.notes.map(\.id)) } else { edit(nil) }
         }
-        let failed = engine.apply(new)
-        if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
+        stretcher.prepare(new)
+        playStretched()
         armed.formIntersection(new.tracks.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
         for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
         scheduleRecovery()
+    }
+
+    /// Gives the engine the project, with the clips whose files are made.
+    private func playStretched() {
+        let failed = engine.apply(stretcher.baked(project))
+        if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
+        let now = stretcher.waiting
+        if stretching != now { stretching = now }
+    }
+
+    /// Before the song is mixed: waits until all of it can be heard.
+    func finishStretching() async throws {
+        if await !stretcher.finish() { throw CocoaError(.fileReadUnknown) }
     }
 
     private func loadWaveform(of file: Project.AudioFile) {
@@ -305,17 +328,13 @@ final class Session: ObservableObject {
     /// Listens to an audio clip. Then the window asks what to do with it, or
     /// only shows it if it was not asked for.
     func listen(to id: UUID, asking: Bool = true) {
-        guard let clip = project.clip(id), let file = clip.file.flatMap(project.file), let row = project.trackIndex(ofClip: id) else { return }
-        let name = project.tracks[row].name, url = file.url, tempo = project.tempo
-        // The signature stays as it is; the beats of the music are quarters.
-        let quarters = tempo.bar / tempo.quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
+        guard let clip = project.clip(id), let row = project.trackIndex(ofClip: id) else { return }
+        let name = project.tracks[row].name
         listeningTask?.cancel()
         heard = nil
         listening = name
         listeningTask = Task {
-            let song = await Task.detached(priority: .userInitiated) {
-                try? HeardSong(file: url, from: clip.offset, length: clip.length, beats: beats)
-            }.value
+            let song = await hear(clip)
             guard !Task.isCancelled else { return }
             listening = nil
             guard let song, song.tempo != nil || song.key != nil else {
@@ -325,6 +344,24 @@ final class Session: ObservableObject {
             let new = Heard(name: name, clip: id, song: song)
             if asking { askingHeard = new } else { heard = new }
         }
+    }
+
+    /// Listens to a clip as it sounds now.
+    func hear(_ clip: Project.Clip) async -> HeardSong? {
+        guard let url = clip.file.flatMap(project.file)?.url else { return nil }
+        // The signature stays as it is; the beats of the music are quarters.
+        let quarters = project.tempo.bar / project.tempo.quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
+        let part = clip.heardPart, stretch = clip.stretch
+        return await Task.detached(priority: .userInitiated) {
+            try? HeardSong(file: url, from: part.lowerBound, length: part.upperBound - part.lowerBound, beats: beats).stretched(stretch)
+        }.value
+    }
+
+    /// The song follows the project instead: its tempo, its bars and, if
+    /// wanted, its key.
+    func fit(_ heard: Heard, bpm: Double, semitones: Int, aligning: Bool) {
+        self.heard = nil
+        change { $0.fit(heard.clip, bpm: bpm, bar: aligning ? heard.song.tempo?.firstBar : nil, semitones: Double(semitones)) }
     }
 
     /// The project takes over the tempo and the key, and the audio moves so
@@ -440,8 +477,8 @@ final class Session: ObservableObject {
 
     /// Mixes the project as it would be with a change that is only for this.
     func mix(_ other: Project, to file: URL) throws {
-        engine.apply(other)
-        defer { engine.apply(project) }
+        engine.apply(stretcher.baked(other))
+        defer { engine.apply(stretcher.baked(project)) }
         try engine.exportWAV(to: file)
     }
 
@@ -525,11 +562,32 @@ final class Session: ObservableObject {
     func normalizeSelection() {
         change {
             $0.setGain({ [waveforms] clip in
-                guard let peak = clip.file.flatMap({ waveforms[$0] })?.peak(from: clip.offset, to: clip.offset + clip.length), peak > 0 else { return clip.gain }
+                guard let peak = clip.file.flatMap({ waveforms[$0] })?.peak(from: clip.heardPart.lowerBound, to: clip.heardPart.upperBound), peak > 0 else { return clip.gain }
                 return -1 - 20 * log10(Double(peak))
             }, clips: selection)
         }
     }
+
+    /// The clips that the window asks about, and what it begins with.
+    struct StretchQuestion: Identifiable {
+        let id = UUID()
+        let clips: Set<UUID>
+        let first: Project.Clip
+    }
+
+    /// The selected audio clips, or this one if it is not among them.
+    func stretchQuestion(for id: UUID? = nil) -> StretchQuestion? {
+        let ids = id.map { selection.contains($0) ? selection : [$0] } ?? selection
+        let clips = project.clips.filter { ids.contains($0.id) && !$0.hasNotes }
+        guard let first = id.flatMap({ id in clips.first { $0.id == id } }) ?? clips.first else { return nil }
+        return StretchQuestion(clips: Set(clips.map(\.id)), first: first)
+    }
+
+    func stretch(_ clips: Set<UUID>, speed: Double, pitch: Double, following own: Double?) {
+        change { $0.stretchClips(clips, speed: speed, pitch: pitch, following: own) }
+    }
+
+    func stretch(_ clip: UUID, toEnd time: Double) { change { $0.stretchClip(clip, toEnd: time) } }
 
     func selectAll() {
         selectedNotes = []
@@ -691,8 +749,8 @@ final class Session: ObservableObject {
         let effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         var new = project
         new.update(track: id) { $0.effects.append(effect) }
-        guard engine.apply(new).isEmpty else {
-            engine.apply(project) // without it again
+        guard engine.apply(stretcher.baked(new)).isEmpty else {
+            engine.apply(stretcher.baked(project)) // without it again
             errorMessage = L("%@ eklentisi açılamadı.", plugin.name)
             return
         }
@@ -893,6 +951,7 @@ final class Session: ObservableObject {
         if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
         takes = []
         let clips = addTakes(finished)
+        playStretched()
         if !clips.isEmpty { selection = clips }
         scheduleRecovery()
     }
@@ -993,9 +1052,11 @@ final class Session: ObservableObject {
     }
 
     func exportExchanged(to file: URL) {
-        let project = project, title = file.deletingPathExtension().lastPathComponent
+        let title = file.deletingPathExtension().lastPathComponent
         Task {
             do {
+                try await finishStretching()
+                let project = stretcher.baked(project)
                 try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, to: file) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } catch {
@@ -1148,6 +1209,7 @@ final class Session: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let mix = folder.appending(path: "mix.wav")
+            try await finishStretching()
             try engine.exportWAV(to: mix)
             exported = try await Task.detached {
                 let result = try SoundFile.export(mix, to: file, as: format, target: target) { done in

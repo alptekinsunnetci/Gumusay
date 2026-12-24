@@ -208,6 +208,13 @@ bool gm_automation_set(GMEngine *, const char *track, const char *effect, const 
 /// Opens the effect's own window; false if it has none.
 bool gm_effect_show(GMEngine *, const char *effect);
 
+/// Writes a sound file of another length or pitch: `speed` 2 is twice as fast,
+/// and `semitones` moves the pitch. Needs no engine and can run on any thread;
+/// takes a moment. Stops when `progress` returns false. Files with more than
+/// two channels lose the others.
+bool gm_stretch(const char *source, const char *result, double speed, double semitones,
+                bool (*progress)(void *context, double done), void *context);
+
 #ifdef __cplusplus
 }
 #endif

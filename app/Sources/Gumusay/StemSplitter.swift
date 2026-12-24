@@ -76,6 +76,7 @@ final class StemSplitter: ObservableObject {
         start(L("“%@” yazılıyor…", name)) {
             let song = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
             defer { try? FileManager.default.removeItem(at: song) }
+            try await Session.shared.finishStretching()
             try Session.shared.engine.exportWAV(to: song)
             var parts: [URL] = []
             for number in 0..<count {
@@ -100,6 +101,7 @@ final class StemSplitter: ObservableObject {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let song = folder.appending(path: "song.wav"), old = folder.appending(path: "part.wav")
             let session = Session.shared
+            try await session.finishStretching()
             try session.mix(session.project.without(track), to: song)
             try session.mix(session.project.dry(track), to: old)
             let file = self.store.parts.appending(path: "\(request.instrument.rawValue) \(request.seed) \(UUID().uuidString.prefix(8)).wav")

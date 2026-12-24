@@ -83,6 +83,16 @@ picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
 forget
 picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen
 forget
+picture stretch-ask-en en 6 "--open=$WORK/song/Song.wav" --stretch
+forget
+picture stretched-tr tr "$WORK/exported/Stretched.wav" "--open=$WORK/song/Pad.wav" --stretch=1.25,2 "--export=$WORK/exported/Stretched.wav"
+python3 "$(dirname "$0")/check-stretch.py" "$WORK/exported/Stretched.wav" 1.25 2
+# Saved with the original sound only, and in a format of its own.
+forget
+picture stretched-en en "$WORK/Stretched.gumusay/project.json" "--open=$WORK/song/Song.wav" --stretch=0.8,-3 "--save=$WORK/Stretched.gumusay"
+grep -q '"format" : 3' "$WORK/Stretched.gumusay/project.json" || { echo "FAIL: the format of a project with a stretched clip"; exit 1; }
+[ "$(ls "$WORK/Stretched.gumusay/Audio" | wc -l)" -eq 1 ] || { echo "FAIL: more than the original was saved"; exit 1; }
+forget
 picture split-tr tr 6 "--open=$WORK/song/Song.wav" --split
 forget
 picture split-en en 6 "--open=$WORK/song/Song.wav" --split

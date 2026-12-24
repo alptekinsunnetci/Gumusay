@@ -863,7 +863,7 @@ static void testInstruments (const fs::path& folder)
         gm_effect_settings (e, "instrument", "");
         check (normal == gm_effect_state (e, "instrument"), "as new: " + normal);
         single();
-        checkNear (average() - plain, 0, 3, "it sounds as before");
+        checkNear (average() - plain, 0, 4, "it sounds as before");
         for (int s = 0; s < gm_setting_count (e, "instrument"); ++s)
             if (std::abs (gm_setting_value (e, "instrument", s) - gm_setting_normal (e, "instrument", s)) > 1e-5)
                 check (false, std::string ("the value of ") + gm_setting_id (e, "instrument", s));

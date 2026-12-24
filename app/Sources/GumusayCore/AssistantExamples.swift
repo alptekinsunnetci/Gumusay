@@ -147,6 +147,8 @@ enum AssistantExamples {
         flüt kanalının adı Ney olsun | {"do":"rename","track":"Flüt","name":"Ney"}
         rename the piano to Upright | {"do":"rename","track":"Piano","name":"Upright"}
         gitar kanalını kopyala | {"do":"duplicate","tracks":["Gitar"]}
+        flütü çoğalt | {"do":"duplicate","tracks":["Flüt"]}
+        keman kanalından bir tane daha olsun | {"do":"duplicate","tracks":["Keman"]}
         flütten bir kopya daha çıkar | {"do":"duplicate","tracks":["Flüt"]}
         make another copy of the violin track | {"do":"duplicate","tracks":["Violin"]}
         şarkıyı bir yarım ses indir | {"do":"transpose","tracks":["Master"],"semitones":-1}
@@ -156,6 +158,9 @@ enum AssistantExamples {
         şarkıyı yarım ses tizleştir | {"do":"transpose","tracks":["Master"],"semitones":1}
         flütü bir oktav yukarıdan çal | {"do":"transpose","tracks":["Flüt"],"semitones":12}
         bası bir oktav aşağı al | {"do":"transpose","tracks":["Bas"],"semitones":-12}
+        parça yarım ses daha kalın olsun | {"do":"transpose","tracks":["Master"],"semitones":-1}
+        bütün kanalları bir tam ses pesleştir | {"do":"transpose","tracks":["Master"],"semitones":-2}
+        take the strings down an octave | {"do":"transpose","tracks":["Strings"],"semitones":-12}
         gitarı iki yarım ses pesleştir | {"do":"transpose","tracks":["Gitar"],"semitones":-2}
         the song is too low for my voice, raise it by a whole tone | {"do":"transpose","tracks":["Master"],"semitones":2}
         take everything down a semitone | {"do":"transpose","tracks":["Master"],"semitones":-1}
@@ -163,6 +168,7 @@ enum AssistantExamples {
         lift the violin by an octave | {"do":"transpose","tracks":["Violin"],"semitones":12}
         şarkıyı Sol majöre getir | {"do":"change_key","key":"G major"}
         Fa diyez minörden çalalım | {"do":"change_key","key":"F# minor"}
+        parçayı Fa minörden söyleyeceğim | {"do":"change_key","key":"F minor"}
         bunu Re minörde istiyorum | {"do":"change_key","key":"D minor"}
         parçanın tonu Si minör olsun | {"do":"change_key","key":"B minor"}
         I want to sing this in C major | {"do":"change_key","key":"C major"}
@@ -219,6 +225,8 @@ enum AssistantExamples {
         slow the song down to 90 bpm | {"do":"tempo","bpm":90}
         parçayı çalışacağım, yüzde 60 hızda çal | {"do":"practice","percent":60}
         kulaktan çıkarmak için yarı hızda dinlet | {"do":"practice","percent":50}
+        piyano partisini çıkarıyorum, yarı hızda dinleyeyim | {"do":"practice","percent":50}
+        çalışırken biraz daha yavaş çalsın, tempoya dokunma | {"do":"practice","percent":80}
         prova için yavaş çal, yüzde 75 olsun | {"do":"practice","percent":75}
         normal hızına geri dön | {"do":"practice","percent":100}
         yavaşlatmayı bırak, gerçek hızında çalsın | {"do":"practice","percent":100}
@@ -234,6 +242,7 @@ enum AssistantExamples {
         nihavent makamında çalsın | {"do":"makam","makam":"Nihavent","last_note":"as_written"}
         hüseyni makamına geçelim | {"do":"makam","makam":"Hüseyni","last_note":"as_written"}
         segâh perdeleriyle akortla | {"do":"makam","makam":"Segâh","last_note":"as_written"}
+        çalgıları hüzzam perdelerine göre akortla, karar la olsun | {"do":"makam","makam":"Hüzzam","last_note":"A"}
         kürdi makamı olsun, karar sol | {"do":"makam","makam":"Kürdi","last_note":"G"}
         makam istemiyorum, normal piyano akorduna dön | {"do":"makam","makam":"none","last_note":"as_written"}
         tune the instruments to the makam Kürdi | {"do":"makam","makam":"Kürdi","last_note":"as_written"}

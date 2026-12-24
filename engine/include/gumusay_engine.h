@@ -178,14 +178,18 @@ const char *gm_plugin_failed(GMEngine *, int file);
 bool gm_plugin_scan_file(const char *file, const char *result);
 
 /// Loads an effect at the given place in the track's chain, with the state
-/// that gm_effect_state returned earlier or an empty string. An instrument is
-/// loaded in the same way; its place is the first.
+/// that gm_effect_state returned earlier or an empty string. It can also be
+/// "preset:" and what gm_effect_preset returned, or another program wrote. An
+/// instrument is loaded in the same way; its place is the first.
 bool gm_effect_add(GMEngine *, const char *effect, const char *track, int index, const char *plugin_identifier,
                    const char *state);
 void gm_effect_remove(GMEngine *, const char *effect);
 /// An effect that is off lets the sound through.
 void gm_effect_enable(GMEngine *, const char *effect, bool on);
 const char *gm_effect_state(GMEngine *, const char *effect);
+/// The same as other programs know it: a .vstpreset or .aupreset file in
+/// Base64. Empty if the effect comes with the engine or does not tell.
+const char *gm_effect_preset(GMEngine *, const char *effect);
 // The settings of an effect. An id stays the same, also in other versions of
 // the effect.
 int gm_parameter_count(GMEngine *, const char *effect);

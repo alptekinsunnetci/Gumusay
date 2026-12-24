@@ -41,9 +41,9 @@ public enum DAWProject {
         XML.header + XML("MetaData", [], [XML("Title", text: title)]).text() + "\n"
     }
 
-    /// Effects and instruments are left out: their settings would have to be
-    /// in the formats of the plug-ins.
-    public static func xml(_ project: Project, version: String, audio: [Use: Audio]) -> String {
+    /// `presets` are the settings of the plug-ins in the format of their kind,
+    /// by effect. In the package they are in the folder "plugins".
+    public static func xml(_ project: Project, version: String, audio: [Use: Audio], presets: [UUID: Data] = [:]) -> String {
         let quarter = project.tempo.quarter
         func beats(_ seconds: Double) -> String { number(seconds / quarter) }
         var count = 0
@@ -58,9 +58,19 @@ public enum DAWProject {
         for strip in project.strips { names[strip.id] = Names(track: id(), channel: id(), volume: id(), pan: id()) }
         let master = names[Project.masterID]!
 
+        func device(_ effect: Project.Effect, role: String) -> XML? {
+            guard let device = Device(plugin: effect.plugin, preset: presets[effect.id]) else { return nil }
+            var content = [XML("Enabled", [("value", String(effect.on)), ("id", id()), ("name", "On/Off")])]
+            if let path = path(ofPreset: effect, presets) { content.append(XML("State", [("path", path)])) }
+            return XML(device.kind.rawValue, [("deviceID", device.id), ("deviceName", effect.name), ("deviceRole", role), ("loaded", "true"),
+                                              ("id", id()), ("name", effect.name)], content)
+        }
+
         func track(_ strip: Project.Track, content: String, role: String) -> XML {
             let name = names[strip.id]!
-            var channel = [
+            let devices = (strip.instrument.map { [device($0, role: "instrument")] } ?? []) + strip.effects.map { device($0, role: "audioFX") }
+            var channel = devices.contains { $0 != nil } ? [XML("Devices", [], devices.compactMap { $0 })] : []
+            channel += [
                 XML("Mute", [("value", String(strip.mute)), ("id", id()), ("name", "Mute")]),
                 real("Pan", name.pan, (strip.pan + 1) / 2, unit: "normalized", 0...1),
             ]
@@ -148,6 +158,12 @@ public enum DAWProject {
         return text.hasPrefix("-0.000000000") ? "0.000000000" : text
     }
 
+    /// Where the settings of a plug-in are in the package; nil without any.
+    static func path(ofPreset effect: Project.Effect, _ presets: [UUID: Data]) -> String? {
+        guard let preset = presets[effect.id], let device = Device(plugin: effect.plugin, preset: preset), device.kind != .builtIn else { return nil }
+        return "plugins/\(effect.id.uuidString).\(device.kind.fileExtension)"
+    }
+
     // MARK: Reading
 
     /// What a project had that Gümüşay cannot take over.
@@ -158,17 +174,21 @@ public enum DAWProject {
     public struct Imported: Sendable {
         public var project = Project()
         public var losses: Set<Loss> = []
+        /// The names of the effects and instruments that are not there.
+        public var missing: [String] = []
     }
 
     public struct Unreadable: Error {}
 
     /// `audio` puts a file of the package, or one elsewhere on the disk, where
     /// the project can use it; nil if it cannot be read. `instrument` plays
-    /// the notes.
-    public static func read(_ data: Data, instrument: @escaping (String) -> Project.Effect,
+    /// the notes of a track whose own instrument is not there. `plugins` are
+    /// those of this Mac, and `preset` reads the settings of one.
+    public static func read(_ data: Data, plugins: [Plugin] = [], instrument: @escaping (String) -> Project.Effect,
+                            preset: @escaping (_ path: String) -> Data? = { _ in nil },
                             audio: @escaping (_ path: String, _ external: Bool) -> (path: String, length: Double)?) throws -> Imported {
         guard let root = Element.read(data), root.name == "Project" else { throw Unreadable() }
-        return Reader(root, instrument: instrument, audio: audio).imported()
+        return Reader(root, plugins: plugins, instrument: instrument, preset: preset, audio: audio).imported()
     }
 }
 
@@ -241,7 +261,9 @@ private final class Element {
 
 private final class Reader {
     private let root: Element
+    private let plugins: [Plugin]
     private let instrument: (String) -> Project.Effect
+    private let preset: (String) -> Data?
     private let audio: (String, Bool) -> (path: String, length: Double)?
     private var result = DAWProject.Imported()
     private let quarter: Double
@@ -261,8 +283,9 @@ private final class Reader {
     private var files: [String: Project.AudioFile] = [:]
     private var missing: Set<String> = []
 
-    init(_ root: Element, instrument: @escaping (String) -> Project.Effect, audio: @escaping (String, Bool) -> (path: String, length: Double)?) {
-        (self.root, self.instrument, self.audio) = (root, instrument, audio)
+    init(_ root: Element, plugins: [Plugin], instrument: @escaping (String) -> Project.Effect, preset: @escaping (String) -> Data?,
+         audio: @escaping (String, Bool) -> (path: String, length: Double)?) {
+        (self.root, self.plugins, self.instrument, self.preset, self.audio) = (root, plugins, instrument, preset, audio)
         let transport = root["Transport"], signature = transport?["TimeSignature"]
         let first = root["Arrangement"]?["TempoAutomation"]?.children.first { $0.name == "RealPoint" }
         result.project.tempo = Tempo(bpm: transport?["Tempo"]?.number("value") ?? first?.number("value") ?? 120,
@@ -300,7 +323,6 @@ private final class Reader {
             if let id = channel.attributes["id"] { channels[id] = channel }
             if let volume = channel["Volume"], let id = volume.attributes["id"] { parameters[id] = (index, .volume, volume.attributes["unit"]) }
             if let pan = channel["Pan"], let id = pan.attributes["id"] { parameters[id] = (index, .pan, pan.attributes["unit"]) }
-            if !(channel["Devices"]?.children.isEmpty ?? true) { result.losses.insert(.effects) }
         }
         for child in element.children where child.name == "Track" { addTracks(child) }
     }
@@ -322,6 +344,25 @@ private final class Reader {
         default: value * 2 - 1
         }
         return min(max(-1, pan), 1)
+    }
+
+    /// The effects and instruments of a channel that are on this Mac.
+    private func devices(_ channel: Element?) -> (instrument: Project.Effect?, effects: [Project.Effect]) {
+        var instrument: Project.Effect?, effects: [Project.Effect] = []
+        for element in channel?["Devices"]?.children ?? [] {
+            let name = element.attributes["deviceName"] ?? element.attributes["name"] ?? element.name
+            let settings = element["State"]?.attributes["path"].flatMap(preset)
+            let device = DAWProject.Device(element: element.name, id: element.attributes["deviceID"], preset: settings)
+            guard let plugin = plugins.first(where: { device?.matches($0.identifier) ?? false }) else {
+                result.losses.insert(.effects)
+                if !result.missing.contains(name) { result.missing.append(name) }
+                continue
+            }
+            var effect = Project.Effect(plugin: plugin.identifier, name: plugin.name, preset: settings)
+            effect.on = element["Enabled"]?.attributes["value"] != "false"
+            if !plugin.isInstrument { effects.append(effect) } else if instrument == nil { instrument = effect }
+        }
+        return (instrument, effects)
     }
 
     /// A group lies on the way of its tracks to the master. There is none
@@ -346,8 +387,17 @@ private final class Reader {
             let name = source.track?.attributes["name"] ?? source.channel?.attributes["name"] ?? ""
             let role = source.channel?.attributes["role"], (level, mute) = way(source.channel)
             let pan = source.channel?["Pan"].flatMap { pan in pan.number("value").map { Self.pan($0, unit: pan.attributes["unit"]) } } ?? 0
+            let (own, effects) = devices(source.channel)
+            var taken = false
             func shape(_ track: inout Project.Track) {
                 (track.volume, track.pan, track.mute) = (level, pan, mute)
+                // For a second track they have to be others.
+                track.effects = !taken ? effects : effects.map { effect in
+                    var copy = Project.Effect(plugin: effect.plugin, name: effect.name)
+                    (copy.state, copy.on) = (effect.state, effect.on)
+                    return copy
+                }
+                taken = true
                 track.solo = source.channel?.attributes["solo"] == "true"
                 for automation in source.automation { track.set(automation) }
             }
@@ -374,7 +424,7 @@ private final class Reader {
             if kinds.isEmpty { kinds.append(([], types.contains("notes") && !types.contains("audio"))) }
             for (clips, hasNotes) in kinds {
                 var track = Project.Track(name: name)
-                if hasNotes { track.instrument = instrument(name) }
+                if hasNotes { track.instrument = own ?? instrument(name) }
                 shape(&track)
                 result.project.tracks.append(track)
                 for clip in clips.sorted(by: { $0.start < $1.start }) { result.project.place(clip, on: result.project.tracks.count - 1) }
@@ -431,12 +481,15 @@ private final class Reader {
     private struct Place {
         var zero: Double
         var unit: Unit
+        /// How fast audio plays there, and whether it follows the tempo.
+        var speed = 1.0
+        var follows = false
     }
 
     /// What of a timeline is heard between two times of the song.
     private func clips(in element: Element, _ outer: Place, from: Double, to: Double) -> [Project.Clip] {
         guard from < to else { return [] }
-        let place = Place(zero: outer.zero, unit: unit(of: element, else: outer.unit)), step = length(of: place.unit)
+        let place = Place(zero: outer.zero, unit: unit(of: element, else: outer.unit), speed: outer.speed, follows: outer.follows), step = length(of: place.unit)
         switch element.name {
         case "Lanes": return element.children.flatMap { clips(in: $0, place, from: from, to: to) }
         case "Clips": return element.children.filter { $0.name == "Clip" }.flatMap { clip($0, place, from: from, to: to) }
@@ -455,14 +508,25 @@ private final class Reader {
             }.sorted { $0.time < $1.time }
             let inner = unit(of: element, "contentTimeUnit", else: .seconds)
             guard let first = warps.first, let last = warps.last else { return clips(in: content, Place(zero: place.zero, unit: inner), from: from, to: to) }
-            // Without a stretch it is in the same place from any point on.
             let size = length(of: inner), before = warps.last { place.zero + $0.time <= from + 1e-6 } ?? first
-            if last.time > first.time, abs((last.content - first.content) * size / (last.time - first.time) - 1) > 0.002 { result.losses.insert(.stretchedClips) }
-            return clips(in: content, Place(zero: place.zero + before.time - before.content * size, unit: inner), from: from, to: to)
+            // Its speed as a whole; one that changes on the way is lost.
+            let speed = last.time > first.time ? (last.content - first.content) * size / (last.time - first.time) : 1
+            if abs(speed - 1) < 0.002 || !Stretch.possible.contains(speed) || content.name != "Audio" {
+                // Without a stretch it is in the same place from any point on.
+                if abs(speed - 1) >= 0.002 { result.losses.insert(.stretchedClips) }
+                return clips(in: content, Place(zero: place.zero + before.time - before.content * size, unit: inner), from: from, to: to)
+            }
+            if warps.contains(where: { abs($0.time - first.time - ($0.content - first.content) * size / speed) > 0.01 }) { result.losses.insert(.stretchedClips) }
+            return clips(in: content, Place(zero: place.zero + before.time - before.content * size / speed, unit: inner, speed: speed, follows: place.unit == .beats),
+                         from: from, to: to)
         case "Audio":
             guard let file = file(element) else { return [] }
-            let start = max(from, place.zero), end = min(to, place.zero + file.length)
-            return end - start < Project.shortestClip ? [] : [Project.Clip(file: file.id, start: start, offset: start - place.zero, length: end - start)]
+            let start = max(from, place.zero), end = min(to, place.zero + file.length / place.speed)
+            guard end - start >= Project.shortestClip else { return [] }
+            var clip = Project.Clip(file: file.id, start: start, offset: start - place.zero, length: end - start)
+            clip.speed = place.speed
+            if place.follows { clip.tempo = 60 / quarter / place.speed }
+            return [clip]
         default: return []
         }
     }

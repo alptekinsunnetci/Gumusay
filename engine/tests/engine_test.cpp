@@ -649,6 +649,25 @@ static void testPlugins (const fs::path& folder, const fs::path& program)
     checkNear (level() / dry, 1, 0.01, "remove it");
     check (gm_effect_add (e, "gain", "a", 0, id.c_str(), state.c_str()), "load it with its state");
     checkNear (level() / dry, 0.5, 0.01, "it sounds the same");
+
+    // As other programs exchange it.
+    for (int i = 0; i < gm_parameter_count (e, "gain"); ++i)
+        if (parameter == gm_parameter_id (e, "gain", i))
+            gm_parameter_set (e, "gain", i, 0.25f);
+    checkNear (level() / dry, 0.25, 0.01, "set it by hand");
+    const std::string preset = gm_effect_preset (e, "gain");
+    check (preset.rfind ("VlNUMw", 0) == 0, "it has a preset for VST3: " + preset.substr (0, 60)); // "VST3" and a version
+    gm_effect_remove (e, "gain");
+    check (gm_effect_add (e, "gain", "a", 0, id.c_str(), ("preset:" + preset).c_str()), "load it with the preset");
+    checkNear (level() / dry, 0.25, 0.01, "the preset has the setting");
+    const std::string after = gm_effect_state (e, "gain");
+    check (after != state && after.rfind ("preset:", 0) != 0, "which becomes a state");
+    gm_effect_remove (e, "gain");
+    check (gm_effect_add (e, "gain", "a", 0, id.c_str(), after.c_str()), "load it with that");
+    checkNear (level() / dry, 0.25, 0.01, "and it sounds the same again");
+    gm_effect_remove (e, "gain");
+    check (gm_effect_add (e, "gain", "a", 0, id.c_str(), "preset:bm90aGluZw=="), "a broken preset");
+    checkNear (level() / dry, 0.5, 0.01, "leaves it as it is when new");
     fs::remove_all (place);
     check (scan (false) == 0 && find() < 0 && gm_plugins_failed (e) == 0, "forget what is gone");
     checkNear (level() / dry, 0.5, 0.01, "what is loaded still plays");

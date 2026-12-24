@@ -89,7 +89,7 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 **Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin with the song, so they line up.
 
-**File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. **File > Open…** also opens DAWproject files from them. Effects and instruments are not exchanged yet.
+**File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. Your VST3 and Audio Unit plug-ins go along with their settings, if the other program can load them. **File > Open…** opens DAWproject files from other programs in the same way: loops that were stretched to the tempo stay in time, and plug-ins you have come with their settings. Gümüşay names the ones it does not find.
 
 ## Projects
 
@@ -136,6 +136,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.11 | The AI begins several takes and goes on with the one that fits the song | Released |
 | 0.12 | Sections of a song that can be repeated, moved and deleted | Released |
 | 0.13 | Lyrics sung by the AI over your music | Released |
+| 0.14 | Plug-ins with their settings, and stretched loops, in DAWproject files | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

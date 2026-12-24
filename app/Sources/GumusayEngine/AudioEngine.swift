@@ -281,6 +281,13 @@ public final class AudioEngine {
     /// A fader at the lowest level is off.
     private static func level(_ level: Double) -> Float { level <= Project.silence ? -100 : Float(level) }
 
+    /// The settings of the plug-ins as other programs know them, by effect.
+    public func presets(of project: Project) -> [UUID: Data] {
+        Dictionary(project.effects.compactMap { effect in
+            Data(base64Encoded: String(cString: gm_effect_preset(engine, effect.id.uuidString))).flatMap { $0.isEmpty ? nil : (effect.id, $0) }
+        }, uniquingKeysWith: { first, _ in first })
+    }
+
     /// The project with the settings that its effects have now.
     public func withEffectStates(_ project: Project) -> Project {
         var project = project

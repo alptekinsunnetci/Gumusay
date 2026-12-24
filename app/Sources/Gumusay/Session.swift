@@ -1323,6 +1323,15 @@ final class Session: ObservableObject {
         objectWillChange.send()
     }
 
+    /// Fewer samples at once let people hear themselves sooner.
+    func setBufferSize(_ size: Int) {
+        guard !isRecording else { return NSSound.beep() }
+        stop()
+        do { try engine.setBufferSize(size) } catch { errorMessage = L("Ses arabelleği değiştirilemedi.") }
+        for id in armed { applyInput(of: id) }
+        objectWillChange.send()
+    }
+
     /// The device that is open, or the input that would be opened.
     func device(_ direction: AudioEngine.Direction) -> String {
         engine.device(direction) ?? (direction == .input ? engine.preferredInput : "")

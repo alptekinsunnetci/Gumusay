@@ -16,6 +16,17 @@ struct SettingsView: View {
             Section(L("Ses aygıtları")) {
                 devices(L("Çıkış"), .output)
                 devices(L("Giriş"), .input)
+                let size = session.engine.bufferSize
+                if size > 0 {
+                    Picker(selection: Binding(get: { size }, set: { session.setBufferSize($0) })) {
+                        ForEach(Array(Set(session.engine.bufferSizes + [size])).sorted(), id: \.self) { Text(L("%ld örnek", $0)).tag($0) }
+                    } label: {
+                        Text(L("Ses arabelleği"))
+                        Text(session.inputChannels > 0 ? L("Girişten çıkışa %.1f ms. Küçüğü kendinizi daha erken duyurur, büyüğü Mac'i daha az yorar.", session.engine.latency * 1000)
+                            : L("Küçüğü çalarken kendinizi daha erken duyurur, büyüğü Mac'i daha az yorar."))
+                    }
+                    .disabled(session.isRecording)
+                }
                 LabeledContent(L("MIDI klavyeleri"), value: session.keyboards.isEmpty ? L("Bağlı değil") : session.keyboards.joined(separator: ", "))
             }
             Section(L("Eklentiler")) {

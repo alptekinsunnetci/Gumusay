@@ -7,6 +7,7 @@
 #include <atomic>
 #include <cmath>
 #include <complex>
+#include <optional>
 
 namespace te = tracktion;
 using namespace juce;
@@ -75,6 +76,9 @@ constexpr int stepLength = 32;
 ///   void clear();   forgets the sound
 ///   void process (float* left, float* right, int count);
 ///   double tail() const;
+/// and if it needs them
+///   static constexpr double latency;   in seconds
+///   void at (double quarters);         where the song is, before each block
 /// One that follows another track has instead
 ///   void process (float* left, float* right, const float* keyLeft, const float* keyRight, int count);
 /// where the keys are null while there is no such track.
@@ -105,6 +109,14 @@ struct EffectOf final : EffectPlugin
     BusLayout getBusses() const override { return BusLayout::singleStereoInOut(); }
     bool noTail() override { return kernel.tail() <= 0; }
     double getTailLength() const override { return kernel.tail(); }
+
+    /// The other tracks wait as long.
+    double getLatencySeconds() override
+    {
+        if constexpr (requires { Kernel::latency; })
+            return roundToInt (Kernel::latency * rate) / rate;
+        return 0;
+    }
 
     void initialise (const te::PluginInitialisationInfo& info) override
     {
@@ -138,6 +150,8 @@ struct EffectOf final : EffectPlugin
             tempo->set (context.editTime.getStart());
             newQuarter = 60.0 / jlimit (10.0, 1000.0, tempo->getTempo());
         }
+        if constexpr (requires { kernel.at (0.0); })
+            beats = tempo != nullptr && (context.isPlaying || context.isRendering) ? std::optional (tempo->getPPQTime()) : std::nullopt;
         bool changed = fresh || ! approximatelyEqual (newQuarter, quarter);
         quarter = newQuarter;
         // A step to the wanted value takes away about a tenth of what is left.
@@ -157,6 +171,9 @@ struct EffectOf final : EffectPlugin
             if (changed)
                 kernel.update (*this, quarter);
             changed = fresh = false;
+            if constexpr (requires { kernel.at (0.0); })
+                if (beats && done == 0)
+                    kernel.at (*beats);
             auto* left = audio.getWritePointer (0, context.bufferStartSample + done);
             auto* right = spare.getWritePointer (0);
             if (audio.getNumChannels() > 1)
@@ -225,6 +242,7 @@ private:
     std::unique_ptr<te::tempo::Sequence::Position> tempo;
     AudioBuffer<float> spare;
     double rate = 48000, quarter = 0.5;
+    std::optional<double> beats;
     bool fresh = true;
     std::atomic<bool> forget { true };
 };
@@ -1027,6 +1045,387 @@ struct Drive
     std::array<Smoother, 2> tops, middle;
 };
 
+//==============================================================================
+/// A guitar amplifier: two tubes that bend the sound one after the other, the
+/// knobs for its tone, and the loudspeaker, which leaves out the highs that
+/// would hiss.
+struct Amp
+{
+    static constexpr auto *id = "Gumusay:amp", *name = "Guitar Amp", *xml = "gumusay-amp";
+    static constexpr std::array<const char*, 4> cabinets { "1 × 12", "4 × 12", "1 × 15", "–" };
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "drive", "Drive", 0, 60, 18, Scale::even, decibels },
+            { "bass", "Bass", -12, 12, 0, Scale::even, decibels },
+            { "middle", "Middle", -12, 12, 0, Scale::even, decibels },
+            { "treble", "Treble", -12, 12, 0, Scale::even, decibels },
+            { "cabinet", "Cabinet", 0, 3, 0, Scale::choices, [] (double value) { return String (CharPointer_UTF8 (cabinets[(size_t) jlimit (0, 3, roundToInt (value))])); } },
+            { "gain", "Gain", -24, 12, 0, Scale::even, decibels },
+        };
+    }
+
+    using Rates = dsp::Oversampling<float>;
+
+    void clear()
+    {
+        rates->reset();
+        for (auto& side : sides)
+            side = {};
+        for (auto& filter : filters)
+            filter.clear();
+    }
+
+    void prepare (double sampleRate)
+    {
+        rate = sampleRate;
+        rates = std::make_unique<Rates> (2, 2, Rates::filterHalfBandPolyphaseIIR, true);
+        rates->initProcessing (stepLength);
+    }
+
+    template <typename Values> void update (const Values& values, double)
+    {
+        const double drive = values["drive"];
+        first = toGain (drive * 0.6);
+        second = toGain (drive * 0.4) * 1.5;
+        // A sound of -12 dB stays about as loud.
+        out = toGain (values["gain"]) * 0.25 / std::tanh (second * std::tanh (first * 0.25));
+        // The more it is driven, the less bass goes in, or it would rumble.
+        tight = paceFor (40 + 2.5 * drive, rate * 4);
+        between = paceFor (60, rate * 4);
+        top = paceFor (9000, rate * 4);
+
+        using Kind = Biquad::Kind;
+        filters[0].set (Kind::lowShelf, 180, 0.7, values["bass"], rate);
+        filters[1].set (Kind::bell, 650, 0.6, values["middle"], rate);
+        filters[2].set (Kind::highShelf, 2200, 0.7, values["treble"], rate);
+        const auto speaker = [this] (double low, double body, double bodyGain, double hollow, double hollowGain, double bite, double biteGain, double high) {
+            filters[3].set (Kind::lowCut, low, 0.9, 0, rate);
+            filters[4].set (Kind::bell, body, 1, bodyGain, rate);
+            filters[5].set (Kind::bell, hollow, 0.8, hollowGain, rate);
+            filters[6].set (Kind::bell, bite, 1.1, biteGain, rate);
+            filters[7].set (Kind::highCut, high, 0.6, 0, rate);
+            filters[8].set (Kind::highCut, high, 1.2, 0, rate);
+        };
+        used = 9;
+        switch (roundToInt (values["cabinet"]))
+        {
+            case 0: speaker (90, 200, 2, 480, -2, 2600, 5, 5200); break;
+            case 1: speaker (70, 120, 4, 420, -4, 3000, 4, 4600); break;
+            case 2: speaker (38, 90, 3, 500, -3, 1800, 2, 3400); break;
+            default: used = 3; break;
+        }
+    }
+
+    void process (float* left, float* right, int count)
+    {
+        float* audio[] { left, right };
+        dsp::AudioBlock<float> block (audio, 2, (size_t) count);
+        auto fine = rates->processSamplesUp (block);
+        // The tubes do not bend both halves of the wave alike.
+        const double lean = 0.25, rest = std::tanh (lean), slope = 1 - rest * rest;
+        for (size_t side = 0; side < 2; ++side)
+        {
+            auto* samples = fine.getChannelPointer (side);
+            auto& s = sides[side];
+            for (size_t i = 0; i < fine.getNumSamples(); ++i)
+            {
+                double x = samples[i];
+                x -= s[0].low (x, tight);
+                x = (std::tanh (first * x + lean) - rest) / slope;
+                x -= s[1].low (x, between);
+                x = std::tanh (second * s[2].low (x, top));
+                x -= s[3].low (x, between * 0.2);
+                samples[i] = (float) (x * out);
+            }
+        }
+        rates->processSamplesDown (block);
+        for (int channel = 0; channel < 2; ++channel)
+            for (int i = 0; i < count; ++i)
+            {
+                double x = audio[channel][i];
+                for (int f = 0; f < used; ++f)
+                    x = filters[(size_t) f].process (x, channel);
+                audio[channel][i] = (float) x;
+            }
+    }
+
+    double tail() const { return 0; }
+
+    double rate = 48000, first = 1, second = 1, out = 1, tight = 0, between = 0, top = 1;
+    int used = 3;
+    std::unique_ptr<Rates> rates;
+    std::array<std::array<Smoother, 4>, 2> sides;
+    std::array<Biquad, 9> filters;
+};
+
+//==============================================================================
+/// Lets nothing above the ceiling. It hears the peaks a little earlier than
+/// they come, so that it can go down without a click.
+struct Limiter
+{
+    static constexpr auto *id = "Gumusay:limiter", *name = "Limiter", *xml = "gumusay-limiter";
+    static constexpr double latency = 0.002; // seconds
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "push", "Input", 0, 24, 0, Scale::even, decibels },
+            { "ceiling", "Ceiling", -24, 0, -1, Scale::even, decibels },
+            { "release", "Release", 10, 1000, 80, Scale::octaves, milliseconds },
+        };
+    }
+
+    void prepare (double sampleRate)
+    {
+        rate = sampleRate;
+        ahead = jmax (1, roundToInt (latency * rate));
+        for (auto& side : line)
+            side.prepare (ahead);
+        lows.assign ((size_t) ahead + 1, 1.0);
+        gains.assign ((size_t) ahead, 1.0);
+        clear();
+    }
+
+    void clear()
+    {
+        for (auto& side : line)
+            side.clear();
+        std::fill (lows.begin(), lows.end(), 1.0);
+        std::fill (gains.begin(), gains.end(), 1.0);
+        lowest = 1;
+        lowestAge = 0;
+        held = 1;
+        sum = ahead;
+        place = 0;
+        lowPlace = 0;
+    }
+
+    template <typename Values> void update (const Values& values, double)
+    {
+        push = toGain (values["push"]);
+        ceiling = toGain (values["ceiling"]);
+        release = 1 - std::exp (-1000 / (values["release"] * rate));
+    }
+
+    void process (float* left, float* right, int count)
+    {
+        double least = 1;
+        for (int i = 0; i < count; ++i)
+        {
+            const double l = left[i] * push, r = right[i] * push, peak = jmax (std::abs (l), std::abs (r));
+            const double wanted = peak > ceiling ? ceiling / peak : 1;
+            // The lowest gain of all samples that are still on their way.
+            lows[lowPlace] = wanted;
+            lowPlace = (lowPlace + 1) % lows.size();
+            if (wanted <= lowest)
+            {
+                lowest = wanted;
+                lowestAge = 0;
+            }
+            else if (++lowestAge > ahead)
+            {
+                lowest = 2;
+                for (size_t n = 0; n < lows.size(); ++n)
+                    if (const double other = lows[(lowPlace + n) % lows.size()]; other <= lowest)
+                    {
+                        lowest = other;
+                        lowestAge = (int) (lows.size() - 1 - n);
+                    }
+            }
+            held = jmin (lowest, held + release * (1 - held));
+            // Its mean arrives there at the moment when the peak does.
+            sum += held - gains[place];
+            gains[place] = held;
+            place = (place + 1) % gains.size();
+            const double gain = jmin (1.0, sum / ahead);
+            least = jmin (least, gain);
+            line[0].write (l);
+            line[1].write (r);
+            left[i] = (float) jlimit (-ceiling, ceiling, line[0].read (ahead + 1) * gain);
+            right[i] = (float) jlimit (-ceiling, ceiling, line[1].read (ahead + 1) * gain);
+        }
+        reduced.raise ((float) (-20 * std::log10 (jmax (1e-6, least))));
+    }
+
+    double tail() const { return 0; }
+
+    double rate = 48000, push = 1, ceiling = 1, release = 1, lowest = 1, held = 1, sum = 1;
+    int ahead = 1, lowestAge = 0;
+    size_t place = 0, lowPlace = 0;
+    std::vector<double> lows { 1, 1 }, gains { 1 };
+    std::array<DelayLine, 2> line;
+    Shared reduced;
+};
+
+//==============================================================================
+/// Makes the sound louder and softer all the time, or lets it go from side to
+/// side.
+struct Tremolo
+{
+    static constexpr auto *id = "Gumusay:tremolo", *name = "Tremolo", *xml = "gumusay-tremolo";
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "note", "Note", 0, 10, 0, Scale::choices, [] (double value) { return String (Echo::notes[(size_t) jlimit (0, 10, roundToInt (value))].first); } },
+            { "speed", "Speed", 0.1, 20, 5, Scale::octaves, [] (double value) { return String (value, 2) + " Hz"; } },
+            { "depth", "Depth", 0, 1, 0.5, Scale::even, percent },
+            { "shape", "Hardness", 0, 1, 0, Scale::even, percent },
+            { "sides", "Side to Side", 0, 1, 0, Scale::even, percent },
+        };
+    }
+
+    void prepare (double sampleRate) { rate = sampleRate; }
+    void clear() { turn = 0; }
+
+    template <typename Values> void update (const Values& values, double quarter)
+    {
+        beats = Echo::notes[(size_t) roundToInt (values["note"])].second;
+        speed = (beats > 0 ? 1 / (beats * quarter) : values["speed"]) / rate;
+        depth = values["depth"];
+        hard = 0.01 + 12 * values["shape"] * values["shape"];
+        apart = values["sides"] * 0.5;
+    }
+
+    /// Where the song is: with a note it is loudest on the beat.
+    void at (double quarters)
+    {
+        if (beats > 0)
+            turn = quarters / beats - std::floor (quarters / beats);
+    }
+
+    void process (float* left, float* right, int count)
+    {
+        const auto gain = [this] (double phase) {
+            const double wave = std::tanh (hard * std::cos (MathConstants<double>::twoPi * phase)) / std::tanh (hard);
+            return (float) (1 - depth * (0.5 - 0.5 * wave));
+        };
+        for (int i = 0; i < count; ++i)
+        {
+            left[i] *= gain (turn);
+            right[i] *= gain (turn + apart);
+            turn += speed;
+            turn -= std::floor (turn);
+        }
+    }
+
+    double tail() const { return 0; }
+
+    double rate = 48000, speed = 0, depth = 0, hard = 1, apart = 0, turn = 0, beats = 0;
+};
+
+//==============================================================================
+/// Notches that wander up and down through the sound.
+struct Phaser
+{
+    static constexpr auto *id = "Gumusay:phaser", *name = "Phaser", *xml = "gumusay-phaser";
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "speed", "Speed", 0.05, 8, 0.4, Scale::octaves, [] (double value) { return String (value, 2) + " Hz"; } },
+            { "depth", "Depth", 0, 1, 0.7, Scale::even, percent },
+            { "feedback", "Feedback", 0, 0.9, 0.3, Scale::even, percent },
+            { "width", "Width", 0, 1, 0.5, Scale::even, percent },
+            { "mix", "Mix", 0, 1, 0.5, Scale::even, percent },
+        };
+    }
+
+    void prepare (double sampleRate) { rate = sampleRate; }
+    void clear() { states = {}; last = {}; }
+
+    template <typename Values> void update (const Values& values, double)
+    {
+        speed = values["speed"] / rate;
+        depth = 2 * values["depth"]; // octaves to each side
+        feedback = values["feedback"];
+        apart = values["width"] * 0.5;
+        mix = values["mix"];
+    }
+
+    void process (float* left, float* right, int count)
+    {
+        float* audio[] { left, right };
+        for (int i = 0; i < count; ++i)
+        {
+            for (size_t side = 0; side < 2; ++side)
+            {
+                if (i % 8 == 0)
+                {
+                    const double frequency = 900 * std::exp2 (depth * std::sin (MathConstants<double>::twoPi * (turn + (double) side * apart)));
+                    const double t = std::tan (MathConstants<double>::pi * jmin (frequency, rate * 0.45) / rate);
+                    pace[side] = (t - 1) / (t + 1);
+                }
+                auto& sample = audio[side][i];
+                double x = sample + feedback * last[side];
+                for (auto& state : states[side])
+                {
+                    const double y = pace[side] * x + state;
+                    state = x - pace[side] * y;
+                    x = y;
+                }
+                last[side] = x;
+                sample = (float) (((1 - mix) * sample + mix * x * (1 - 0.5 * feedback)) * (1 + 0.4 * mix));
+            }
+            turn += speed;
+            turn -= std::floor (turn);
+        }
+    }
+
+    double tail() const { return 0.05; }
+
+    double rate = 48000, speed = 0, depth = 0, feedback = 0, apart = 0, mix = 0, turn = 0;
+    std::array<double, 2> pace {}, last {};
+    std::array<std::array<double, 6>, 2> states {};
+};
+
+//==============================================================================
+/// Makes what differs between the sides louder or softer. The bass can stay in
+/// the middle.
+struct Width
+{
+    static constexpr auto *id = "Gumusay:width", *name = "Stereo Width", *xml = "gumusay-width";
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "width", "Width", 0, 2, 1, Scale::even, percent },
+            { "monoBelow", "Mono Below", 20, 500, 20, Scale::octaves, [] (double value) { return value < 20.5 ? String() : hertz (value); } },
+        };
+    }
+
+    void prepare (double sampleRate) { rate = sampleRate; }
+    void clear() { cut.clear(); }
+
+    template <typename Values> void update (const Values& values, double)
+    {
+        width = values["width"];
+        cuts = values["monoBelow"] >= 20.5;
+        cut.set (Biquad::Kind::lowCut, values["monoBelow"], std::sqrt (0.5), 0, rate);
+    }
+
+    void process (float* left, float* right, int count)
+    {
+        for (int i = 0; i < count; ++i)
+        {
+            const double middle = 0.5 * ((double) left[i] + right[i]);
+            double side = 0.5 * ((double) left[i] - right[i]);
+            if (cuts)
+                side = cut.process (side, 0);
+            left[i] = (float) (middle + width * side);
+            right[i] = (float) (middle - width * side);
+        }
+    }
+
+    double tail() const { return 0; }
+
+    double rate = 48000, width = 1;
+    bool cuts = false;
+    Biquad cut;
+};
+
 template <typename... Kernels>
 struct Family
 {
@@ -1039,7 +1438,7 @@ struct Family
         return found;
     }
 };
-using All = Family<Equalizer, Compressor, Reverb, Echo, Chorus, Drive, Gate, DeEsser, Ducker>;
+using All = Family<Equalizer, Compressor, Reverb, Echo, Chorus, Drive, Gate, DeEsser, Ducker, Amp, Limiter, Tremolo, Phaser, Width>;
 
 } // namespace
 

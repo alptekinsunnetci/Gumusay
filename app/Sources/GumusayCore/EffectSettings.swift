@@ -97,6 +97,33 @@ public struct EffectSettings: Equatable, Sendable {
             Preset(name: L("Kick ile pompala"), text: "threshold=-30;range=-24;attack=2;hold=50;release=280"),
             Preset(name: L("Radyo: konuşmacı müziği bastırsın"), text: "threshold=-40;range=-18;attack=120;hold=900;release=900"),
         ]
+        case "Gumusay:amp": [
+            Preset(name: L("Temiz"), text: "drive=8;treble=3;cabinet=0"),
+            Preset(name: L("Hafif kırık (crunch)"), text: "drive=26;middle=2;cabinet=0"),
+            Preset(name: L("Rock solo"), text: "drive=38;bass=-1;middle=4;treble=1;cabinet=1"),
+            Preset(name: L("Metal"), text: "drive=50;bass=4;middle=-6;treble=4;cabinet=1"),
+            Preset(name: L("Bas gitar"), text: "drive=14;bass=3;middle=1;cabinet=2"),
+        ]
+        case "Gumusay:limiter": [
+            Preset(name: L("Yalnızca güvenlik"), text: "push=0;ceiling=-0.5;release=80"),
+            Preset(name: L("Tüm şarkı, hafifçe"), text: "push=3;ceiling=-1;release=150"),
+            Preset(name: L("Yüksek ve sıkı"), text: "push=9;ceiling=-1;release=60"),
+        ]
+        case "Gumusay:tremolo": [
+            Preset(name: L("Eski gitar amfisi"), text: "speed=5;depth=0.5"),
+            Preset(name: L("Yavaşça sağa sola"), text: "speed=0.3;depth=0.7;sides=1"),
+            Preset(name: L("Sekizliklerle, sert"), text: "note=4;depth=0.9;shape=0.8"),
+        ]
+        case "Gumusay:phaser": [
+            Preset(name: L("Yavaş ve derin"), text: "speed=0.15;depth=0.9;feedback=0.5"),
+            Preset(name: L("Elektrikli piyano"), text: "speed=0.6;depth=0.5;feedback=0.2;width=1"),
+            Preset(name: L("Hızlı"), text: "speed=3;depth=0.4;feedback=0.3"),
+        ]
+        case "Gumusay:width": [
+            Preset(name: L("Daha geniş, baslar ortada"), text: "width=1.4;monoBelow=140"),
+            Preset(name: L("Yalnızca baslar ortada"), text: "monoBelow=160"),
+            Preset(name: L("Mono"), text: "width=0"),
+        ]
         default: []
         }
     }
@@ -171,6 +198,14 @@ public struct EffectSettings: Equatable, Sendable {
         case "secondWidth": L("Orta 2: darlık (Q)")
         case "highFrequency": L("Tiz: frekans")
         case "highGain": L("Tiz: düzey")
+        case "bass": L("Bas")
+        case "middle": L("Orta tonlar")
+        case "treble": L("Tiz")
+        case "cabinet": L("Hoparlör")
+        case "push": L("Giriş düzeyi")
+        case "ceiling": L("Tavan")
+        case "shape": L("Sertlik")
+        case "monoBelow": L("Şunun altı ortada")
         default: nil
         }
     }

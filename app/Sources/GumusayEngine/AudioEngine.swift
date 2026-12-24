@@ -49,6 +49,22 @@ public final class AudioEngine {
     public var preferredInput: String { String(cString: gm_input_preferred(engine)) }
     public func closeInput() { gm_input_close(engine) }
     public var inputChannels: Int { Int(gm_input_channels(engine)) }
+
+    /// How many samples the devices take at once.
+    public var bufferSize: Int { Int(gm_device_buffer(engine)) }
+    /// The ones to choose from.
+    public var bufferSizes: [Int] {
+        var sizes = [Int32](repeating: 0, count: 16)
+        return sizes.prefix(Int(gm_device_buffers(engine, &sizes, 16))).map(Int.init)
+    }
+    /// Stops the playback.
+    public func setBufferSize(_ size: Int) throws {
+        if !gm_device_set_buffer(engine, Int32(size)) { throw lastError }
+    }
+    /// How long a sound takes from the input to the output, in seconds, or
+    /// only to the output while no input is open.
+    public var latency: Double { gm_device_latency(engine) }
+
     /// The highest level of a channel in dB since the last call.
     public func inputLevel(_ channel: Int) -> Double { Double(gm_input_level(engine, Int32(channel))) }
 

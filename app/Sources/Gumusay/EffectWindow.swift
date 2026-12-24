@@ -63,7 +63,7 @@ private struct EffectPanel: View {
                 BandTable(effect: effect, strip: strip)
             } else {
                 if effect.plugin == Plugin.ducker { FollowPicker(effect: effect, strip: strip) }
-                if ["Gumusay:compressor", "Gumusay:gate", "Gumusay:de-esser", Plugin.ducker].contains(effect.plugin) { ReductionMeter(id: id) }
+                if ["Gumusay:compressor", "Gumusay:gate", "Gumusay:de-esser", "Gumusay:limiter", Plugin.ducker].contains(effect.plugin) { ReductionMeter(id: id) }
                 SettingsList(effect: effect, strip: strip)
             }
         }
@@ -133,7 +133,7 @@ private struct SettingsList: View {
                     SettingControl(setting: setting, effect: effect.id, strip: strip, width: 210)
                 }
                 // The note says how long it is.
-                .disabled(setting.id == "time" && hasNote)
+                .disabled(["time", "speed"].contains(setting.id) && hasNote)
             }
         }
     }

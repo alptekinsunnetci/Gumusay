@@ -135,7 +135,8 @@ public final class AudioEngine {
     /// Makes the engine play this project. Returns the names of the audio
     /// files and plug-ins that could not be loaded; the rest plays.
     @discardableResult
-    public func apply(_ new: Project) -> [String] {
+    public func apply(_ wanted: Project) -> [String] {
+        let new = wanted.withSoftSeams()
         var failed: [String] = []
         let old = project
         project = new

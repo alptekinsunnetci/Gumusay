@@ -491,9 +491,11 @@ final class Session: ObservableObject {
     }
 
     func addParts(_ files: [URL], name: String, start: Double) {
+        var clip: UUID?
         change { project in
-            project.addParts(files.compactMap { url in engine.length(of: url).map { project.addFile(url.path, length: $0) } }, name: name, start: start)
+            clip = project.addParts(files.compactMap { url in engine.length(of: url).map { project.addFile(url.path, length: $0) } }, name: name, start: start)
         }
+        if files.count > 1, let clip { selection = [clip] } // so that the keys choose among them
     }
 
     /// Adds what the AI wrote from words, and listens to it if the project has

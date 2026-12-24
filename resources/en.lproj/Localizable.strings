@@ -287,7 +287,7 @@
 "Ton" = "Key";
 "Şarkıdan duysun" = "Hear it from the song";
 "Kaç deneme" = "Attempts";
-"Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok denemede yalnızca ilki duyulur, öbürlerinin kanalı susturulmuş gelir." = "The model understands descriptions best in English. Of several attempts only the first is heard; the tracks of the others are muted.";
+"Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok deneme tek bir klibin kayıtları olarak gelir: önce ilki duyulur, ⌥↓ sonrakine geçer." = "The model understands descriptions best in English. Several attempts come as the takes of one clip: you hear the first, and ⌥↓ goes to the next.";
 "En çok 5 dakikalık bir bölüm olabilir. Önce daha kısa bir döngü aralığı seçin." = "It can be 5 minutes at most. Choose a shorter loop first.";
 "Diskte yeterli yer yok: %@ daha gerekiyor." = "There is not enough space on the disk: %@ more is needed.";
 "Parti bu Mac'te yazılır; şarkınız hiçbir yere gönderilmez." = "The part is written on this Mac; your song is not sent anywhere.";

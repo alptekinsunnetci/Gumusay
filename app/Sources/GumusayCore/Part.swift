@@ -158,21 +158,27 @@ extension Project {
         let start = max(request.start, passage.lowerBound - Self.seam)
         let end = min(request.start + file.length, passage.upperBound + Self.seam)
         guard end - start >= Self.shortestClip else { return nil }
-        let clip = Clip(file: file.id, start: start, offset: start - request.start, length: end - start)
+        var clip = Clip(file: file.id, start: start, offset: start - request.start, length: end - start)
+        let old = tracks[row].clips.first { $0.start < start + 0.000_1 && $0.end > end - 0.000_1 }
+        if let old, old.file != nil, !old.isStretched, old.gain == 0 {
+            // What was there stays a take, and so do its own takes.
+            var takes = old.takes.isEmpty ? [Clip.Take(file: old.file, origin: old.offset)] : old.takes
+            let passage = old.start - old.offset + takes[old.take].origin
+            takes.append(Clip.Take(file: file.id, origin: passage - request.start))
+            (clip.takes, clip.take) = (takes, takes.count - 1)
+        }
         place(clip, on: row)
         return clip.id
     }
 
-    /// Puts what the AI wrote on new tracks at the end. If it wrote several,
-    /// only the first is heard. Returns the new clips.
+    /// Puts what the AI wrote on a new track at the end. If it wrote several,
+    /// they are takes, and the first is heard. Returns the new clip.
     @discardableResult
-    public mutating func addParts(_ files: [AudioFile], name: String, start: Double) -> [UUID] {
-        files.enumerated().map { index, file in
-            let clip = Clip(file: file.id, start: start, length: file.length)
-            var track = Track(name: files.count == 1 ? name : "\(name) \(index + 1)", clips: [clip])
-            track.mute = index > 0
-            tracks.append(track)
-            return clip.id
-        }
+    public mutating func addParts(_ files: [AudioFile], name: String, start: Double) -> UUID? {
+        guard let first = files.first else { return nil }
+        var clip = Clip(file: first.id, start: start, length: files.map(\.length).max() ?? 0)
+        if files.count > 1 { clip.takes = files.map { Clip.Take(file: $0.id) } }
+        tracks.append(Track(name: name, clips: [clip]))
+        return clip.id
     }
 }

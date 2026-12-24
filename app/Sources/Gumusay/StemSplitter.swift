@@ -310,7 +310,7 @@ struct PartDialog: View {
                 }
             }
             Text(question.rewriting == nil
-                ? L("Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok denemede yalnızca ilki duyulur, öbürlerinin kanalı susturulmuş gelir.")
+                ? L("Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok deneme tek bir klibin kayıtları olarak gelir: önce ilki duyulur, ⌥↓ sonrakine geçer.")
                 : L("Açıklamayı İngilizce yazarsanız model daha iyi anlar."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if !downloaded {

@@ -339,6 +339,8 @@
 "Tempo, ölçü ve ton" = "Tempo, signature and key";
 "%@ vuruş/dk" = "%@ BPM";
 "Belirtilmedi" = "Not set";
+"Izgara şarkıyı izlesin" = "Let the grid follow the song";
+"Bu şarkının temposu sabit değil. Izgara onunla hızlanıp yavaşlar, metronom ve notalar da öyle. Ölçü yanlış vuruşta başlıyorsa tempo penceresindeki oklarla bir vuruş kaydırın." = "The tempo of this song is not steady. The grid gets faster and slower with it, and so do the metronome and the notes. If the bars begin on the wrong beat, move them by a beat with the arrows in the tempo window.";
 "Bu şarkının temposu sabit değil; bu yaklaşık bir değer ve ızgara şarkıyla her yerde örtüşmez." = "The tempo of this song is not steady; this is an approximate value, and the grid will not match the song everywhere.";
 "Dinleyip bul…" = "Hear It in the Song…";
 "Düzenli bir vuruş duyulmadı." = "No regular beat was heard.";

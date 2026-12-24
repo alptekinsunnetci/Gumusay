@@ -175,6 +175,20 @@ extension Project {
         }
     }
 
+    /// Where the grid follows a song its bars begin so many beats earlier in
+    /// the music. Returns whether it does.
+    mutating func shiftBars(by beats: Int) -> Bool {
+        let map = tempoMap
+        guard !map.isConstant, map.parts.allSatisfy({ ($0.tempo.beats, $0.tempo.unit) == (tempo.beats, tempo.unit) }),
+              let clip = clips.filter({ !$0.hasNotes }).max(by: { $0.length < $1.length }) else { return false }
+        let beat = tempo.beat / tempo.quarter, last = map.bar(at: clip.end)
+        let bars = (0...last + 1).map { map.seconds(at: map.quarters(at: map.start(ofBar: $0)) - Double(beats) * beat) - clip.start }
+            .filter { $0 > -0.001 && $0 <= clip.length + 0.001 }
+        guard bars.count > 1 else { return false }
+        follow(bars, ofClip: clip.id, bpm: map.tempo(at: clip.start).bpm)
+        return true
+    }
+
     /// In seconds; what nobody hears.
     private static let nearlyThere = 0.025
 }

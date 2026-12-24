@@ -43,6 +43,8 @@ Bir bölümü olana kadar söylemek veya çalmak için döngü aralığını üz
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
 
+Metronomsuz çalanlar yer yer hızlanır, yavaşlar. Gümüşay bunu duyarsa **ızgaranın şarkıyı izlemesini** önerir: projenin her ölçüsü müzikte başladığı yerde başlar, böylece metronom, yeni notalar ve ızgara kayıtla birlikte gider; kaydın kendisi değişmez. En iyi sonucu davul gibi belirgin bir vuruş verir.
+
 İsterseniz tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler olduğu gibi kalır; temponun peşinden giden klipler hariç.
 
 Şarkının temposu ve ölçüsü yolda değişebilir. Çalma çizgisini yeni bölümün başına koyun, **Çalma > Buradan sonra başka tempo…** (⌥⇧⌘T) komutunu seçin ve tempoyu yazın. Tempo penceresi bütün değişiklikleri, cetvel de yerlerini gösterir; metronom, ızgara ve notalar onlara uyar. Bölümleri taşır veya çoğaltırsanız tempoları da birlikte gider. Değişiklikler MIDI ve DAWproject dosyalarıyla başka programlara gider, oradan da gelir.
@@ -141,6 +143,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.16 | Yapay zekânın denemeleri kayıt olarak, çıtırtısız geçişler | Yayımlandı |
 | 0.17 | Şarkının akorları: bulma, düzeltme, çaldırma | Yayımlandı |
 | 0.18 | Yolda temposu ve ölçüsü değişen şarkılar | Yayımlandı |
+| 0.19 | Metronomsuz çalınan şarkıları izleyen ızgara | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

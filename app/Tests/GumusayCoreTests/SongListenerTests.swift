@@ -131,6 +131,27 @@ final class SongListenerTests: XCTestCase {
         XCTAssertEqual(project.tempoMap, before)
     }
 
+    func testMovesTheBarsOfASongByABeat() {
+        var project = Project()
+        project.addTrack(name: "Song", file: project.addFile("/song.wav", length: 40), start: 0)
+        // Every bar takes a bit longer than the one before.
+        var bars = [0.5]
+        for bar in 0..<16 { bars.append(bars[bar] + 2 + 0.04 * Double(bar)) }
+        project.follow(bars, ofClip: project.clips[0].id, bpm: 120)
+        func beats(_ project: Project) -> [Double] {
+            let map = project.tempoMap, start = project.clips[0].start
+            return bars.dropFirst(2).map { time in
+                let quarters = map.quarters(at: start + time) / 4
+                return (quarters - quarters.rounded(.down)) * 4
+            }
+        }
+        for beat in beats(project) { XCTAssertEqual(min(beat, 4 - beat), 0, accuracy: 0.06) }
+        project.moveAudio(beats: 1)
+        for beat in beats(project) { XCTAssertEqual(beat, 1, accuracy: 0.08) }
+        project.moveAudio(beats: -1)
+        for beat in beats(project) { XCTAssertEqual(min(beat, 4 - beat), 0, accuracy: 0.1) }
+    }
+
     func testChordsOfAPadAreOnTheGridOfTheProject() {
         // Without drums the beat is hard to hear, but the project knows it.
         let rate = 22050.0, bar = 240 / 97.0

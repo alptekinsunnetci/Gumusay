@@ -59,6 +59,8 @@ Tracktion Engine has a virtual device that gets the notes of all MIDI keyboards,
 
 On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tempo is right in 72 % and in 92 % if half and double count; of the 836 whose key is known it is right in 61 %, and another 12 % are a fifth away. So the window always lets the user correct what was heard. The datasets are not part of the repository.
 
+The tempo is steady if the phase of the rhythm stays the same over the whole song. If it does not, `BeatFollower` looks for every single beat: it measures twice a second how long a beat is around there, chooses the way through these lengths that jumps least, and then finds the chain of beats on the strongest changes whose steps are that long, as Ellis described it in 2007. `Project.follow` makes changes of the tempo from the bars, as few as keep every bar within 25 ms of where it was heard. Of the 158 songs of GTZAN whose tempo is found but not steady, the beats agree with the annotated ones by an F-measure of 0.77 instead of 0.48 for an even grid; for the beginnings of bars it is 0.45 instead of 0.29, so the arrows in the tempo window still move the bars by a beat.
+
 `Project.setTempo` keeps notes in their bars, and `alignAudio` moves the audio, with its automation, until its bars are there too.
 
 ### Chords

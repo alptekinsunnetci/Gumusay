@@ -4,7 +4,8 @@
 """Writes a short synthetic song as three WAV files, for pictures and trying
 things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 
---mix also writes Song.wav, all three together. --project also writes
+--mix also writes Song.wav, all three together. --live also writes Live.wav,
+three times that song by people who get faster and slower. --project also writes
 Demo.gumusay, a project with the three files in several clips."""
 import json
 import math
@@ -56,6 +57,16 @@ if "--mix" in sys.argv:
         with wave.open(str(folder / name)) as part:
             parts.append(struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())))
     save("Song.wav", lambda t: 0.6 * sum(part[round(t * RATE)] for part in parts) / 32768)
+if "--live" in sys.argv:
+    with wave.open(str(folder / "Song.wav")) as part:
+        song = struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())) * 3
+    place, live = 0.0, bytearray()
+    while place < len(song) - 1:
+        live += struct.pack("<h", song[int(place)])
+        place += 1 + 0.12 * math.sin(2 * math.pi * place / len(song))
+    with wave.open(str(folder / "Live.wav"), "wb") as out:
+        out.setparams((1, 2, RATE, 0, "NONE", ""))
+        out.writeframes(live)
 if "--project" in sys.argv:
     def new_id():
         return str(uuid.UUID(int=noise.getrandbits(128), version=4)).upper()

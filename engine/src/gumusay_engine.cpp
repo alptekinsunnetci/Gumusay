@@ -1086,12 +1086,13 @@ void gm_set_metronome (GMEngine* e, bool on, int countIn)
 
 void gm_set_loop (GMEngine* e, bool on, double start, double end)
 {
+    if (gm_is_recording (e))
+        return;
     e->looping = on && end - start >= 0.1;
     auto& transport = e->edit->getTransport();
     if (e->looping)
         transport.setLoopRange ({ te::TimePosition::fromSeconds (start), te::TimePosition::fromSeconds (end) });
-    if (! gm_is_recording (e))
-        transport.looping = e->looping;
+    transport.looping = e->looping;
 }
 
 //==============================================================================
@@ -1099,8 +1100,21 @@ void gm_play (GMEngine* e) { e->edit->getTransport().play (false); }
 
 void gm_stop (GMEngine* e)
 {
-    e->edit->getTransport().stop (false, false);
-    e->edit->getTransport().looping = e->looping;
+    auto& transport = e->edit->getTransport();
+    if (gm_is_recording (e) && transport.looping)
+    {
+        // Else the engine cuts the file into one for each round.
+        auto* context = transport.getCurrentPlaybackContext();
+        const auto position = context != nullptr ? context->getPosition() : transport.getPosition();
+        transport.looping = false;
+        transport.stop (false, false);
+        transport.setPosition (position);
+    }
+    else
+    {
+        transport.stop (false, false);
+    }
+    transport.looping = e->looping;
 }
 
 bool gm_is_playing (GMEngine* e) { return e->edit->getTransport().isPlaying(); }
@@ -1122,17 +1136,27 @@ bool gm_record (GMEngine* e, const char* folder)
     behaviour.recordings.createDirectory();
     ui.lastMessage = {};
     e->takes.clear();
-    e->edit->getTransport().looping = false; // would make many takes of one
+    auto& transport = e->edit->getTransport();
+    const auto range = transport.getLoopRange();
+    // The engine does not do it with shorter ones.
+    const bool rounds = e->looping && range.getLength().inSeconds() >= 2;
+    if (rounds)
+    {
+        transport.stop (false, false);
+        transport.setPosition (range.getStart());
+    }
+    transport.looping = false; // else there is no way to the count-in
     const bool ready = e->prepareToRecord();
+    transport.looping = rounds;
     if (ready)
-        e->edit->getTransport().record (false);
+        transport.record (false);
     e->findTakes();
     if (! e->takes.empty())
         return true;
     if (! ready)
         ui.lastMessage = "The audio device does not run";
-    e->edit->getTransport().stop (true, false);
-    e->edit->getTransport().looping = e->looping;
+    transport.stop (true, false);
+    transport.looping = e->looping;
     return e->fail (ui.lastMessage);
 }
 

@@ -117,8 +117,7 @@ public enum BandRole: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// In dB, so that together they do not clip and the drums and the bass
-    /// carry the song.
+    /// The fader until the instrument was heard, in dB.
     var volume: Double {
         switch self {
         case .drums: -6
@@ -127,6 +126,24 @@ public enum BandRole: String, CaseIterable, Identifiable, Sendable {
         case .arpeggio: -13
         case .pad: -17
         }
+    }
+
+    /// How loud it is in the band, in LUFS: the drums and the bass carry the
+    /// song, and together they do not clip.
+    var loudness: Double {
+        switch self {
+        case .drums: -22
+        case .bass: -25
+        case .chords: -27
+        case .arpeggio: -30
+        case .pad: -31
+        }
+    }
+
+    /// The fader for an instrument that is heard like this without it. Those of
+    /// macOS are up to 20 dB quieter than our own.
+    public func volume(for sound: TrackSound) -> Double {
+        sound.isSilent ? volume : min(6, max(-30, ((loudness - sound.loudness) * 2).rounded() / 2))
     }
 
     var pan: Double { self == .chords ? -0.2 : self == .arpeggio ? 0.25 : 0 }
@@ -357,6 +374,18 @@ extension Project {
         public init(style: BandStyle, roles: Set<BandRole>? = nil, line: ChordLine? = nil, repeats: Int = 2, start: Double = 0, key: Key? = nil) {
             (self.style, self.roles, self.line, self.repeats, self.start, self.key) = (style, roles ?? Set(style.roles), line, repeats, start, key)
         }
+    }
+
+    /// The first seconds of a player without its fader, to hear how loud the
+    /// instrument is.
+    public func tasting(_ player: UUID, seconds: Double = 8) -> Project {
+        var project = beforeFader(player)
+        for row in project.tracks.indices {
+            guard project.tracks[row].id == player, var clip = project.tracks[row].clips.first else { project.tracks[row].clips = []; continue }
+            (clip.start, clip.length) = (0, min(clip.length, seconds))
+            project.tracks[row].clips = [clip]
+        }
+        return project
     }
 
     /// The styles for a time in the song: any for one that has nothing yet.

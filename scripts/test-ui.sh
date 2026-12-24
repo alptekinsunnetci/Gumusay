@@ -233,6 +233,30 @@ ui doubleclick 330 151
 points "remove a point" "5:0.5"
 for _ in 1 2 3 4; do undo; done
 points "undo the automation" ""
+
+# The fader writes automation while the song plays.
+ui key 36
+ui key 13
+ui key 49
+sleep 1
+ui drag 96 188 -50 0
+screencapture -x "$OUT/writing-en.png"
+ui key 49
+ui key 13
+has_written() {
+	python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+points = json.load(open(sys.argv[1]))["project"]["tracks"][0]["automation"][0]["points"]
+print("     ", [(round(p["time"], 2), round(p["value"], 2)) for p in points])
+assert 3 <= len(points) <= 14 and 0.5 < points[0]["time"] < 6 and points[-1]["time"] - points[0]["time"] > 0.4, "FAIL: when it was written"
+assert abs(points[0]["value"] - 0.64) < 0.01 and points[-1]["value"] < 0.4, "FAIL: what was written"
+assert [p["time"] for p in points] == sorted(p["time"] for p in points)
+END
+}
+soon "write automation with a fader" has_written
+undo
+points "undo what was written" ""
+ui click 525 129
 ui key 0
 
 # Of the two VST3 plug-ins one crashes, which must not take the app with it.

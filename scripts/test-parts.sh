@@ -49,6 +49,7 @@ if [ -n "${BEFORE:-}" ]; then
 		assert first["event"] == "downloading" and first["fraction"] * 6_669_355_440 >= int(sys.argv[2]), "it began again"
 	END
 fi
+grep '"chosen"' "$WORK/log" || fail "it did not choose from several takes"
 python3 scripts/check-part.py "$WORK/part.wav" 16 6
 [ -z "$(find "$MODELS" -name '*.part')" ] || fail "it left something of the download behind"
 

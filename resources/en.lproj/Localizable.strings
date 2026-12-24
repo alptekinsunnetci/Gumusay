@@ -929,3 +929,32 @@
 "Pembe" = "Pink";
 "Mor" = "Purple";
 "Gri" = "Gray";
+
+/* Another key, and what the assistant learned with it */
+"Tonu değiştir…" = "Transpose…";
+"Tonu değiştir" = "Transpose";
+"%@ yarım ses" = "%@ semitones";
+"Şimdi: %@" = "Now: %@";
+"Hız değişmez. Kayıtlar esnetilir, notalar başka tuşlara taşınır; akorlar, ton ve makam bütün şarkıyla birlikte gider. İnsan sesi birkaç yarım sesten fazlasında değişmiş duyulur." = "The speed stays. Recordings are stretched, notes go to other keys, and the chords, the key and the makam follow the whole song. A voice sounds altered beyond a few semitones.";
+"Bu kadar tizleştirilemez veya pesleştirilemez." = "It cannot go that high or low.";
+"Bütün şarkı: %@" = "Whole song: %@";
+"Şarkı zaten bu tonda." = "The song is in this key already.";
+"Şarkının tonunu bilmiyorum. Önce Çalma > Tempoyu ve tonu şarkıdan bul deyin." = "I do not know the key of the song. Choose Playback > Find Tempo and Key of the Song first.";
+"Bu yalnızca üzerinde nota olan kanallarda yapılabilir." = "This only works on tracks with notes.";
+"Notaları %@ çal: %@" = "Play the notes %@: %@";
+"ızgarada" = "on the grid";
+"insan çalmış gibi" = "as a person would";
+"swing ile" = "with swing";
+"daha yumuşak" = "softer";
+"daha sert" = "harder";
+"bağlı" = "legato";
+"kısa kısa" = "staccato";
+"tıngırdatarak" = "strummed";
+"Kanalı çoğalt: %@" = "Duplicate track: %@";
+"Makam: %@, karar %@" = "Makam: %@, tonic %@";
+"Makamı kaldır, piyanonun perdelerine dön" = "No makam, back to the tuning of a piano";
+"Metronomu aç" = "Metronome on";
+"Metronomu kapat" = "Metronome off";
+"Yüzde %ld hızda çal (proje değişmez)" = "Play at %ld percent speed (the project does not change)";
+"Çalışma hızını kapat" = "Practice speed off";
+"Projeyi kaydet ve bu hâlini “%@” adıyla sakla" = "Save the project and keep this version as “%@”";

@@ -74,6 +74,10 @@ final class AssistantExamTests: XCTestCase {
                 case .removeEffect(let ids, let plugin): return each(ids, "remove \(plugin)")
                 case .tempo(let bpm): return ["tempo \(number(bpm, from: project.tempo.bpm))"]
                 case .play(let instrument, _): return ["play \(instrument.rawValue)"]
+                case .transpose(let ids, let by): return each(ids, "transpose \(by)")
+                case .playNotes(let ids, let feel): return each(ids, "play \(feel)")
+                case .duplicate(let ids): return each(ids, "duplicate")
+                case .keepVersion: return ["keep"]
                 case .loopSection, .loopBars:
                     // A section and its bars are the same loop.
                     var song = project
@@ -86,8 +90,22 @@ final class AssistantExamTests: XCTestCase {
         return parts(a) == parts(b)
     }
 
-    // The first four were there while the text for the model was written. The
-    // last two were written afterwards.
+    /// With instruments, whose notes can change, and a key.
+    private static func band(bpm: Double, bars: Int, _ sung: [Project.Track], _ played: [(String, plugin: String)], _ sections: [(String, Int)], key: Key) -> Project {
+        var project = AssistantTests.project(bpm: bpm, bars: bars, sung, sections, all: true)
+        project.key = key
+        for (name, plugin) in played {
+            var track = AssistantTests.track(name, -6)
+            track.instrument = Project.Effect(plugin: plugin, name: name)
+            project.tracks.append(track)
+            let clip = project.addClip(on: track.id, start: 0, length: project.length)!
+            project.setNotes([Note(start: 0, length: 1, pitch: 50, velocity: 80), Note(start: 1.1, length: 1, pitch: 53, velocity: 80)], of: clip)
+        }
+        return project
+    }
+
+    // Those that are "known" or "seen" were there while the text for the model
+    // was written. The "new" ones were written without a look at its answers.
     private static let exams = [
         Exam(name: "Turkish, known", project: AssistantTests.project(bpm: 96, bars: 32, [
             AssistantTests.track("Vokal"), AssistantTests.track("Geri Vokal", -6), AssistantTests.track("Davul", -3), AssistantTests.track("Bas", -2, "compressor"), AssistantTests.track("Gitar", -5, pan: -0.3), AssistantTests.track("Piyano", -8, mute: true),
@@ -281,6 +299,95 @@ final class AssistantExamTests: XCTestCase {
             the esses of the choir hurt my ears | {"do":"add_effect","tracks":["Choir"],"effect":"de-esser"}
             whenever the cajon hits, the upright bass should dip | {"do":"duck","tracks":["Upright Bass"],"under":"Cajon"}
             lower the choir whenever the singer sings | {"do":"duck","tracks":["Choir"],"under":"Singer"}
+            """#),
+        Exam(name: "Turkish band, seen", project: band(bpm: 92, bars: 32, [AssistantTests.track("Vokal", -2), AssistantTests.track("Elektro Gitar", -6)],
+            [("Davul", "Gumusay:drums"), ("Bas", "Gumusay:synth-bass"), ("Piyano", "Gumusay:piano"), ("Yaylılar", "GM:48")], [("Kıta", 1), ("Nakarat", 9), ("Köprü", 17), ("Son", 25)], key: Key(note: 9, minor: true)), selected: 4, requests: #"""
+            şarkıyı yarım ses pesleştir | {"do":"transpose","tracks":["Master"],"semitones":-1}
+            şarkı bana çok tiz, iki yarım ses aşağı al | {"do":"transpose","tracks":["Master"],"semitones":-2}
+            şarkıyı Do minöre taşı | {"do":"change_key","key":"C minor"}
+            piyanoyu bir oktav yukarı al | {"do":"transpose","tracks":["Piyano"],"semitones":12}
+            elektro gitarı amfiden geçir | {"do":"add_effect","tracks":["Elektro Gitar"],"effect":"amp"}
+            tüm şarkıya limiter koy | {"do":"add_effect","tracks":["Master"],"effect":"limiter"}
+            piyanoya tremolo ver | {"do":"add_effect","tracks":["Piyano"],"effect":"tremolo"}
+            yaylılar daha geniş duyulsun | {"do":"add_effect","tracks":["Yaylılar"],"effect":"width"}
+            piyano robot gibi çalıyor, insan çalmış gibi olsun | {"do":"play_notes","tracks":["Piyano"],"how":"human"}
+            davula swing kat | {"do":"play_notes","tracks":["Davul"],"how":"swing"}
+            piyanonun notalarını ızgaraya oturt | {"do":"play_notes","tracks":["Piyano"],"how":"on_grid"}
+            yaylılar legato çalsın | {"do":"play_notes","tracks":["Yaylılar"],"how":"smooth"}
+            şarkıyı çalışmak için yüzde 70 hızda çal | {"do":"practice","percent":70}
+            gitar solosunu çıkaracağım, yarı hızda dinlet | {"do":"practice","percent":50}
+            normal hıza dön | {"do":"practice","percent":100}
+            tempoyu 80 yap | {"do":"tempo","bpm":80}
+            şarkıyı biraz yavaşlat ama çalışmak için, proje değişmesin | {"do":"practice","percent":80} | {"do":"practice","percent":90}
+            hicaz makamına geç | {"do":"makam","makam":"Hicaz","last_note":"as_written"}
+            enstrümanları uşşak perdelerine göre akortla, karar re olsun | {"do":"makam","makam":"Uşşak","last_note":"D"}
+            metronomu aç | {"do":"metronome_on"}
+            klik sesini kapat | {"do":"metronome_off"}
+            bası çoğalt | {"do":"duplicate","tracks":["Bas"]}
+            bu hâlini "miks öncesi" diye sakla | {"do":"save_version","name":"miks öncesi"}
+            elektro gitarı kopyala ve kopyasını sola al | {"do":"duplicate","tracks":["Elektro Gitar"]} | {"do":"none"}
+            piyanoyu biraz daha yumuşak tuşeyle çal | {"do":"play_notes","tracks":["Piyano"],"how":"softer"}
+            """#),
+        Exam(name: "English band, seen", project: band(bpm: 124, bars: 32, [AssistantTests.track("Lead Vocal", -2), AssistantTests.track("Guitar", -6)],
+            [("Drums", "GM:drums"), ("Bass", "GM:33"), ("Rhodes", "Gumusay:electric-piano"), ("Synth", "GM:81")], [("Verse", 1), ("Chorus", 9), ("Break", 25)], key: Key(note: 7, minor: false)), requests: #"""
+            move the whole song up a semitone | {"do":"transpose","tracks":["Master"],"semitones":1}
+            it is too high for me, take it down three semitones | {"do":"transpose","tracks":["Master"],"semitones":-3}
+            put the song in E major | {"do":"change_key","key":"E major"}
+            drop the synth an octave | {"do":"transpose","tracks":["Synth"],"semitones":-12}
+            run the guitar through an amp | {"do":"add_effect","tracks":["Guitar"],"effect":"amp"}
+            put a limiter on the master | {"do":"add_effect","tracks":["Master"],"effect":"limiter"}
+            give the rhodes a phaser | {"do":"add_effect","tracks":["Rhodes"],"effect":"phaser"}
+            the drums sound like a machine, humanize them | {"do":"play_notes","tracks":["Drums"],"how":"human"}
+            quantize the rhodes | {"do":"play_notes","tracks":["Rhodes"],"how":"on_grid"}
+            make the drums swing | {"do":"play_notes","tracks":["Drums"],"how":"swing"}
+            play the synth staccato | {"do":"play_notes","tracks":["Synth"],"how":"short"}
+            strum the rhodes chords | {"do":"play_notes","tracks":["Rhodes"],"how":"strummed"}
+            play it at 60 percent so I can practice | {"do":"practice","percent":60}
+            back to full speed | {"do":"practice","percent":100}
+            turn on the click | {"do":"metronome_on"}
+            duplicate the lead vocal | {"do":"duplicate","tracks":["Lead Vocal"]}
+            save this version as rough mix | {"do":"save_version","name":"rough mix"}
+            ~turn the synth down | {"do":"quieter","tracks":["Synth"],"db":4}
+            """#),
+        Exam(name: "Turkish band, new", project: band(bpm: 76, bars: 24, [AssistantTests.track("Ayşe", -2), AssistantTests.track("Ud", -5)],
+            [("Bendir", "Gumusay:hand-drums"), ("Kanun", "GM:15"), ("Org", "Gumusay:organ"), ("Kontrbas", "GM:32")], [("Giriş", 1), ("Söz", 5), ("Nakarat", 13)], key: Key(note: 2, minor: true)), selected: 1, requests: #"""
+            bütün şarkıyı bir tam ses tizleştir | {"do":"transpose","tracks":["Master"],"semitones":2}
+            Ayşe'nin sesine göre üç yarım ses indir şarkıyı | {"do":"transpose","tracks":["Master"],"semitones":-3}
+            şarkının tonu Mi minör olsun | {"do":"change_key","key":"E minor"}
+            orgu bir oktav aşağıdan çaldır | {"do":"transpose","tracks":["Org"],"semitones":-12}
+            uda gitar amfisi ekle | {"do":"add_effect","tracks":["Ud"],"effect":"amp"}
+            orga phaser koy | {"do":"add_effect","tracks":["Org"],"effect":"phaser"}
+            org makine gibi duruyor, biraz canlandır | {"do":"play_notes","tracks":["Org"],"how":"human"}
+            bendir vuruşlarını tam ızgaraya çek | {"do":"play_notes","tracks":["Bendir"],"how":"on_grid"}
+            kanunu daha sert çalsın | {"do":"play_notes","tracks":["Kanun"],"how":"harder"}
+            kontrbas notaları kısa kısa olsun | {"do":"play_notes","tracks":["Kontrbas"],"how":"short"}
+            kulaktan çıkarmak istiyorum, yüzde 60 hızla çal | {"do":"practice","percent":60}
+            saba makamında çalalım | {"do":"makam","makam":"Saba","last_note":"as_written"}
+            makamı kaldır, piyano akordu olsun | {"do":"makam","makam":"none","last_note":"as_written"}
+            metronom çalsın | {"do":"metronome_on"}
+            kanun kanalının bir kopyasını çıkar | {"do":"duplicate","tracks":["Kanun"]}
+            şu anki hâlini "ilk deneme" adıyla kaydet | {"do":"save_version","name":"ilk deneme"}
+            ~udu biraz kıs | {"do":"quieter","tracks":["Ud"],"db":2}
+            nakaratı döngüye al ve yarı hızda çal | {"do":"loop_section","section":"Nakarat"},{"do":"practice","percent":50}
+            """#),
+        Exam(name: "English band, new", project: band(bpm: 100, bars: 24, [AssistantTests.track("Tom's Voice", -2), AssistantTests.track("Strat", -6)],
+            [("Kit", "Gumusay:drums"), ("Sub", "Gumusay:synth-bass"), ("Grand", "Gumusay:piano"), ("Pads", "GM:89")], [("Intro", 1), ("Verse", 5), ("Hook", 13)], key: Key(note: 4, minor: true)), requests: #"""
+            transpose everything two semitones up | {"do":"transpose","tracks":["Master"],"semitones":2}
+            can we do this song in A minor | {"do":"change_key","key":"A minor"}
+            play the grand one octave higher | {"do":"transpose","tracks":["Grand"],"semitones":12}
+            I want the strat to sound like it is played through a tube amp | {"do":"add_effect","tracks":["Strat"],"effect":"amp"}
+            make the pads wider | {"do":"add_effect","tracks":["Pads"],"effect":"width"}
+            add tremolo to the strat | {"do":"add_effect","tracks":["Strat"],"effect":"tremolo"}
+            the grand is too robotic | {"do":"play_notes","tracks":["Grand"],"how":"human"}
+            snap the sub to the grid | {"do":"play_notes","tracks":["Sub"],"how":"on_grid"}
+            the pads should be legato | {"do":"play_notes","tracks":["Pads"],"how":"smooth"}
+            give the kit a swing feel | {"do":"play_notes","tracks":["Kit"],"how":"swing"}
+            slow it to 75% while I learn the solo | {"do":"practice","percent":75}
+            switch the metronome off | {"do":"metronome_off"}
+            make a copy of the strat track | {"do":"duplicate","tracks":["Strat"]}
+            keep this state as "before vocals" | {"do":"save_version","name":"before vocals"}
+            ~set the song a little faster | {"do":"tempo","bpm":110}
+            loop the hook at half speed | {"do":"loop_section","section":"Hook"},{"do":"practice","percent":50}
             """#),
     ]
 }

@@ -12,6 +12,8 @@ public enum PracticeSpeed {
     public static func next(to speed: Double, faster: Bool) -> Double {
         (faster ? all.first { $0 > speed + 0.001 } : all.last { $0 < speed - 0.001 }) ?? speed
     }
+
+    public static func nearest(to speed: Double) -> Double { all.min { abs($0 - speed) < abs($1 - speed) }! }
 }
 
 extension Project {

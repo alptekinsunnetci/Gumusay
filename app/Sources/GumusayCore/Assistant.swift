@@ -26,6 +26,17 @@ public enum ProjectCommand: Equatable, Sendable {
     /// Counted from 1, as in the ruler; both bars are played.
     case loopBars(ClosedRange<Int>)
     case stopLoop
+    /// In semitones.
+    case transpose([UUID], by: Int)
+    /// Of the tracks that have notes.
+    case playNotes([UUID], NoteFeel)
+    /// nil is the piano again.
+    case tuneTo(Intonation?)
+    case duplicate([UUID])
+    /// These are not in the project: how fast it plays to practise, and the
+    /// click.
+    case practise(speed: Double)
+    case metronome(Bool)
     /// Of the whole song, in bars.
     case fadeIn(Double)
     case fadeOut(Double)
@@ -42,11 +53,21 @@ public enum ProjectCommand: Equatable, Sendable {
     case toAudio(UUID)
     /// Of the whole song, near to that of a file.
     case matchTone
+    /// Saves it, which can need a name for the project.
+    case keepVersion(String)
+
+    /// Otherwise there is nothing to undo.
+    public var changesProject: Bool {
+        switch self {
+        case .practise, .metronome: false
+        default: !asks
+        }
+    }
 
     /// Whether it needs a window, and so comes last.
     public var asks: Bool {
         switch self {
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone: true
+        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .keepVersion: true
         default: false
         }
     }
@@ -66,7 +87,10 @@ public enum AssistantModel {
 /// Turns a request in the user's own words into commands, with a language
 /// model that runs on the Mac.
 public enum Assistant {
-    public static let effects = ["eq", "compressor", "gate", "reverb", "delay", "chorus", "drive", "de-esser"]
+    public static let effects = ["eq", "compressor", "gate", "reverb", "delay", "chorus", "drive", "de-esser", "amp", "limiter", "tremolo", "phaser", "width"]
+
+    /// The karar as it is usually written, and no makam at all.
+    private static let written = "as_written", piano = "none"
 
     // MARK: What the model may write
 
@@ -107,13 +131,15 @@ public enum Assistant {
         forms = forms.flatMap { which in [
             #"{"do":"<=louder|quieter|set_volume>",\#(which),"db":<number>}"#,
             #"{"do":"pan",\#(which),"to":<number>}"#,
+            #"{"do":"transpose",\#(which),"semitones":<number>}"#,
             #"{"do":"<=add_effect|remove_effect>",\#(which),"effect":"<=\#(effects.joined(separator: "|"))>"}"#,
         ] }
         if !tracks.isEmpty {
             forms += [
-                #"{"do":"<=mute|unmute|solo|unsolo|delete|fix_timing|reduce_noise|soften_s|remove_silence>","tracks":<+\#(tracks)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete|duplicate|fix_timing|reduce_noise|soften_s|remove_silence>","tracks":<+\#(tracks)>}"#,
                 #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
+                #"{"do":"play_notes","tracks":<+\#(tracks)>,"how":"<=\#(NoteFeel.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
                 #"{"do":"<=tune|add_harmony|to_audio>","track":"<=\#(tracks)>"}"#,
             ]
             if project.tracks.count > 1 {
@@ -134,7 +160,11 @@ public enum Assistant {
             #"{"do":"loop_bars","from":<number>,"to":<number>}"#,
             #"{"do":"<=fade_in|fade_out>","bars":<number>}"#,
             #"{"do":"new_part","instrument":"<=\#(PartInstrument.allCases.map(\.rawValue).joined(separator: "|"))>","style":<text>}"#,
-            #"{"do":"<=stop_loop|balance|match_tone|none>"}"#,
+            #"{"do":"change_key","key":"<=\#(Key.all.map(\.text).joined(separator: "|"))>"}"#,
+            #"{"do":"makam","makam":"<=\#(Makam.all.map(\.name).joined(separator: "|"))|\#(piano)>","last_note":"<=\#(written)|\#(Key.notes.joined(separator: "|"))>"}"#,
+            #"{"do":"practice","percent":<number>}"#,
+            #"{"do":"save_version","name":<text>}"#,
+            #"{"do":"<=stop_loop|balance|match_tone|metronome_on|metronome_off|none>"}"#,
         ]
     }
 
@@ -151,7 +181,7 @@ public enum Assistant {
         {"do":"solo","tracks":["A"]} to hear only these tracks, and {"do":"unsolo","tracks":["A"]}
         {"do":"rename","track":"A","name":"New Name"}
         {"do":"delete","tracks":["A"]} deletes whole tracks
-        {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser; an echo is delay, distortion is drive, a room or hall is reverb
+        {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser, amp, limiter, tremolo, phaser, width; an echo is delay, distortion is drive, a room or hall is reverb, a guitar amplifier is amp, wider or narrower stereo is width
         {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
         {"do":"duck","tracks":["A"],"under":"B"} makes A quieter only while B is heard, such as music under a voice or a bass under the kick: A is to make room for B, or to step back when B comes in (ducking, sidechain). It is never pan, louder or quieter
         {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
@@ -159,6 +189,14 @@ public enum Assistant {
         {"do":"delete_section","section":"B"} removes a section with its music
         {"do":"move_section","section":"B","direction":"later"} or "earlier" exchanges it with the next or the one before; one command is enough
         {"do":"loop_section","section":"B"} or {"do":"loop_bars","from":5,"to":8} plays a passage again and again; {"do":"stop_loop"} ends that
+        {"do":"transpose","tracks":["A"],"semitones":2} plays notes or singing higher, -2 lower, as fast as before; "Master" is the whole song; an octave is 12, a whole tone 2, a semitone 1
+        {"do":"change_key","key":"D minor"} brings the whole song into a key that the user names
+        {"do":"play_notes","tracks":["A"],"how":"human"} changes how the notes of an instrument are played: on_grid (exactly on the beat), human (less like a machine), swing, softer, harder (the touch, not the volume), smooth (legato), short (staccato) or strummed (chords as on a guitar)
+        {"do":"makam","makam":"Hicaz","last_note":"as_written"} tunes the instruments to a makam of Turkish music; last_note is the karar, if the user names one; "none" is the tuning of the piano again
+        {"do":"practice","percent":70} only plays the song slower to practise it or to learn it by ear; it stays as it is. 100 is the normal speed again
+        {"do":"metronome_on"} and {"do":"metronome_off"} for the click
+        {"do":"duplicate","tracks":["A"]} makes a copy of a track
+        {"do":"save_version","name":"Before the mix"} keeps the song as it is now, to come back to it
         {"do":"fade_out","bars":4} at the end of the song, {"do":"fade_in","bars":2} at its beginning
         {"do":"new_part","instrument":"guitar","style":"soft acoustic strumming"} adds an instrument that is not there yet: the AI plays it. One of drums, percussion, bass, guitar, keyboard, synth, strings, brass, woodwinds, vocals, backing_vocals; the style is in English
         {"do":"tune","track":"A"} corrects the pitch of singing that is out of tune (autotune)
@@ -173,7 +211,7 @@ public enum Assistant {
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. "Amfi" is amp; "yarım ses" is a semitone, "tam ses" a whole tone, "tizleştir" and "pesleştir" mean transpose; "makine gibi" and "robot gibi" ask for human; "prova", "çalışmak için" and "yavaş çal" about practice; "bu hâlini sakla" about save_version. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -257,7 +295,7 @@ public enum Assistant {
         var lines = [project.tracks.isEmpty ? "Tracks: none" : "Tracks:"]
         for (track, name) in zip(project.tracks, names.tracks.map(\.name)) {
             let place = track.pan == 0 ? "" : ", pan \(number((track.pan * 100).rounded()))"
-            lines.append("\"\(name)\", \(number(track.volume)) dB\(place)\(track.mute ? ", muted" : "")\(track.solo ? ", solo" : "")\(effects(track))")
+            lines.append("\"\(name)\", \(number(track.volume)) dB\(place)\(track.mute ? ", muted" : "")\(track.solo ? ", solo" : "")\(track.instrument == nil ? "" : ", notes")\(effects(track))")
         }
         if !effects(project.master).isEmpty { lines.append("\"\(Names.master)\"\(effects(project.master))") }
         lines.append(project.sections.isEmpty ? "Sections: none" : "Sections:")
@@ -268,6 +306,8 @@ public enum Assistant {
             lines.append("\"\(name)\", bars \(first + 1)-\(last + 1)")
         }
         lines.append("Tempo: \(number(project.tempo.bpm))")
+        if let key = project.key { lines.append("Key: \(key.text)") }
+        if let makam = project.intonation?.makam { lines.append("Makam: \(makam.name)") }
         lines.append("Selected track: \(names.tracks.first { $0.id == selected }.map { "\"\($0.name)\"" } ?? "none")")
         return lines.joined(separator: "\n")
     }
@@ -315,11 +355,11 @@ public enum Assistant {
         var tracks: [String] = []
         /// Then the tracks are all the others.
         var except: [String]?
-        var db, to, bpm, bars, from: Double?
-        var section, name, effect, instrument, style, direction, under: String?
+        var db, to, bpm, bars, from, semitones, percent: Double?
+        var section, name, effect, instrument, style, direction, under, how, key, makam, note: String?
 
         enum CodingKeys: String, CodingKey {
-            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under
+            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under, how, key, makam, note = "last_note", semitones, percent
         }
 
         init(from decoder: any Decoder) throws {
@@ -336,7 +376,8 @@ public enum Assistant {
             section = one(String.self, .section)
             (db, to, bpm, bars, from) = (number(.db), number(.to), number(.bpm), number(.bars), number(.from))
             (name, effect, instrument, style, direction) = (one(String.self, .name), one(String.self, .effect), one(String.self, .instrument), one(String.self, .style), one(String.self, .direction))
-            under = one(String.self, .under)
+            (under, how, key, makam, note) = (one(String.self, .under), one(String.self, .how), one(String.self, .key), one(String.self, .makam), one(String.self, .note))
+            (semitones, percent) = (number(.semitones), number(.percent))
         }
     }
 
@@ -361,6 +402,8 @@ public enum Assistant {
                 if project.sections.indices.contains(other), plan.commands.contains(.moveSection(project.sections[other].id, later: !later)) { continue }
             }
             if !plan.commands.contains(command) || command.canRepeat { plan.commands.append(command) }
+            // Recordings are heard in a window; notes go to the grid at once.
+            if case .correctTiming = command, let notes = onGrid(answer, project, names) { plan.commands.append(notes) }
         }
         if plan.commands.isEmpty, plan.problems.isEmpty { plan.problems = [unknown] }
         // What opens a window comes last, and only one can.
@@ -368,6 +411,12 @@ public enum Assistant {
         plan.commands = plan.commands.filter { !$0.asks } + asking.prefix(1)
         if asking.count > 1 { plan.problems.append(L("Pencere açan isteklerin yalnızca ilkini yapıyorum; öbürünü sonra isteyin.")) }
         return plan
+    }
+
+    /// The notes of the tracks whose timing is to be right.
+    private static func onGrid(_ answer: Answer, _ project: Project, _ names: Names) -> ProjectCommand? {
+        let ids = project.tracks(names.tracks.filter { answer.tracks.contains($0.name) }.map(\.id), thatCanPlay: .onGrid)
+        return ids.isEmpty ? nil : .playNotes(ids, .onGrid)
     }
 
     /// How much louder something gets if nobody says it, in dB.
@@ -473,8 +522,41 @@ public enum Assistant {
             guard let instrument = answer.instrument.flatMap(PartInstrument.init) else { return unclear() }
             guard project.length > 0 else { return fail(L("Şarkı henüz boş.")) }
             return .play(instrument, style: String((answer.style ?? "").prefix(300)))
+        case "duplicate": return ids().map { .duplicate($0) }
+        case "transpose", "change_key":
+            var tracks = project.pitchedTracks, semitones = answer.semitones.map { $0.rounded() } ?? 0
+            if answer.action == "change_key" {
+                guard let new = Key.all.first(where: { $0.text == answer.key }) else { return unclear() }
+                guard let old = project.key else { return fail(L("Şarkının tonunu bilmiyorum. Önce Çalma > Tempoyu ve tonu şarkıdan bul deyin.")) }
+                semitones = Double(old.semitones(to: new))
+                if semitones == 0 { return fail(L("Şarkı zaten bu tonda.")) }
+            } else {
+                guard let all = strips(master: true) else { return nil }
+                // A song has drums too, but they stay as they are.
+                if !all.contains(where: { $0.id == Project.masterID }) { tracks = all.filter { answer.except == nil ? !$0.playsDrumKeys : tracks.contains($0.id) }.map(\.id) }
+            }
+            guard semitones != 0, abs(semitones) <= 48 else { return unclear() }
+            guard project.canTranspose(tracks, by: Int(semitones)) else { return fail(L("Bu kadar tizleştirilemez veya pesleştirilemez.")) }
+            return .transpose(tracks, by: Int(semitones))
+        case "play_notes":
+            guard let how = answer.how.flatMap(NoteFeel.init) else { return unclear() }
+            guard let all = ids() else { return nil }
+            let playing = project.tracks(all, thatCanPlay: how)
+            return playing.isEmpty ? fail(L("Bu yalnızca üzerinde nota olan kanallarda yapılabilir.")) : .playNotes(playing, how)
+        case "makam":
+            if answer.makam == piano { return .tuneTo(nil) }
+            guard let makam = Makam.all.first(where: { $0.name == answer.makam }) else { return unclear() }
+            return .tuneTo(Intonation(makam, tonic: answer.note.flatMap(Key.notes.firstIndex) ?? makam.written))
+        case "practice":
+            guard let percent = answer.percent, percent > 0 else { return unclear() }
+            return .practise(speed: PracticeSpeed.nearest(to: percent / 100))
+        case "metronome_on", "metronome_off": return .metronome(answer.action == "metronome_on")
+        case "save_version":
+            guard let name = answer.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return unclear() }
+            return .keepVersion(String(name.prefix(80)))
         case "tune", "add_harmony", "fix_timing", "reduce_noise", "remove_silence":
             guard let all = strips() else { return nil }
+            if answer.action == "fix_timing", !all.contains(where: { $0.clips.contains { !$0.hasNotes } }), let notes = onGrid(answer, project, names) { return notes }
             let sung = all.filter { $0.clips.contains { !$0.hasNotes } }.map(\.id)
             guard let first = sung.first else { return fail(L("Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir.")) }
             switch answer.action {
@@ -502,7 +584,7 @@ extension ProjectCommand {
     /// Whether saying it twice means doing it twice.
     var canRepeat: Bool {
         switch self {
-        case .repeatSection, .moveSection: true
+        case .repeatSection, .moveSection, .duplicate: true
         default: false
         }
     }
@@ -535,6 +617,16 @@ extension ProjectCommand {
         case .loopSection(let id): return [L("“%@” bölümünü döngüye al", section(id))]
         case .loopBars(let range): return [L("Döngü: %ld. ölçüden %ld. ölçünün sonuna", range.lowerBound, range.upperBound)]
         case .stopLoop: return [L("Döngüyü kapat")]
+        case .transpose(let tracks, let by):
+            let size = L("%@ yarım ses", (by > 0 ? "+" : "−") + String(abs(by)))
+            guard Set(project.pitchedTracks).isSubset(of: tracks) else { return ["\(names(tracks)): \(size)"] }
+            return [L("Bütün şarkı: %@", project.key.map { "\(size), \($0.name) → \($0.transposed(by: by).name)" } ?? size)]
+        case .playNotes(let tracks, let feel): return [L("Notaları %@ çal: %@", feel.name, names(tracks))]
+        case .tuneTo(let intonation): return [intonation.map { L("Makam: %@, karar %@", $0.makam?.name ?? "", String(Note.name(of: $0.tonic + 24).dropLast())) } ?? L("Makamı kaldır, piyanonun perdelerine dön")]
+        case .duplicate(let tracks): return [L("Kanalı çoğalt: %@", names(tracks))]
+        case .practise(let speed): return [speed == 1 ? L("Çalışma hızını kapat") : L("Yüzde %ld hızda çal (proje değişmez)", Int((speed * 100).rounded()))]
+        case .metronome(let on): return [on ? L("Metronomu aç") : L("Metronomu kapat")]
+        case .keepVersion(let name): return [L("Projeyi kaydet ve bu hâlini “%@” adıyla sakla", name)]
         case .fadeIn(let count): return [L("Şarkı %@ ölçüde açılarak başlasın", bars(count))]
         case .fadeOut(let count): return [L("Şarkı son %@ ölçüde kısılarak bitsin", bars(count))]
         case .play(let instrument, _): return [L("Yapay zekâ çalsın: %@ (pencerede onaylarsınız)", instrument.name)]
@@ -581,9 +673,13 @@ extension Project {
         case .loopSection(let id): if let span = span(ofSection: id) { loop = Loop(start: span.lowerBound, end: span.upperBound) }
         case .loopBars(let range): loop = Loop(start: tempoMap.start(ofBar: range.lowerBound - 1), end: tempoMap.start(ofBar: range.upperBound))
         case .stopLoop: loop?.on = false
+        case .transpose(let tracks, let by): transpose(tracks, by: by)
+        case .playNotes(let tracks, let feel): play(tracks, feel)
+        case .tuneTo(let new): intonation = new
+        case .duplicate(let ids): for track in tracks where ids.contains(track.id) { duplicate(track, withClips: true) }
         case .fadeIn(let bars): fade(in: true, bars: bars)
         case .fadeOut(let bars): fade(in: false, bars: bars)
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone: break
+        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .practise, .metronome, .keepVersion: break
         }
     }
 

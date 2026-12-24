@@ -67,6 +67,8 @@ public struct Intonation: Hashable, Codable, Sendable {
         (self.cents, self.notes) = (cents, notes)
     }
 
+    init(_ old: Intonation, tonic: Int, cents: [Double], notes: Set<Int>) { (id, self.tonic, self.cents, self.notes) = (old.id, tonic, cents, notes) }
+
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         id = try values.decode(String.self, forKey: .id)

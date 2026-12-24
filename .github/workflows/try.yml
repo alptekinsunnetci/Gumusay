@@ -1,0 +1,42 @@
+name: Try
+on: { push: { branches: [try/song] } }
+permissions: { contents: read }
+jobs:
+  ours:
+    strategy: { fail-fast: false, matrix: { part: [words, sound] } }
+    runs-on: macos-26
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: |
+            build/ai
+            build/ai-build
+          key: try-song-${{ github.sha }}
+          restore-keys: |
+            try-song-
+            ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
+      - run: bash scripts/build-ai.sh
+      - run: |
+          mkdir -p try/out
+          AI=build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai
+          "$AI" song --seed 1 --steps 1 --bits 8 --length 6 --models try/models --download --output try/first.wav | tail -n 1 | sed 's/^/DEBUG first /'
+          run() { name=$1; shift; date +"DEBUG %T"; "$AI" song --bits 8 --models try/models --output try/out/$name.wav "$@" >log || true; echo "DEBUG $name $(tail -n 1 log)"; }
+          if [ ${{ matrix.part }} = words ]; then
+            for seed in 1 2; do for how in "50 1" "30 3"; do
+              set -- $how
+              run "en-$1-$seed" --steps $1 --shift $2 --seed $seed --length 40 --tempo 100 --beats 4 --key "C major" --language en --lyrics "$(cat try/en.txt)" --description "warm indie pop, clear female vocal, acoustic guitar, soft drums, bass, hopeful"
+              run "tr-$1-$seed" --steps $1 --shift $2 --seed $seed --length 40 --tempo 110 --beats 4 --key "D minor" --language tr --lyrics "$(cat try/tr.txt)" --description "Turkish pop, clear female vocal, acoustic guitar, darbuka, strings, emotional"
+            done; done
+          else
+            for seed in 1 2; do for how in "50 1" "30 3"; do
+              set -- $how
+              run "funk-$1-$seed" --steps $1 --shift $2 --seed $seed --length 30 --tempo 120 --beats 4 --key "A minor" --description "upbeat funk, slap electric bass, clean rhythm guitar, tight acoustic drums, brass accents"
+              run "lofi-$1-$seed" --steps $1 --shift $2 --seed $seed --length 30 --tempo 80 --beats 4 --key "F major" --description "lofi hip hop, dusty drums, mellow electric piano, warm bass, relaxed"
+              run "free-$1-$seed" --steps $1 --shift $2 --seed $seed --length 30 --description "energetic rock, distorted electric guitars, driving drums, bass"
+            done; done
+          fi
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "song-${{ matrix.part }}", path: "try/out" }

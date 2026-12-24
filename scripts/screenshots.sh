@@ -189,6 +189,7 @@ for name in Song.wav Song.m4a; do
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration|bit rate"
 done
 SONG=("--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav")
+forget
 "$APP" "${SONG[@]}" "--export=$WORK/exported/Mix.wav" &
 for _ in $(seq 60); do [ -e "$WORK/exported/Mix.wav" ] && break; sleep 1; done
 sleep 2

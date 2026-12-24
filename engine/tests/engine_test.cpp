@@ -1022,10 +1022,13 @@ static void testInstruments (const fs::path& folder)
         single(); // the tones of a chord add up in another way each time
         // Their waves begin anywhere, so no two times are the same.
         const auto average = [&] {
-            const auto now = render();
             double energy = 0;
-            for (size_t s = 0; s < (size_t) now.rate * 2 * 2 && s < now.samples.size(); ++s)
-                energy += now.samples[s] * now.samples[s];
+            for (int time = 0; time < 4; ++time)
+            {
+                const auto now = render();
+                for (size_t s = 0; s < (size_t) now.rate * 2 * 2 && s < now.samples.size(); ++s)
+                    energy += now.samples[s] * now.samples[s];
+            }
             return 10 * std::log10 (energy);
         };
         const double plain = average();

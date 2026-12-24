@@ -62,18 +62,43 @@ extension Project {
 
     static let versePause = 4.0
 
+    /// The tracks that have only a voice, as their names say; no backing
+    /// vocals, unless there is nothing else.
+    public var vocalTracks: [UUID] {
+        let sung = tracks.filter { $0.clips.contains { !$0.hasNotes } }.map { ($0.id, MixBalance.namedRole(of: $0)) }
+        let first = sung.filter { $0.1 == .vocals }
+        return (first.isEmpty ? sung.filter { $0.1 == .backing } : first).map(\.0)
+    }
+
     // MARK: - Changing them
 
     /// What was heard in a part of the song takes the place of what was there.
     /// The times of `heard` are those of the song.
     public mutating func setLyrics(_ heard: HeardLyrics, in part: Range<Double>) {
-        let new = heard.lines.compactMap { line -> LyricLine? in
+        let new = heard.lines.flatMap(Self.short).compactMap { line -> LyricLine? in
             let words = line.map { LyricLine.Word(text: $0.text.trimmingCharacters(in: .whitespacesAndNewlines), start: $0.start) }
                 .filter { !$0.text.isEmpty && part.contains($0.start) }
             guard let last = line.last, !words.isEmpty else { return nil }
             return LyricLine(words: words, end: max(last.end, words.last!.start + 0.1))
         }
         lyrics = (lyrics.filter { !part.contains($0.start) } + new).sorted { $0.start < $1.start }
+    }
+
+    /// Cuts a line that is too long to sing in one breath, where there is a
+    /// pause, a mark or a capital letter, and best in the middle.
+    private static func short(_ line: [HeardLyrics.Word]) -> [[HeardLyrics.Word]] {
+        let pauses = line.indices.dropFirst().map { line[$0].start - line[$0 - 1].end }
+        guard line.count > 9 || (pauses.max() ?? 0) > versePause / 2, line.count > 1 else { return [line] }
+        func worth(_ place: Int) -> Double {
+            let before = line[place - 1].text.trimmingCharacters(in: .whitespaces), after = line[place].text.trimmingCharacters(in: .whitespaces)
+            let mark = before.last.map { ".!?…".contains($0) ? 1.5 : ",;:".contains($0) ? 1 : 0 } ?? 0
+            let capital = after.first?.isUppercase == true && after.count > 2 ? 0.5 : 0
+            let side = Double(min(place, line.count - place)) / Double(line.count)
+            // One word alone is no line, unless there is a real pause.
+            return 2 * pauses[place - 1] + mark + capital + 2 * side - (min(place, line.count - place) == 1 ? 1 : 0)
+        }
+        let best = line.indices.dropFirst().max { worth($0) < worth($1) }!
+        return short(Array(line[..<best])) + short(Array(line[best...]))
     }
 
     /// Another text for the whole song, as someone typed it. Words that stay

@@ -30,7 +30,7 @@ extension Tempo {
     var text: String { "♩ = \(bpm.formatted(.number.precision(.fractionLength(0...2))))  \(beats)/\(unit)" }
 }
 
-/// The sections, the chords, the loop, and bars or minutes. A click puts the playhead there.
+/// The sections, the chords, the words, the loop, and bars or minutes. A click puts the playhead there.
 struct Ruler: View {
     @EnvironmentObject private var session: Session
     let width: Double
@@ -40,6 +40,7 @@ struct Ruler: View {
         VStack(spacing: 0) {
             if !session.project.sections.isEmpty { SectionStrip(width: width) }
             if !session.project.chords.isEmpty { ChordStrip(width: width) }
+            if !session.project.lyrics.isEmpty { LyricStrip(width: width) }
             LoopStrip(width: width)
             Tiles(width: width) { context, size, from in
                 // The text of a mark can reach into the next tile.

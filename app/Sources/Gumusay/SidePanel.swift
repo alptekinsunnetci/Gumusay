@@ -15,10 +15,10 @@ final class SidePanel: NSObject, NSWindowDelegate {
 
     /// Opens it, or closes it if it is open. `place` gives the upper left
     /// corner from the frame of the main window and the size of this one.
-    func toggle(_ title: String, at place: (NSRect, NSSize) -> NSPoint, closed: @escaping () -> Void = {}, content: () -> some View) {
+    func toggle(_ title: String, at place: (NSRect, NSSize) -> NSPoint, resizes: Bool = false, closed: @escaping () -> Void = {}, content: () -> some View) {
         if let window { return window.close() }
         let host = NSHostingView(rootView: content().preferredColorScheme(.dark))
-        let new = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
+        let new = NSPanel(contentRect: .zero, styleMask: resizes ? [.titled, .closable, .utilityWindow, .resizable] : [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
         new.contentView = host
         new.setContentSize(host.fittingSize)
         new.title = title

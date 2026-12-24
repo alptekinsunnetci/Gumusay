@@ -71,6 +71,7 @@ private struct ProjectCommands: Commands {
             Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.isNaming)
             Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.isNaming)
             Button(L("Ses ölçeri")) { MeterWindow.toggle(session: session) }.keyboardShortcut("l", modifiers: [.command, .shift])
+            Button(L("Sözler")) { LyricsWindow.toggle(session: session) }.keyboardShortcut("y", modifiers: [.command, .shift])
             Divider()
         }
         // While a name is typed, these keys belong to the text.
@@ -107,6 +108,8 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.keyboardShortcut("j")
                 .disabled(splitter.work != nil || session.isRecording)
+            Button(L("Sözleri dinle ve yaz…")) { splitter.askingLyrics = session.lyricsQuestion }
+                .disabled(splitter.work != nil || session.lyricsQuestion == nil || session.isRecording)
             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
             Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.keyboardShortcut("y", modifiers: [.command, .option])
@@ -294,6 +297,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.showsMakam = arguments.contains("--shows-makam")
             }
             if arguments.contains("--transpose") { session.showsTranspose = true }
+            if arguments.contains("--lyrics") { StemSplitter.shared.askingLyrics = session.lyricsQuestion }
+            if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),
+               let heard = try? JSONDecoder().decode(HeardLyrics.self, from: words) {
+                session.setLyrics(heard)
+            }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }

@@ -34,6 +34,35 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(heard.lines[0][0], .init(text: " Hey", start: 1, end: 1.5))
     }
 
+    func testLongLines() {
+        var song = song()
+        func heard(_ text: String, _ start: Double) -> [String] {
+            song.setLyrics(HeardLyrics(language: "en", lines: [line(text, start)]), in: 0..<100)
+            return song.lyrics.map(\.text)
+        }
+        XCTAssertEqual(heard("one two three four five six seven eight nine", 0), ["one two three four five six seven eight nine"])
+        XCTAssertEqual(heard("we are going home, there is nothing left to say here", 0), ["we are going home,", "there is nothing left to say here"])
+        XCTAssertEqual(heard("a b c d e f g h i j k l m n o p q r s t", 0), ["a b c d e", "f g h i j", "k l m n o", "p q r s t"])
+        // A long pause in it.
+        song.setLyrics(HeardLyrics(language: "en", lines: [line("never", 0) + line("ever again", 5)]), in: 0..<100)
+        XCTAssertEqual(song.lyrics.map(\.text), ["never", "ever again"])
+        XCTAssertEqual(song.lyrics[0].end, 0.4, accuracy: 1e-9)
+    }
+
+    func testVocalTracks() {
+        var song = Project()
+        let file = song.addFile("/a.wav", length: 4)
+        for name in ["Gitar", "Vokal", "Geri Vokal", "Vocals 2"] { song.addTrack(name: name, file: file) }
+        func shown() -> [String] { song.vocalTracks.compactMap { id in song.tracks.first { $0.id == id }?.name } }
+        XCTAssertEqual(shown(), ["Vokal", "Vocals 2"])
+        let dry = song.dry(Set(song.vocalTracks))
+        XCTAssertEqual(dry.tracks.map(\.mute), [true, false, true, false])
+        song.tracks.removeAll { $0.name.contains("2") || $0.name == "Vokal" }
+        XCTAssertEqual(shown(), ["Geri Vokal"])
+        song.tracks.removeLast()
+        XCTAssertEqual(shown(), [])
+    }
+
     func testTyping() {
         var song = song()
         let ids = song.lyrics.map(\.id)

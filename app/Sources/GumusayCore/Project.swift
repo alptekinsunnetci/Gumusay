@@ -740,10 +740,13 @@ public struct Project: Codable, Equatable, Sendable {
 
     /// For the AI: only the clips of one track, as they sound before its
     /// effects.
-    public func dry(_ track: UUID) -> Project {
+    public func dry(_ track: UUID) -> Project { dry([track]) }
+
+    /// The same with some more.
+    public func dry(_ wanted: Set<UUID>) -> Project {
         var project = self
         for row in project.tracks.indices {
-            if project.tracks[row].id == track { project.tracks[row].open() } else { (project.tracks[row].mute, project.tracks[row].solo) = (true, false) }
+            if wanted.contains(project.tracks[row].id) { project.tracks[row].open() } else { (project.tracks[row].mute, project.tracks[row].solo) = (true, false) }
         }
         for row in project.buses.indices { (project.buses[row].mute, project.buses[row].solo) = (true, false) }
         project.master.open()

@@ -79,6 +79,23 @@ public enum NoteModel {
     public static let licenseSource = URL(string: "https://github.com/spotify/basic-pitch/blob/main/LICENSE")!
 }
 
+/// Whisper large-v3-turbo, which writes down what is sung.
+public enum LyricsModel {
+    public static let author = "OpenAI"
+    public static let license = "MIT"
+    /// In bytes; the service checks the SHA-256 of each file.
+    public static let downloadSize: Int64 = 1_616_691_989
+    public static let source = URL(string: "https://huggingface.co/mlx-community/whisper-large-v3-turbo")!
+    public static let licenseSource = URL(string: "https://github.com/openai/whisper/blob/main/LICENSE")!
+    /// The codes of those it knows.
+    public static let languages = """
+        af am ar as az ba be bg bn bo br bs ca cs cy da de el en es et eu fa fi fo fr gl gu ha he
+        hi hr ht hu hy id is it ja ka kk km kn ko la lb ln lo lt lv mg mi mk ml mn mr ms mt my ne
+        nl nn no oc pa pl ps pt ro ru sa sd si sk sl sn so sq sr su sv sw ta te tg th tk tl tr tt
+        uk ur uz vi yi yo yue zh
+        """.split(whereSeparator: \.isWhitespace).map(String.init)
+}
+
 /// Where models and what they made are kept.
 public struct StemStore: Sendable {
     public let models: URL
@@ -131,6 +148,11 @@ public struct StemStore: Sendable {
     public var hasAssistantModel: Bool { FileManager.default.fileExists(atPath: assistantModel.appending(path: "config.json").path) }
     public var hasSomeOfAssistantModel: Bool { FileManager.default.fileExists(atPath: assistantModel.path) }
     public func deleteAssistantModel() throws { try FileManager.default.removeItem(at: assistantModel) }
+
+    private var lyricsModel: URL { models.appending(path: "whisper-large-v3-turbo") }
+    public var hasLyricsModel: Bool { FileManager.default.fileExists(atPath: lyricsModel.appending(path: "config.json").path) }
+    public var hasSomeOfLyricsModel: Bool { FileManager.default.fileExists(atPath: lyricsModel.path) }
+    public func deleteLyricsModel() throws { try FileManager.default.removeItem(at: lyricsModel) }
 
     /// The bytes that may be written where the models are; nil if unknown.
     public var freeSpace: Int64? {

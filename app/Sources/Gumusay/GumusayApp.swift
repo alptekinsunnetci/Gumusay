@@ -74,6 +74,7 @@ private struct ProjectCommands: Commands {
             Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.isNaming)
             Toggle(L("Oynatırken otomasyon yaz"), isOn: $session.writesAutomation).keyboardShortcut("w", modifiers: []).disabled(session.isNaming)
             Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.isNaming)
+            Button(L("Sesler")) { SoundWindow.toggle(session: session) }.keyboardShortcut("l")
             Button(L("Ses ölçeri")) { MeterWindow.toggle(session: session) }.keyboardShortcut("l", modifiers: [.command, .shift])
             Button(L("Sözler")) { LyricsWindow.toggle(session: session) }.keyboardShortcut("y", modifiers: [.command, .shift])
             Divider()
@@ -311,6 +312,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),
                let heard = try? JSONDecoder().decode(HeardLyrics.self, from: words) {
                 session.setLyrics(heard)
+            }
+            if let folder = CommandLineTool.value(of: "--sounds", arguments) {
+                SoundWindow.toggle(session: session)
+                SoundDesk.shared.show(URL(filePath: folder))
+            }
+            if let file = CommandLineTool.value(of: "--sound", arguments).map({ URL(filePath: $0) }) {
+                SoundDesk.shared.show(file.deletingLastPathComponent())
+                session.place([file], on: nil, at: 0)
             }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
             if let file = CommandLineTool.value(of: "--shortcuts", arguments) {

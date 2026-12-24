@@ -52,6 +52,8 @@ A window that draws every clip anew after every click is slow long before a proj
 
 `Shortcut.all` reads the commands and their keys from the menus of the running app, so the window with all shortcuts needs no list of its own. The screenshots check for every version that no keys call two commands: macOS would only do the first, without a word.
 
+`SoundLibrary` knows the sounds in the folders of the user only by their names and paths; it is made anew whenever the window opens and never written down. `SoundName` reads the tempo and the key from a name. A number without "bpm" only counts if the sound has whole bars at that tempo, within 0.02 beats, so that a "Kick 100" does not follow anything. What is heard in the window plays beside the engine: at the tempo of the song by the time stretching of macOS, but not in its key.
+
 ## Audio engine
 
 The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions a VST3 plug-in made for it and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.

@@ -89,7 +89,7 @@ struct ArrangeView: View {
         .background(Theme.background)
         .overlay { if dropping { Rectangle().strokeBorder(Theme.silver, lineWidth: 3) } }
         .dropDestination(for: URL.self) { files, _ in
-            session.open(files)
+            session.place(files, on: nil, at: 0)
             return true
         } isTargeted: { dropping = $0 }
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
@@ -534,6 +534,8 @@ private struct TrackLane: View {
     @ObservedObject var drag: ClipDrag
     /// Clips outside of it are not drawn.
     let span: ClosedRange<Double>
+    /// Files are over it.
+    @State private var isTargeted = false
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -554,7 +556,12 @@ private struct TrackLane: View {
             if session.showsAutomation { AutomationLane(track: track, width: width) }
         }
         .frame(width: width, height: Theme.trackHeight, alignment: .leading)
+        .background(Theme.silver.opacity(isTargeted ? 0.1 : 0))
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .dropDestination(for: URL.self) { files, place in
+            session.place(files, on: track.id, at: session.snapped(max(0, place.x / session.pointsPerSecond)))
+            return true
+        } isTargeted: { isTargeted = $0 }
     }
 
     /// Of the clips that are seen.
@@ -869,7 +876,7 @@ private struct LiveTakeView: View {
     }
 }
 
-private struct WaveformTile: View {
+struct WaveformTile: View {
     let waveform: Waveform?
     let start: Double
     let pointsPerSecond: Double

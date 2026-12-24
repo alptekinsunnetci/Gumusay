@@ -1070,3 +1070,17 @@
 "Zemin" = "Pad";
 "Şarkının akorları" = "The chords of the song";
 "“%@” bilinen bir akor değil." = "“%@” is not a chord that is known here.";
+"Adında temposu yazan veya tam ölçülere denk gelen sesler şarkının temposunu izler" = "Sounds with a tempo in their name, or that have whole bars at it, follow the tempo of the song";
+"Adında tonu yazan sesler şarkının tonuna taşınır" = "Sounds with a key in their name are moved to the key of the song";
+"Bu Mac'teki Apple Loops" = "The Apple Loops on This Mac";
+"Böyle bir ses yok." = "There is no such sound.";
+"Daha fazlası var; aramayı daraltın." = "There are more; search for something narrower.";
+"Klasör ekle…" = "Add a Folder…";
+"Klasörler" = "Folders";
+"Sesler" = "Sounds";
+"Seslerinizin olduğu klasörleri seçin: döngüler, davul sesleri, efektler, MIDI dosyaları." = "Choose the folders with your sounds: loops, drum sounds, effects, MIDI files.";
+"Tempoya uydur" = "Fit the tempo";
+"Tona uydur" = "Fit the key";
+"Yeniden tara" = "Scan Again";
+"Çalma çizgisine ekle" = "Add at the Playhead";
+"“%@” klasörünü çıkar" = "Remove the Folder “%@”";

@@ -129,6 +129,15 @@ for style in pop duyek; do
 	picture "banded-$style-tracks-tr" tr "$WORK/exported/$style/05*.wav" "--band-now=$style" "--export-tracks=$WORK/exported/$style"
 	python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/$style.wav" "$WORK/exported/$style" 5
 done
+mkdir -p "$WORK/sounds/Loops/Drums" "$WORK/sounds/Loops/Bass" "$WORK/sounds/Effects"
+cp "$WORK/song/Drums.wav" "$WORK/sounds/Loops/Drums/Demo drums 120bpm.wav"
+cp "$WORK/song/Bass.wav" "$WORK/sounds/Loops/Bass/Demo bass 120 Am.wav"
+cp "$WORK/song/Pad.wav" "$WORK/sounds/Effects/Demo pad.wav"
+picture sounds-en en 9 "--sounds=$WORK/sounds" "--open=$WORK/song/Pad.wav"
+picture sounds-tr tr 6 "--sounds=$WORK/sounds"
+# A loop takes the tempo of the song: the bass begins with a number that is one.
+picture sound-placed-tr tr "$WORK/Placed.gumusay/project.json" "--sound=$WORK/sounds/Loops/Bass/Demo bass 120 Am.wav" "--save=$WORK/Placed.gumusay"
+python3 -c 'import json, sys; clip = json.load(open(sys.argv[1]))["project"]["tracks"][0]["clips"][0]; print(clip); assert clip["tempo"] == 120 and clip["length"] == 16' "$WORK/Placed.gumusay/project.json"
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
 # All keys on one page. None may call two commands.

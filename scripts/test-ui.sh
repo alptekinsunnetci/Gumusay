@@ -296,12 +296,12 @@ expect "undo the instrument" "$EDITED"
 
 # A section from 8 seconds on, which is then played twice.
 sections() { soon "$1" has_sections "$2" "$3"; }
-has_sections() {
-	same "$1; $2" "$(python3 - "$PROJECT/project.json" <<'END'
+has_sections() { same "$1; $2" "$(marks "$PROJECT/project.json"); $(clips "$PROJECT/project.json")"; }
+marks() {
+	python3 - "$1" <<'END'
 import json, sys
 print(" ".join(f"{s['name']} {round(s['start'], 1):g}" for s in json.load(open(sys.argv[1]))["project"]["sections"]))
 END
-); $(clips "$PROJECT/project.json")"
 }
 ui click 570 129
 ui key 46 command shift

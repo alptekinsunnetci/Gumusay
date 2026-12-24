@@ -239,6 +239,10 @@ If your project has a loop, **Only the loop** exports just that part, as a song 
 
 A project is one file in the Finder, `Name.gumusay`. It contains all of its audio, so you can move it to another Mac or back it up as it is. Changes to tracks, clips and effects can be undone, and if the app ever quits unexpectedly, it offers your unsaved work the next time you open it.
 
+**Starting with a template.** An empty project offers five ready set-ups: a song with voice and guitar, a whole band, a beat, Turkish music in hicaz with a düyek rhythm, and a podcast in which the music goes down while somebody speaks. Each has its tracks, inputs, effects and a shared reverb, all with settings you can change. **File > Save as Template…** keeps a project of your own that way: tracks, effects, instruments and tempo, without the music. It then stands next to the others and in **File > New from Template**.
+
+![Ways to begin a project](docs/images/start-en.png)
+
 **File > Versions…** (⌥⌘S) shows how the project was before. Each time you save, Gümüşay keeps the state that was there: all of the last day, then the last one of each day and each month. Give one a name, such as “Sent to the band”, and it stays until you delete it. Going back changes the open project like any other step, so ⌘Z takes you forward again. The versions share their audio, so they take little space.
 
 ## Installing
@@ -332,6 +336,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.61 | Makams in sheet music, with the signs for commas | Released |
 | 0.62 | Opening sheet music from other programs (MusicXML) | Released |
 | 0.63 | Lyric and karaoke videos | Released |
+| 0.64 | Templates for new projects | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

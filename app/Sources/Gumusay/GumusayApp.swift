@@ -45,6 +45,7 @@ private struct ProjectCommands: Commands {
         }
         CommandGroup(replacing: .newItem) {
             Button(L("Yeni proje")) { session.newProject() }.keyboardShortcut("n")
+            TemplateMenu(session: session)
             Button(L("Aç…")) { session.openProject() }.keyboardShortcut("o")
             Menu(L("Son projeler")) {
                 ForEach(session.recentProjects, id: \.self) { url in
@@ -302,6 +303,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let id = CommandLineTool.value(of: "--rhythm", arguments), let rhythm = Rhythm.all.first(where: { $0.id == id }) { session.addRhythm(rhythm) }
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
+            if let id = CommandLineTool.value(of: "--template", arguments), let template = ProjectTemplate.all.first(where: { $0.id == id }) { session.newProject(from: template) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
             if let speed = CommandLineTool.value(of: "--practice", arguments).flatMap(Double.init) { session.setPracticeSpeed(speed) }
             if let id = CommandLineTool.value(of: "--makam", arguments), let makam = Makam.all.first(where: { $0.id == id }) {

@@ -144,6 +144,12 @@ picture sounds-tr tr 6 "--sounds=$WORK/sounds"
 # A loop takes the tempo of the song: the bass begins with a number that is one.
 picture sound-placed-tr tr "$WORK/Placed.gumusay/project.json" "--sound=$WORK/sounds/Loops/Bass/Demo bass 120 Am.wav" "--save=$WORK/Placed.gumusay"
 python3 -c 'import json, sys; clip = json.load(open(sys.argv[1]))["project"]["tracks"][0]["clips"][0]; print(clip); assert clip["tempo"] == 120 and clip["length"] == 16' "$WORK/Placed.gumusay/project.json"
+# The empty window, and what each template begins with.
+picture start-en en 6
+picture start-tr tr 6
+for template in song band beat turkish podcast; do
+	picture "template-$template-en" en "$WORK/$template.gumusay/project.json" "--template=$template" "--save=$WORK/$template.gumusay" -mixer YES
+done
 picture metronome-en en 8 --rhythm=aksak --tempo
 picture trainer-en en 8 "--open=$WORK/song/Bass.wav" --trainer
 # Notes on staves, drawn by Verovio.

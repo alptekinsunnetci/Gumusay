@@ -229,6 +229,8 @@ Projenizde döngü varsa **Yalnızca döngü** sadece o bölümü dışa aktarı
 
 Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler içindedir; olduğu gibi başka bir Mac'e taşıyabilir veya yedekleyebilirsiniz. Kanal, klip ve efekt değişiklikleri geri alınabilir. Uygulama beklenmedik biçimde kapanırsa bir sonraki açılışta kaydedilmemiş işinizi kurtarmayı önerir.
 
+**Şablonla başlamak.** Boş bir proje beş hazır düzen sunar: vokal ve gitarlı bir şarkı, bütün bir grup, bir beat, düyek usulüyle hicaz makamında Türk müziği ve biri konuşurken müziği kısılan bir podcast. Her birinin kanalları, girişleri, efektleri ve ortak yankısı hazırdır; hepsinin ayarını değiştirebilirsiniz. **Dosya > Şablon olarak sakla…** kendi projenizi de böyle saklar: kanallar, efektler, enstrümanlar ve tempo kalır, müzik gitmez. Şablonunuz ötekilerin yanında ve **Dosya > Şablondan yeni proje** menüsünde durur.
+
 **Dosya > Eski hâlleri…** (⌥⌘S) projenin önceki hâllerini gösterir. Her kaydettiğinizde Gümüşay oradaki hâli saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Birine “Müzisyenlere giden” gibi bir ad verirseniz siz silene kadar kalır. Geri dönmek açık projedeki herhangi bir değişiklik gibidir, ⌘Z sizi yeniden ileri götürür. Hâller aynı ses dosyalarını paylaştığı için az yer tutar.
 
 ## Kurulum
@@ -320,6 +322,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.61 | Nota kâğıdında makamlar, koma işaretleriyle | Yayımlandı |
 | 0.62 | Başka programların notalarını açma (MusicXML) | Yayımlandı |
 | 0.63 | Söz ve karaoke videoları | Yayımlandı |
+| 0.64 | Yeni projeler için şablonlar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

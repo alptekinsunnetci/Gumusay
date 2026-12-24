@@ -35,6 +35,10 @@ A project on disk is a folder that the Finder shows as one file:
 
 `project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
 
+### Templates
+
+A `ProjectTemplate` builds a new `Project` each time, with the presets that the effect windows offer, so that there is no file to keep in step with the code. Templates that somebody makes are project packages in Application Support/Gumusay/Templates: `Project.asTemplate` drops the clips, words, chords, sections and automation, and with them all audio except the sounds of samplers. A project that begins with a template counts as unchanged until something is done to it.
+
 ## The timeline
 
 A window that draws every clip anew after every click is slow long before a project is big. So a clip on the timeline gets a `ClipLook`, all that it shows, and is only drawn anew when that has changed; `ShownPart` says which lanes and which seconds the window shows, in steps, and what lies further away is not there at all, except what is being dragged. The copy for recovery is written on a queue of its own, and of several in a row only the last one.

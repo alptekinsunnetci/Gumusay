@@ -203,31 +203,6 @@ struct ArrangeView: View {
     }
 }
 
-private struct EmptyProjectView: View {
-    @EnvironmentObject private var session: Session
-    private static let logo = Bundle.main.url(forResource: "Logo", withExtension: "png").flatMap(NSImage.init(contentsOf:))
-
-    var body: some View {
-        VStack(spacing: 18) {
-            if let logo = Self.logo {
-                Image(nsImage: logo).resizable().scaledToFit().frame(maxWidth: 560)
-                    .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 300))
-            }
-            Text(L("Ses veya MIDI dosyalarını buraya bırakın")).font(.title2)
-            HStack {
-                Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }
-                Button(L("Kayda başla")) { session.toggleRecording() }
-                Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
-                Menu(L("Davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.fixedSize()
-                Button(L("Eşlik eden orkestra…")) { session.askBand() }
-                Button(L("Yapay zekâ şarkı yazsın…")) { StemSplitter.shared.askingSong = true }
-            }
-            .controlSize(.large)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
 // MARK: - Track controls
 
 /// The controls of all tracks. A drag on a name puts the track elsewhere.

@@ -43,6 +43,10 @@ Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de
 
 Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsünden **Tempoyu ve tonu bul…** komutunu, sonra **Şarkı projeye uysun** seçeneğini seçin: klip projenin temposunu alır, ölçüleri ızgaraya oturur; iki ton da biliniyorsa projenin tonuna da geçebilir. Özgün dosya hiç değişmez.
 
+### Kopyalama
+
+⌘C, ⌘X ve ⌘V kliplerde, piano roll'da da notalarda çalışır. Yapıştırılan, çalma çizgisinden başlar; seçili klibin kanalına, yoksa geldiği kanala gider. Çizgi sonuna ilerlediği için yeniden ⌘V bir sonraki kopyayı hemen arkasına koyar. Klipler başka bir projeye de gidebilir: seslerini ve enstrümanlarını yanlarında götürür. Finder'da kopyaladığınız ses dosyaları da yapıştırılabilir.
+
 ## Enstrümanlar ve notalar
 
 **+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
@@ -64,6 +68,8 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 ## Dışa aktarma ve mastering
 
 **Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
+
+Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi şarkının başından başlar, böylece üst üste oturur.
 
 **Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. **Dosya > Aç…** onlardan gelen DAWproject dosyalarını da açar. Efektler ve enstrümanlar henüz aktarılmıyor.
 
@@ -105,6 +111,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.6 | DAWproject ile başka programlarla proje alışverişi | Yayımlandı |
 | 0.7 | Şarkının temposunu, ölçülerini ve tonunu bulma | Yayımlandı |
 | 0.8 | Başka hız ve perdeler; tempoya uyan klipler | Yayımlandı |
+| 0.9 | Kes, kopyala, yapıştır; her kanal için ayrı dosya | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

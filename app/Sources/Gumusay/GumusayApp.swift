@@ -29,6 +29,16 @@ private struct ProjectCommands: Commands {
     @ObservedObject var session: Session
     @ObservedObject private var splitter = StemSplitter.shared
 
+    /// While something is typed, these commands belong to the text.
+    @MainActor private func edit(_ action: Selector, _ otherwise: () -> Void) {
+        let place = NSApp.keyWindow?.firstResponder
+        if place is NSText || (action == #selector(NSResponder.selectAll(_:)) && place is PianoRollView) {
+            NSApp.sendAction(action, to: place, from: nil)
+        } else {
+            otherwise()
+        }
+    }
+
     var body: some Commands {
         CommandGroup(after: .appInfo) {
             Button(L("Güncellemeleri denetle…")) { Updater.shared.checkNow() }
@@ -67,6 +77,12 @@ private struct ProjectCommands: Commands {
                 .disabled(!session.canUndo || session.renaming != nil)
             Button(L("Yinele")) { session.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!session.canRedo || session.renaming != nil)
+        }
+        CommandGroup(replacing: .pasteboard) {
+            Button(L("Kes")) { edit(#selector(NSText.cut(_:))) { session.cutSelection() } }.keyboardShortcut("x")
+            Button(L("Kopyala")) { edit(#selector(NSText.copy(_:))) { session.copySelection() } }.keyboardShortcut("c")
+            Button(L("Yapıştır")) { edit(#selector(NSText.paste(_:))) { session.paste() } }.keyboardShortcut("v")
+            Button(L("Tümünü seç")) { edit(#selector(NSResponder.selectAll(_:))) { session.selectAll() } }.keyboardShortcut("a")
         }
         CommandMenu(L("Kanal")) {
             Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
@@ -163,6 +179,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }
+            if let folder = CommandLineTool.value(of: "--export-tracks", arguments) {
+                Task { await session.exportTracks(to: URL(filePath: folder), as: .wav) }
+            }
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
                 Task { await session.export(to: file, as: SoundFile.Format(rawValue: file.pathExtension) ?? .wav, target: target) }

@@ -49,6 +49,10 @@ A clip can play faster or slower without getting higher or lower, and the other 
 
 To fit a song or a loop to the project you have, choose **Find Tempo and Key…** in the menu of its clip and then **Fit the song to the project**: it takes the tempo of the project, its bars go to the grid, and if both keys are known it can move to the key of the project as well. The original file is never changed.
 
+### Copying
+
+⌘C, ⌘X and ⌘V work on clips and, in the piano roll, on notes. What you paste begins at the playhead, on the track of the selected clip or else where it came from, and the playhead goes on to its end, so ⌘V again puts the next copy right behind it. Clips can also go to another project: they bring their audio and their instrument along. Audio files copied in the Finder can be pasted too.
+
 ## Instruments and notes
 
 **Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds and two drum kits of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
@@ -70,6 +74,8 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 ## Exporting and mastering
 
 **File > Export…** (⌘E) writes the song as WAV with 24 bits or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
+
+**Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin with the song, so they line up.
 
 **File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. **File > Open…** also opens DAWproject files from them. Effects and instruments are not exchanged yet.
 
@@ -113,6 +119,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.6 | DAWproject exchange with other programs | Released |
 | 0.7 | Tempo, bars and key found in a song | Released |
 | 0.8 | Other speeds and pitches; clips that follow the tempo | Released |
+| 0.9 | Copy and paste, a file of each track | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

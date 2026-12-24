@@ -228,6 +228,8 @@ public struct Project: Codable, Equatable, Sendable {
             automation.removeAll { if case .effect(effect, _) = $0.target { true } else { false } }
         }
 
+        mutating func removeAllAutomation() { automation = [] }
+
         mutating func moveAutomation(by seconds: Double) {
             for index in automation.indices { automation[index].move(by: seconds) }
         }
@@ -622,19 +624,14 @@ public struct Project: Codable, Equatable, Sendable {
     }
 
     /// For the AI: only the clips of one track, as they sound before its
-    /// effects. Nothing is removed, so that no plug-in has to be loaded again.
+    /// effects.
     public func dry(_ track: UUID) -> Project {
         var project = self
-        func open(_ strip: inout Track) {
-            (strip.volume, strip.pan, strip.mute, strip.solo) = (0, 0, false, false)
-            (strip.sends, strip.automation) = ([], [])
-            for index in strip.effects.indices { strip.effects[index].on = false }
-        }
         for row in project.tracks.indices {
-            if project.tracks[row].id == track { open(&project.tracks[row]) } else { (project.tracks[row].mute, project.tracks[row].solo) = (true, false) }
+            if project.tracks[row].id == track { project.tracks[row].open() } else { (project.tracks[row].mute, project.tracks[row].solo) = (true, false) }
         }
         for row in project.buses.indices { (project.buses[row].mute, project.buses[row].solo) = (true, false) }
-        open(&project.master)
+        project.master.open()
         return project
     }
 

@@ -363,3 +363,14 @@
 "yarım ses" = "semitones";
 "Şarkı projeye uysun" = "Fit the song to the project";
 "Şarkıyı uydur" = "Fit the Song";
+"Dışa aktar" = "Export";
+"Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi şarkının başından başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz." = "Every track that is heard becomes a file, with its effects, its level and what it sends to the buses. All files begin where the song does, so they line up in another program. The effects of the master are left out.";
+"Her kanal ayrı dosya" = "Each Track a File";
+"Kanallar" = "Tracks";
+"Kanalların dosyaları için bir klasör seçin" = "Choose a folder for the files of the tracks";
+"Kes" = "Cut";
+"Kopyala" = "Copy";
+"Tümünü seç" = "Select All";
+"Yapıştır" = "Paste";
+"İçerik" = "Contents";
+"Şarkının tamamı" = "The Whole Song";

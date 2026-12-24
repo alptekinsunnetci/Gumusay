@@ -690,6 +690,62 @@ final class Session: ObservableObject {
         changeNotes { NoteEditing.moved($0, selectedNotes, by: 0, semitones: semitones, first: -.infinity) }
     }
 
+    // MARK: - Clipboard
+
+    private static let clipsType = NSPasteboard.PasteboardType("net.sunnetci.gumusay.clips")
+    private static let notesType = NSPasteboard.PasteboardType("net.sunnetci.gumusay.notes")
+
+    /// The selected notes, or else the selected clips.
+    func copySelection() {
+        let data: Data?, type: NSPasteboard.PasteboardType
+        if let clip = editedClip.flatMap(project.clip), !selectedNotes.isEmpty {
+            (data, type) = (try? JSONEncoder().encode(clip.notes.filter { selectedNotes.contains($0.id) }), Self.notesType)
+        } else if let copy = engine.withEffectStates(project).copy(of: selection) {
+            (data, type) = (try? JSONEncoder().encode(copy), Self.clipsType)
+        } else {
+            return NSSound.beep()
+        }
+        guard let data else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(data, forType: type)
+    }
+
+    func cutSelection() {
+        guard !isRecording, !selection.isEmpty || !selectedNotes.isEmpty else { return NSSound.beep() }
+        copySelection()
+        deleteSelection()
+    }
+
+    /// Clips go to the playhead, on the tracks of the selected clips or where
+    /// they come from; notes to the playhead in the clip that is open. The
+    /// playhead goes on to their end, so that the next ones follow.
+    func paste() {
+        let board = NSPasteboard.general
+        if let data = board.data(forType: Self.notesType), let copied = try? JSONDecoder().decode([Note].self, from: data) {
+            guard let clip = editedClip.flatMap(project.clip) else { return NSSound.beep() }
+            let inside = playback.position >= clip.start - 0.001 && playback.position < clip.end
+            let time = ((inside ? playback.position - clip.start : 0) + clip.offset) / project.tempo.quarter
+            var new: Set<UUID> = []
+            changeNotes { notes in
+                let result = NoteEditing.pasted(notes, copied, at: time)
+                new = result.new
+                return result.notes
+            }
+            selectedNotes = new
+        } else if let data = board.data(forType: Self.clipsType), let copy = try? JSONDecoder().decode(ClipCopy.self, from: data) {
+            let track = project.tracks.first { $0.clips.contains { selection.contains($0.id) } }?.id
+            var new: Set<UUID> = []
+            change { new = $0.paste(copy, at: playback.position, onto: track) }
+            guard !new.isEmpty else { return }
+            selection = new
+            if !playback.isPlaying, let end = project.clips.filter({ new.contains($0.id) }).map(\.end).max() { seek(end) }
+        } else if let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !files.isEmpty {
+            add(files) // copied in the Finder
+        } else {
+            NSSound.beep()
+        }
+    }
+
     // MARK: - Tempo and loop
 
     func setTempo(_ tempo: Tempo) { change(gesture: "tempo") { $0.setTempo(tempo) } }
@@ -1219,6 +1275,45 @@ final class Session: ObservableObject {
             }.value
         } catch {
             errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+        }
+    }
+}
+
+extension Session {
+    /// Asks for a folder and writes a file of each track that is heard there.
+    func exportTracks(as format: SoundFile.Format) {
+        guard !isRecording, exportProgress == nil else { return NSSound.beep() }
+        let panel = NSOpenPanel()
+        (panel.canChooseFiles, panel.canChooseDirectories, panel.canCreateDirectories) = (false, true, true)
+        panel.message = L("Kanalların dosyaları için bir klasör seçin")
+        panel.prompt = L("Dışa aktar")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        // In a folder of their own, so that nothing is replaced.
+        let title = "\(name) – \(L("Kanallar"))"
+        let place = (1...).lazy.map { folder.appending(path: $0 == 1 ? title : "\(title) \($0)") }.first { !FileManager.default.fileExists(atPath: $0.path) }!
+        Task { await exportTracks(to: place, as: format) }
+    }
+
+    func exportTracks(to folder: URL, as format: SoundFile.Format) async {
+        exportProgress = 0
+        defer { exportProgress = nil }
+        let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: mix) }
+        do {
+            try await finishStretching()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let song = project, tracks = song.heardTracks
+            var files: [URL] = []
+            for (index, track) in tracks.enumerated() {
+                try self.mix(song.alone(track.id), to: mix)
+                let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.rawValue)")
+                _ = try await Task.detached { try SoundFile.export(mix, to: file, as: format, target: nil) }.value
+                files.append(file)
+                exportProgress = Double(index + 1) / Double(tracks.count)
+            }
+            NSWorkspace.shared.activateFileViewerSelecting(files)
+        } catch {
+            errorMessage = L("%@ dışa aktarılamadı.", folder.lastPathComponent)
         }
     }
 }

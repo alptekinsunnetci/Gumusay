@@ -79,6 +79,15 @@ for name in Song.wav Song.m4a; do
 	forget
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration|bit rate"
 done
+SONG=("--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav")
+"$APP" "${SONG[@]}" "--export=$WORK/exported/Mix.wav" &
+for _ in $(seq 60); do [ -e "$WORK/exported/Mix.wav" ] && break; sleep 1; done
+sleep 2
+kill $! && wait $! || true
+forget
+picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
+forget
+python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"
 picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
 forget
 picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen

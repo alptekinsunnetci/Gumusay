@@ -95,6 +95,7 @@ struct ArrangeView: View {
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
         .sheet(isPresented: $splitter.askingSong) { SongDialog() }
+        .sheet(isPresented: $session.showsSongSheet) { SongSheetDialog() }
         .sheet(item: $splitter.askingLyrics) { LyricsDialog(question: $0) }
         .sheet(item: $splitter.askingAssistant, onDismiss: session.goOnAfterAssistant) { AssistantDialog(question: $0) }
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }

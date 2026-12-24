@@ -103,6 +103,7 @@ private struct LyricsPanel: View {
                     Menu {
                         Button(L("Yeniden dinle…")) { splitter.askingLyrics = session.lyricsQuestion }.disabled(!canListen)
                         Divider()
+                        Button(L("Şarkı kâğıdı…")) { session.showsSongSheet = true }
                         Button(L("LRC olarak dışa aktar…")) { session.exportLyrics(.lrc) }
                         Button(L("Altyazı (SRT) olarak dışa aktar…")) { session.exportLyrics(.srt) }
                         Button(L("Düz metin olarak dışa aktar…")) { session.exportLyrics(.txt) }

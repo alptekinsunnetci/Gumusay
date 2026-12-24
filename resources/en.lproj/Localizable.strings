@@ -688,3 +688,12 @@
 "“%@” içindeki sessizlikler çıksın mı?" = "Take the silence out of “%@”?";
 "“%@” ters çevrilemedi." = "“%@” could not be reversed.";
 "“%@” ters çevriliyor…" = "Reversing “%@”…";
+"Ana çıkışa bir ekolayzer eklenir; sonra onu dilediğiniz gibi değiştirebilirsiniz. Tını yalnızca bas ile tiz arasındaki dengedir: benzer enstrümanlarla çalınmış bir şarkı seçin." = "An equalizer is added to the master, and you can change it afterwards as you like. The tone is only the balance between lows and highs: choose a song with similar instruments.";
+"Sonuç" = "Result";
+"Tınıların farkı" = "Difference in tone";
+"Tınısını beğendiğiniz bir şarkı seçin" = "Choose a song whose tone you like";
+"Tınıyı bir şarkıya yaklaştır…" = "Match the Tone of a Song…";
+"Yaklaşma" = "How near";
+"Şarkının tınısı “%@” gibi olsun mu?" = "Match the tone of “%@”?";
+"Şimdi" = "Now";
+"“%@” içinde ses duyulmadı." = "Nothing was heard in “%@”.";

@@ -127,6 +127,8 @@ Gümüşay brings seven effects of its own: an equalizer whose curve you can dra
 
 **Track > Bounce to Audio** (⇧⌘B) turns the track of the selected clip, with its instrument and its effects, into one recording. It comes on a track of its own below, with the same fader, pan and sends, and the first track is muted, so the song sounds as before. Then you can cut and stretch it like any recording, or give the project to someone who does not have your plug-ins. Unmute the first track to go back.
 
+**Track > Match the Tone of a Song…** compares your mix with a song you like and brings its balance of lows and highs near to it. The window shows both and the result, and you choose how near. What comes out is an equalizer on the master that you can change like any other. Choose a song with similar instruments: this is about the tone, not about the arrangement or the loudness.
+
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
 ## Telling it what to do
@@ -212,6 +214,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.31 | Less noise in recordings | Released |
 | 0.32 | Turning a track with its effects into audio | Released |
 | 0.33 | Cutting out silence, and clips that play backwards | Released |
+| 0.34 | The tone of a song you like | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

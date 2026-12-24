@@ -33,6 +33,8 @@ import GumusayEngine
 ///   --silence[=now]            shows the silence in the first clip, or cuts
 ///                              it out
 ///   --reverse                  plays the first clip backwards
+///   --tone=<file>              asks how near the tone is to come to that of
+///                              a song; --tone-now=<file> does it
 ///   --bounce                   turns the first track into audio
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,

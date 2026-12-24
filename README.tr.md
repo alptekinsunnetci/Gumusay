@@ -121,6 +121,8 @@ Gümüşay yedi efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, g
 
 **Kanal > Efektleriyle sese çevir** (⇧⌘B) seçili klibin kanalını, enstrümanı ve efektleriyle birlikte tek bir ses kaydına çevirir. Kayıt hemen altta kendi kanalında, aynı fader, yön ve gönderilerle durur; ilk kanal susturulur, şarkı aynı duyulur. Sonra onu kesebilir, ilk kanalın sesini açıp geri dönebilir veya projeyi eklentileriniz olmayan birine verebilirsiniz.
 
+**Kanal > Tınıyı bir şarkıya yaklaştır…** miksinizi beğendiğiniz bir şarkıyla karşılaştırır ve bas ile tiz arasındaki dengeyi ona yaklaştırır. Pencere ikisini ve sonucu gösterir; ne kadar yaklaşacağını siz seçersiniz. Ortaya çıkan, ana çıkışta her zamanki gibi değiştirebileceğiniz bir ekolayzerdir. Benzer enstrümanlarla çalınmış bir şarkı seçin: konu tınıdır, düzenleme veya ses yüksekliği değil.
+
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
 ## Ne yapacağını söyleme
@@ -204,6 +206,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.31 | Kayıtlarda daha az gürültü | Yayımlandı |
 | 0.32 | Kanalı efektleriyle sese çevirme | Yayımlandı |
 | 0.33 | Sessizlikleri çıkarma ve ters çalan klipler | Yayımlandı |
+| 0.34 | Beğendiğiniz bir şarkının tınısı | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -263,6 +263,8 @@ struct PartDialog: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("partInstrument") private var instrument = PartInstrument.bass
     @AppStorage("partCount") private var count = 1
+    @AppStorage("songLyrics") private var lyrics = ""
+    @AppStorage("songLanguage") private var language = LyricsFields.ownLanguage
     @State private var description = ""
     @State private var key: Key?
     @State private var wholeSong = false
@@ -291,6 +293,7 @@ struct PartDialog: View {
                 }
                 TextField(L("Nasıl çalsın"), text: $description, prompt: Text(instrument.description), axis: .vertical)
                     .lineLimit(2...4)
+                if instrument.sings { LyricsFields(lyrics: $lyrics, language: $language) }
                 if question.loop != nil, question.rewriting == nil {
                     Picker(L("Nerede"), selection: $wholeSong) {
                         Text(L("Döngü aralığında")).tag(false)
@@ -314,6 +317,10 @@ struct PartDialog: View {
                 ModelNotice(size: PartModel.downloadSize, author: PartModel.author, license: PartModel.license,
                             source: PartModel.source, licenseSource: PartModel.licenseSource)
             }
+            if instrument.sings {
+                Text(L("Yalnızca bu aralıkta söylenecek sözleri yazın; bir dakikaya kabaca 12 ile 16 satır sığar."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             if tooLong {
                 Label(L("En çok 5 dakikalık bir bölüm olabilir. Önce daha kısa bir döngü aralığı seçin."), systemImage: "exclamationmark.triangle")
             } else if missing > 0 {
@@ -328,17 +335,19 @@ struct PartDialog: View {
                     dismiss()
                     let tempo = Session.shared.project.tempo, seed = UInt32.random(in: 0..<1_000_000)
                     if let rewriting = question.rewriting {
-                        let request = PartRequest.rewriting(range, songLength: question.song.upperBound, instrument: instrument,
+                        var request = PartRequest.rewriting(range, songLength: question.song.upperBound, instrument: instrument,
                                                             description: description, key: key, tempo: tempo, seed: seed)
+                        (request.lyrics, request.language) = (lyrics, language)
                         splitter.rewrite(request, on: rewriting.track, name: rewriting.name, download: !downloaded)
                     } else {
-                        let request = PartRequest(instrument: instrument, description: description, key: key, start: range.lowerBound, length: length,
+                        var request = PartRequest(instrument: instrument, description: description, key: key, start: range.lowerBound, length: length,
                                                   tempo: tempo, seed: seed)
+                        (request.lyrics, request.language) = (lyrics, language)
                         splitter.writeParts(request, count: count, download: !downloaded)
                     }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(tooLong || missing > 0)
+                .disabled(tooLong || missing > 0 || instrument.sings && lyrics.allSatisfy(\.isWhitespace))
             }
         }
         .padding(20)

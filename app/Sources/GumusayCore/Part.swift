@@ -4,9 +4,13 @@
 import Foundation
 
 /// What the AI can add to a song. The raw value is the name the model has
-/// learned. It also knows vocals, but those need lyrics.
+/// learned.
 public enum PartInstrument: String, CaseIterable, Identifiable, Sendable {
-    case drums, percussion, bass, guitar, keyboard, synth, strings, brass, woodwinds
+    case drums, percussion, bass, guitar, keyboard, synth, strings, brass, woodwinds, vocals
+    case backingVocals = "backing_vocals"
+
+    /// It needs lyrics.
+    public var sings: Bool { self == .vocals || self == .backingVocals }
 
     public var id: String { rawValue }
 
@@ -21,6 +25,8 @@ public enum PartInstrument: String, CaseIterable, Identifiable, Sendable {
         case .strings: L("Yaylılar")
         case .brass: L("Bakır üflemeliler")
         case .woodwinds: L("Tahta üflemeliler")
+        case .vocals: L("Vokal")
+        case .backingVocals: L("Geri vokal")
         }
     }
 
@@ -37,6 +43,8 @@ public enum PartInstrument: String, CaseIterable, Identifiable, Sendable {
         case .strings: "string section with long sustained chords"
         case .brass: "brass section with short accents that fit the chords"
         case .woodwinds: "flute playing a simple melody that fits the chords"
+        case .vocals: "clear warm lead vocal with a catchy melody that fits the chords"
+        case .backingVocals: "soft backing vocal harmonies that fit the chords"
         }
     }
 }
@@ -76,6 +84,9 @@ public struct PartRequest: Equatable, Sendable {
     public var instrument: PartInstrument
     /// How it is to play; may be empty.
     public var description: String
+    /// Only for those that sing, and the language they are in: a code such as
+    /// "en".
+    public var lyrics = "", language = "en"
     /// nil if the model is to hear it.
     public var key: Key?
     /// The part of the song that it hears and plays along with, in seconds.
@@ -117,6 +128,8 @@ public struct PartRequest: Equatable, Sendable {
         // The model knows only these, and what they are beats of does not matter.
         if [2, 3, 4, 6].contains(tempo.beats) { arguments += ["--beats", String(tempo.beats)] }
         if let key { arguments += ["--key", key.text] }
+        let sung = lyrics.trimmingCharacters(in: .whitespacesAndNewlines)
+        if instrument.sings, !sung.isEmpty { arguments += ["--lyrics", sung, "--language", language] }
         if let passage { arguments += ["--new-from", String(passage.lowerBound), "--new-length", String(passage.upperBound - passage.lowerBound)] }
         return arguments
     }

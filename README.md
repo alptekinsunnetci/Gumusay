@@ -29,6 +29,8 @@ The models do not come with the app. Before the first use, Gümüşay shows the 
 
 **Let the AI Play…** in the menu of the + button adds an instrument to your song. The AI listens to the tracks you hear at that moment, and plays a new part to them: drums, percussion, bass, guitar, keyboard, synth, strings, brass or woodwinds, for the loop or for the whole song. Say in your own words how it is to play, and let it try up to three times. For each attempt the AI begins several takes and finishes the one whose notes fit your song best. Each attempt is an audio track like any other.
 
+It can also sing: choose **Vocals** or **Backing Vocals** and write the lyrics, in any of 50 languages. Give it only as many lines as fit the passage. Sometimes it repeats a line or mumbles a word, so let it try more than once.
+
 If one passage is not good, put the loop over it, right-click the clip and choose **Let the AI Play It Again…** The AI then listens to the other tracks and to what this one plays before and after the passage, and plays something new that joins them. The rest of the track stays exactly as it is. This works with your own recordings too, and a loop that goes on after the end of a clip lets the AI continue it.
 
 ### A song from words
@@ -133,6 +135,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.10 | Songs that the AI writes from a description and lyrics | Released |
 | 0.11 | The AI begins several takes and goes on with the one that fits the song | Released |
 | 0.12 | Sections of a song that can be repeated, moved and deleted | Released |
+| 0.13 | Lyrics sung by the AI over your music | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

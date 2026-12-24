@@ -4,6 +4,32 @@
 import GumusayCore
 import SwiftUI
 
+/// What the AI is to sing, and in which language.
+struct LyricsFields: View {
+    static let ownLanguage = Locale.current.language.languageCode.map(\.identifier)
+        .flatMap { SongWish.languages.contains($0) ? $0 : nil } ?? "en"
+    private static let languages: [(code: String, name: String)] = SongWish.languages
+        .map { (code: $0, name: Locale.current.localizedString(forLanguageCode: $0) ?? $0) }
+        .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+
+    @Binding var lyrics: String
+    @Binding var language: String
+
+    var body: some View {
+        LabeledContent(L("Sözler")) {
+            TextEditor(text: $lyrics).font(.body).frame(height: 130)
+                .overlay(alignment: .topLeading) {
+                    if lyrics.isEmpty {
+                        Text(verbatim: "[Verse]\n…\n\n[Chorus]\n…").foregroundStyle(.tertiary).padding(.leading, 5).allowsHitTesting(false)
+                    }
+                }
+        }
+        Picker(L("Sözlerin dili"), selection: $language) {
+            ForEach(Self.languages, id: \.code) { Text($0.name).tag($0.code) }
+        }
+    }
+}
+
 /// Asks what kind of song the AI is to write.
 struct SongDialog: View {
     @EnvironmentObject private var session: Session
@@ -11,19 +37,12 @@ struct SongDialog: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("songDescription") private var description = SongWish.Style.pop.description
     @AppStorage("songLyrics") private var lyrics = ""
-    @AppStorage("songLanguage") private var language = SongDialog.ownLanguage
+    @AppStorage("songLanguage") private var language = LyricsFields.ownLanguage
     @AppStorage("songSings") private var sings = false
     @AppStorage("songLength") private var length = 60.0
     @AppStorage("partCount") private var count = 1
     @State private var usesTempo = false
     @State private var key: Key?
-
-    /// That of the app, if the model knows it.
-    private static let ownLanguage = Locale.current.language.languageCode.map(\.identifier)
-        .flatMap { SongWish.languages.contains($0) ? $0 : nil } ?? "en"
-    private static let languages: [(code: String, name: String)] = SongWish.languages
-        .map { (code: $0, name: Locale.current.localizedString(forLanguageCode: $0) ?? $0) }
-        .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
 
     var body: some View {
         let downloaded = splitter.store.hasPartModel
@@ -45,19 +64,7 @@ struct SongDialog: View {
                     Text(L("Sözlü")).tag(true)
                 }
                 .pickerStyle(.segmented)
-                if sings {
-                    LabeledContent(L("Sözler")) {
-                        TextEditor(text: $lyrics).font(.body).frame(height: 130)
-                            .overlay(alignment: .topLeading) {
-                                if lyrics.isEmpty {
-                                    Text(verbatim: "[Verse]\n…\n\n[Chorus]\n…").foregroundStyle(.tertiary).padding(.leading, 5).allowsHitTesting(false)
-                                }
-                            }
-                    }
-                    Picker(L("Sözlerin dili"), selection: $language) {
-                        ForEach(Self.languages, id: \.code) { Text($0.name).tag($0.code) }
-                    }
-                }
+                if sings { LyricsFields(lyrics: $lyrics, language: $language) }
                 Picker(L("Uzunluk"), selection: $length) {
                     ForEach(SongWish.lengths, id: \.self) { Text(Duration.seconds($0).formatted(.time(pattern: .minuteSecond))).tag($0) }
                 }

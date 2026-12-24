@@ -424,3 +424,7 @@
 "Önceki bölüme git" = "Go to Previous Section";
 "Sonraki bölüme git" = "Go to Next Section";
 "Bölümler: gitmek için tıklayın, başlangıcını değiştirmek için sürükleyin, adı için çift tıklayın" = "Sections: click to go there, drag to change the beginning, double-click for the name";
+
+/* Singing */
+"Geri vokal" = "Backing Vocals";
+"Yalnızca bu aralıkta söylenecek sözleri yazın; bir dakikaya kabaca 12 ile 16 satır sığar." = "Write only the lyrics for this range; about 12 to 16 lines fit into a minute.";

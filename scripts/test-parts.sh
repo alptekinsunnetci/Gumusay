@@ -85,6 +85,12 @@ print(f"largest step between two samples: {max(steps):.3f}, before {largest:.3f}
 assert max(steps) < 2 * largest + 0.02, "a click"
 END
 
+echo "==> a voice with lyrics"
+"$AI" part --instrument vocals --description "clear warm lead vocal" --lyrics $'[Verse]\nMorning light is on the river\nI can hear the city wake' --language en \
+	--tempo 120 --beats 4 --seed 2 --models "$MODELS" --output "$WORK/voice.wav" "$SONG" >"$WORK/log" || { cat "$WORK/log"; fail "no voice"; }
+if grep '"chosen"' "$WORK/log"; then fail "a melody has other notes than the chords"; fi
+python3 scripts/check-part.py "$WORK/voice.wav" 16 0
+
 echo "==> a song from words"
 "$AI" song --description "upbeat funk, slap electric bass, clean guitar, tight drums" --length 8 --tempo 120 --beats 4 --key "A minor" --seed 1 \
 	--models "$MODELS" --output "$WORK/song.wav" | tail -n 1

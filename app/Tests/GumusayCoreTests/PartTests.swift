@@ -19,6 +19,18 @@ final class PartTests: XCTestCase {
         XCTAssertFalse(request.arguments.contains("--beats"), "the model does not know bars of seven")
     }
 
+    func testLyricsAreForThoseWhoSing() {
+        var request = PartRequest(instrument: .vocals, start: 0, length: 8, tempo: Tempo(), seed: 5)
+        request.lyrics = "\nGel gidelim \n"
+        request.language = "tr"
+        XCTAssertEqual(request.arguments.suffix(4), ["--lyrics", "Gel gidelim", "--language", "tr"])
+        request.instrument = .backingVocals
+        XCTAssertEqual(request.arguments.prefix(3), ["part", "--instrument", "backing_vocals"])
+        XCTAssertTrue(request.arguments.contains("--lyrics"))
+        request.instrument = .bass
+        XCTAssertFalse(request.arguments.contains("--lyrics"))
+    }
+
     func testArgumentsOfASong() {
         var wish = SongWish(description: " slow blues \n", length: 60, seed: 3)
         XCTAssertEqual(wish.arguments, ["song", "--description", "slow blues", "--seed", "3", "--length", "60.0"])

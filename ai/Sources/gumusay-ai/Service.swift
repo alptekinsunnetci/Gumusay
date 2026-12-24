@@ -206,20 +206,22 @@ private struct Options {
         case "notes": job = .notes
         case "part", "song":
             let wish: Accompaniment.Request.Wish
+            let lyrics = values["--lyrics"] ?? "", language = values["--language"] ?? "unknown"
             if name == "song" {
-                wish = .song(lyrics: values["--lyrics"] ?? "", language: values["--language"] ?? "unknown")
+                wish = .song(lyrics: lyrics, language: language)
             } else {
                 guard let instrument = values["--instrument"], Accompaniment.instruments.contains(instrument) else { throw Problem("unknown instrument") }
-                wish = .part(instrument)
+                wish = .part(instrument, lyrics: lyrics, language: language)
             }
             guard let seed = values["--seed"].flatMap(UInt64.init) else { throw Problem("--seed is needed") }
             var request = Accompaniment.Request(wish, description: values["--description"] ?? "", seed: seed)
             request.tempo = values["--tempo"].flatMap(Int.init)
             request.beats = values["--beats"].flatMap(Int.init)
             request.key = values["--key"]
-            // What has no notes of its own fits every song equally well.
-            let hasNotes = name == "part" && !["drums", "percussion", "fx"].contains(values["--instrument"])
-            request.takes = min(16, max(1, values["--takes"].flatMap(Int.init) ?? (hasNotes ? 4 : 1)))
+            // What plays no notes fits every song equally well, and a good
+            // melody has other notes than the chords.
+            let playsChords = name == "part" && !["drums", "percussion", "fx", "vocals", "backing_vocals"].contains(values["--instrument"])
+            request.takes = min(16, max(1, values["--takes"].flatMap(Int.init) ?? (playsChords ? 4 : 1)))
             if let steps = values["--steps"].flatMap(Int.init), steps > 0 { request.steps = steps }
             if let shift = values["--shift"].flatMap(Float.init), shift > 0 { request.shift = shift }
             from = max(0, values["--from"].flatMap(Double.init) ?? 0)

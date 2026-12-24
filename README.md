@@ -35,7 +35,7 @@ Click the tempo to type it or to tap it along with a song; the metronome (K) and
 
 ## Instruments and notes
 
-**Add an Instrument** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds and two drum kits of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
+**Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds and two drum kits of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
 
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 

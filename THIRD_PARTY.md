@@ -8,6 +8,8 @@ Apart from the files in the next section, the build downloads the sources. The a
 | --- | --- | --- |
 | [Majik's Music Studio](https://github.com/Majiks-Studio/majiks-music-studio) (commit 5efc421), © 2026 Magic Unicorn Unconventional Technology & Stuff Inc. | [Apache-2.0](LICENSES/majiks-music-studio.txt) | Snapping and trimming in `app/Sources/GumusayCore/TimelineMath.swift`, with changes |
 | [Basic Pitch](https://github.com/spotify/basic-pitch) (commit fa5997a), Copyright 2022 Spotify AB | [Apache-2.0](LICENSES/basic-pitch.txt) | Finding notes in `app/Sources/GumusayCore/NoteFinder.swift`, written anew in Swift |
+| [mlx-ace-step-swift](https://github.com/xocialize/mlx-ace-step-swift) (commit fc9e4be), © 2026 Dustin Nielson (xocialize) | [MIT](LICENSES/mlx-ace-step-swift.txt) | The layers of ACE-Step in `ai/Sources/ACEStep`, with changes |
+| [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (commit 2e59c9d), © 2026 ACEStep | [MIT](LICENSES/ace-step.txt) | How the model is asked for a part, in `ai/Sources/ACEStep/Accompaniment.swift`, written anew in Swift |
 
 ## Audio engine
 
@@ -75,5 +77,9 @@ Model weights are **not** part of the app or this repository. The user downloads
 | --- | --- | --- | --- |
 | htdemucs, htdemucs_ft | Alexandre Défossez, Meta AI; converted by ssmall256 | [ssmall256/demucs-mlx](https://huggingface.co/ssmall256/demucs-mlx) | Not clear: some of the training data was for research only |
 | htdemucs_6s | as above | as above | Not clear: probably CC BY-NC, so no commercial use |
+| Basic Pitch | Spotify | [spotify/basic-pitch](https://github.com/spotify/basic-pitch) | Apache-2.0 |
+| ACE-Step 1.5 base | ACE Studio, StepFun | [ACE-Music/acestep-v15-base](https://huggingface.co/ACE-Music/acestep-v15-base) | MIT |
+| ACE-Step 1.5 VAE, which turns sound into what the model reads and back | ACE Studio, StepFun; converted by xocialize | [mlx-community/ACE-Step-1.5-vae-fp32](https://huggingface.co/mlx-community/ACE-Step-1.5-vae-fp32) | MIT |
+| Qwen3-Embedding-0.6B, which reads the description | Qwen; converted by xocialize | [mlx-community/ACE-Step-1.5-text-encoder-bf16](https://huggingface.co/mlx-community/ACE-Step-1.5-text-encoder-bf16) | Apache-2.0 |
 
-The [author's statement](https://github.com/adefossez/demucs#license) counts here. The page with the converted weights labels them MIT, like the code.
+For Demucs, the [author's statement](https://github.com/adefossez/demucs#license) counts here. The page with the converted weights labels them MIT, like the code.

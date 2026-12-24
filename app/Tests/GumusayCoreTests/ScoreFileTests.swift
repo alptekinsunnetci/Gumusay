@@ -151,4 +151,10 @@ final class ScoreFileTests: XCTestCase {
         print("COLLECTION \(right) of \(all)")
         for line in wrong.prefix(40) { print("COLLECTION", line) }
     }
+
+    func testHugeNumbers() throws {
+        let huge = "<attributes><divisions>1</divisions><time><beats>9223372036854775807+1</beats><beat-type>1e300</beat-type></time><transpose><chromatic>1e300</chromatic></transpose></attributes>"
+        _ = try? file([huge + "<note dynamics=\"1e300\"><pitch><step>C</step><octave>1e300</octave></pitch><duration>1e300</duration></note>"])
+        XCTAssertEqual(pitches(try file([begin + "<note dynamics=\"1e300\"><pitch><step>C</step><octave>4</octave></pitch><duration>4</duration></note>"])), [60])
+    }
 }

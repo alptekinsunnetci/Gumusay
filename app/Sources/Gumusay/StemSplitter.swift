@@ -60,6 +60,7 @@ final class StemSplitter: ObservableObject {
     func split(_ song: StemRequest, with model: StemModel, download: Bool) {
         start(L("“%@” stem'lere ayrılıyor…", song.name)) {
             let stems = try await self.stems(of: song, model: model, download: download)
+            try await Session.shared.recordingEnds(in: Session.shared.opened)
             try Task.checkCancellation()
             Session.shared.addStems(stems, of: song)
         }
@@ -72,6 +73,7 @@ final class StemSplitter: ObservableObject {
             for file in request.files {
                 notes[file.id] = try await self.notes(in: file.url, sensitivity: sensitivity, download: download)
             }
+            try await Session.shared.recordingEnds(in: Session.shared.opened)
             try Task.checkCancellation()
             Session.shared.addNotes(notes, of: request)
         }
@@ -96,6 +98,7 @@ final class StemSplitter: ObservableObject {
                 self.work = Work(title: L("Sözler dinleniyor…"))
             }
             try await self.run(ServiceJob(wordsOf: song, language: language, store: self.store, output: output, download: download))
+            try await session.recordingEnds(in: session.opened)
             try Task.checkCancellation()
             session.setLyrics(try JSONDecoder().decode(HeardLyrics.self, from: Data(contentsOf: output)).corrected)
         }
@@ -118,6 +121,7 @@ final class StemSplitter: ObservableObject {
                 try await self.run(ServiceJob(part: request, for: song, store: self.store, output: file, download: download))
                 parts.append(file)
             }
+            try await Session.shared.recordingEnds(in: Session.shared.opened)
             try Task.checkCancellation()
             Session.shared.addParts(parts, name: name, start: request.start)
         }
@@ -135,6 +139,7 @@ final class StemSplitter: ObservableObject {
                 try await self.run(ServiceJob(song: wish, store: self.store, output: file, download: download))
                 songs.append(file)
             }
+            try await Session.shared.recordingEnds(in: Session.shared.opened)
             try Task.checkCancellation()
             Session.shared.addSongs(songs)
         }
@@ -154,6 +159,7 @@ final class StemSplitter: ObservableObject {
             try session.mix(session.project.dry(track), to: old)
             let file = self.store.parts.appending(path: "\(request.instrument.rawValue) \(request.seed) \(UUID().uuidString.prefix(8)).wav")
             try await self.run(ServiceJob(part: request, for: song, old: old, store: self.store, output: file, download: download))
+            try await session.recordingEnds(in: session.opened)
             try Task.checkCancellation()
             session.rewrite(request, on: track, with: file)
         }

@@ -541,7 +541,7 @@ public final class AudioEngine {
     // MARK: Playback
 
     private func applyTempo() {
-        let tempos = project.tempoMap.parts.map { GMTempo(bar: Int32($0.bar), bpm: $0.tempo.bpm, beats: Int32($0.tempo.beats), unit: Int32($0.tempo.unit)) }
+        let tempos = project.tempoMap.parts.map { GMTempo(bar: Int32(clamping: $0.bar), bpm: $0.tempo.bpm, beats: Int32($0.tempo.beats), unit: Int32($0.tempo.unit)) }
         gm_set_tempo(engine, tempos, Int32(tempos.count))
     }
 

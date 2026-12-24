@@ -10,6 +10,7 @@ Apart from the files in the next section, the build downloads the sources. The a
 | [Basic Pitch](https://github.com/spotify/basic-pitch) (commit fa5997a), Copyright 2022 Spotify AB | [Apache-2.0](LICENSES/basic-pitch.txt) | Finding notes in `app/Sources/GumusayCore/NoteFinder.swift`, written anew in Swift |
 | [mlx-ace-step-swift](https://github.com/xocialize/mlx-ace-step-swift) (commit fc9e4be), © 2026 Dustin Nielson (xocialize) | [MIT](LICENSES/mlx-ace-step-swift.txt) | The layers of ACE-Step in `ai/Sources/ACEStep`, with changes |
 | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (commit 2e59c9d), © 2026 ACEStep | [MIT](LICENSES/ace-step.txt) | How the model is asked for a part, in `ai/Sources/ACEStep/Accompaniment.swift`, written anew in Swift |
+| [Whisper](https://github.com/openai/whisper), © 2022 OpenAI, and [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper), © 2023 Apple Inc. | [MIT](LICENSES/whisper.txt) | Writing down what is sung, in `ai/Sources/ACEStep/Whisper.swift` and `WhisperWords.swift`, written anew in Swift |
 | [DAWproject](https://github.com/bitwig/dawproject), © 2020 Bitwig | [MIT](LICENSES/dawproject.txt) | The example of the format, in the test `app/Tests/GumusayCoreTests/DAWProjectTests.swift` |
 
 ## Audio engine
@@ -83,6 +84,7 @@ Model weights are **not** part of the app or this repository. The user downloads
 | ACE-Step 1.5 base | ACE Studio, StepFun | [ACE-Music/acestep-v15-base](https://huggingface.co/ACE-Music/acestep-v15-base) | MIT |
 | ACE-Step 1.5 VAE, which turns sound into what the model reads and back | ACE Studio, StepFun; converted by xocialize | [mlx-community/ACE-Step-1.5-vae-fp32](https://huggingface.co/mlx-community/ACE-Step-1.5-vae-fp32) | MIT |
 | Qwen3-Embedding-0.6B, which reads the description | Qwen; converted by xocialize | [mlx-community/ACE-Step-1.5-text-encoder-bf16](https://huggingface.co/mlx-community/ACE-Step-1.5-text-encoder-bf16) | Apache-2.0 |
+| Whisper large-v3-turbo, which writes down lyrics | OpenAI; converted by mlx-community | [mlx-community/whisper-large-v3-turbo](https://huggingface.co/mlx-community/whisper-large-v3-turbo), [openai/whisper-large-v3-turbo](https://huggingface.co/openai/whisper-large-v3-turbo) | MIT |
 | Qwen3-4B with 4 bits per weight, the assistant | Qwen; converted by mlx-community | [mlx-community/Qwen3-4B-4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) | Apache-2.0 |
 
 For Demucs, the [author's statement](https://github.com/adefossez/demucs#license) counts here. The page with the converted weights labels them MIT, like the code.

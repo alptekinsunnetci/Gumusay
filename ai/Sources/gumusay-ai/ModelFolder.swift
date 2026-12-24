@@ -48,6 +48,18 @@ struct ModelFolder {
              size: 937, digest: "b5efdcf3b0035a3638e7228dad4d85f5c4a23f156eb7cdb0b44c8366a5d34d9b"),
     ])
 
+    /// Whisper large-v3-turbo, 1.6 GB, which writes down what is sung.
+    static let words = ModelFolder(name: "whisper-large-v3-turbo", files: [
+        File(source: "mlx-community/whisper-large-v3-turbo/resolve/a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb/weights.safetensors", path: "weights.safetensors",
+             size: 1_613_977_612, digest: "951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6"),
+        File(source: "openai/whisper-large-v3-turbo/resolve/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/tokenizer.json", path: "tokenizer.json",
+             size: 2_710_337, digest: "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"),
+        File(source: "openai/whisper-large-v3-turbo/resolve/41f01f3fe87f28c78e2fbf8b568835947dd65ed9/generation_config.json", path: "generation_config.json",
+             size: 3772, digest: "cce11bfe3aaa6ae9e072ea2637caaec8795e68d9b67e655a5af16ee509681a4c"),
+        File(source: "mlx-community/whisper-large-v3-turbo/resolve/a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb/config.json", path: "config.json",
+             size: 268, digest: "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379"),
+    ])
+
     /// Where the model is, in the folder for all models.
     func folder(models: URL, download: Bool, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
         let folder = models.appending(path: name), manager = FileManager.default

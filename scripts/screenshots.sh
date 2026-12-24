@@ -56,6 +56,8 @@ picture tuner-tr tr 6 --tuner=145.6 "--open=$WORK/song/Song.wav"
 picture tuner-en en 6 --tuner=110 "--open=$WORK/song/Song.wav"
 picture makam-tr tr 6 --makam=hicaz --shows-makam "--open=$WORK/song/Song.wav"
 picture makam-en en 6 --makam=ussak --shows-makam "--open=$WORK/song/Song.wav"
+picture transpose-tr tr 6 --transpose "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
+picture transpose-en en 6 --transpose "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
 # Segâh, as a bağlama plays it.
 picture tuner-makam-tr tr 6 --makam=ussak --tuner=241.0 "--open=$WORK/song/Song.wav"
 forget

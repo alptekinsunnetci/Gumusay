@@ -38,6 +38,44 @@ final class AssistantTests: XCTestCase {
 
     // MARK: What it answers
 
+    /// The examples must be right themselves: every one is understood in a
+    /// project that has the names in it.
+    func testExamplesCanBeDone() throws {
+        for example in AssistantExamples.all {
+            let answers = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(example.answer.utf8)) as? [[String: Any]], example.request)
+            func names(_ keys: [String]) -> [String] {
+                Array(Set(answers.flatMap { answer in keys.flatMap { answer[$0] as? [String] ?? (answer[$0] as? String).map { [$0] } ?? [] } })).filter { $0 != "Master" }.sorted()
+            }
+            func says(_ action: String) -> Bool { answers.contains { $0["do"] as? String == action } }
+            let effects = says("remove_effect") ? names(["effect"]) : [], sections = ["First"] + names(["section"]) + ["Last"]
+            var project = Self.project(bpm: 100, bars: 8 * sections.count, (["Another"] + names(["tracks", "track", "under", "all_except"])).map { name in
+                var track = Self.track(name)
+                track.effects = effects.map { Project.Effect(plugin: "Gumusay:" + $0, name: $0) }
+                return track
+            }, sections.enumerated().map { ($1, 1 + 8 * $0) }, all: true)
+            project.key = Key(note: 8, minor: true)
+            if says("play_notes") {
+                for row in project.tracks.indices {
+                    project.tracks[row].instrument = Project.Effect(plugin: "Gumusay:piano", name: "Piano")
+                    let clip = try XCTUnwrap(project.addClip(on: project.tracks[row].id, start: 0, length: 4))
+                    project.setNotes([Note(start: 0.1, length: 1, pitch: 50, velocity: 80)], of: clip)
+                }
+            }
+            let plan = Assistant.plan(example.answer, for: project)
+            XCTAssertEqual(plan.commands.count, says("none") ? 0 : answers.count, example.request)
+            if !says("none") { XCTAssertEqual(plan.problems, [], example.request) }
+        }
+    }
+
+    func testExamplesAreLikeTheRequest() {
+        XCTAssertTrue(AssistantExamples.like("davulları biraz kısar mısın").contains { $0.answer.contains("quieter") })
+        XCTAssertTrue(AssistantExamples.like("Make the CHOIR wider!").first?.answer.contains("width") ?? false)
+        let both = AssistantExamples.like("loop the outro and give me a click").map(\.answer).joined()
+        XCTAssertTrue(both.contains("loop_section") && both.contains("metronome_on"))
+        XCTAssertLessThanOrEqual(AssistantExamples.like("ve ve ve, and and; piyano").count, AssistantExamples.most)
+        XCTAssertEqual(AssistantExamples.like("").count, 0)
+    }
+
     func testSungAndPlayed() {
         XCTAssertEqual(done(#"[{"do":"tune","track":"Vokal"}]"#).plan.commands, [.correctPitch(ids[0])])
         XCTAssertEqual(done(#"[{"do":"add_harmony","track":"Vokal"}]"#).plan.commands, [.addHarmony(ids[0])])
@@ -105,6 +143,68 @@ final class AssistantTests: XCTestCase {
         // Not each under the other.
         let both = done(#"[{"do":"duck","tracks":["Bas"],"under":"Vokal"},{"do":"duck","tracks":["Vokal"],"under":"Bas"}]"#).project
         XCTAssertEqual(both.tracks[0].effects.last?.key, nil)
+    }
+
+    /// A song with a singer, a piano and drums, in A minor.
+    private func played() -> Project {
+        var project = Self.project(bpm: 120, bars: 4, [Self.track("Vokal"), Self.track("Piyano"), Self.track("Davul")], [])
+        project.key = Key(note: 9, minor: true)
+        project.tracks[1].instrument = Project.Effect(plugin: "Gumusay:piano", name: "")
+        project.tracks[2].instrument = Project.Effect(plugin: "Gumusay:drums", name: "")
+        for row in 1...2 {
+            let clip = project.addClip(on: project.tracks[row].id, start: 0, length: 8)!
+            project.setNotes([0, 0.55, 1, 1.5].map { Note(start: $0, length: 0.4, pitch: 45, velocity: 80) }, of: clip)
+        }
+        return project
+    }
+
+    func testTransposing() {
+        let song = played(), ids = song.tracks.map(\.id)
+        for answer in [#"{"do":"transpose","tracks":["Master"],"semitones":3}"#, #"{"do":"change_key","key":"C minor"}"#, #"{"do":"transpose","all_except":["Davul"],"semitones":3}"#] {
+            let (new, plan) = done("[\(answer)]", song)
+            XCTAssertEqual(plan.commands, [.transpose([ids[0], ids[1]], by: 3)], answer)
+            XCTAssertEqual(new.key, Key(note: 0, minor: true))
+            XCTAssertEqual([new.tracks[0].clips[0].pitch, Double(new.tracks[1].clips[0].notes[0].pitch), Double(new.tracks[2].clips[0].notes[0].pitch)], [3, 48, 45])
+            XCTAssertEqual(plan.lines(in: song).count, 1)
+        }
+        // One track alone does not change the key of the song.
+        XCTAssertEqual(done(#"[{"do":"transpose","tracks":["Piyano"],"semitones":-12}]"#, song).project.key, song.key)
+        for bad in [#"{"do":"transpose","tracks":["Master"],"semitones":0}"#, #"{"do":"transpose","tracks":["Vokal"],"semitones":40}"#, #"{"do":"transpose","tracks":["Davul"],"semitones":2}"#, #"{"do":"change_key","key":"A minor"}"#, #"{"do":"change_key","key":"H minor"}"#] {
+            let plan = done("[\(bad)]", song).plan
+            XCTAssertEqual(plan.commands, [], bad)
+            XCTAssertEqual(plan.problems.count, 1, bad)
+        }
+        XCTAssertEqual(done(#"[{"do":"change_key","key":"C minor"}]"#).plan.problems.count, 1, "in no key that is known")
+    }
+
+    func testNotes() {
+        let song = played(), ids = song.tracks.map(\.id)
+        // What was recorded needs a window, notes do not.
+        XCTAssertEqual(done(#"[{"do":"fix_timing","tracks":["Vokal","Piyano","Davul"]}]"#, song).plan.commands, [.playNotes([ids[1], ids[2]], .onGrid), .correctTiming([ids[0]])])
+        let (new, plan) = done(#"[{"do":"fix_timing","tracks":["Piyano"]}]"#, song)
+        XCTAssertEqual(plan.commands, [.playNotes([ids[1]], .onGrid)])
+        XCTAssertEqual(new.tracks[1].clips[0].notes.map(\.start), [0, 0.5, 1, 1.5])
+        XCTAssertEqual(done(#"[{"do":"play_notes","tracks":["Piyano","Davul"],"how":"strummed"}]"#, song).plan.commands, [.playNotes([ids[1]], .strummed)])
+        XCTAssertEqual(done(#"[{"do":"play_notes","tracks":["Vokal"],"how":"human"}]"#, song).plan.commands, [])
+        XCTAssertEqual(done(#"[{"do":"play_notes","tracks":["Piyano"],"how":"softer"}]"#, song).project.tracks[1].clips[0].notes.map(\.velocity), [60, 60, 60, 60])
+        // Eighths swing as eighths.
+        let swinging = done(#"[{"do":"fix_timing","tracks":["Piyano"]},{"do":"play_notes","tracks":["Piyano"],"how":"swing"}]"#, song).project.tracks[1].clips[0].notes.map(\.start)
+        for (new, wanted) in zip(swinging, [0, 0.62, 1, 1.62]) { XCTAssertEqual(new, wanted, accuracy: 1e-9) }
+    }
+
+    func testSettings() {
+        XCTAssertEqual(done(#"[{"do":"makam","makam":"Hicaz","last_note":"as_written"}]"#).project.intonation, Intonation(Makam.all.first { $0.id == "hicaz" }!, tonic: 9))
+        XCTAssertEqual(done(#"[{"do":"makam","makam":"Rast","last_note":"D"}]"#).project.intonation?.tonic, 2)
+        XCTAssertEqual(done(#"[{"do":"makam","makam":"Rast","last_note":"D"},{"do":"makam","makam":"none","last_note":"as_written"}]"#).project.intonation, nil)
+        XCTAssertEqual(done(#"[{"do":"practice","percent":68},{"do":"metronome_on"},{"do":"practice","percent":100}]"#).plan.commands, [.practise(speed: 0.7), .metronome(true), .practise(speed: 1)])
+        XCTAssertEqual(done(#"[{"do":"duplicate","tracks":["Bas"]}]"#).project.tracks.map(\.name), ["Vokal", "Bas", "Bas 2", "Piyano"])
+        XCTAssertEqual(done(#"[{"do":"save_version","name":" Önce "},{"do":"mute","tracks":["Bas"]}]"#).plan.commands, [.mute([ids[1]], true), .keepVersion("Önce")])
+        XCTAssertEqual(done(#"[{"do":"save_version","name":" "}]"#).plan.commands, [])
+        XCTAssertFalse(Assistant.summary(of: song, selected: nil).contains("Key"))
+        var song = played()
+        song.intonation = Intonation(Makam.all[0], tonic: 7)
+        let text = Assistant.summary(of: song, selected: nil)
+        for part in [#""Piyano", 0 dB, notes"#, "Key: A minor", "Makam: Rast"] { XCTAssertTrue(text.contains(part), part) }
     }
 
     func testSections() {
@@ -196,7 +296,8 @@ final class AssistantTests: XCTestCase {
     /// Every command in the examples and rules is one that the app knows.
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "duck", "tempo", "repeat_section", "delete_section", "loop_section",
-                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone"])
+                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone",
+                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version"])
         var allowed: Set<String> = []
         for form in Assistant.forms(for: song) {
             let words = form.dropFirst(#"{"do":""#.count).prefix { $0 != "\"" }

@@ -633,7 +633,7 @@
 "Bunu yapamadım. Başka türlü söylemeyi deneyin veya ne yapabildiğime bakın." = "I could not do that. Try other words, or see what I can do.";
 "Döngü: %ld. ölçüden %ld. ölçünün sonuna" = "Loop from bar %ld to the end of bar %ld";
 "Döngüyü kapat" = "Turn the loop off";
-"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Kanalları dengeletebilir, yeni bir parti veya ikinci ses isteyebilir, perdeyi, zamanlamayı ve gürültüyü düzelttirebilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, tempo, sections, the loop, or a fade at the beginning or the end. You can also have the tracks balanced, ask for a new part or harmony voices, and have pitch, timing and noise corrected. First it shows what it understood; nothing changes before you agree.";
+"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, ton, makam, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Notaların çalınışını değiştirebilir, kanalları dengeletebilir, yeni bir parti veya ikinci ses isteyebilir, perdeyi, zamanlamayı ve gürültüyü düzelttirebilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, tempo, key, makam, sections, the loop, or a fade at the beginning or the end. You can also change how notes are played, have the tracks balanced, ask for a new part or harmony voices, and have pitch, timing and noise corrected. First it shows what it understood; nothing changes before you agree.";
 "Kanalları dinleyip dengele (pencerede onaylarsınız)" = "Listen to the tracks and balance them (you confirm it in a window)";
 "Kanalı sil: %@" = "Delete track: %@";
 "Nakaratı bir kez daha çal, bası biraz kıs" = "Play the chorus once more and turn the bass down a little";
@@ -930,3 +930,32 @@
 "Pembe" = "Pink";
 "Mor" = "Purple";
 "Gri" = "Gray";
+
+/* Another key, and what the assistant learned with it */
+"Tonu değiştir…" = "Transpose…";
+"Tonu değiştir" = "Transpose";
+"%@ yarım ses" = "%@ semitones";
+"Şimdi: %@" = "Now: %@";
+"Hız değişmez. Kayıtlar esnetilir, notalar başka tuşlara taşınır; akorlar, ton ve makam bütün şarkıyla birlikte gider. İnsan sesi birkaç yarım sesten fazlasında değişmiş duyulur." = "The speed stays. Recordings are stretched, notes go to other keys, and the chords, the key and the makam follow the whole song. A voice sounds altered beyond a few semitones.";
+"Bu kadar tizleştirilemez veya pesleştirilemez." = "It cannot go that high or low.";
+"Bütün şarkı: %@" = "Whole song: %@";
+"Şarkı zaten bu tonda." = "The song is in this key already.";
+"Şarkının tonunu bilmiyorum. Önce Çalma > Tempoyu ve tonu şarkıdan bul deyin." = "I do not know the key of the song. Choose Playback > Find Tempo and Key of the Song first.";
+"Bu yalnızca üzerinde nota olan kanallarda yapılabilir." = "This only works on tracks with notes.";
+"Notaları %@ çal: %@" = "Play the notes %@: %@";
+"ızgarada" = "on the grid";
+"insan çalmış gibi" = "as a person would";
+"swing ile" = "with swing";
+"daha yumuşak" = "softer";
+"daha sert" = "harder";
+"bağlı" = "legato";
+"kısa kısa" = "staccato";
+"tıngırdatarak" = "strummed";
+"Kanalı çoğalt: %@" = "Duplicate track: %@";
+"Makam: %@, karar %@" = "Makam: %@, tonic %@";
+"Makamı kaldır, piyanonun perdelerine dön" = "No makam, back to the tuning of a piano";
+"Metronomu aç" = "Metronome on";
+"Metronomu kapat" = "Metronome off";
+"Yüzde %ld hızda çal (proje değişmez)" = "Play at %ld percent speed (the project does not change)";
+"Çalışma hızını kapat" = "Practice speed off";
+"Projeyi kaydet ve bu hâlini “%@” adıyla sakla" = "Save the project and keep this version as “%@”";

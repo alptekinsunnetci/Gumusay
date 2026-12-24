@@ -91,6 +91,8 @@ A clip can play faster or slower without getting higher or lower, and the other 
 
 To fit a song or a loop to the project you have, choose **Find Tempo and Key…** in the menu of its clip and then **Fit the song to the project**: it takes the tempo of the project, its bars go to the grid, and if both keys are known it can move to the key of the project as well. The original file is never changed.
 
+**Playback > Transpose…** (⌥⇧⌘K) puts the whole song into another key, for a singer or for an instrument that only plays in some keys. Recordings are stretched, notes move, and the chords, the key and the [makam](#makams) follow; drums and the speed stay as they are. Choose only some tracks if you want an octave more in the strings.
+
 ### Practising
 
 The tortoise beside the play button plays the whole song slower, down to half its speed, and as high as before; faster works too. ⌥⌘− and ⌥⌘+ go one step. The metronome, the notes and the loop follow, so you can go through a hard passage again and again: split a song into stems, mute your own instrument, let Gümüşay find the chords, loop four bars and play along at 70 %. Your project does not change. Recordings and exports go back to the speed of the song; in the export window you can choose the practice speed instead, for a file to take along.
@@ -167,7 +169,7 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 ## Telling it what to do
 
-**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
+**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename, duplicate and delete tracks, change the tempo and the key (“take it down three semitones”), repeat, move and delete sections, and set the loop. It changes how notes are played (“the piano sounds like a machine, make it more human”), tunes the instruments to a makam, slows the song down for practice, and keeps a version of the project under a name. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
 
 ![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
 
@@ -269,6 +271,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.48 | Makams: instruments, voices and the tuner with the notes of Turkish music | Released |
 | 0.49 | Big projects answer at once | Released |
 | 0.50 | A guitar amp, a limiter, a tremolo, a phaser and stereo width | Released |
+| 0.51 | Songs in another key, and an assistant that knows more | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

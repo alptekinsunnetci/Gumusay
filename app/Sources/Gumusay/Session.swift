@@ -127,6 +127,7 @@ final class Session: ObservableObject {
     @Published var askingHarmony: HarmonyQuestion?
     @Published var showsVersions = false
     @Published var showsMakam = false
+    @Published var showsTranspose = false
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
     @Published var askingTone: ToneQuestion?
@@ -455,6 +456,8 @@ final class Session: ObservableObject {
     }
 
     func setKey(_ key: Key?) { change { $0.key = key } }
+    func transpose(_ tracks: Set<UUID>, by semitones: Int) { change { $0.transpose(Array(tracks), by: semitones) } }
+
     func setIntonation(_ intonation: Intonation?, gesture: String? = nil) { change(gesture: gesture) { $0.intonation = intonation } }
     func moveAudio(beats: Int) { change { $0.moveAudio(beats: beats) } }
 
@@ -2325,8 +2328,21 @@ extension Session {
     /// Does what the assistant understood, as one step. What asks something
     /// waits until its window has closed.
     func carryOut(_ commands: [ProjectCommand]) {
-        change { project in
-            for command in commands { project.apply(command) }
+        // A copy of a track takes the settings along that its plug-ins have now.
+        let copies = commands.contains { if case .duplicate = $0 { true } else { false } }
+        if commands.contains(where: \.changesProject) {
+            let states = copies ? engine.withEffectStates(project) : nil
+            change { project in
+                if let states { project = states }
+                for command in commands { project.apply(command) }
+            }
+        }
+        for command in commands {
+            switch command {
+            case .practise(let speed): setPracticeSpeed(speed)
+            case .metronome(let on): metronome = on
+            default: break
+            }
         }
         afterAssistant = commands.first(where: \.asks)
     }
@@ -2362,6 +2378,7 @@ extension Session {
             if let first = clips.first { askSilence(for: first.id) }
         case .toAudio(let track): bounce(track)
         case .matchTone: chooseTone()
+        case .keepVersion(let name): _ = keepVersion(named: name)
         default: break
         }
     }

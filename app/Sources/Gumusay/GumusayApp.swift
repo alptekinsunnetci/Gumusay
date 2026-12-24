@@ -232,6 +232,8 @@ private struct ProjectCommands: Commands {
             }
             .keyboardShortcut("t", modifiers: [.command, .option, .shift])
             .disabled(session.isRecording)
+            Button(L("Tonu değiştir…")) { session.showsTranspose = true }.keyboardShortcut("k", modifiers: [.command, .option, .shift])
+                .disabled(session.project.clips.isEmpty || session.isRecording)
             Button(L("Makam ve perdeler…")) { session.showsMakam = true }.keyboardShortcut("m", modifiers: [.command, .option, .shift]).disabled(session.isRecording)
         }
         CommandGroup(replacing: .help) {
@@ -291,6 +293,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.setIntonation(Intonation(makam, tonic: makam.written))
                 session.showsMakam = arguments.contains("--shows-makam")
             }
+            if arguments.contains("--transpose") { session.showsTranspose = true }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }

@@ -2558,24 +2558,42 @@ extension Session {
               let track = project.tracks.first(where: { $0.id == id }) else { return NSSound.beep() }
         if track.frozen != nil { return change { $0.thaw(id) } }
         guard !track.clips.isEmpty else { return NSSound.beep() }
+        Task { await freeze(id) }
+    }
+
+    private func freeze(_ id: UUID) async {
+        guard tuning == nil, !isRecording, exportProgress == nil, balanceProgress == nil,
+              let track = project.tracks.first(where: { $0.id == id }), track.frozen == nil, !track.clips.isEmpty else { return NSSound.beep() }
         if armed.contains(id) { toggleArmed(id) }
         let folder = StemSplitter.shared.store.corrected
         let file = folder.appending(path: "\(track.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(UUID().uuidString.prefix(8)).wav")
         tuning = (L("“%@” donduruluyor…", track.name), 0)
-        Task {
-            defer { tuning = nil }
-            do {
-                try await finishStretching()
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
-                // Plug-ins may write their settings only when they are asked.
-                project = engine.withEffectStates(project)
-                try mix(project.soundOnly(of: id), to: file)
-                guard let length = engine.length(of: file) else { throw CocoaError(.fileReadUnknown) }
-                change { $0.freeze(id, into: Project.AudioFile(path: file.path, length: length)) }
-            } catch {
-                errorMessage = L("“%@” dondurulamadı.", track.name)
-            }
+        defer { tuning = nil }
+        do {
+            try await finishStretching()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
+            // Plug-ins may write their settings only when they are asked.
+            project = engine.withEffectStates(project)
+            try mix(project.soundOnly(of: id), to: file)
+            guard let length = engine.length(of: file) else { throw CocoaError(.fileReadUnknown) }
+            change { $0.freeze(id, into: Project.AudioFile(path: file.path, length: length)) }
+        } catch {
+            errorMessage = L("“%@” dondurulamadı.", track.name)
+        }
+    }
+
+    private func open(_ window: ProjectCommand.Window) {
+        switch window {
+        case .sheetMusic: showsScore = hasScore
+        case .songSheet: showsSongSheet = hasSongSheet
+        case .lyricVideo: showsVideo = !project.lyrics.isEmpty
+        case .lyrics: StemSplitter.shared.askingLyrics = lyricsQuestion
+        case .compare: ComparisonWindow.toggle(session: self)
+        case .loudness: MeterWindow.toggle(session: self)
+        case .tuner: TunerWindow.toggle(session: self)
+        case .sounds: SoundWindow.toggle(session: self)
+        case .export: exporting = true
         }
     }
 
@@ -2698,6 +2716,9 @@ extension Session {
             if let first = clips.first { askSilence(for: first.id) }
         case .toAudio(let track): bounce(track)
         case .matchTone: chooseTone()
+        case .band(let style, let chords): askBand(style: style, chords: chords)
+        case .freeze(let tracks): Task { for track in tracks { await freeze(track) } }
+        case .open(let window): open(window)
         case .keepVersion(let name): _ = keepVersion(named: name)
         default: break
         }

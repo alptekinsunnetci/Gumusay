@@ -27,6 +27,11 @@ struct BandDialog: View {
         _progression = State(initialValue: first?.id)
         _text = State(initialValue: first?.line(in: key).text(in: key) ?? "")
         _style = State(initialValue: question.style ?? styles.first?.id ?? "")
+        if let chords = question.chords {
+            _usesOwn = State(initialValue: true)
+            _progression = State(initialValue: nil)
+            _text = State(initialValue: chords)
+        }
     }
 
     var body: some View {
@@ -185,15 +190,15 @@ extension Session {
         let base: Project
         let start: Double
         let styles: [BandStyle]
-        var style: String?
+        var style, chords: String?
     }
 
-    func askBand(style: String? = nil) {
+    func askBand(style: String? = nil, chords: String? = nil) {
         guard !isRecording else { return NSSound.beep() }
         // Where the playhead is, and at the beginning of an empty song.
         let start = project.clips.isEmpty ? 0 : project.tempoMap.barStart(at: playback.position)
         players = [:]
-        askingBand = BandQuestion(base: project, start: start, styles: project.bandStyles(at: start), style: style)
+        askingBand = BandQuestion(base: project, start: start, styles: project.bandStyles(at: start), style: style, chords: chords)
     }
 
     /// The song with this band instead of the last one that was tried.

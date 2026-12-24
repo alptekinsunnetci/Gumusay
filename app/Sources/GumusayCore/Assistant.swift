@@ -55,6 +55,32 @@ public enum ProjectCommand: Equatable, Sendable {
     case matchTone
     /// Saves it, which can need a name for the project.
     case keepVersion(String)
+    /// Drums, bass and chords in a style; nil: the chords that the song has,
+    /// or those that the window offers.
+    case band(String, chords: String?)
+    /// Lets recordings play in place of instruments and effects, or not.
+    case freeze([UUID])
+    case thaw([UUID])
+    case open(Window)
+
+    /// What somebody else than the assistant does best.
+    public enum Window: String, CaseIterable, Sendable {
+        case sheetMusic = "sheet_music", songSheet = "song_sheet", lyricVideo = "lyric_video", lyrics, compare, loudness, tuner, sounds, export
+
+        public var name: String {
+            switch self {
+            case .sheetMusic: L("Nota kâğıdını aç")
+            case .songSheet: L("Şarkı kâğıdını aç")
+            case .lyricVideo: L("Söz videosu penceresini aç")
+            case .lyrics: L("Sözleri dinleyip yazmayı aç")
+            case .compare: L("Miksi bir referans şarkıyla karşılaştır")
+            case .loudness: L("Ses ölçerini aç")
+            case .tuner: L("Akort aletini aç")
+            case .sounds: L("Ses tarayıcısını aç")
+            case .export: L("Dışa aktarma penceresini aç")
+            }
+        }
+    }
 
     /// Otherwise there is nothing to undo.
     public var changesProject: Bool {
@@ -67,7 +93,7 @@ public enum ProjectCommand: Equatable, Sendable {
     /// Whether it needs a window, and so comes last.
     public var asks: Bool {
         switch self {
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .keepVersion: true
+        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .keepVersion, .band, .freeze, .open: true
         default: false
         }
     }
@@ -136,7 +162,7 @@ public enum Assistant {
         ] }
         if !tracks.isEmpty {
             forms += [
-                #"{"do":"<=mute|unmute|solo|unsolo|delete|duplicate|fix_timing|reduce_noise|soften_s|remove_silence>","tracks":<+\#(tracks)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete|duplicate|fix_timing|reduce_noise|soften_s|remove_silence|freeze|unfreeze>","tracks":<+\#(tracks)>}"#,
                 #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
                 #"{"do":"play_notes","tracks":<+\#(tracks)>,"how":"<=\#(NoteFeel.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
@@ -164,6 +190,8 @@ public enum Assistant {
             #"{"do":"makam","makam":"<=\#(Makam.all.map(\.name).joined(separator: "|"))|\#(piano)>","last_note":"<=\#(written)|\#(Key.notes.joined(separator: "|"))>"}"#,
             #"{"do":"practice","percent":<number>}"#,
             #"{"do":"save_version","name":<text>}"#,
+            #"{"do":"band","style":"<=\#(BandStyle.all.map(\.rhythm.id).joined(separator: "|"))>","chords":<text>}"#,
+            #"{"do":"open","window":"<=\#(ProjectCommand.Window.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
             #"{"do":"<=stop_loop|balance|match_tone|metronome_on|metronome_off|none>"}"#,
         ]
     }
@@ -207,11 +235,14 @@ public enum Assistant {
         {"do":"remove_silence","tracks":["A"]} cuts out the pauses in which nothing is sung or played
         {"do":"to_audio","track":"A"} bounces a track with its instrument and effects into one audio recording
         {"do":"match_tone"} makes the whole mix sound like a reference song, which the user chooses afterwards
+        {"do":"band","style":"pop","chords":"Am | F | C | G"} lets a whole backing band play: drums, bass and chords together; for one instrument it is new_part. "chords" are only those that the user names, otherwise "". A slow song is ballad, blues is shuffle, 9/8 is aksak, 7/8 devr-i-hindi, 5/8 turk-aksagi, 6/8 six-eight
+        {"do":"freeze","tracks":["A"]} and {"do":"unfreeze","tracks":["A"]} give the computer less to do when the program stutters or the processor is too busy
+        {"do":"open","window":"sheet_music"} opens a window: sheet_music (the notes on staves, to print), song_sheet (words with chords, to print), lyric_video (karaoke), lyrics (hears the words of the singer and writes them down), compare (the mix against a reference song), loudness (LUFS), tuner (for a guitar or another instrument in the room), sounds (loops and samples on the disk), export (WAV or MP3 of the finished song)
         {"do":"balance"} listens to all tracks and sets all levels for a good mix
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. "Amfi" is amp; "yarım ses" is a semitone, "tam ses" a whole tone, "tizleştir" and "pesleştir" mean transpose; "makine gibi" and "robot gibi" ask for human; "prova", "çalışmak için" and "yavaş çal" about practice; "bu hâlini sakla" about save_version. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "orkestra", "grup" and "altyapı" about band; "dondur" about freeze and "çöz" about unfreeze; "nota kâğıdı" and "notaya dök" about sheet_music; "referans" and "gibi tınlasın" about match_tone. "Amfi" is amp; "yarım ses" is a semitone, "tam ses" a whole tone, "tizleştir" and "pesleştir" mean transpose; "makine gibi" and "robot gibi" ask for human; "prova", "çalışmak için" and "yavaş çal" about practice; "bu hâlini sakla" about save_version. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -358,10 +389,10 @@ public enum Assistant {
         /// Then the tracks are all the others.
         var except: [String]?
         var db, to, bpm, bars, from, semitones, percent: Double?
-        var section, name, effect, instrument, style, direction, under, how, key, makam, note: String?
+        var section, name, effect, instrument, style, direction, under, how, key, makam, note, chords, window: String?
 
         enum CodingKeys: String, CodingKey {
-            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under, how, key, makam, note = "last_note", semitones, percent
+            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under, how, key, makam, chords, window, note = "last_note", semitones, percent
         }
 
         init(from decoder: any Decoder) throws {
@@ -380,6 +411,7 @@ public enum Assistant {
             (name, effect, instrument, style, direction) = (one(String.self, .name), one(String.self, .effect), one(String.self, .instrument), one(String.self, .style), one(String.self, .direction))
             (under, how, key, makam, note) = (one(String.self, .under), one(String.self, .how), one(String.self, .key), one(String.self, .makam), one(String.self, .note))
             (semitones, percent) = (number(.semitones), number(.percent))
+            (chords, window) = (one(String.self, .chords), one(String.self, .window))
         }
     }
 
@@ -571,6 +603,27 @@ public enum Assistant {
         case "to_audio":
             guard let track = strips()?.first else { return nil }
             return track.clips.isEmpty ? fail(L("Bu kanal henüz boş.")) : .toAudio(track.id)
+        case "band":
+            guard let style = BandStyle.all.first(where: { $0.rhythm.id == answer.style }) else { return unclear() }
+            guard project.clips.isEmpty || style.rhythm.fits(project.tempo) else { return fail(L("“%@” tarzı %@ ölçüsünde çalınır, şarkınız ise %@.", style.name, style.rhythm.signature, "\(project.tempo.beats)/\(project.tempo.unit)")) }
+            let chords = answer.chords.flatMap { $0.allSatisfy(\.isWhitespace) ? nil : $0 }
+            if let chords, ChordLine(chords) == nil { return fail(L("“%@” bilinen bir akor değil.", ChordLine.unknown(in: chords) ?? chords)) }
+            return .band(style.rhythm.id, chords: chords)
+        case "freeze", "unfreeze":
+            guard let all = strips() else { return nil }
+            let freezes = answer.action == "freeze", wanted = all.filter { ($0.frozen == nil) == freezes && !$0.clips.isEmpty }.map(\.id)
+            guard !wanted.isEmpty else { return fail(freezes ? L("Bu kanal zaten donmuş veya henüz boş.") : L("Bu kanal donmuş değil.")) }
+            return freezes ? .freeze(wanted) : .thaw(wanted)
+        case "open":
+            guard let window = answer.window.flatMap(ProjectCommand.Window.init) else { return unclear() }
+            switch window {
+            case .sheetMusic where Score.tracks(of: project).isEmpty: return fail(L("Bu yalnızca üzerinde nota olan kanallarda yapılabilir."))
+            case .songSheet where project.lyrics.isEmpty && project.chords.isEmpty: return fail(L("Şarkı kâğıdı için önce sözler veya akorlar gerekli."))
+            case .lyricVideo where project.lyrics.isEmpty: return fail(L("Video için önce şarkının sözleri gerekli."))
+            case .lyrics where !project.clips.contains(where: { !$0.hasNotes }): return fail(L("Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir."))
+            case .export where project.length == 0, .compare where project.length == 0: return fail(L("Şarkı henüz boş."))
+            default: return .open(window)
+            }
         case "match_tone":
             guard !project.heardTracks.isEmpty else { return fail(L("Şarkı henüz boş.")) }
             return .matchTone
@@ -639,6 +692,12 @@ extension ProjectCommand {
         case .reduceNoise(let tracks): return [L("Gürültüyü azalt: %@ (pencerede onaylarsınız)", names(tracks))]
         case .removeSilence(let tracks): return [L("Sessizlikleri çıkar: %@ (pencerede onaylarsınız)", names(tracks))]
         case .toAudio(let track): return [L("Efektleriyle sese çevir: %@", name(track))]
+        case .band(let style, let chords):
+            let name = BandStyle.all.first { $0.rhythm.id == style }?.name ?? ""
+            return [chords.map { L("Orkestra çalsın: %@, %@ (pencerede onaylarsınız)", name, $0) } ?? L("Orkestra çalsın: %@ (pencerede onaylarsınız)", name)]
+        case .freeze(let tracks): return [L("Kanalı dondur: %@", names(tracks))]
+        case .thaw(let tracks): return [L("Kanalı çöz: %@", names(tracks))]
+        case .open(let window): return [window.name]
         case .matchTone: return [L("Tınıyı seçeceğiniz bir şarkıya yaklaştır (pencerede onaylarsınız)")]
         }
     }
@@ -681,7 +740,8 @@ extension Project {
         case .duplicate(let ids): for track in tracks where ids.contains(track.id) { duplicate(track, withClips: true) }
         case .fadeIn(let bars): fade(in: true, bars: bars)
         case .fadeOut(let bars): fade(in: false, bars: bars)
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .practise, .metronome, .keepVersion: break
+        case .thaw(let tracks): for track in tracks { thaw(track) }
+        case .band, .freeze, .open, .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .practise, .metronome, .keepVersion: break
         }
     }
 

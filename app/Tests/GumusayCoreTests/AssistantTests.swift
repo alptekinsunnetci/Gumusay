@@ -54,13 +54,17 @@ final class AssistantTests: XCTestCase {
                 return track
             }, sections.enumerated().map { ($1, 1 + 8 * $0) }, all: true)
             project.key = Key(note: 8, minor: true)
-            if says("play_notes") {
+            let window = answers.lazy.compactMap { $0["window"] as? String }.first
+            if says("play_notes") || window == "sheet_music" {
                 for row in project.tracks.indices {
                     project.tracks[row].instrument = Project.Effect(plugin: "Gumusay:piano", name: "Piano")
                     let clip = try XCTUnwrap(project.addClip(on: project.tracks[row].id, start: 0, length: 4))
                     project.setNotes([Note(start: 0.1, length: 1, pitch: 50, velocity: 80)], of: clip)
                 }
             }
+            if window == "song_sheet" || window == "lyric_video" { project.setLyrics(text: "Bir\nİki") }
+            if says("unfreeze") { for track in project.tracks { project.freeze(track.id, into: .init(path: "/f.wav", length: 5)) } }
+            if answers.contains(where: { $0["style"] as? String == "aksak" }) { project.tempo.beats = 9; project.tempo.unit = 8 }
             let plan = Assistant.plan(example.answer, for: project)
             XCTAssertEqual(plan.commands.count, says("none") ? 0 : answers.count, example.request)
             if !says("none") { XCTAssertEqual(plan.problems, [], example.request) }
@@ -244,6 +248,27 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(new.tracks.map(\.solo), [false, true])
     }
 
+    func testBandFreezingAndWindows() throws {
+        var project = Self.project(bpm: 100, bars: 8, [Self.track("Vokal"), Self.track("Bas")], [], all: true)
+        let ids = project.tracks.map(\.id)
+        func plan(_ text: String) -> Assistant.Plan { Assistant.plan("[\(text)]", for: project) }
+        XCTAssertEqual(plan(#"{"do":"band","style":"pop","chords":""}"#).commands, [.band("pop", chords: nil)])
+        XCTAssertEqual(plan(#"{"do":"band","style":"rock","chords":"Am | F"}"#).commands, [.band("rock", chords: "Am | F")])
+        XCTAssertEqual(plan(#"{"do":"band","style":"rock","chords":"Am | X"}"#).commands, [])
+        XCTAssertEqual(plan(#"{"do":"band","style":"aksak","chords":""}"#).commands, [], "the song is in 4/4")
+        XCTAssertEqual(plan(#"{"do":"freeze","tracks":["Vokal","Bas"]}"#).commands, [.freeze(ids)])
+        XCTAssertEqual(plan(#"{"do":"unfreeze","tracks":["Bas"]}"#).commands, [])
+        project.freeze(ids[1], into: .init(path: "/f.wav", length: 5))
+        XCTAssertEqual(plan(#"{"do":"freeze","tracks":["Vokal","Bas"]}"#).commands, [.freeze([ids[0]])])
+        XCTAssertEqual(plan(#"{"do":"unfreeze","tracks":["Bas"]}"#).commands, [.thaw([ids[1]])])
+        project.apply(.thaw([ids[1]]))
+        XCTAssertNil(project.tracks[1].frozen)
+        XCTAssertEqual(plan(#"{"do":"open","window":"tuner"}"#).commands, [.open(.tuner)])
+        XCTAssertEqual(plan(#"{"do":"open","window":"sheet_music"}"#).commands, [], "there are no notes")
+        XCTAssertEqual(plan(#"{"do":"open","window":"lyric_video"}"#).commands, [], "there are no words")
+        XCTAssertTrue(ProjectCommand.open(.tuner).asks && ProjectCommand.freeze(ids).asks && !ProjectCommand.thaw(ids).asks)
+    }
+
     func testWhatAsksComesLast() {
         let plan = Assistant.plan(#"[{"do":"balance"},{"do":"new_part","instrument":"strings","style":"long notes"},{"do":"louder","tracks":["Bas"],"db":1}]"#, for: song)
         XCTAssertEqual(plan.commands, [.changeLevel([ids[1]], by: 1), .balance])
@@ -297,7 +322,7 @@ final class AssistantTests: XCTestCase {
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "duck", "tempo", "repeat_section", "delete_section", "loop_section",
                          "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone",
-                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version"])
+                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version", "freeze", "unfreeze", "band", "open"])
         var allowed: Set<String> = []
         for form in Assistant.forms(for: song) {
             let words = form.dropFirst(#"{"do":""#.count).prefix { $0 != "\"" }

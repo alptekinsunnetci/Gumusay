@@ -47,7 +47,7 @@ struct ArrangeView: View {
             }
             if let id = session.editedClip, let clip = session.project.clip(id), let row = session.project.trackIndex(ofClip: id) {
                 Divider()
-                PianoRollPanel(clip: clip, track: session.project.tracks[row])
+                NotesPanel(clip: clip, track: session.project.tracks[row])
             } else if session.showsMixer {
                 Divider()
                 MixerView()
@@ -119,6 +119,7 @@ struct ArrangeView: View {
                         Menu {
                             Button(L("Ses kanalı")) { session.addTrack() }
                             Menu(L("Enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
+                            Menu(L("Davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.disabled(session.isRecording)
                             Divider()
                             Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.disabled(splitter.work != nil || session.isRecording)
                             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }
@@ -184,6 +185,7 @@ private struct EmptyProjectView: View {
                 Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }
                 Button(L("Kayda başla")) { session.toggleRecording() }
                 Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
+                Menu(L("Davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.fixedSize()
                 Button(L("Yapay zekâ şarkı yazsın…")) { StemSplitter.shared.askingSong = true }
             }
             .controlSize(.large)

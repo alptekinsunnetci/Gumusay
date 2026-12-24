@@ -22,6 +22,7 @@ import GumusayEngine
 ///   --stretch[=<speed>,<semitones>]
 ///                              plays the first clip that much faster and
 ///                              higher, or asks how
+///   --rhythm=<name>            adds a drum track that plays it (Rhythm.swift)
 ///   --tune[=now]               shows how the pitch of the first clip would be
 ///                              corrected, or does it
 ///   --harmony[=now]            asks which voices are to sing with the first

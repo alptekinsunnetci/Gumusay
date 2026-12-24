@@ -92,6 +92,7 @@ private struct ProjectCommands: Commands {
         CommandMenu(L("Kanal")) {
             Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
             Menu(L("Yeni enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
+            Menu(L("Yeni davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.disabled(session.isRecording)
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
             Button(L("Kanalları dengele…")) { Task { await session.balanceTracks() } }.keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
@@ -264,6 +265,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--reverse"), let song = session.project.clips.first(where: { !$0.hasNotes }) { session.reverse(song.id) }
             if let file = CommandLineTool.value(of: "--tone", arguments) { session.askTone(like: URL(filePath: file)) }
             if let file = CommandLineTool.value(of: "--tone-now", arguments) { session.askTone(like: URL(filePath: file), asking: false) }
+            if let id = CommandLineTool.value(of: "--rhythm", arguments), let rhythm = Rhythm.all.first(where: { $0.id == id }) { session.addRhythm(rhythm) }
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }

@@ -400,6 +400,34 @@ notes "record from a keyboard" "[x[2:] for x in n] == [(60, 100), (64, 100)] and
 for _ in 1 2 3 4 5 6 7 8 9 10; do undo; done
 expect "undo the instrument" "$EDITED"
 
+# A rhythm on a new drum track, and its grid of 16 points for each sixteenth
+# from 124, 423 on, with 22 points for each drum: crash, ride, open and closed
+# hi-hat, three toms, clap, side stick, snare, kick.
+ui click 232 123
+sleep 1
+ui type "Drum"
+ui key 124
+sleep 1
+ui type "Rock"
+screencapture -x "$OUT/rhythm-menu-en.png"
+ui key 36
+sleep 2
+screencapture -x "$OUT/rhythm-en.png"
+notes "a rhythm on a new track" "track['instrument']['plugin'] == 'Gumusay:drums' and [x[0] for x in n if x[2] == 38][:2] == [1, 3] and max(x[0] for x in n) == 31.75 and [x[0] for x in n if x[2] == 49] == [16]"
+ui click 132 654
+notes "a click on a hit takes it away" "[x[0] for x in n if x[2] == 36][0] == 2"
+ui click 132 434
+notes "a click on an empty cell adds one" "[x[0] for x in n if x[2] == 49] == [0, 16]"
+ui drag 132 588 64 0
+notes "drag over some cells" "[x[0] for x in n if x[2] == 39] == [0, 0.25, 0.5, 0.75, 1]"
+screencapture -x "$OUT/beats-en.png"
+undo
+undo
+undo
+notes "undo the hits" "[x[0] for x in n if x[2] == 36][0] == 0 and not [x for x in n if x[2] == 39]"
+undo
+expect "undo the rhythm" "$EDITED"
+
 # A section from 8 seconds on, which is then played twice.
 sections() { soon "$1" has_sections "$2" "$3"; }
 has_sections() { same "$1; $2" "$(marks "$PROJECT/project.json"); $(clips "$PROJECT/project.json")"; }

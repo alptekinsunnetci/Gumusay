@@ -113,6 +113,14 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 **Put Its Hits on the Keys** cuts a drum loop where something is hit, up to 64 times. Every hit gets a key, from C1 on, on a new track. The notes there play the same beat, and the clip is muted. Now you can move single hits, leave some out, write a beat of your own with the sounds of the loop, or change the tempo without stretching anything. A very quiet hit can stay together with the one before it.
 
+### Beats
+
+**Drum Beat** in the menu of the + button adds a drum track that already plays: rock, pop, funk, disco, house, hip-hop, trap, reggae, bossa nova, jazz and more, with fills where they belong, and Turkish usuls such as aksak in 9/8, devr-i hindi in 7/8 and aksak semai in 10/8. An empty project takes the signature of the beat you choose.
+
+Drums open in a grid of their own, with a row for each drum and a cell for each step. A click lets a drum sound there or not, a drag does so for several cells, and a click with ⌥ makes a hit loud, normal or soft. Choose steps from eighth notes to 1/32, also triplets, and let the beat swing. The grid shows what you played as well and leaves its timing alone. The keyboard at the right of the bar changes to the piano roll.
+
+### Notes
+
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
@@ -221,6 +229,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.34 | The tone of a song you like | Released |
 | 0.35 | The assistant reduces noise, removes silence, bounces tracks and matches the tone | Released |
 | 0.36 | A de-esser for sharp s sounds | Released |
+| 0.37 | A beat grid for drums, with rhythms to start from | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

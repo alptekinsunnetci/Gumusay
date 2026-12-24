@@ -169,6 +169,8 @@ ls "$WORK/exported/Voices"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"02*.wav 2
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"03*.wav -2
 forget
+picture rhythm-tr tr 9 --rhythm=aksak
+forget
 picture timing-ask-en en 9 "--open=$WORK/song/Loose.wav" --timing
 forget
 picture timed-tr tr "$WORK/exported/Timed.wav" "--open=$WORK/song/Loose.wav" --timing=now "--export=$WORK/exported/Timed.wav"

@@ -50,6 +50,8 @@ ENGINE = [
     ("rpmalloc", tracktion / "3rd_party/rpmalloc/rpmalloc.h", "public domain"),
     ("concurrentqueue", tracktion / "tracktion_graph/3rd_party/concurrentqueue.h", "Redistribution"),
     ("farbot", tracktion / "tracktion_graph/3rd_party/farbot/LICENSE", "Permission is hereby granted"),
+    ("Signalsmith Stretch", tracktion / "tracktion_engine/3rd_party/signalsmith-stretch/LICENSE.txt", "Permission is hereby granted"),
+    ("Signalsmith Linear", tracktion / "tracktion_engine/3rd_party/signalsmith-stretch/signalsmith-linear/LICENSE.txt", "Permission is hereby granted"),
     ("zlib", juce / "modules/juce_core/zip/zlib/LICENSE", "Gailly"),
     ("HarfBuzz", graphics / "fonts/harfbuzz/COPYING", "Permission is hereby granted"),
     ("SheenBidi", graphics / "unicode/sheenbidi/LICENSE", "Apache"),

@@ -41,7 +41,13 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
 
-You can also click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
+You can also click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Audio stays as it is when the tempo changes, unless a clip follows the tempo.
+
+### Speed and pitch
+
+A clip can play faster or slower without getting higher or lower, and the other way round: **Speed and Pitch…** in its menu (⌥⌘E) takes both. Or hold ⌥ and drag its right edge, and the sound fills the new length. A clip that follows the tempo of the project keeps its beats on the grid when you change the tempo.
+
+To fit a song or a loop to the project you have, choose **Find Tempo and Key…** in the menu of its clip and then **Fit the song to the project**: it takes the tempo of the project, its bars go to the grid, and if both keys are known it can move to the key of the project as well. The original file is never changed.
 
 ## Instruments and notes
 
@@ -106,6 +112,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.5 | Mastering to a target loudness, M4A export | Released |
 | 0.6 | DAWproject exchange with other programs | Released |
 | 0.7 | Tempo, bars and key found in a song | Released |
+| 0.8 | Other speeds and pitches; clips that follow the tempo | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

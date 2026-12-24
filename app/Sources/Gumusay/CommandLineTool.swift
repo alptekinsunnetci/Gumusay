@@ -19,6 +19,9 @@ import GumusayEngine
 ///   --open=<file>              opens a project or adds an audio file; may be
 ///                              repeated. (A path on its own would make macOS
 ///                              open a document instead of the window.)
+///   --stretch[=<speed>,<semitones>]
+///                              plays the first clip that much faster and
+///                              higher, or asks how
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

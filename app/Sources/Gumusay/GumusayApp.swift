@@ -92,6 +92,8 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.renaming != nil || session.showsTempo)
             Divider()
+            Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
+                .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.selectedAudioClip == nil || session.isRecording)
@@ -151,6 +153,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // First: another project would take the place of the lost one.
             session.offerRecovery()
             if !toOpen.isEmpty { session.open(toOpen) }
+            if let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                if arguments.contains("--stretch") { session.askingStretch = session.stretchQuestion(for: song.id) }
+                if let words = CommandLineTool.value(of: "--stretch", arguments)?.split(separator: ","), let speed = words.first.flatMap({ Double($0) }) {
+                    session.stretch([song.id], speed: speed, pitch: words.count > 1 ? Double(words[1]) ?? 0 : 0, following: nil)
+                }
+            }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }

@@ -35,7 +35,13 @@ Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve 
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
 
-İsterseniz tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler kaymaz ve uzamaz.
+İsterseniz tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler olduğu gibi kalır; temponun peşinden giden klipler hariç.
+
+### Hız ve perde
+
+Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de incelip kalınlaşabilir: klibin menüsündeki **Hız ve perde…** (⌥⌘E) ikisini de ayarlar. ⌥ basılıyken klibin sağ kenarını sürüklerseniz ses yeni uzunluğa yayılır. Projenin temposuna uyan bir klibin vuruşları, tempoyu değiştirdiğinizde de ızgarada kalır.
+
+Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsünden **Tempoyu ve tonu bul…** komutunu, sonra **Şarkı projeye uysun** seçeneğini seçin: klip projenin temposunu alır, ölçüleri ızgaraya oturur; iki ton da biliniyorsa projenin tonuna da geçebilir. Özgün dosya hiç değişmez.
 
 ## Enstrümanlar ve notalar
 
@@ -98,6 +104,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.5 | Hedef ses yüksekliğine göre mastering, M4A dışa aktarma | Yayımlandı |
 | 0.6 | DAWproject ile başka programlarla proje alışverişi | Yayımlandı |
 | 0.7 | Şarkının temposunu, ölçülerini ve tonunu bulma | Yayımlandı |
+| 0.8 | Başka hız ve perdeler; tempoya uyan klipler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

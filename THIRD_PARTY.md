@@ -34,6 +34,7 @@ Tracktion Engine brings along:
 | [rpmalloc](https://github.com/mjansson/rpmalloc) | Public domain or MIT |
 | [concurrentqueue](https://github.com/cameron314/concurrentqueue) | BSD-2-Clause or BSL-1.0 |
 | [farbot](https://github.com/hogliux/farbot) | MIT |
+| [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) and [Linear](https://github.com/Signalsmith-Audio/linear), © Geraint Luff / Signalsmith Audio Ltd.: other speeds and pitches for clips | MIT |
 
 JUCE brings along:
 

@@ -19,6 +19,7 @@ jobs:
           key: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-${{ hashFiles('ai/**', 'scripts/build-ai.sh', 'scripts/collect-licenses.py', 'resources/AI-Info.plist') }}
           restore-keys: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
       - run: |
+          rm -rf build/ai/GumusayAI.app
           bash scripts/build-ai.sh > build.log 2>&1 || true
           grep -E "error|SUCC|FAIL" build.log || true
           test -x build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai

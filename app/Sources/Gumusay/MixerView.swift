@@ -74,7 +74,15 @@ private struct ChannelStrip: View {
                     Text(FaderScale.text(level)).font(.caption.monospacedDigit())
                 }
             }
-            HStack(spacing: 3) { if kind != .master { StripSwitches(strip: strip, isBus: kind == .bus) } }
+            HStack(spacing: 3) { 
+                if kind == .master {
+                    Button { MeterWindow.toggle(session: session) } label: { Label(L("Ölç"), systemImage: "waveform.badge.magnifyingglass") }
+                        .controlSize(.mini)
+                        .help(L("Ses yüksekliğini ve frekansları ölç"))
+                } else {
+                    StripSwitches(strip: strip, isBus: kind == .bus)
+                }
+            }
                 .frame(height: 18)
             Text(kind == .master ? L("Ana çıkış") : strip.name).font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity)

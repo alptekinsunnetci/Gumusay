@@ -141,6 +141,8 @@ Press X for the mixer: every track with its effects, pan, fader and meter, and t
 
 Gümüşay brings nine effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus, a drive, a de-esser, which turns sharp s sounds of a voice down and leaves the notes alone, and a ducker. That one makes a track quieter while another is heard: music under a voice, or a bass that makes room for every kick. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
 
+**Meter** under the master (⇧⌘L) opens a window that measures the song while it plays: how loud it is now, over the last three seconds and since you pressed play, in LUFS; its highest true peak; how its frequencies are spread; and whether left and right would take each other away on a phone with one loudspeaker. A mark shows −14 LUFS, where most music platforms play songs.
+
 **Track > Balance the Tracks…** (⌥⌘L) makes a first mix. Gümüşay listens to every track you hear, tells vocals, drums, bass and accompaniment apart by their names, instruments and sound, and shows where it would put the faders. Correct what a track plays, and the levels follow. If you like, the accompaniment is spread to the left and right. Drum tracks keep their balance among each other, and tracks whose level you automated stay as they are. It is a place to start from, and one ⌘Z brings the old mix back.
 
 **Track > Bounce to Audio** (⇧⌘B) turns the track of the selected clip, with its instrument and its effects, into one recording. It comes on a track of its own below, with the same fader, pan and sends, and the first track is muted, so the song sounds as before. Then you can cut and stretch it like any recording, or give the project to someone who does not have your plug-ins. Unmute the first track to go back.
@@ -246,6 +248,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.41 | Export as FLAC, for a CD, or only the loop | Released |
 | 0.42 | A ducker: one track makes room for another | Released |
 | 0.43 | Practice speed: slower without a change of the pitch | Released |
+| 0.44 | A meter for loudness, frequencies and mono while the song plays | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

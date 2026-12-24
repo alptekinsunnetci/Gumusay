@@ -845,3 +845,15 @@
 "Gümüşay kaydettiğiniz hâlleri projenin içinde saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Ad verdikleriniz siz silene kadar kalır. Geri dönmek ⌘Z ile geri alınabilir; kaydedene kadar dosya değişmez." = "Gümüşay keeps what you saved inside the project: all of the last day, then the last version of each day and of each month. Those with a name stay until you delete them. You can undo going back with ⌘Z, and the file does not change until you save.";
 "Projeyi kaydettikçe eski hâlleri burada birikir." = "Earlier versions gather here as you save the project.";
 "“%@” projesinin eski hâlleri" = "Versions of “%@”";
+"Ses ölçeri" = "Loudness Meter";
+"Ölç" = "Meter";
+"Ses yüksekliğini ve frekansları ölç" = "Measure the loudness and the frequencies";
+"Son 3 saniye" = "Last 3 Seconds";
+"Baştan beri" = "Since the Start";
+"Baştan ölç" = "Start Over";
+"Çalma her başladığında baştan ölçer." = "It starts over each time you press play.";
+"Müzik platformları şarkıları genellikle −14 LUFS'a getirir." = "Music platforms usually bring songs to −14 LUFS.";
+"−1 dBTP'nin üstü, MP3 veya AAC'ye çevrilince bozulabilir." = "Above −1 dBTP it can distort when it becomes an MP3 or AAC file.";
+"Mono uyumu" = "Mono Fit";
+"Kırmızıdayken sol ve sağ birbirini götürür: tek hoparlörlü bir telefonda sesler kaybolur." = "In the red, left and right take each other away: on a phone with one loudspeaker sounds disappear.";
+"Frekansların dağılımı, 20 Hz'den 20 kHz'e" = "Frequencies, from 20 Hz to 20 kHz";

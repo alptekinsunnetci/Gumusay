@@ -135,6 +135,8 @@ Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü v
 
 Gümüşay dokuz efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus, drive, vokaldeki sert “s” seslerini kısıp notalara dokunmayan bir de-esser ve bir ducker. Ducker, başka bir kanal duyulurken kanalı kısar: vokal girince müzik geri çekilir veya bas her kick vuruşuna yer açar. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
 
+Ana çıkışın altındaki **Ölç** (⇧⌘L), şarkıyı çalarken ölçen bir pencere açar: şu anki, son üç saniyedeki ve çalmaya bastığınızdan beri ses yüksekliği (LUFS), en yüksek gerçek tepe, frekansların dağılımı ve sol ile sağın tek hoparlörlü bir telefonda birbirini götürüp götürmeyeceği. Bir çizgi −14 LUFS'u gösterir; müzik platformlarının çoğu şarkıları bu düzeyde çalar.
+
 **Kanal > Kanalları dengele…** (⌥⌘L) ilk miksi yapar. Gümüşay duyduğunuz her kanalı dinler; vokali, davulu, bası ve eşliği adından, enstrümanından ve sesinden ayırt eder, faderleri nereye koyacağını gösterir. Bir kanalın ne çaldığını düzeltirseniz düzeyler ona uyar. İsterseniz eşlik kanalları sağa ve sola yayılır. Davul kanalları kendi aralarındaki dengeyi korur, düzey otomasyonu olan kanallar olduğu gibi kalır. Bu bir başlangıçtır; ⌘Z eski miksi geri getirir.
 
 **Kanal > Efektleriyle sese çevir** (⇧⌘B) seçili klibin kanalını, enstrümanı ve efektleriyle birlikte tek bir ses kaydına çevirir. Kayıt hemen altta kendi kanalında, aynı fader, yön ve gönderilerle durur; ilk kanal susturulur, şarkı aynı duyulur. Sonra onu kesebilir, ilk kanalın sesini açıp geri dönebilir veya projeyi eklentileriniz olmayan birine verebilirsiniz.
@@ -238,6 +240,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.41 | FLAC, CD için WAV ve yalnızca döngüyü dışa aktarma | Yayımlandı |
 | 0.42 | Ducker: bir kanal öbürüne yer açar | Yayımlandı |
 | 0.43 | Çalışma hızı: perdesi değişmeden yavaş çalma | Yayımlandı |
+| 0.44 | Çalarken ses yüksekliği, frekans ve mono ölçeri | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

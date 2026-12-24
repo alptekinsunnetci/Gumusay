@@ -204,6 +204,12 @@ const char *gm_effect_state(GMEngine *, const char *effect);
 /// Gives one of these such settings. What is not there becomes as it is in a
 /// new one. Does nothing with others.
 void gm_effect_settings(GMEngine *, const char *effect, const char *state);
+/// Gives the instrument "Gumusay:sampler", which is not in the list of plug-ins,
+/// the part of a file that it plays; not more than the first minute of it.
+bool gm_effect_sample(GMEngine *, const char *effect, const char *file, double start, double length);
+/// The note that is heard in a part of a file, as in 69.1 for an A that is a
+/// little too high; 0 if there is none.
+double gm_file_pitch(GMEngine *, const char *file, double start, double length);
 /// How much louder an equalizer makes these frequencies; false for others.
 bool gm_effect_response(GMEngine *, const char *effect, const double *frequencies, double *decibels, int count);
 /// By how many dB a compressor or a gate has made the sound quieter, at most,

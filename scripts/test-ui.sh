@@ -263,6 +263,28 @@ ui key 49
 effect "add a compressor" "e['plugin'] == 'Gumusay:compressor' and s['ratio'] == 3"
 undo
 effect "undo the compressor" "not effects"
+
+# An instrument from the sound of a clip: a new track below it that is armed,
+# and its window. An A on the keys of the computer plays it.
+sampler() { soon "$1" has_sampler "$2"; }
+has_sampler() {
+	python3 - "$PROJECT/project.json" "$1" <<'END'
+import json, sys
+document = json.load(open(sys.argv[1]))
+tracks = document["project"]["tracks"]
+i = tracks[1].get("instrument") or {}
+print("     ", document["format"], len(tracks), i.get("plugin"), i.get("state"), i.get("sample"))
+assert eval(sys.argv[2])
+END
+}
+ui click 330 200
+ui key 34 command option
+sleep 2
+screencapture -x "$OUT/sampler-en.png"
+sampler "make an instrument from a clip" "document['format'] == 4 and i['plugin'] == 'Gumusay:sampler' and i['sample']['length'] > 1 and 'root=' in i['state']"
+ui key 53
+undo
+sampler "undo the instrument" "document['format'] == 1 and not i"
 expect "the song is still as it was" "$EDITED"
 
 # An instrument: a new track from the menu of the plus, a clip of four bars,

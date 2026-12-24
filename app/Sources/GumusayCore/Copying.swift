@@ -40,7 +40,7 @@ extension Project {
                 return new
             })
         }
-        let used = Set(rows.flatMap(\.clips).flatMap(\.files))
+        let used = Set(rows.flatMap(\.clips).flatMap(\.files) + rows.compactMap(\.instrument?.sample?.file))
         return ClipCopy(rows: rows, files: files.filter { used.contains($0.id) },
                         tempo: map.tempo(at: begin))
     }
@@ -66,6 +66,7 @@ extension Project {
                 if let instrument = row.instrument {
                     track.instrument = Effect(plugin: instrument.plugin, name: instrument.name)
                     track.instrument?.state = instrument.state
+                    track.instrument?.sample = instrument.sample
                 }
                 tracks.append(track)
             }

@@ -141,6 +141,13 @@ public struct Project: Codable, Equatable, Sendable {
         }
     }
 
+    /// The part of a file that the sampler plays, in seconds.
+    public struct Sample: Codable, Equatable, Sendable {
+        public let file: UUID
+        public let offset: Double
+        public let length: Double
+    }
+
     public struct Effect: Codable, Equatable, Identifiable, Sendable {
         public let id: UUID
         public let plugin: String
@@ -148,6 +155,8 @@ public struct Project: Codable, Equatable, Sendable {
         /// The settings as the plug-in stores them; brought up to date when
         /// the project is saved or the effect is removed.
         public var state = ""
+        /// What it plays, if it is the sampler.
+        public var sample: Sample?
         /// Otherwise it lets the sound through.
         public var on = true
 
@@ -162,6 +171,7 @@ public struct Project: Codable, Equatable, Sendable {
             name = try values.decode(String.self, forKey: .name)
             state = try values.decode(String.self, forKey: .state)
             on = try values.decodeIfPresent(Bool.self, forKey: .on) ?? true // new in version 0.2
+            sample = try values.decodeIfPresent(Sample.self, forKey: .sample) // new in version 0.22
         }
     }
 
@@ -335,9 +345,13 @@ public struct Project: Codable, Equatable, Sendable {
     public func trackIndex(ofClip id: UUID) -> Int? { tracks.firstIndex { $0.clips.contains { $0.id == id } } }
     public func clip(_ id: UUID) -> Clip? { clips.first { $0.id == id } }
 
-    /// The files that clips use, also for takes that are not heard.
+    /// Whether versions before 0.22 can play it.
+    var hasSamples: Bool { effects.contains { $0.sample != nil } }
+
+    /// The files that clips and instruments use, also for takes that are not
+    /// heard.
     public var usedFiles: [AudioFile] {
-        let used = Set(clips.flatMap(\.files))
+        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file))
         return files.filter { used.contains($0.id) }
     }
 
@@ -374,6 +388,24 @@ public struct Project: Codable, Equatable, Sendable {
         var track = Track(name: name)
         track.instrument = instrument
         tracks.append(track)
+        return track.id
+    }
+
+    /// A new track below that of a clip, with an instrument that plays what the
+    /// clip does. `pitch` is the note that is heard in it, or 0. Returns the
+    /// track.
+    public mutating func addSampler(from clip: UUID, name: String, instrument: String, pitch: Double) -> UUID? {
+        guard let row = trackIndex(ofClip: clip), let source = self.clip(clip), let file = source.file else { return nil }
+        let part = source.heardPart
+        var sampler = Effect(plugin: "Gumusay:sampler", name: instrument)
+        sampler.sample = Sample(file: file, offset: part.lowerBound, length: part.upperBound - part.lowerBound)
+        if (24...96).contains(pitch.rounded()) {
+            let root = pitch.rounded()
+            sampler.state = "root=\(Int(root));fine=\(Int(((pitch - root) * 100).rounded()))"
+        }
+        var track = Track(name: name)
+        track.instrument = sampler
+        tracks.insert(track, at: row + 1)
         return track.id
     }
 

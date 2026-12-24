@@ -31,6 +31,32 @@ final class EffectTests: XCTestCase {
         XCTAssertNil(EffectSettings.name(of: "gain", in: "VST3:1a"))
     }
 
+    func testAnInstrumentFromAClip() throws {
+        var project = Project()
+        let file = project.addFile("/a/Voice.wav", length: 20), other = project.addFile("/a/Other.wav", length: 5)
+        project.addTrack(name: "Voice", file: file)
+        project.addTrack(name: "Other", file: other)
+        project.trimClip(project.clips[0].id, .trailing, to: 6)
+        project.splitClips([], at: 4)
+        let clip = try XCTUnwrap(project.tracks[0].clips.max { $0.start < $1.start })
+        let track = try XCTUnwrap(project.addSampler(from: clip.id, name: "S", instrument: "Sampler", pitch: 57.2))
+        XCTAssertEqual(project.tracks.map(\.name), ["Voice", "S", "Other"])
+        let sampler = try XCTUnwrap(project.tracks[1].instrument)
+        XCTAssertEqual(project.tracks[1].id, track)
+        XCTAssertEqual(sampler.sample, Project.Sample(file: file.id, offset: 4, length: 2))
+        XCTAssertEqual(sampler.state, "root=57;fine=20")
+        // It keeps its file when the clips are gone.
+        project.removeClips(Set(project.clips.map(\.id)))
+        XCTAssertEqual(project.usedFiles.map(\.id), [file.id])
+        XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)), project)
+        // And takes it along to another project.
+        let notes = try XCTUnwrap(project.addClip(on: track, start: 0, length: 2))
+        var new = Project()
+        _ = new.paste(try XCTUnwrap(project.copy(of: [notes])), at: 0)
+        XCTAssertEqual(new.tracks[0].instrument?.sample, sampler.sample)
+        XCTAssertEqual(new.usedFiles.map(\.path), ["/a/Voice.wav"])
+    }
+
     func testTheProjectKeepsThem() throws {
         var project = Project()
         let track = project.addTrack(name: "A", instrument: Project.Effect(plugin: "Gumusay:organ", name: "")), bus = project.addBus(name: "B")

@@ -38,6 +38,7 @@ public struct Plugin: Hashable, Sendable {
         case "Gumusay:lead": L("Solo synth")
         case "Gumusay:strings": L("Yaylılar")
         case "Gumusay:pad": L("Sıcak zemin (pad)")
+        case "Gumusay:sampler": L("Örnekleyici")
         case "Gumusay:eq": L("Ekolayzer")
         case "Gumusay:compressor": L("Kompresör")
         case "Gumusay:reverb": L("Reverb")

@@ -1255,6 +1255,44 @@ static void testEffects (const fs::path& folder)
     gm_destroy (e);
 }
 
+/// The instrument that plays a recording.
+static void testSampler (const fs::path& folder)
+{
+    const auto source = folder / "sampler source.wav", out = folder / "sampler.wav", empty = folder / "sampler empty.wav";
+    auto* e = gm_create ((folder / "sampler settings").string().c_str(), false);
+    const double heard = 220 * std::pow (2, 0.2 / 12); // an A that is 20 cents too high, after a second of another tone
+    writeTone (source, 700, 0.5, 3, 44100, heard);
+    writeTone (empty, 700, 0, 1, 44100);
+    const auto pitch = gm_file_pitch (e, source.string().c_str(), 1.2, 1.5);
+    checkNear (pitch, 57.2, 0.02, "the note of a recording");
+    check (gm_file_pitch (e, empty.string().c_str(), 0, 1) == 0, "none where there is no sound");
+    check (gm_file_pitch (e, "/nowhere.wav", 0, 1) == 0, "nor without a file");
+
+    gm_track_add (e, "a");
+    check (gm_effect_add (e, "sampler", "a", 0, "Gumusay:sampler", "root=57;fine=20"), "a sampler");
+    check (! gm_effect_sample (e, "sampler", "/nowhere.wav", 0, 1), "no sound to play");
+    check (gm_effect_sample (e, "sampler", source.string().c_str(), 1, 1.5), "its sound");
+    const auto render = [&] (const std::vector<GMNote>& notes) {
+        gm_notes_set (e, "notes", "a", 0, 4, false, notes.data(), (int) notes.size());
+        check (gm_export_wav (e, out.string().c_str()), std::string ("export: ") + gm_last_error (e));
+        return readWav (out);
+    };
+    auto w = render ({ { 0.5, 1, 57, 127 }, { 2, 0.5, 69, 127 } });
+    check (w.tone (heard, 0, 0.1, 0.4) < 1e-4, "silent before the first note");
+    checkNear (w.tone (220, 0, 0.7, 1.3), 0.5, 0.01, "its own note is in tune");
+    checkNear (w.tone (220, 1, 0.7, 1.3), 0.5, 0.01, "on both sides");
+    checkNear (w.tone (440, 0, 2.1, 2.4), 0.5, 0.01, "an octave higher");
+    check (w.tone (700, 0, 0.5, 0.7) < 0.01, "nothing from before the part");
+    check (w.tone (220, 0, 1.7, 1.9) < 1e-3 && w.tone (440, 0, 2.7, 2.9) < 1e-3, "it ends with the note");
+    gm_effect_settings (e, "sampler", "root=57;fine=20;whole=1");
+    w = render ({ { 0.5, 0.1, 57, 127 } });
+    check (w.tone (220, 0, 1.6, 1.9) > 0.45 && w.tone (220, 0, 2.1, 2.4) < 1e-3, "or plays to the end of the sound");
+    gm_effect_settings (e, "sampler", "root=57;fine=20;tone=100;level=6");
+    w = render ({ { 0.5, 1, 81, 127 } });
+    check (w.tone (880, 0, 0.7, 0.8) < 0.05, "darker");
+    gm_destroy (e);
+}
+
 int main (int argc, char** argv)
 {
     if (argc == 4 && ! std::strcmp (argv[1], "--scan-plugin"))
@@ -1273,6 +1311,7 @@ int main (int argc, char** argv)
         { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
         { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
+        { "sampler", [&] { testSampler (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)

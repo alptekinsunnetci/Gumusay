@@ -48,6 +48,10 @@ final class GuideTests: XCTestCase {
         XCTAssertEqual(found("FREEZE"), ["Recording"])
         XCTAssertEqual(found("recording"), ["Recording", "Şarkı sözleri"], "its own title counts more than that of the chapter")
         XCTAssertEqual(found("freeze sozleri"), [])
+        // As somebody says it.
+        XCTAssertEqual(guide.search(about: "freezing"), "freez")
+        XCTAssertEqual(guide.search(about: "how do I freeze"), "freeze")
+        XCTAssertEqual(guide.search(about: "xyz"), "")
     }
 
     /// What the app shows is there in both languages.

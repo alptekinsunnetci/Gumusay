@@ -307,6 +307,39 @@ enum AssistantExamples {
         browse my samples | {"do":"open","window":"sounds"}
         şarkı bitti, dosya olarak ver | {"do":"open","window":"export"}
         export the finished song as WAV | {"do":"open","window":"export"}
+        davul kanallarını bir klasöre topla | {"do":"folder","tracks":["Kick","Trampet","Zil"],"name":"Davullar"}
+        gitarları "Gitarlar" diye bir klasöre koy | {"do":"folder","tracks":["Ritim Gitar","Solo Gitar"],"name":"Gitarlar"}
+        davul klasörünü dağıt | {"do":"remove_folder","folder":"Davul"}
+        group the strings in a folder | {"do":"folder","tracks":["Violins","Cello"],"name":"Strings"}
+        put the drum tracks together in a folder called Rhythm | {"do":"folder","tracks":["Kick","Snare","Hats"],"name":"Rhythm"}
+        get rid of the strings folder but keep its tracks | {"do":"remove_folder","folder":"Strings"}
+        vokal sıcak ve yakından gelsin | {"do":"sound","tracks":["Vokal"],"like":"warm_voice"}
+        vokal telefondan geliyormuş gibi olsun | {"do":"sound","tracks":["Vokal"],"like":"telephone"}
+        rap yapıyorum, sesim önde ve sıkı dursun | {"do":"sound","tracks":["Vokal"],"like":"rap_voice"}
+        konuşma kaydı podcast gibi duyulsun | {"do":"sound","tracks":["Konuşma"],"like":"podcast"}
+        davullar eski kasetten çalıyormuş gibi, lo-fi olsun | {"do":"sound","tracks":["Davul"],"like":"lofi_tape"}
+        gitar metal gibi tınlasın | {"do":"sound","tracks":["Gitar"],"like":"metal_rhythm"}
+        bağlamanın sesini güzelleştir | {"do":"sound","tracks":["Bağlama"],"like":"acoustic"}
+        şarkının tamamı daha sıcak ve yüksek dursun | {"do":"sound","tracks":["Master"],"like":"warm_and_loud"}
+        a dreamy sound for the singer | {"do":"sound","tracks":["Vocals"],"like":"dreamy_voice"}
+        make the voice clear and bright | {"do":"sound","tracks":["Vocals"],"like":"clear_voice"}
+        the drums should sound big and full | {"do":"sound","tracks":["Drums"],"like":"big_drums"}
+        give the guitar a crunchy rock tone | {"do":"sound","tracks":["Guitar"],"like":"crunch"}
+        a dirty bass that small speakers can play | {"do":"sound","tracks":["Bass"],"like":"dirty_bass"}
+        a wide and distant sound for the synth | {"do":"sound","tracks":["Synth"],"like":"wide_and_far"}
+        a light polish on the whole song | {"do":"sound","tracks":["Master"],"like":"light_polish"}
+        mikrofonla nasıl kayıt yaparım | {"do":"help","about":"kayıt"}
+        makam ayarı nerede | {"do":"help","about":"makam"}
+        bir kanalı dondurmak ne demek | {"do":"help","about":"dondurma"}
+        how do I add a plug-in | {"do":"help","about":"plug-ins"}
+        where can I change the shortcuts | {"do":"help","about":"shortcuts"}
+        what does ducking mean | {"do":"help","about":"ducking"}
+        kısa filmime müzik yapacağım, videoyu aç | {"do":"open","window":"add_video"}
+        I want to score a film | {"do":"open","window":"add_video"}
+        videoyu altyazılı kaydet | {"do":"open","window":"save_video"}
+        export the film with my music | {"do":"open","window":"save_video"}
+        konuşmadaki ııı'ları ve uzun duraklamaları at | {"do":"open","window":"clean_speech"}
+        remove the ums and repeated words from the podcast | {"do":"open","window":"clean_speech"}
         bugün günlerden ne | {"do":"none"}
         bana bir hikâye anlat | {"do":"none"}
         book a table for tonight | {"do":"none"}

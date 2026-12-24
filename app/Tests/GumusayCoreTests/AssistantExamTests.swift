@@ -87,6 +87,10 @@ final class AssistantExamTests: XCTestCase {
                     return ["loop \(song.loop.map { "\($0.start) \($0.end)" } ?? "")"]
                 // The notes of a makam are a set, which has no order.
                 case .tuneTo(let makam): return ["makam \(makam?.makam?.id ?? "") \(makam?.tonic ?? 0)"]
+                case .folder(let ids, let name): return each(ids, "folder \(name.lowercased())")
+                case .sound(let ids, let word): return each(ids, "sound \(word)")
+                // "Record" and "recording" find the same.
+                case .help(let words): return ["help \(words.lowercased().prefix(4))"]
                 default: return ["\(command)"]
                 }
             }.sorted()
@@ -105,6 +109,15 @@ final class AssistantExamTests: XCTestCase {
             let clip = project.addClip(on: track.id, start: 0, length: project.length)!
             project.setNotes([Note(start: 0, length: 1, pitch: 50, velocity: 80), Note(start: 1.1, length: 1, pitch: 53, velocity: 80)], of: clip)
         }
+        return project
+    }
+
+    /// With words, a video, and a folder of tracks.
+    private static func spoken(_ song: Project, folder: String, of rows: [Int]) -> Project {
+        var project = song
+        project.setLyrics(text: "Bir ııı iki\nÜç")
+        project.setVideo(path: "/v.mov", length: 30)
+        project.addFolder(named: folder, of: Set(rows.map { song.tracks[$0].id }))
         return project
     }
 
@@ -478,6 +491,44 @@ final class AssistantExamTests: XCTestCase {
             only add a bass, funky and simple | {"do":"new_part","instrument":"bass"}
             ~the kit is too loud | {"do":"quieter","tracks":["Kit"],"db":4}
             Nora is out of tune | {"do":"tune","track":"Nora"}
+            """#),
+        Exam(name: "Turkish sounds, new", project: spoken(band(bpm: 104, bars: 24, [AssistantTests.track("Zeynep", -2), AssistantTests.track("Saz", -6)],
+            [("Kick", "Gumusay:drums"), ("Trampet", "Gumusay:drums"), ("Bas", "Gumusay:synth-bass"), ("Rhodes", "Gumusay:electric-piano")], [("Kıta", 1), ("Nakarat", 9)], key: Key(note: 9, minor: true)), folder: "Ritim", of: [2, 3]), requests: #"""
+            Zeynep'in sesi daha sıcak duyulsun | {"do":"sound","tracks":["Zeynep"],"like":"warm_voice"}
+            Zeynep eski bir telefondan konuşuyormuş gibi olsun | {"do":"sound","tracks":["Zeynep"],"like":"telephone"}
+            Zeynep'e rüya gibi, uçuk bir ses ver | {"do":"sound","tracks":["Zeynep"],"like":"dreamy_voice"}
+            saz güzel bir akustik tınıya kavuşsun | {"do":"sound","tracks":["Saz"],"like":"acoustic"}
+            bas küçük hoparlörlerde de duyulsun, biraz kirli olsun | {"do":"sound","tracks":["Bas"],"like":"dirty_bass"}
+            şarkının geneline hafif bir cila çek | {"do":"sound","tracks":["Master"],"like":"light_polish"}
+            sazla rhodes'u "Melodi" klasörüne koy | {"do":"folder","tracks":["Saz","Rhodes"],"name":"Melodi"}
+            ritim klasörünü kaldır, kanallar dursun | {"do":"remove_folder","folder":"Ritim"}
+            ritim klasöründekileri sustur | {"do":"mute","tracks":["Kick","Trampet"]}
+            metronom nasıl açılır | {"do":"help","about":"metronom"}
+            ses kartı ayarını nereden yapıyorum | {"do":"help","about":"ses kartı"} | {"do":"help","about":"kart"} | {"do":"help","about":"ayar"}
+            projeye bir video eklemek istiyorum | {"do":"open","window":"add_video"}
+            filmi altyazıyla birlikte dışa aktar | {"do":"open","window":"save_video"}
+            Zeynep'in konuşmasındaki ıı'ları ve tekrarları temizle | {"do":"open","window":"clean_speech"}
+            Zeynep'e reverb ekle | {"do":"add_effect","tracks":["Zeynep"],"effect":"reverb"}
+            ~bas çok yüksek | {"do":"quieter","tracks":["Bas"],"db":4}
+            """#),
+        Exam(name: "English sounds, new", project: spoken(band(bpm: 124, bars: 24, [AssistantTests.track("Ella", -2), AssistantTests.track("Les Paul", -6)],
+            [("Kick", "Gumusay:drums"), ("Clap", "Gumusay:drums"), ("Bassline", "Gumusay:synth-bass"), ("Wurli", "Gumusay:electric-piano")], [("Verse", 1), ("Chorus", 9)], key: Key(note: 0, minor: false)), folder: "Beat", of: [2, 3]), requests: #"""
+            I want Ella to sound warm and close | {"do":"sound","tracks":["Ella"],"like":"warm_voice"}
+            make Ella sound like she is on the phone | {"do":"sound","tracks":["Ella"],"like":"telephone"}
+            the Les Paul needs a heavy metal sound | {"do":"sound","tracks":["Les Paul"],"like":"metal_rhythm"}
+            give the Les Paul a rock lead tone | {"do":"sound","tracks":["Les Paul"],"like":"rock_solo"}
+            a solid tight sound for the bassline | {"do":"sound","tracks":["Bassline"],"like":"solid_bass"}
+            make the whole song warmer and louder | {"do":"sound","tracks":["Master"],"like":"warm_and_loud"}
+            put the Les Paul and the wurli in a folder called Harmony | {"do":"folder","tracks":["Les Paul","Wurli"],"name":"Harmony"}
+            remove the beat folder but not the tracks | {"do":"remove_folder","folder":"Beat"}
+            ~turn down everything in the beat folder | {"do":"quieter","tracks":["Kick","Clap"],"db":4}
+            how do I record with a microphone | {"do":"help","about":"record"} | {"do":"help","about":"microphone"}
+            where do I find the metronome | {"do":"help","about":"metronome"}
+            I'd like to load a video and write music to it | {"do":"open","window":"add_video"}
+            save the film with subtitles | {"do":"open","window":"save_video"}
+            take out all the ums and long pauses when Ella talks | {"do":"open","window":"clean_speech"}
+            add a compressor to Ella | {"do":"add_effect","tracks":["Ella"],"effect":"compressor"}
+            pan the wurli a bit to the left | {"do":"pan","tracks":["Wurli"],"to":-30}
             """#),
     ]
 }

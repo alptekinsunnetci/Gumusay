@@ -63,6 +63,9 @@ final class AssistantTests: XCTestCase {
                 }
             }
             if window == "song_sheet" || window == "lyric_video" { project.setLyrics(text: "Bir\nİki") }
+            if window == "clean_speech" { project.setLyrics(text: "Bir ııı iki") }
+            if window == "save_video" { project.setVideo(path: "/v.mov", length: 10) }
+            for name in names(["folder"]) { project.addFolder(named: name, of: [project.tracks[0].id]) }
             if says("unfreeze") { for track in project.tracks { project.freeze(track.id, into: .init(path: "/f.wav", length: 5)) } }
             if answers.contains(where: { $0["style"] as? String == "aksak" }) { project.tempo.beats = 9; project.tempo.unit = 8 }
             let plan = Assistant.plan(example.answer, for: project)
@@ -269,6 +272,29 @@ final class AssistantTests: XCTestCase {
         XCTAssertTrue(ProjectCommand.open(.tuner).asks && ProjectCommand.freeze(ids).asks && !ProjectCommand.thaw(ids).asks)
     }
 
+    func testFoldersSoundsAndHelp() {
+        let (new, plan) = done(#"[{"do":"folder","tracks":["Bas","Piyano"],"name":" Eşlik "},{"do":"sound","tracks":["Bas","Master"],"like":"bass_amp"},{"do":"help","about":"klasör"}]"#)
+        XCTAssertEqual(plan.problems, [])
+        XCTAssertEqual(plan.lines(in: song).count, 3)
+        XCTAssertEqual(new.folders.map(\.name), ["Eşlik"])
+        XCTAssertEqual(new.tracks.map { $0.folder != nil }, [false, true, true])
+        // In place of the ones that were there.
+        XCTAssertEqual(new.tracks[1].effects.map(\.plugin), ["Gumusay:compressor", "Gumusay:amp"])
+        XCTAssertEqual(new.master.effects.count, 2)
+        XCTAssertEqual(plan.commands.last, .help("klasör"))
+        XCTAssertTrue(Assistant.summary(of: new, selected: nil).contains("Folder \"Eşlik\": \"Bas\", \"Piyano\"\n"))
+        let gone = done(#"[{"do":"remove_folder","folder":"Eşlik"}]"#, new)
+        XCTAssertEqual(gone.project.folders, [])
+        XCTAssertEqual(gone.project.tracks.map(\.folder), [nil, nil, nil])
+        for bad in [#"{"do":"remove_folder","folder":"Eşlik"}"#, #"{"do":"folder","tracks":["Bas"],"name":" "}"#, #"{"do":"sound","tracks":["Bas"],"like":"loud"}"#, #"{"do":"open","window":"save_video"}"#, #"{"do":"open","window":"clean_speech"}"#] {
+            XCTAssertEqual(done("[\(bad)]").plan.commands, [], bad)
+        }
+        // A word for each ready chain, and none for two.
+        let words = EffectChain.Kind.allCases.flatMap(\.words)
+        XCTAssertEqual(Set(words).count, words.count)
+        for kind in EffectChain.Kind.allCases { XCTAssertEqual(kind.words.map { EffectChain.named($0)?.name }, kind.chains.map(\.name)) }
+    }
+
     func testWhatAsksComesLast() {
         let plan = Assistant.plan(#"[{"do":"balance"},{"do":"new_part","instrument":"strings","style":"long notes"},{"do":"louder","tracks":["Bas"],"db":1}]"#, for: song)
         XCTAssertEqual(plan.commands, [.changeLevel([ids[1]], by: 1), .balance])
@@ -322,8 +348,10 @@ final class AssistantTests: XCTestCase {
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "duck", "tempo", "repeat_section", "delete_section", "loop_section",
                          "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone",
-                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version", "freeze", "unfreeze", "band", "open"])
+                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version", "freeze", "unfreeze", "band", "open", "folder", "remove_folder", "sound", "help"])
         var allowed: Set<String> = []
+        var song = song
+        song.addFolder(named: "Eşlik", of: [ids[1]])
         for form in Assistant.forms(for: song) {
             let words = form.dropFirst(#"{"do":""#.count).prefix { $0 != "\"" }
             allowed.formUnion(words.trimmingCharacters(in: CharacterSet(charactersIn: "<=>")).split(separator: "|").map(String.init))

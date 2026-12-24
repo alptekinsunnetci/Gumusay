@@ -61,11 +61,20 @@ public enum ProjectCommand: Equatable, Sendable {
     /// Lets recordings play in place of instruments and effects, or not.
     case freeze([UUID])
     case thaw([UUID])
+    /// Into a new folder.
+    case folder([UUID], name: String)
+    /// Its tracks stay.
+    case removeFolder(UUID)
+    /// A ready chain of effects in place of theirs; what the model calls it.
+    case sound([UUID], String)
     case open(Window)
+    /// What the help says about this.
+    case help(String)
 
     /// What somebody else than the assistant does best.
     public enum Window: String, CaseIterable, Sendable {
         case sheetMusic = "sheet_music", songSheet = "song_sheet", lyricVideo = "lyric_video", lyrics, compare, loudness, tuner, sounds, export
+        case addVideo = "add_video", saveVideo = "save_video", cleanSpeech = "clean_speech"
 
         public var name: String {
             switch self {
@@ -78,6 +87,9 @@ public enum ProjectCommand: Equatable, Sendable {
             case .tuner: L("Akort aletini aç")
             case .sounds: L("Ses tarayıcısını aç")
             case .export: L("Dışa aktarma penceresini aç")
+            case .addVideo: L("Bir video dosyası seçip projeye ekle")
+            case .saveVideo: L("Videoyu altyazı ve biçim seçerek dışa aktar")
+            case .cleanSpeech: L("Konuşmayı temizleme penceresini aç")
             }
         }
     }
@@ -93,7 +105,7 @@ public enum ProjectCommand: Equatable, Sendable {
     /// Whether it needs a window, and so comes last.
     public var asks: Bool {
         switch self {
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .keepVersion, .band, .freeze, .open: true
+        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .keepVersion, .band, .freeze, .open, .help: true
         default: false
         }
     }
@@ -127,6 +139,7 @@ public enum Assistant {
         static let master = "Master"
         var tracks: [(name: String, id: UUID)] = []
         var sections: [(name: String, id: UUID)] = []
+        var folders: [(name: String, id: UUID)] = []
 
         init(_ project: Project) {
             func different(_ all: [(String, UUID)], besides: Set<String>, unnamed: String) -> [(name: String, id: UUID)] {
@@ -141,6 +154,7 @@ public enum Assistant {
             }
             tracks = different(project.tracks.map { ($0.name, $0.id) }, besides: [Self.master], unnamed: "Track")
             sections = different(project.sections.map { ($0.name, $0.id) }, besides: [], unnamed: "Section")
+            folders = different(project.folders.map { ($0.name, $0.id) }, besides: [], unnamed: "Folder")
         }
     }
 
@@ -159,12 +173,14 @@ public enum Assistant {
             #"{"do":"pan",\#(which),"to":<number>}"#,
             #"{"do":"transpose",\#(which),"semitones":<number>}"#,
             #"{"do":"<=add_effect|remove_effect>",\#(which),"effect":"<=\#(effects.joined(separator: "|"))>"}"#,
+            #"{"do":"sound",\#(which),"like":"<=\#(EffectChain.Kind.allCases.flatMap(\.words).joined(separator: "|"))>"}"#,
         ] }
         if !tracks.isEmpty {
             forms += [
                 #"{"do":"<=mute|unmute|solo|unsolo|delete|duplicate|fix_timing|reduce_noise|soften_s|remove_silence|freeze|unfreeze>","tracks":<+\#(tracks)>}"#,
                 #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
+                #"{"do":"folder","tracks":<+\#(tracks)>,"name":<text>}"#,
                 #"{"do":"play_notes","tracks":<+\#(tracks)>,"how":"<=\#(NoteFeel.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
                 #"{"do":"<=tune|add_harmony|to_audio>","track":"<=\#(tracks)>"}"#,
             ]
@@ -181,6 +197,7 @@ public enum Assistant {
                 #"{"do":"move_section","section":"<=\#(sections)>","direction":"<=earlier|later>"}"#,
             ]
         }
+        if !names.folders.isEmpty { forms.append(#"{"do":"remove_folder","folder":"<=\#(names.folders.map(\.name).joined(separator: "|"))>"}"#) }
         return forms + [
             #"{"do":"tempo","bpm":<number>}"#,
             #"{"do":"loop_bars","from":<number>,"to":<number>}"#,
@@ -191,6 +208,7 @@ public enum Assistant {
             #"{"do":"practice","percent":<number>}"#,
             #"{"do":"save_version","name":<text>}"#,
             #"{"do":"band","style":"<=\#(BandStyle.all.map(\.rhythm.id).joined(separator: "|"))>","chords":<text>}"#,
+            #"{"do":"help","about":<text>}"#,
             #"{"do":"open","window":"<=\#(ProjectCommand.Window.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
             #"{"do":"<=stop_loop|balance|match_tone|metronome_on|metronome_off|none>"}"#,
         ]
@@ -211,6 +229,8 @@ public enum Assistant {
         {"do":"delete","tracks":["A"]} deletes whole tracks
         {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser, amp, limiter, tremolo, phaser, width; an echo is delay, distortion is drive, a room or hall is reverb, a guitar amplifier is amp, wider or narrower stereo is width
         {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
+        {"do":"sound","tracks":["A"],"like":"warm_voice"} gives a track a whole ready sound in place of its effects, when the user describes how something is to sound: for voices clear_voice, warm_voice, rap_voice, dreamy_voice, podcast (speech), telephone; for drums big_drums, crushed_drums, lofi_tape, room_drums; for a bass solid_bass, dirty_bass, bass_amp; for guitar or bağlama acoustic, clean_electric, crunch, rock_solo, metal_rhythm; for keys electric_piano, wide_and_far, piano_under_voice; for "Master" light_polish, warm_and_loud, safety. An effect that the user names is add_effect
+        {"do":"folder","tracks":["A","B"],"name":"Drums"} puts tracks together into a folder; {"do":"remove_folder","folder":"Drums"} takes the folder away, and the tracks stay. The name of a folder in "tracks" is not allowed: write the names of the tracks that are in it
         {"do":"duck","tracks":["A"],"under":"B"} makes A quieter only while B is heard, such as music under a voice or a bass under the kick: A is to make room for B, or to step back when B comes in (ducking, sidechain). It is never pan, louder or quieter
         {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
         {"do":"repeat_section","section":"B"} plays a section twice
@@ -237,7 +257,8 @@ public enum Assistant {
         {"do":"match_tone"} makes the whole mix sound like a reference song, which the user chooses afterwards
         {"do":"band","style":"pop","chords":"Am | F | C | G"} lets a whole backing band play: drums, bass and chords together; for one instrument it is new_part. "chords" are only those that the user names, otherwise "". A slow song is ballad, blues is shuffle, 9/8 is aksak, 7/8 devr-i-hindi, 5/8 turk-aksagi, 6/8 six-eight
         {"do":"freeze","tracks":["A"]} and {"do":"unfreeze","tracks":["A"]} give the computer less to do when the program stutters or the processor is too busy
-        {"do":"open","window":"sheet_music"} opens a window: sheet_music (the notes on staves, to print), song_sheet (words with chords, to print), lyric_video (karaoke), lyrics (hears the words of the singer and writes them down), compare (the mix against a reference song), loudness (LUFS), tuner (for a guitar or another instrument in the room), sounds (loops and samples on the disk), export (WAV or MP3 of the finished song)
+        {"do":"open","window":"sheet_music"} opens a window: sheet_music (the notes on staves, to print), song_sheet (words with chords, to print), lyric_video (karaoke), lyrics (hears the words of the singer and writes them down), compare (the mix against a reference song), loudness (LUFS), tuner (for a guitar or another instrument in the room), sounds (loops and samples on the disk), export (WAV or MP3 of the finished song), add_video (to make music for a film), save_video (the film with this sound, or with subtitles), clean_speech (takes "um", repeated words and long pauses out of a talk or podcast)
+        {"do":"help","about":"record"} when the user asks how something is done, where something is or what something means, instead of wanting it done: "about" is the one word that matters, in the language of the user
         {"do":"balance"} listens to all tracks and sets all levels for a good mix
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
@@ -329,6 +350,9 @@ public enum Assistant {
             lines.append("\"\(name)\", \(number(track.volume)) dB\(place)\(track.mute ? ", muted" : "")\(track.solo ? ", solo" : "")\(track.instrument == nil ? "" : ", notes")\(effects(track))")
         }
         if !effects(project.master).isEmpty { lines.append("\"\(Names.master)\"\(effects(project.master))") }
+        for (folder, name) in zip(project.folders, names.folders.map(\.name)) {
+            lines.append("Folder \"\(name)\": " + project.tracks(in: folder.id).map { "\"\(names.tracks[$0].name)\"" }.joined(separator: ", "))
+        }
         lines.append(project.sections.isEmpty ? "Sections: none" : "Sections:")
         let map = project.tempoMap
         for (section, name) in zip(project.sections, names.sections.map(\.name)) {
@@ -389,10 +413,10 @@ public enum Assistant {
         /// Then the tracks are all the others.
         var except: [String]?
         var db, to, bpm, bars, from, semitones, percent: Double?
-        var section, name, effect, instrument, style, direction, under, how, key, makam, note, chords, window: String?
+        var section, name, effect, instrument, style, direction, under, how, key, makam, note, chords, window, like, folder, about: String?
 
         enum CodingKeys: String, CodingKey {
-            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under, how, key, makam, chords, window, note = "last_note", semitones, percent
+            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under, how, key, makam, chords, window, like, folder, about, note = "last_note", semitones, percent
         }
 
         init(from decoder: any Decoder) throws {
@@ -412,6 +436,7 @@ public enum Assistant {
             (under, how, key, makam, note) = (one(String.self, .under), one(String.self, .how), one(String.self, .key), one(String.self, .makam), one(String.self, .note))
             (semitones, percent) = (number(.semitones), number(.percent))
             (chords, window) = (one(String.self, .chords), one(String.self, .window))
+            (like, folder, about) = (one(String.self, .like), one(String.self, .folder), one(String.self, .about))
         }
     }
 
@@ -521,6 +546,18 @@ public enum Assistant {
             let having = all.filter { $0.effects.contains { $0.plugin == plugin } }
             guard !having.isEmpty else { return fail(L("Orada böyle bir efekt yok.")) }
             return .removeEffect(having.map(\.id), plugin: plugin)
+        case "sound":
+            guard let word = answer.like, EffectChain.named(word) != nil else { return unclear() }
+            return ids(master: true).map { .sound($0, word) }
+        case "folder":
+            guard let name = answer.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty else { return unclear() }
+            return ids().map { .folder($0, name: String(name.prefix(80))) }
+        case "remove_folder":
+            guard let folder = names.folders.first(where: { $0.name == answer.folder }) else { return unclear() }
+            return .removeFolder(folder.id)
+        case "help":
+            guard let words = answer.about?.trimmingCharacters(in: .whitespacesAndNewlines), !words.isEmpty else { return unclear() }
+            return .help(String(words.prefix(80)))
         case "soften_s":
             guard let all = strips() else { return nil }
             return .addEffect(all.map(\.id), plugin: "Gumusay:de-esser")
@@ -621,6 +658,8 @@ public enum Assistant {
             case .songSheet where project.lyrics.isEmpty && project.chords.isEmpty: return fail(L("Şarkı kâğıdı için önce sözler veya akorlar gerekli."))
             case .lyricVideo where project.lyrics.isEmpty: return fail(L("Video için önce şarkının sözleri gerekli."))
             case .lyrics where !project.clips.contains(where: { !$0.hasNotes }): return fail(L("Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir."))
+            case .saveVideo where project.video == nil: return fail(L("Projede video yok. Önce bir video ekleyin."))
+            case .cleanSpeech where project.lyrics.isEmpty: return fail(L("Önce konuşma yazıya dökülmeli: Kanal > Sözleri dinle ve yaz…"))
             case .export where project.length == 0, .compare where project.length == 0: return fail(L("Şarkı henüz boş."))
             default: return .open(window)
             }
@@ -697,7 +736,11 @@ extension ProjectCommand {
             return [chords.map { L("Orkestra çalsın: %@, %@ (pencerede onaylarsınız)", name, $0) } ?? L("Orkestra çalsın: %@ (pencerede onaylarsınız)", name)]
         case .freeze(let tracks): return [L("Kanalı dondur: %@", names(tracks))]
         case .thaw(let tracks): return [L("Kanalı çöz: %@", names(tracks))]
+        case .folder(let tracks, let name): return [L("“%@” klasörüne koy: %@", name, names(tracks))]
+        case .removeFolder(let id): return [L("“%@” klasörünü kaldır, kanalları kalsın", project.folder(id)?.name ?? "")]
+        case .sound(let tracks, let word): return [L("Efektlerin yerine “%@” zinciri: %@", EffectChain.named(word)?.name ?? "", names(tracks))]
         case .open(let window): return [window.name]
+        case .help(let words): return [L("Yardımda “%@” için bak", words)]
         case .matchTone: return [L("Tınıyı seçeceğiniz bir şarkıya yaklaştır (pencerede onaylarsınız)")]
         }
     }
@@ -741,7 +784,10 @@ extension Project {
         case .fadeIn(let bars): fade(in: true, bars: bars)
         case .fadeOut(let bars): fade(in: false, bars: bars)
         case .thaw(let tracks): for track in tracks { thaw(track) }
-        case .band, .freeze, .open, .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .practise, .metronome, .keepVersion: break
+        case .folder(let tracks, let name): addFolder(named: name, of: Set(tracks))
+        case .removeFolder(let id): removeFolder(id)
+        case .sound(let tracks, let word): if let chain = EffectChain.named(word) { for track in tracks { setChain(chain, of: track) } }
+        case .band, .freeze, .open, .help, .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone, .practise, .metronome, .keepVersion: break
         }
     }
 

@@ -61,6 +61,18 @@ public struct EffectChain: Codable, Equatable, Identifiable, Sendable {
             }
         }
 
+        /// What the assistant calls its chains, in their order.
+        var words: [String] {
+            switch self {
+            case .voice: ["clear_voice", "warm_voice", "rap_voice", "dreamy_voice", "podcast", "telephone"]
+            case .drums: ["big_drums", "crushed_drums", "lofi_tape", "room_drums"]
+            case .bass: ["solid_bass", "dirty_bass", "bass_amp"]
+            case .guitar: ["acoustic", "clean_electric", "crunch", "rock_solo", "metal_rhythm"]
+            case .keys: ["electric_piano", "wide_and_far", "piano_under_voice"]
+            case .song: ["light_polish", "warm_and_loud", "safety"]
+            }
+        }
+
         public var chains: [EffectChain] {
             switch self {
             case .voice: [
@@ -123,6 +135,12 @@ public struct EffectChain: Codable, Equatable, Identifiable, Sendable {
             ]
             }
         }
+    }
+
+    /// The ready one that the assistant calls so.
+    public static func named(_ word: String) -> EffectChain? {
+        for kind in Kind.allCases { if let index = kind.words.firstIndex(of: word) { return kind.chains[index] } }
+        return nil
     }
 
     private static func ready(_ name: String, _ effects: [(kind: String, settings: String)]) -> EffectChain {

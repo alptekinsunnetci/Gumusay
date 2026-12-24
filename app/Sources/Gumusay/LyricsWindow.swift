@@ -11,7 +11,7 @@ enum LyricsWindow {
     private static let panel = SidePanel()
 
     static func toggle(session: Session) {
-        panel.toggle(L("Sözler"), at: { NSPoint(x: $0.maxX - $1.width - 24, y: $0.maxY - 130) }, resizes: true, closed: { session.isWritingLyrics = false }) {
+        panel.toggle(L("Sözler"), at: { NSPoint(x: $0.maxX - $1.width - 24, y: $0.maxY - 130) }, resizes: true, closed: { (session.isWritingLyrics, session.cutsWords, session.chosenWords) = (false, false, nil) }) {
             LyricsPanel(session: session, playback: session.playback)
         }
     }
@@ -31,6 +31,8 @@ private struct LyricsPanel: View {
                 TextEditor(text: $text).font(.title3).scrollContentBackground(.hidden).padding(8)
             } else if session.project.lyrics.isEmpty {
                 empty
+            } else if session.cutsWords {
+                WordsView(session: session, playback: playback)
             } else {
                 lines
             }
@@ -93,14 +95,21 @@ private struct LyricsPanel: View {
                     session.isWritingLyrics = false
                     session.setLyrics(text: text)
                 }
+            } else if session.cutsWords, !session.project.lyrics.isEmpty {
+                WordButtons(session: session)
             } else {
                 Button(session.project.lyrics.isEmpty ? L("Kendim yazacağım") : L("Düzenle")) {
                     text = session.project.lyricText
                     session.isWritingLyrics = true
                 }
+                if !session.project.lyrics.isEmpty {
+                    Button { session.cutsWords = true } label: { Label(L("Sözcük kes"), systemImage: "scissors") }
+                        .help(L("Sözcükleri sesiyle birlikte çıkarır"))
+                }
                 Spacer()
                 if !session.project.lyrics.isEmpty {
                     Menu {
+                        Button(L("Konuşmayı temizle…")) { session.askSpeech() }.disabled(session.speechIsBusy)
                         Button(L("Yeniden dinle…")) { splitter.askingLyrics = session.lyricsQuestion }.disabled(!canListen)
                         Divider()
                         Button(L("Şarkı kâğıdı…")) { session.showsSongSheet = true }

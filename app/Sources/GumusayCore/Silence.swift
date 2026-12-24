@@ -17,7 +17,7 @@ public struct SoundFinder: Equatable, Sendable {
 
     public init(_ channels: [[Float]], rate: Double) {
         let count = channels.first?.count ?? 0, long = max(1, Self.step * rate)
-        levels = (0..<Int((Double(count) / long).rounded(.up))).map { place in
+        self.init(levels: (0..<Int((Double(count) / long).rounded(.up))).map { place in
             let from = min(count, Int(Double(place) * long)), to = min(count, max(from + 1, Int(Double(place + 1) * long)))
             var loudest: Float = 0
             for channel in channels {
@@ -26,7 +26,11 @@ public struct SoundFinder: Equatable, Sendable {
                 loudest = max(loudest, sum / Float(max(1, to - from)))
             }
             return 10 * log10(max(loudest, 1e-12))
-        }
+        })
+    }
+
+    public init(levels: [Float]) {
+        self.levels = levels
         let sorted = levels.sorted()
         guard sorted.count > 20 else {
             guess = nil

@@ -75,6 +75,13 @@ public enum SoundFile {
         return meter.integrated
     }
 
+    /// How loud each hundredth of a second of a file is.
+    public static func levels(of file: URL) throws -> [Float] {
+        var listener = VoiceLevels.Listener(rate: try open(file).rate)
+        try read(file) { listener.add($0) }
+        return listener.levels
+    }
+
     /// When the last sound in a file with two channels ends, in seconds; nil if
     /// there is none that anyone could hear.
     public static func end(of file: URL) throws -> Double? {

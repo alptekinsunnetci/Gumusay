@@ -71,7 +71,15 @@ final class Session: ObservableObject {
     /// Goes on playing after another speed was chosen.
     private var resuming: Task<Void, Never>?
     /// The selected clips.
-    @Published var selection: Set<UUID> = [] { didSet { if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] } } }
+    @Published var selection: Set<UUID> = [] { didSet {
+        if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] }
+        if !selection.isEmpty, chosenWords != nil { chosenWords = nil }
+    } }
+    /// The words of the lyrics that ⌫ cuts out of the recording.
+    @Published var chosenWords: ClosedRange<WordPlace>?
+    /// How loud the files are of which words were cut.
+    var fileLevels: [URL: [Float]] = [:]
+    @Published var askingSpeech: SpeechQuestion?
     /// The track whose name is being edited.
     @Published var renaming: UUID?
     @Published var renamingSection: UUID?
@@ -138,6 +146,8 @@ final class Session: ObservableObject {
     /// The sliders over the notes.
     @Published var showsShape = false
     @Published var isWritingLyrics = false
+    /// Whether the window with the lyrics shows words that can be cut.
+    @Published var cutsWords = false
     @Published var showsSongSheet = false
     @Published var showsScore = false
     @Published var showsVideo = false
@@ -159,7 +169,7 @@ final class Session: ObservableObject {
     @Published private(set) var balanceProgress: Double?
     @Published var askingBalance: BalanceQuestion?
     /// How far a voice has been listened to or corrected, from 0 to 1.
-    @Published private(set) var tuning: (title: String, progress: Double)?
+    @Published var tuning: (title: String, progress: Double)?
     @Published var askingTuning: TuningQuestion?
     @Published var askingTiming: TimingQuestion?
     @Published var askingHarmony: HarmonyQuestion?
@@ -787,6 +797,7 @@ final class Session: ObservableObject {
     func trim(_ clip: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) { change { $0.trimClip(clip, edge, to: time) } }
     func splitAtPlayhead() { change { $0.splitClips(selection, at: playback.position) } }
     func deleteSelection() {
+        if chosenWords != nil { return cutChosenWords() }
         if selectedNotes.isEmpty { change { $0.removeClips(selection) } } else { changeNotes { notes in notes.filter { !selectedNotes.contains($0.id) } } }
     }
     func toggleMuteOfSelection() { change { $0.toggleMute(clips: selection) } }

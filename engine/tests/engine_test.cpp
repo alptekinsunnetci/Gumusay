@@ -1140,6 +1140,18 @@ static void testEffects (const fs::path& folder)
     w = run ("gate", "threshold=-30", 1000, 0.1, 1);
     checkNear (db (w.tone (1000, 0, 1.3, 1.9)), -20, 0.1, "gate open");
 
+    // An s is made softer, as much whether it is loud or not; a vowel stays.
+    for (const double amplitude : { 0.5, 0.02 })
+    {
+        w = run ("de-esser", "frequency=5000;threshold=-7;range=-9", 9000, amplitude, 1);
+        checkNear (db (w.tone (9000, 0, 1.3, 1.9)) - db (amplitude), -9, 1, "de-esser with an s");
+        checkNear (gm_effect_reduction (e, "effect"), 9, 0.1, "and it says how much");
+        w = run ("de-esser", "frequency=5000;threshold=-7;range=-9", 800, amplitude, 1);
+        checkNear (db (w.tone (800, 0, 1.3, 1.9)) - db (amplitude), 0, 0.05, "de-esser with a vowel");
+    }
+    w = run ("de-esser", "frequency=5000;threshold=-7;range=0", 9000, 0.25, 1);
+    checkNear (db (w.tone (9000, 0, 1.3, 1.9)) - db (0.25), 0, 0.05, "de-esser that does nothing");
+
     for (const double decay : { 1.0, 4.0 })
     {
         w = run ("reverb", "decay=" + std::to_string (decay) + ";tone=16000;mix=1;before=0", 400, 0.25, 0.3);
@@ -1232,7 +1244,7 @@ static void testEffects (const fs::path& folder)
                 check (false, std::string ("the value of ") + gm_setting_id (e, "effect", p));
         }
     }
-    check (count == 7, "all effects of the engine");
+    check (count == 8, "all effects of the engine");
 
     // Automation: the settings stay those that were set by hand.
     run ("eq", "secondFrequency=1000;secondGain=0", 1000, 0.25, 4);

@@ -119,7 +119,7 @@ MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…
 
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
 
-Gümüşay yedi efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus ve drive. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
+Gümüşay sekiz efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus, drive ve vokaldeki sert “s” seslerini kısıp notalara dokunmayan bir de-esser. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
 
 **Kanal > Kanalları dengele…** (⌥⌘L) ilk miksi yapar. Gümüşay duyduğunuz her kanalı dinler; vokali, davulu, bası ve eşliği adından, enstrümanından ve sesinden ayırt eder, faderleri nereye koyacağını gösterir. Bir kanalın ne çaldığını düzeltirseniz düzeyler ona uyar. İsterseniz eşlik kanalları sağa ve sola yayılır. Davul kanalları kendi aralarındaki dengeyi korur, düzey otomasyonu olan kanallar olduğu gibi kalır. Bu bir başlangıçtır; ⌘Z eski miksi geri getirir.
 
@@ -212,6 +212,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.33 | Sessizlikleri çıkarma ve ters çalan klipler | Yayımlandı |
 | 0.34 | Beğendiğiniz bir şarkının tınısı | Yayımlandı |
 | 0.35 | Asistan gürültüyü azaltır, sessizlikleri çıkarır, kanalı sese çevirir, tınıyı yaklaştırır | Yayımlandı |
+| 0.36 | Sert “s” sesleri için de-esser | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

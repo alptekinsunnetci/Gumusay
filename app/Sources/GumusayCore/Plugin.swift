@@ -46,6 +46,7 @@ public struct Plugin: Hashable, Sendable {
         case "Gumusay:chorus": L("Chorus")
         case "Gumusay:drive": L("Drive")
         case "Gumusay:gate": L("Gate")
+        case "Gumusay:de-esser": L("De-esser (sert s sesleri)")
         default: nil
         }
     }

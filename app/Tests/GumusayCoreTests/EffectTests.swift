@@ -19,7 +19,7 @@ final class EffectTests: XCTestCase {
     }
 
     func testEveryOwnEffectHasANameAndPresets() {
-        for name in ["eq", "compressor", "reverb", "delay", "chorus", "drive", "gate"] {
+        for name in ["eq", "compressor", "reverb", "delay", "chorus", "drive", "gate", "de-esser"] {
             let plugin = "Gumusay:" + name
             XCTAssertTrue(Plugin.isOwn(plugin))
             XCTAssertNotNil(Plugin.name(ofBuiltIn: plugin))

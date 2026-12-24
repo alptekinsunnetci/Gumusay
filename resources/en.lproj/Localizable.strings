@@ -702,3 +702,7 @@
 "Gürültüyü azalt: %@ (pencerede onaylarsınız)" = "Reduce the noise: %@ (you confirm it in a window)";
 "Sessizlikleri çıkar: %@ (pencerede onaylarsınız)" = "Remove silence: %@ (you confirm it in a window)";
 "Tınıyı seçeceğiniz bir şarkıya yaklaştır (pencerede onaylarsınız)" = "Match the tone of a song that you choose (you confirm it in a window)";
+"De-esser (sert s sesleri)" = "De-Esser";
+"Erkek vokal" = "Male Vocals";
+"Kadın vokal" = "Female Vocals";
+"Çok sert s sesleri" = "Very Sharp S Sounds";

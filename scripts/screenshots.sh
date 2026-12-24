@@ -83,8 +83,8 @@ END
 picture sections-en en 6 "--open=$WORK/Saved.gumusay"
 forget
 
-# A track that is turned into audio sounds as before, with its effects, its pan
-# and its automation.
+# A track that is turned into audio sounds as before, with its effects, its
+# volume and its pan.
 cp -R "$WORK/Saved.gumusay" "$WORK/Echo.gumusay"
 python3 - "$WORK/Echo.gumusay/project.json" <<'END'
 import json, sys, uuid

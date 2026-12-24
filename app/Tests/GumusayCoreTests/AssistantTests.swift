@@ -89,6 +89,7 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(new.tracks[1].effects.map(\.plugin), ["Gumusay:eq"])
         XCTAssertEqual(plan.problems, [])
         XCTAssertEqual(done(#"[{"do":"remove_effect","tracks":["Vokal"],"effect":"delay"}]"#).plan.problems.count, 1)
+        XCTAssertEqual(done(#"[{"do":"soften_s","tracks":["Vokal"]}]"#).project.tracks[0].effects.last?.plugin, "Gumusay:de-esser")
         // All of them are effects that we have.
         for effect in Assistant.effects { XCTAssertNotNil(Plugin.name(ofBuiltIn: "Gumusay:" + effect), effect) }
     }
@@ -182,7 +183,7 @@ final class AssistantTests: XCTestCase {
     /// Every command in the examples and rules is one that the app knows.
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "tempo", "repeat_section", "delete_section", "loop_section",
-                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "remove_silence", "to_audio", "match_tone"])
+                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone"])
         var allowed: Set<String> = []
         for form in Assistant.forms(for: song) {
             let words = form.dropFirst(#"{"do":""#.count).prefix { $0 != "\"" }

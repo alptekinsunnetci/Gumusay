@@ -65,7 +65,7 @@ public enum AssistantModel {
 /// Turns a request in the user's own words into commands, with a language
 /// model that runs on the Mac.
 public enum Assistant {
-    public static let effects = ["eq", "compressor", "gate", "reverb", "delay", "chorus", "drive"]
+    public static let effects = ["eq", "compressor", "gate", "reverb", "delay", "chorus", "drive", "de-esser"]
 
     // MARK: What the model may write
 
@@ -110,7 +110,7 @@ public enum Assistant {
         ] }
         if !tracks.isEmpty {
             forms += [
-                #"{"do":"<=mute|unmute|solo|unsolo|delete|fix_timing|reduce_noise|remove_silence>","tracks":<+\#(tracks)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete|fix_timing|reduce_noise|soften_s|remove_silence>","tracks":<+\#(tracks)>}"#,
                 #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
                 #"{"do":"<=tune|add_harmony|to_audio>","track":"<=\#(tracks)>"}"#,
@@ -144,7 +144,7 @@ public enum Assistant {
         {"do":"solo","tracks":["A"]} to hear only these tracks, and {"do":"unsolo","tracks":["A"]}
         {"do":"rename","track":"A","name":"New Name"}
         {"do":"delete","tracks":["A"]} deletes whole tracks
-        {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive; an echo is delay, distortion is drive, a room or hall is reverb
+        {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser; an echo is delay, distortion is drive, a room or hall is reverb
         {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
         {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
         {"do":"repeat_section","section":"B"} plays a section twice
@@ -157,6 +157,7 @@ public enum Assistant {
         {"do":"fix_timing","tracks":["A"]} moves what was played too early or too late onto the beat (quantize)
         {"do":"add_harmony","track":"A"} lets a singer who is already there sing a second voice, a third or a double with himself
         {"do":"reduce_noise","tracks":["A"]} takes hiss, hum or background noise out of a recording
+        {"do":"soften_s","tracks":["A"]} makes the s sounds of a voice softer when they are sharp, harsh or sibilant
         {"do":"remove_silence","tracks":["A"]} cuts out the pauses in which nothing is sung or played
         {"do":"to_audio","track":"A"} bounces a track with its instrument and effects into one audio recording
         {"do":"match_tone"} makes the whole mix sound like a reference song, which the user chooses afterwards
@@ -164,7 +165,7 @@ public enum Assistant {
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "sessiz yerler" and "boşluklar" about remove_silence; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -419,6 +420,9 @@ public enum Assistant {
             let having = all.filter { $0.effects.contains { $0.plugin == plugin } }
             guard !having.isEmpty else { return fail(L("Orada böyle bir efekt yok.")) }
             return .removeEffect(having.map(\.id), plugin: plugin)
+        case "soften_s":
+            guard let all = strips() else { return nil }
+            return .addEffect(all.map(\.id), plugin: "Gumusay:de-esser")
         case "tempo":
             guard let bpm = answer.bpm else { return unclear() }
             guard project.tempoChanges.isEmpty else { return fail(L("Bu şarkının içinde tempo değişiyor. Onu üstteki tempo penceresinden değiştirebilirsiniz.")) }

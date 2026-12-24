@@ -489,6 +489,77 @@ struct Gate
 };
 
 //==============================================================================
+/// Makes sharp s sounds softer: what is above a frequency gets quieter while it
+/// is nearly all that there is. A soft voice is treated like a loud one,
+/// because only the share of the highs counts.
+struct DeEsser
+{
+    static constexpr auto *id = "Gumusay:de-esser", *name = "De-Esser", *xml = "gumusay-de-esser";
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "frequency", "Frequency", 2000, 12000, 5000, Scale::octaves, hertz },
+            { "threshold", "Threshold", -24, 0, -7, Scale::even, decibels },
+            { "range", "Range", -24, 0, -8, Scale::even, decibels },
+        };
+    }
+
+    void prepare (double sampleRate) { rate = sampleRate; }
+    void clear()
+    {
+        filter.clear();
+        shelf.clear();
+        all = highs = db = 0;
+    }
+
+    template <typename Values> void update (const Values& values, double)
+    {
+        frequency = values["frequency"];
+        filter.set (Biquad::Kind::lowCut, frequency, 1 / MathConstants<double>::sqrt2, 0, rate);
+        threshold = values["threshold"];
+        range = values["range"];
+        // The levels are those of some milliseconds; an s begins that quickly.
+        smooth = std::exp (-1000 / (3 * rate));
+        attack = std::exp (-1000 / (1 * rate));
+        release = std::exp (-1000 / (40 * rate));
+    }
+
+    void process (float* left, float* right, int count)
+    {
+        double most = 0;
+        for (int i = 0; i < count; ++i)
+        {
+            const double a = filter.process (left[i], 0), b = filter.process (right[i], 1);
+            all = smooth * all + (1 - smooth) * ((double) left[i] * left[i] + (double) right[i] * right[i]);
+            highs = smooth * highs + (1 - smooth) * (a * a + b * b);
+            // Below -70 dB there is nothing but noise.
+            const double over = highs > 2e-7 ? 10 * std::log10 (highs / jmax (all, highs)) - threshold : 0;
+            const double wanted = jlimit (range, 0.0, -2 * over);
+            const double pace = wanted < db ? attack : release;
+            db = pace * db + (1 - pace) * wanted;
+            most = jmax (most, -db);
+        }
+        // The highs are taken down as with an equalizer, which leaves the sound
+        // as it is while there is nothing to do.
+        shelf.set (Biquad::Kind::highShelf, 0.8 * frequency, 1 / MathConstants<double>::sqrt2, db, rate);
+        for (int i = 0; i < count; ++i)
+        {
+            left[i] = (float) shelf.process (left[i], 0);
+            right[i] = (float) shelf.process (right[i], 1);
+        }
+        reduced.raise ((float) most);
+    }
+
+    double tail() const { return 0; }
+
+    double rate = 48000, frequency = 5000, threshold = 0, range = 0, smooth = 0, attack = 0, release = 0;
+    double all = 0, highs = 0, db = 0;
+    Biquad filter, shelf;
+    Shared reduced;
+};
+
+//==============================================================================
 /// The past of a sound.
 struct DelayLine
 {
@@ -892,7 +963,7 @@ struct Family
         return found;
     }
 };
-using All = Family<Equalizer, Compressor, Reverb, Echo, Chorus, Drive, Gate>;
+using All = Family<Equalizer, Compressor, Reverb, Echo, Chorus, Drive, Gate, DeEsser>;
 
 } // namespace
 

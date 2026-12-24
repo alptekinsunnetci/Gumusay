@@ -62,5 +62,17 @@ for part in re.split(r'case (?=")', presets)[1:]:
             low, high = effects.get(effect, {}).get(setting, (1, 0))
             if not low <= float(value) <= high:
                 problems.append(f"{effect}: {entry} is not possible")
+# The ready chains have settings of their own.
+chains = (root / "app/Sources/GumusayCore/EffectChain.swift").read_text(encoding="utf-8")
+links = re.findall(r'\("([\w-]+)", "([^"]+=[^"]+)"\)', chains)
+if len(links) < 50:
+    problems.append("the chains in EffectChain.swift cannot be read")
+for kind, text in links:
+    count += 1
+    for entry in text.split(";"):
+        setting, value = entry.split("=")
+        low, high = effects.get("Gumusay:" + kind, {}).get(setting, (1, 0))
+        if not low <= float(value) <= high:
+            problems.append(f"a chain with {kind}: {entry} is not possible")
 print("\n".join(problems) or f"{count} presets are right.")
 sys.exit(bool(problems))

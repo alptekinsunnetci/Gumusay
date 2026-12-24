@@ -239,6 +239,12 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 With a MIDI keyboard or controller you can mix with your hands. Right-click a track in the mixer, or a setting in the window of an effect, choose **Link to a MIDI Knob…** and turn the knob. **Playback > MIDI Controller…** gives a row of faders to the tracks of every project, and buttons to play, record and loop. A knob that stands somewhere else does not make the sound jump: it waits until it comes past the value that the setting has.
 
+### Ready chains
+
+The **Effect** menu of a track begins with **Ready Chains**: several effects that make a sound together, such as an open and clear voice, a rock solo, crushed drums or a warm and loud song. What suits the track is there at once, by its name and instrument. A chain takes the place of the effects that were there, every setting of it can be changed, and ⌘Z brings the old ones back. Nearly all are about as loud as the track was without them, so you compare the sound and not the loudness.
+
+**Keep These Effects…** saves the chain of a track, with your own plug-ins too, for all your projects. **Copy the Effects** and **Paste the Effects** take it to another track.
+
 ### Track folders
 
 **Track > Put into a Folder…** (⇧⌘D) puts the tracks of the selected clips into a folder. Close it with the arrow, and ten tracks take one narrow row that still shows where they play. M and S on the folder count for all that is in it. Drag tracks in and out by their names, or the whole folder to another place; the menu of a track has the same under **Folder**. The stems of a song come in a folder of their own. A folder changes nothing about the sound; for a shared effect, use a bus.
@@ -380,6 +386,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.71 | Subtitles in the video, and upright or square videos | Released |
 | 0.72 | Help in the app, with a search and the commands it tells about | Released |
 | 0.73 | Track folders | Released |
+| 0.74 | Ready chains of effects, and chains of your own | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

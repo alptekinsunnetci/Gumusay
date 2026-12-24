@@ -223,6 +223,12 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 MIDI klavyeniz veya denetleyiciniz varsa ellerinizle miks yapabilirsiniz. Mikserde bir kanala veya efekt penceresinde bir ayara sağ tıklayın, **MIDI düğmesine bağla…** deyin ve düğmeyi çevirin. **Çalma > MIDI denetleyici…** bir sıra kaydırıcıyı her projenin kanallarına, düğmeleri de çalmaya, kayda ve döngüye verir. Başka bir yerde duran düğme sesi sıçratmaz: ayarın değerine gelene kadar bekler.
 
+### Hazır zincirler
+
+Kanalın **Efekt** menüsü **Hazır zincirler** ile başlar: birlikte tek bir ses kuran birkaç efekt. Açık ve net bir vokal, bir rock solosu, ezilmiş davullar veya sıcak ve yüksek bir şarkı gibi. Kanalın adına ve enstrümanına göre uygun olanlar hemen en üsttedir. Zincir, kanaldaki efektlerin yerine geçer; her ayarını değiştirebilir, ⌘Z ile eskilere dönebilirsiniz. Neredeyse hepsi kanalın önceki hâli kadar yüksektir; böylece ses yüksekliğini değil sesin kendisini karşılaştırırsınız.
+
+**Bu efektleri sakla…** bir kanalın zincirini, kendi eklentilerinizle birlikte, bütün projeleriniz için saklar. **Efektleri kopyala** ve **Efektleri yapıştır** onu başka bir kanala taşır.
+
 ### Kanal klasörleri
 
 **Kanal > Klasöre koy…** (⇧⌘D) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
@@ -358,6 +364,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.71 | Görüntüye işlenen altyazılar, dikey ve kare videolar | Yayımlandı |
 | 0.72 | Uygulamanın içinde, aranabilen ve komutları açan yardım | Yayımlandı |
 | 0.73 | Kanal klasörleri | Yayımlandı |
+| 0.74 | Hazır efekt zincirleri ve kendi zincirleriniz | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -159,6 +159,10 @@ A clip has a speed, a pitch and, if it follows the project, a tempo of its own; 
 
 `Stretcher` makes the files in the background, up to four at once, and stops when they are not needed any more. A clip is silent until its file is there, and an export waits for it. The files are in `~/Library/Caches/Gumusay/Stretched`, under a checksum of the original with the speed and the pitch, for a month after their last use. They are not saved with the project, since they can be made again.
 
+### Chains
+
+An `EffectChain` is a list of effects with their settings. The ready ones are in `EffectChain.Kind`, sorted by what they are for; `Kind(of:)` guesses from a track what suits it. `scripts/check-presets.py` compares their settings with what the engine takes. Their levels were set by playing recordings at -20 LUFS through each of them on Linux: a voice, a guitar without an amp, drums, a bass, a pad and a song. 21 of the 24 come out within 1.5 LU of what went in; crushed drums are 2.7 and a wide pad 2 LU quieter, and “warm and loud” is meant to be 4.6 LU louder. How they sound was not judged by listening. Those that somebody keeps are in `Chains.json` in the folder of the app.
+
 ### Folders
 
 A track knows its folder (`Track.folder`), and `Project.folders` has their names. The tracks of a folder are always next to each other: `tidyFolders` sees to that after every change, so the order of the tracks stays the only one. `TrackRows` says which row is where, without the tracks of closed folders; the headers, the lanes, the mixer and the dragging of clips all ask it. Whether a folder is closed is in the project, but neither a step to undo nor a change to save. The engine knows nothing of folders. In DAWproject a folder is a group whose channel does nothing, and the outermost group of another program becomes a folder.

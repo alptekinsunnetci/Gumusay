@@ -324,6 +324,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 SoundDesk.shared.show(file.deletingLastPathComponent())
                 session.place([file], on: nil, at: 0)
             }
+            if let name = CommandLineTool.value(of: "--chain", arguments), let track = session.project.tracks.first,
+               let chain = EffectChain.Kind.allCases.flatMap(\.chains).first(where: { $0.name == name }) {
+                session.setChain(chain, of: track.id)
+            }
             if let name = CommandLineTool.value(of: "--folder", arguments) { session.addFolder(named: name, isClosed: arguments.contains("--closed")) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if let id = CommandLineTool.value(of: "--template", arguments), let template = ProjectTemplate.all.first(where: { $0.id == id }) { session.newProject(from: template) }

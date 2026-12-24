@@ -62,7 +62,8 @@ private struct EffectPanel: View {
                 EqualizerCurve(effect: effect)
                 BandTable(effect: effect, strip: strip)
             } else {
-                if ["Gumusay:compressor", "Gumusay:gate", "Gumusay:de-esser"].contains(effect.plugin) { ReductionMeter(id: id) }
+                if effect.plugin == Plugin.ducker { KeyPicker(effect: effect, strip: strip) }
+                if ["Gumusay:compressor", "Gumusay:gate", "Gumusay:de-esser", Plugin.ducker].contains(effect.plugin) { ReductionMeter(id: id) }
                 SettingsList(effect: effect, strip: strip)
             }
         }
@@ -90,6 +91,26 @@ private struct EffectPanel: View {
                     Button(L("Sıfırla")) { session.setState("", of: id) }
                 }
                 .fixedSize()
+            }
+        }
+    }
+}
+
+/// Which track an effect follows.
+private struct KeyPicker: View {
+    @EnvironmentObject private var session: Session
+    let effect: Project.Effect
+    let strip: Project.Track
+
+    var body: some View {
+        let key = session.project.key(of: effect, on: strip.id)
+        VStack(alignment: .leading, spacing: 6) {
+            Picker(L("Şu kanal duyulunca kısılsın:"), selection: Binding(get: { key }, set: { session.setKey($0, of: effect.id) })) {
+                Text(L("Kanal seçin")).tag(UUID?.none)
+                ForEach(session.project.tracks.filter { session.project.canFollow($0.id, from: strip.id) }) { Text($0.name).tag(UUID?.some($0.id)) }
+            }
+            if key == nil {
+                Text(L("Örneğin vokal girince müzik, kick vurunca bas kısılır.")).font(.caption).foregroundStyle(.secondary)
             }
         }
     }

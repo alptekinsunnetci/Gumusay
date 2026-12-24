@@ -161,6 +161,8 @@ public struct Project: Codable, Equatable, Sendable {
         public var state = ""
         /// What it plays, if it is the sampler.
         public var sample: Sample?
+        /// The track that it follows, if it is one that makes room for another.
+        public var key: UUID?
         /// Otherwise it lets the sound through.
         public var on = true
 
@@ -176,6 +178,7 @@ public struct Project: Codable, Equatable, Sendable {
             state = try values.decode(String.self, forKey: .state)
             on = try values.decodeIfPresent(Bool.self, forKey: .on) ?? true // new in version 0.2
             sample = try values.decodeIfPresent(Sample.self, forKey: .sample) // new in version 0.22
+            key = try values.decodeIfPresent(UUID.self, forKey: .key) // new in version 0.42
         }
     }
 

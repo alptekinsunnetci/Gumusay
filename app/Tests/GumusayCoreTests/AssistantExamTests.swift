@@ -70,6 +70,7 @@ final class AssistantExamTests: XCTestCase {
                 case .solo(let ids, let on): return each(ids, "solo \(on)")
                 case .removeTracks(let ids): return each(ids, "delete")
                 case .addEffect(let ids, let plugin): return each(ids, "add \(plugin)")
+                case .duck(let ids, let key): return each(ids, "duck \(key)")
                 case .removeEffect(let ids, let plugin): return each(ids, "remove \(plugin)")
                 case .tempo(let bpm): return ["tempo \(number(bpm, from: project.tempo.bpm))"]
                 case .play(let instrument, _): return ["play \(instrument.rawValue)"]
@@ -194,6 +195,8 @@ final class AssistantExamTests: XCTestCase {
             ritim gitarı ızgaraya oturt ve biraz reverb ver | {"do":"fix_timing","tracks":["Ritim Gitar"]},{"do":"add_effect","tracks":["Ritim Gitar"],"effect":"reverb"}
             ana sesin s'leri çok keskin, yumuşat | {"do":"add_effect","tracks":["Ana Ses"],"effect":"de-esser"}
             korolara de-esser koy | {"do":"add_effect","tracks":["Koro 1","Koro 2"],"effect":"de-esser"}
+            ana ses girince org kısılsın | {"do":"duck","tracks":["Org"],"under":"Ana Ses"}
+            bas gitarı kick'e sidechain'le | {"do":"duck","tracks":["Bas Gitar"],"under":"Kick"}
             """#),
         Exam(name: "English, seen", project: AssistantTests.project(bpm: 140, bars: 32, [
             AssistantTests.track("Vocals", -2, "reverb"), AssistantTests.track("Drums", -3), AssistantTests.track("Bass", -5), AssistantTests.track("Keys", -8), AssistantTests.track("Guitar Solo", -6),
@@ -221,6 +224,8 @@ final class AssistantExamTests: XCTestCase {
             the bass is rushing, put it on the beat | {"do":"fix_timing","tracks":["Bass"]}
             double the lead vocals | {"do":"add_harmony","track":"Vocals"}
             the vocals are too sibilant, tame them | {"do":"add_effect","tracks":["Vocals"],"effect":"de-esser"}
+            duck the keys under the vocals | {"do":"duck","tracks":["Keys"],"under":"Vocals"}
+            sidechain the bass to the drums | {"do":"duck","tracks":["Bass"],"under":"Drums"}
             """#),
         Exam(name: "Turkish, new", project: AssistantTests.project(bpm: 104, bars: 36, [
             AssistantTests.track("Solist", -2), AssistantTests.track("Geri Vokaller", -8), AssistantTests.track("Bağlama", -5, pan: 0.2), AssistantTests.track("Darbuka", -4), AssistantTests.track("Kontrbas", -6), AssistantTests.track("Akordeon", -9, "reverb"),
@@ -247,6 +252,9 @@ final class AssistantExamTests: XCTestCase {
             bana bir şiir yaz | {"do":"none"}
             solistin kulak tırmalayan s'lerini azalt | {"do":"add_effect","tracks":["Solist"],"effect":"de-esser"}
             geri vokallerde ş harfleri çok batıyor | {"do":"add_effect","tracks":["Geri Vokaller"],"effect":"de-esser"}
+            solist söylerken akordeon geri çekilsin | {"do":"duck","tracks":["Akordeon"],"under":"Solist"}
+            kontrbas darbukaya yer açsın | {"do":"duck","tracks":["Kontrbas"],"under":"Darbuka"}
+            solist başlayınca bağlama ile akordeon alçalsın | {"do":"duck","tracks":["Bağlama","Akordeon"],"under":"Solist"}
             """#),
         Exam(name: "English, new", project: AssistantTests.project(bpm: 118, bars: 24, [
             AssistantTests.track("Singer", -3), AssistantTests.track("Choir", -9), AssistantTests.track("Acoustic", -6, pan: -0.3), AssistantTests.track("Cajon", -5), AssistantTests.track("Upright Bass", -5, "compressor"),
@@ -267,6 +275,8 @@ final class AssistantExamTests: XCTestCase {
             silence the cajon and raise the singer by 1 dB | {"do":"mute","tracks":["Cajon"]},{"do":"louder","tracks":["Singer"],"db":1}
             order me a taxi | {"do":"none"}
             the esses of the choir hurt my ears | {"do":"add_effect","tracks":["Choir"],"effect":"de-esser"}
+            the acoustic should make room when the singer comes in | {"do":"duck","tracks":["Acoustic"],"under":"Singer"}
+            lower the choir whenever the singer sings | {"do":"duck","tracks":["Choir"],"under":"Singer"}
             """#),
     ]
 }

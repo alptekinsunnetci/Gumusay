@@ -185,6 +185,13 @@ public final class AudioEngine {
             applyAutomation(of: strip)
         }
 
+        // When all tracks are there. The engine leaves alone what stays the same.
+        for strip in new.strips {
+            for effect in strip.effects where effect.plugin == Plugin.ducker && !missing.contains(effect.id) {
+                gm_effect_follow(engine, effect.id.uuidString, new.key(of: effect, on: strip.id)?.uuidString ?? "")
+            }
+        }
+
         // Last, because their clips may have moved to other tracks.
         let newStrips = Set(new.strips.map(\.id))
         for strip in old.strips where !newStrips.contains(strip.id) { gm_track_remove(engine, strip.id.uuidString) }

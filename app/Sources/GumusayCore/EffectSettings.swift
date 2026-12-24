@@ -91,6 +91,12 @@ public struct EffectSettings: Equatable, Sendable {
             Preset(name: L("Erkek vokal"), text: "frequency=4500;threshold=-7;range=-8"),
             Preset(name: L("Çok sert s sesleri"), text: "frequency=5000;threshold=-10;range=-15"),
         ]
+        case "Gumusay:ducker": [
+            Preset(name: L("Vokale veya konuşmaya yer aç"), text: "threshold=-36;range=-8;attack=40;hold=250;release=400"),
+            Preset(name: L("Kick'e yer aç"), text: "threshold=-30;range=-9;attack=2;hold=30;release=140"),
+            Preset(name: L("Kick ile pompala"), text: "threshold=-30;range=-24;attack=2;hold=50;release=280"),
+            Preset(name: L("Radyo: konuşmacı müziği bastırsın"), text: "threshold=-40;range=-18;attack=120;hold=900;release=900"),
+        ]
         default: []
         }
     }

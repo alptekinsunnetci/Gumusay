@@ -94,6 +94,19 @@ final class AssistantTests: XCTestCase {
         for effect in Assistant.effects { XCTAssertNotNil(Plugin.name(ofBuiltIn: "Gumusay:" + effect), effect) }
     }
 
+    func testDucking() {
+        let (new, plan) = done(#"[{"do":"duck","all_except":["Vokal"],"under":"Vokal"}]"#)
+        XCTAssertEqual(plan.commands, [.duck([ids[1], ids[2]], under: ids[0])])
+        XCTAssertEqual(new.tracks.map { $0.effects.last?.key }, [nil, ids[0], ids[0]])
+        XCTAssertEqual(plan.lines(in: song).count, 1)
+        for bad in [#""tracks":["Vokal"],"under":"Vokal""#, #""tracks":["Bas"]"#, #""tracks":["Bas"],"under":"Gitar""#, #""tracks":["Master"],"under":"Vokal""#] {
+            XCTAssertEqual(done("[{\"do\":\"duck\",\(bad)}]").plan.commands, [], bad)
+        }
+        // Not each under the other.
+        let both = done(#"[{"do":"duck","tracks":["Bas"],"under":"Vokal"},{"do":"duck","tracks":["Vokal"],"under":"Bas"}]"#).project
+        XCTAssertEqual(both.tracks[0].effects.last?.key, nil)
+    }
+
     func testSections() {
         XCTAssertEqual(done(#"[{"do":"repeat_section","section":"Nakarat"}]"#).project.length, 32, accuracy: 0.001)
         XCTAssertEqual(done(#"[{"do":"delete_section","section":"Bitiş"}]"#).project.sections.map(\.name), ["Kıta", "Nakarat"])
@@ -182,7 +195,7 @@ final class AssistantTests: XCTestCase {
 
     /// Every command in the examples and rules is one that the app knows.
     func testFormsAreUnderstood() {
-        let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "tempo", "repeat_section", "delete_section", "loop_section",
+        let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "duck", "tempo", "repeat_section", "delete_section", "loop_section",
                          "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone"])
         var allowed: Set<String> = []
         for form in Assistant.forms(for: song) {

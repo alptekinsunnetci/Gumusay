@@ -124,6 +124,21 @@ afinfo "$WORK/exported/Loop.cd.wav" | grep -E "Data format.*44100 Hz.*(16-bit|In
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Loop.wav" 100 --part=2,6
 afconvert -f WAVE -d LEI24 "$WORK/exported/Loop.flac" "$WORK/exported/Unpacked.wav"
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Loop.wav" "$WORK/exported/Unpacked.wav" 100
+
+# The pad makes room for the drums, also in the files of the single tracks.
+python3 - "$WORK/Looped.gumusay/project.json" <<'END'
+import json, sys, uuid
+document = json.load(open(sys.argv[1]))
+drums, _, pad = document["project"]["tracks"]
+pad["effects"] = [{"id": str(uuid.uuid4()).upper(), "plugin": "Gumusay:ducker", "name": "Ducker", "state": "threshold=-40;range=-30", "on": True, "key": drums["id"]}]
+json.dump(document, open(sys.argv[1], "w"))
+END
+picture ducked-tr tr "$WORK/exported/Ducked.wav" "--open=$WORK/Looped.gumusay" "--export=$WORK/exported/Ducked.wav"
+forget
+picture ducked-tracks-tr tr "$WORK/exported/DuckedTracks/03*.wav" "--open=$WORK/Looped.gumusay" "--export-tracks=$WORK/exported/DuckedTracks"
+forget
+python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Ducked.wav" "$WORK/exported/DuckedTracks"
+if python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Ducked.wav" 30 2>/dev/null; then echo "FAIL: nothing got quieter"; exit 1; fi
 for name in Song.wav Song.m4a; do
 	picture "exported-${name#*.}-en" en "$WORK/exported/$name" "--open=$WORK/song/Song.wav" "--export=$WORK/exported/$name" --target=loud
 	forget

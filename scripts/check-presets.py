@@ -27,7 +27,7 @@ for part in re.split(r"static constexpr auto \*id = ", engine)[1:]:
     }
 
 problems = []
-if len(effects) != 8 or not all(effects.values()):
+if len(effects) != 9 or not all(effects.values()):
     problems.append(f"the settings in effects.cpp cannot be read: {effects}")
 problems += [f"Plugin.swift has no name for {effect}" for effect in effects if f'case "{effect}": L(' not in plugins]
 names = set(re.findall(r'case "(\w+)": L\(', app))

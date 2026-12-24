@@ -204,6 +204,10 @@ const char *gm_effect_state(GMEngine *, const char *effect);
 /// Gives one of these such settings. What is not there becomes as it is in a
 /// new one. Does nothing with others.
 void gm_effect_settings(GMEngine *, const char *effect, const char *state);
+/// Which track "Gumusay:ducker" follows: what is heard of it, but also while it
+/// is muted. An empty string is for none. The two tracks must not wait for each
+/// other, so that one may not follow the other already, or what follows it.
+void gm_effect_follow(GMEngine *, const char *effect, const char *track);
 /// Gives the instrument "Gumusay:sampler", which is not in the list of plug-ins,
 /// the part of a file that it plays; not more than the first minute of it. With
 /// `pads`, seconds from its beginning, the keys from 36 on play one piece each,
@@ -218,7 +222,7 @@ int gm_file_hits(GMEngine *, const char *file, double start, double length, doub
 double gm_file_pitch(GMEngine *, const char *file, double start, double length);
 /// How much louder an equalizer makes these frequencies; false for others.
 bool gm_effect_response(GMEngine *, const char *effect, const double *frequencies, double *decibels, int count);
-/// By how many dB a compressor or a gate has made the sound quieter, at most,
+/// By how many dB a compressor, a gate or the like has made the sound quieter, at most,
 /// since the last call; 0 for others.
 float gm_effect_reduction(GMEngine *, const char *effect);
 /// The same as other programs know it: a .vstpreset or .aupreset file in

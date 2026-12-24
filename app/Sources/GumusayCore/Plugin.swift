@@ -48,6 +48,7 @@ public struct Plugin: Hashable, Sendable {
         case "Gumusay:drive": L("Drive")
         case "Gumusay:gate": L("Gate")
         case "Gumusay:de-esser": L("De-esser (sert s sesleri)")
+        case "Gumusay:ducker": L("Ducker (başka kanala yer aç)")
         default: nil
         }
     }

@@ -426,6 +426,8 @@ private final class Reader {
             }
             var effect = Project.Effect(plugin: plugin.identifier, name: plugin.name, preset: settings)
             effect.on = element["Enabled"]?.attributes["value"] != "false"
+            // The format does not say what an effect follows.
+            if effect.plugin == Plugin.ducker { result.losses.insert(.effects) }
             if !plugin.isInstrument { effects.append(effect) } else if instrument == nil { instrument = effect }
         }
         return (instrument, effects)

@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song, saves projects, and masters the song for streaming when it exports it.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -30,6 +30,10 @@ The models do not come with the app. Before the first use, Gümüşay shows the 
 **Let the AI Play…** in the menu of the + button adds an instrument to your song. The AI listens to the tracks you hear at that moment, and plays a new part to them: drums, percussion, bass, guitar, keyboard, synth, strings, brass or woodwinds, for the loop or for the whole song. Say in your own words how it is to play, and let it try up to three times. Each attempt is an audio track like any other.
 
 If one passage is not good, put the loop over it, right-click the clip and choose **Let the AI Play It Again…** The AI then listens to the other tracks and to what this one plays before and after the passage, and plays something new that joins them. The rest of the track stays exactly as it is. This works with your own recordings too, and a loop that goes on after the end of a clip lets the AI continue it.
+
+### A song from words
+
+**Let the AI Write a Song…** in the same menu (⌥⌘Y) begins with nothing but a description: style, instruments, mood. Add lyrics and the AI sings them, or leave it instrumental. Choose the length, up to four minutes, and if you like the tempo and the key. The song arrives as one audio track; **Split into Stems…** and **Find Tempo and Key…** take it from there. In an empty project Gümüşay listens to it right away and offers its tempo and key.
 
 The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), which according to its authors was trained on licensed, royalty-free and synthetic music. Gümüşay downloads it once if you agree (6.7 GB) and runs it on your Mac; your song is not sent anywhere.
 
@@ -120,6 +124,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.7 | Tempo, bars and key found in a song | Released |
 | 0.8 | Other speeds and pitches; clips that follow the tempo | Released |
 | 0.9 | Copy and paste, a file of each track | Released |
+| 0.10 | Songs that the AI writes from a description and lyrics | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

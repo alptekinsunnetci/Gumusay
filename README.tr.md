@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor, projeleri kaydediyor ve şarkıyı yayın platformlarına göre mastering yaparak dışa aktarıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor veya yeni bir şarkı yazdırıyor, projeleri kaydediyor ve şarkıyı yayın platformlarına göre mastering yaparak dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -24,6 +24,10 @@ Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağı
 **+** düğmesinin menüsündeki **Yapay zekâ çalsın…** şarkınıza bir enstrüman ekler. Yapay zekâ o an duyduğunuz kanalları dinler ve onlara yeni bir parti çalar: davul, perküsyon, bas, gitar, klavye, synth, yaylılar, bakır veya tahta üflemeliler; döngü aralığında veya tüm şarkıda. Nasıl çalacağını kendi sözlerinizle anlatabilir, üç kez deneme yaptırabilirsiniz. Her deneme, öbürleri gibi bir ses kanalıdır.
 
 Bir bölümü beğenmediyseniz döngü aralığını onun üzerine getirin, klibe sağ tıklayıp **Yapay zekâ yeniden çalsın…** deyin. Yapay zekâ bu kez öbür kanalları ve kanalın bölümden önce ve sonra çaldığını dinler, araya onlara bağlanan yeni bir şey çalar. Kanalın gerisi olduğu gibi kalır. Kendi kayıtlarınızda da işe yarar; döngü aralığı klibin sonunu aşıyorsa yapay zekâ klibi sürdürür.
+
+### Sözden şarkı
+
+Aynı menüdeki **Yapay zekâ şarkı yazsın…** (⌥⌘Y) yalnızca bir tarifle başlar: tarz, enstrümanlar, duygu. Söz yazarsanız yapay zekâ onları söyler, yazmazsanız şarkı enstrümantal olur. Uzunluğu (en çok dört dakika), isterseniz tempoyu ve tonu da seçersiniz. Şarkı tek bir ses kanalı olarak gelir; **Stem'lere ayır…** ve **Tempoyu ve tonu bul…** ile üzerinde çalışmaya başlayabilirsiniz. Proje boşsa Gümüşay şarkıyı hemen dinler, temposunu ve tonunu önerir.
 
 Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara göre lisanslı, telifsiz ve sentetik müzikle eğitildi. Gümüşay onu onayınızla bir kez indirir (6,7 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez.
 
@@ -112,6 +116,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.7 | Şarkının temposunu, ölçülerini ve tonunu bulma | Yayımlandı |
 | 0.8 | Başka hız ve perdeler; tempoya uyan klipler | Yayımlandı |
 | 0.9 | Kes, kopyala, yapıştır; her kanal için ayrı dosya | Yayımlandı |
+| 0.10 | Yapay zekânın tariften ve sözlerden yazdığı şarkılar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

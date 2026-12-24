@@ -57,9 +57,9 @@ public final class ServiceJob: @unchecked Sendable {
 
     private let process = Process()
 
-    private init(_ arguments: [String], store: StemStore, output: URL, download: Bool, _ song: URL, service: URL) {
+    private init(_ arguments: [String], store: StemStore, output: URL, download: Bool, _ song: URL?, service: URL) {
         process.executableURL = service
-        process.arguments = arguments + ["--models", store.models.path, "--output", output.path] + (download ? ["--download"] : []) + [song.path]
+        process.arguments = arguments + ["--models", store.models.path, "--output", output.path] + (download ? ["--download"] : []) + (song.map { [$0.path] } ?? [])
         process.standardInput = FileHandle.nullDevice
     }
 
@@ -79,6 +79,11 @@ public final class ServiceJob: @unchecked Sendable {
     /// with something new in the passage of the request.
     public convenience init(part: PartRequest, for song: URL, old: URL? = nil, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
         self.init(part.arguments + (old.map { ["--part", $0.path] } ?? []), store: store, output: output, download: download, song, service: service)
+    }
+
+    /// Writes a new song into the WAV file `output`.
+    public convenience init(song wish: SongWish, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
+        self.init(wish.arguments, store: store, output: output, download: download, nil, service: service)
     }
 
     /// Returns when the output is there. Cancelling the task

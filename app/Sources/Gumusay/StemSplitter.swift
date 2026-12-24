@@ -45,6 +45,7 @@ final class StemSplitter: ObservableObject {
     @Published var asking: StemRequest?
     @Published var askingNotes: NoteRequest?
     @Published var askingPart: PartQuestion?
+    @Published var askingSong = false
     @Published private(set) var work: Work?
     let store = StemStore()
     private var task: Task<Void, Never>?
@@ -89,6 +90,23 @@ final class StemSplitter: ObservableObject {
             }
             try Task.checkCancellation()
             Session.shared.addParts(parts, name: name, start: request.start)
+        }
+    }
+
+    /// Adds new songs that nobody has to play along with.
+    func writeSong(_ wish: SongWish, count: Int, download: Bool) {
+        start(L("Şarkı yazılıyor…")) {
+            var songs: [URL] = []
+            for number in 0..<count {
+                if count > 1 { self.work?.title = L("Şarkı yazılıyor… (%ld/%ld)", number + 1, count) }
+                var wish = wish
+                wish.seed &+= UInt32(number)
+                let file = self.store.parts.appending(path: "song \(wish.seed) \(UUID().uuidString.prefix(8)).wav")
+                try await self.run(ServiceJob(song: wish, store: self.store, output: file, download: download))
+                songs.append(file)
+            }
+            try Task.checkCancellation()
+            Session.shared.addSongs(songs)
         }
     }
 
@@ -334,7 +352,7 @@ struct PartDialog: View {
     }
 }
 
-private struct ModelNotice: View {
+struct ModelNotice: View {
     let size: Int64
     let author, license: String
     let source, licenseSource: URL

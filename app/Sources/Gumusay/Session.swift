@@ -488,6 +488,14 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Adds what the AI wrote from words, and listens to it if the project has
+    /// no tempo of its own yet.
+    func addSongs(_ files: [URL]) {
+        let isFirst = project.clips.isEmpty && project.tempo == Tempo()
+        addParts(files, name: L("Yeni şarkı"), start: 0)
+        if isFirst, let clip = project.clips.first { listen(to: clip.id, asking: false) }
+    }
+
     func addTrack() { change { $0.tracks.append(Project.Track(name: newTrackName)) } }
 
     private var newTrackName: String {

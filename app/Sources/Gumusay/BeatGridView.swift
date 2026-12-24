@@ -53,7 +53,7 @@ struct BeatGridPanel: View {
                     }), in: BeatGrid.swings)
                         .frame(width: 80)
                         .help(L("Her ikinci adım gecikir: en solda düz, ortayı geçince üçleme gibi"))
-                    Text("%\(Int((now * 100).rounded()))").monospacedDigit().foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
+                    Text(now, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
                 }
                 NotesToggle(showsNotes: $showsNotes)
                 Button { session.edit(nil) } label: { Image(systemName: "xmark") }

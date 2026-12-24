@@ -127,7 +127,7 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 ## Telling it what to do
 
-**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix or a new part, for which you then see the usual window.
+**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix, a new part, harmony voices, or the correction of pitch and timing (“the vocals are out of tune, fix that”), for which you then see the usual window.
 
 ![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
 
@@ -204,6 +204,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.27 | Vocals in tune | Released |
 | 0.28 | Drums and guitars in time | Released |
 | 0.29 | Harmony voices from your own voice | Released |
+| 0.30 | The assistant corrects pitch and timing, and adds harmony voices | Released |
+| 0.31 | Less noise in recordings | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -64,7 +64,12 @@ jobs:
           hdiutil detach "$RUNNER_TEMP/dmg"
           app=/Applications/Gumusay.app/Contents/MacOS/Gumusay
           test "v$("$app" --version)" = "$old"
-          "$app" --self-update --relaunch
+          # For a minute GitHub may still name the release before.
+          for _ in 1 2 3 4 5; do
+            "$app" --self-update --relaunch
+            [ "v$("$app" --version)" != "$new" ] || break
+            sleep 45
+          done
           test "v$("$app" --version)" = "$new"
           sleep 10
           pgrep -f "$app"

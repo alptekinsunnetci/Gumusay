@@ -91,6 +91,16 @@ ui key 17 command
 expect "split at the playhead" "Drums 0+0:4 4+0:4 11+9:1 12+10:2; $BASS; $PAD"
 ui key 51
 expect "delete the selected clip" "Drums 0+0:4 4+0:4 12+10:2; $BASS; $PAD"
+ui click 330 200
+ui key 8 command
+ui click 650 190
+ui key 9 command
+expect "copy and paste a clip" "Drums 0+0:4 4+0:4 10+0:4; $BASS; $PAD"
+undo
+ui click 330 200
+ui key 7 command
+expect "cut it" "Drums 4+0:4 12+10:2; $BASS; $PAD"
+undo
 ui doubleclick 28 168
 ui key 0 command
 ui type "My Beat"

@@ -61,6 +61,10 @@ On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tem
 
 `Project.setTempo` keeps notes in their bars, and `alignAudio` moves the audio, with its automation, until its bars are there too.
 
+### The clipboard
+
+`ClipCopy` has the clips with the files, instruments and the tempo that another project needs for them. The menu commands go to the text if one is being typed, and otherwise to `Session`.
+
 ### Speed and pitch
 
 A clip has a speed, a pitch and, if it follows the project, a tempo of its own; all its times are those that are heard. The engine only plays files as they are. `gm_stretch` writes a file of another speed and pitch with [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch), and `Project.baked` gives the project with ordinary clips of these files, which is what the engine, the mixes for the AI and the DAWproject export get. So all of them hear the same, and playing costs nothing.
@@ -105,6 +109,8 @@ One model after the other is in memory, and the VAE works on windows of ten seco
 ## Exporting
 
 The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.
+
+For a file of each track, the engine mixes the project once for every track that is heard, with `Project.alone`: the others are muted, and the master lets everything through. `scripts/check-tracks.py` adds the files up and compares them with the song.
 
 The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bursts of noise and a mix, at 22 to 96 kHz.
 

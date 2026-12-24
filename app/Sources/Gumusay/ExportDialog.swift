@@ -22,13 +22,15 @@ extension Mastering.Target {
     }
 }
 
-/// Asks for the format of the file and how loud the song is to be.
+/// Asks for the format of the file and how loud the song is to be, or for a
+/// file of each track.
 struct ExportDialog: View {
     @EnvironmentObject private var session: Session
     @Environment(\.dismiss) private var dismiss
     @AppStorage("exportFormat") private var format = SoundFile.Format.wav
     /// Empty: as it is.
     @AppStorage("exportTarget") private var target = ""
+    @State private var separate = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -38,22 +40,34 @@ struct ExportDialog: View {
                 Text(L("M4A, 256 kbit/sn")).tag(SoundFile.Format.m4a)
             }
             .pickerStyle(.segmented)
-            Text(L("Mastering")).font(.subheadline.bold())
-            Picker(L("Mastering"), selection: $target) {
-                row(L("Olduğu gibi"), L("Miksinize dokunulmaz, yalnızca ses yüksekliği ölçülür.")).tag("")
-                ForEach(Mastering.Target.allCases) { row($0.title, $0.summary).tag($0.rawValue) }
+            Picker(L("İçerik"), selection: $separate) {
+                Text(L("Şarkının tamamı")).tag(false)
+                Text(L("Her kanal ayrı dosya")).tag(true)
             }
-            .pickerStyle(.radioGroup)
-            .labelsHidden()
-            Text(L("Mastering miksi hedef yüksekliğe getirir, duyulmayan en alt sesleri keser ve tepeleri −1 dB'de tutar. Projeniz değişmez."))
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .pickerStyle(.segmented)
+            if separate {
+                Text(L("Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi şarkının başından başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(L("Mastering")).font(.subheadline.bold())
+                Picker(L("Mastering"), selection: $target) {
+                    row(L("Olduğu gibi"), L("Miksinize dokunulmaz, yalnızca ses yüksekliği ölçülür.")).tag("")
+                    ForEach(Mastering.Target.allCases) { row($0.title, $0.summary).tag($0.rawValue) }
+                }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                Text(L("Mastering miksi hedef yüksekliğe getirir, duyulmayan en alt sesleri keser ve tepeleri −1 dB'de tutar. Projeniz değişmez."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Spacer()
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L("Dışa aktar…")) {
                     dismiss()
                     // The panel for the file waits until this one has gone.
-                    DispatchQueue.main.async { session.export(as: format, target: Mastering.Target(rawValue: target)) }
+                    DispatchQueue.main.async {
+                        if separate { session.exportTracks(as: format) } else { session.export(as: format, target: Mastering.Target(rawValue: target)) }
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(session.exportProgress != nil)

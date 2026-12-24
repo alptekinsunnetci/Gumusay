@@ -57,7 +57,7 @@ Tracktion Engine has a virtual device that gets the notes of all MIDI keyboards,
 
 `SongListener` hears a song once from beginning to end, in Swift and without a model. It measures 100 times a second how suddenly 36 bands of the spectrum get louder. How well these changes repeat after one to six beats says how long a beat is; their phase over the whole song then makes the tempo exact to a few hundredths, and says whether the song keeps it. The bars begin on the beat where the chords and the lows change the most. The key is the one whose typical share of the twelve notes ([Albrecht and Shanahan, 2013](https://doi.org/10.1525/mp.2013.31.1.59)) is most like that of the song.
 
-On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tempo is right in 72 % and in 92 % if half and double count; the key is right in 61 %, and another 12 % are a fifth away. So the window always lets the user correct what was heard. The datasets are not part of the repository.
+On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tempo is right in 72 % and in 92 % if half and double count; of the 836 whose key is known it is right in 61 %, and another 12 % are a fifth away. So the window always lets the user correct what was heard. The datasets are not part of the repository.
 
 `Project.setTempo` keeps notes in their bars, and `alignAudio` moves the audio, with its automation, until its bars are there too.
 

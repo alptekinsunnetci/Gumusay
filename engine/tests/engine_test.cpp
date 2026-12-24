@@ -1004,6 +1004,182 @@ static void testStretch (const fs::path& folder)
     check (! gm_stretch (source.string().c_str(), result.string().c_str(), 0, 0, nullptr, nullptr), "no speed at all");
 }
 
+/// The effects that come with the engine.
+static void testEffects (const fs::path& folder)
+{
+    const auto out = folder / "effect.wav";
+    int runs = 0;
+    auto* e = gm_create ((folder / "effect settings").string().c_str(), false);
+    gm_track_add (e, "a");
+    // A tone from 1 to 1 + `seconds`, with an effect. Its fades keep clicks away.
+    const auto run = [&] (const std::string& effect, const std::string& settings, double frequency, double amplitude, double seconds) {
+        // The engine may still have the last one open.
+        const auto source = folder / ("effect source " + std::to_string (++runs) + ".wav");
+        writeTone (source, frequency, amplitude, seconds, 48000);
+        gm_clip_remove (e, "tone");
+        gm_effect_remove (e, "effect");
+        gm_clip_set (e, "tone", "a", source.string().c_str(), 1, 0, seconds, false);
+        gm_clip_shape (e, "tone", 0, 0.01, 0.01);
+        if (! effect.empty() && ! gm_effect_add (e, "effect", "a", 0, ("Gumusay:" + effect).c_str(), settings.c_str()))
+            check (false, "load " + effect + ": " + gm_last_error (e));
+        if (! gm_export_wav (e, out.string().c_str()))
+            check (false, std::string ("export: ") + gm_last_error (e));
+        return readWav (out);
+    };
+    const auto db = [] (double gain) { return 20 * std::log10 (std::max (gain, 1e-9)); };
+    const auto rms = [&] (const Wav& w, double from, double to, int channel = 0) {
+        double sum = 0;
+        size_t count = 0;
+        for (auto i = (size_t) (from * w.rate); i < (size_t) (to * w.rate) && i * 2 + 1 < w.samples.size(); ++i, ++count)
+            sum += w.samples[i * 2 + (size_t) channel] * w.samples[i * 2 + (size_t) channel];
+        return db (std::sqrt (2 * sum / std::max<size_t> (1, count)));
+    };
+    const auto response = [&] (double frequency) {
+        double level = -1000;
+        gm_effect_response (e, "effect", &frequency, &level, 1);
+        return level;
+    };
+    const double plain = db (run ("", "", 1000, 0.25, 1).tone (1000, 0, 1.2, 1.8));
+
+    // What is drawn is what is heard.
+    const std::string curve = "lowCut=80;lowFrequency=200;lowGain=-6;firstFrequency=500;firstGain=9;firstWidth=2;secondFrequency=3000;secondGain=-12;"
+                              "secondWidth=1.5;highFrequency=9000;highGain=5;highCut=15000";
+    for (const double frequency : { 40.0, 150.0, 500.0, 1000.0, 3000.0, 12000.0 })
+    {
+        const auto w = run ("eq", curve, frequency, 0.25, 1);
+        checkNear (db (w.tone (frequency, 1, 1.2, 1.8)) - plain, response (frequency), 0.1, "equalizer at " + std::to_string ((int) frequency) + " Hz");
+    }
+    run ("eq", "firstFrequency=1000;firstGain=12", 1000, 0.1, 1);
+    checkNear (response (1000), 12, 0.01, "a band is as high as it says");
+    checkNear (response (20000), 0, 0.3, "and changes nothing far away");
+    check (std::string (gm_effect_state (e, "effect")).find ("firstFrequency=1000;firstGain=12;") != std::string::npos, std::string ("its settings: ") + gm_effect_state (e, "effect"));
+
+    // 20 dB over the threshold become 5 dB.
+    auto w = run ("compressor", "threshold=-30;ratio=4;attack=1;release=300", 1000, std::pow (10, -10 / 20.0), 1);
+    checkNear (db (w.tone (1000, 0, 1.3, 1.9)), -25, 1, "compressor");
+    checkNear (gm_effect_reduction (e, "effect"), 15, 0.7, "it says how much");
+    check (gm_effect_reduction (e, "effect") == 0, "since the last time");
+    w = run ("compressor", "threshold=-30;ratio=4", 1000, 0.01, 1);
+    checkNear (db (w.tone (1000, 0, 1.3, 1.9)), -40, 0.1, "it leaves alone what is quieter");
+    w = run ("gate", "threshold=-30;range=-40;release=10;hold=1", 1000, 0.01, 1);
+    checkNear (db (w.tone (1000, 0, 1.3, 1.9)), -80, 1, "gate closed");
+    w = run ("gate", "threshold=-30", 1000, 0.1, 1);
+    checkNear (db (w.tone (1000, 0, 1.3, 1.9)), -20, 0.1, "gate open");
+
+    for (const double decay : { 1.0, 4.0 })
+    {
+        w = run ("reverb", "decay=" + std::to_string (decay) + ";tone=16000;mix=1;before=0", 400, 0.25, 0.3);
+        const double fall = (rms (w, 1.45, 1.6) - rms (w, 1.45 + decay / 2, 1.6 + decay / 2)) * 2;
+        checkNear (fall, 60, 9, "reverb of " + std::to_string (decay) + " s falls by");
+        check (w.seconds() > 1.3 + decay * 0.8, "the mix waits for it: " + std::to_string (w.seconds()));
+        const auto left = rms (w, 1.5, 1.8), right = rms (w, 1.5, 1.8, 1);
+        checkNear (left - right, 0, 5, "both sides");
+        // Not the same on both.
+        double same = 0, all = 0;
+        for (size_t i = (size_t) (1.5 * w.rate); i < (size_t) (2.0 * w.rate); ++i)
+        {
+            same += w.samples[i * 2] * w.samples[i * 2 + 1];
+            all += (w.samples[i * 2] * w.samples[i * 2] + w.samples[i * 2 + 1] * w.samples[i * 2 + 1]) / 2;
+        }
+        check (std::abs (same / all) < 0.8, "it is wide: " + std::to_string (same / all));
+        w = run ("reverb", "decay=" + std::to_string (decay) + ";mix=1", 700, 0.25, 6);
+        checkNear (rms (w, 5, 6.8), db (0.25), 7, "about as loud as the sound");
+    }
+
+    const auto burst = [&] (const Wav& wav, double time, int channel) { return db (wav.tone (1000, channel, time + 0.02, time + 0.08)); };
+    const std::string echo = "feedback=0.5;tone=20000;lowCut=20;mix=0.5;note=";
+    setTempo (e, { { 0, 120, 4, 4 } });
+    w = run ("delay", echo + "4", 1000, 0.25, 0.1);
+    checkNear (burst (w, 1.25, 0), db (0.25 * std::sqrt (0.5)), 0.5, "an echo after an eighth");
+    checkNear (burst (w, 1.5, 1), db (0.125 * std::sqrt (0.5)), 0.7, "and half as loud after two");
+    check (burst (w, 1.13, 0) < -60, "nothing between them");
+    setTempo (e, { { 0, 60, 4, 4 } });
+    w = run ("delay", echo + "4", 1000, 0.25, 0.1);
+    check (burst (w, 1.25, 0) < -60 && burst (w, 1.5, 0) > -20, "it follows the tempo");
+    w = run ("delay", echo + "0;time=300", 1000, 0.25, 0.1);
+    check (burst (w, 1.3, 0) > -20 && burst (w, 1.5, 0) < -60, "or a time of its own");
+    w = run ("delay", echo + "4;sides=1", 1000, 0.25, 0.1);
+    check (burst (w, 1.5, 0) > -20 && burst (w, 1.5, 1) < -60 && burst (w, 2, 1) > -26 && burst (w, 2, 0) < -60, "from side to side");
+    setTempo (e, { { 0, 120, 4, 4 } });
+
+    w = run ("drive", "drive=30;warmth=0;tone=20000", 1000, 0.25, 1);
+    check (db (w.tone (3000, 0, 1.2, 1.8) / w.tone (1000, 0, 1.2, 1.8)) > -14 && db (w.tone (2000, 0, 1.2, 1.8) / w.tone (1000, 0, 1.2, 1.8)) < -60, "drive makes odd overtones");
+    w = run ("drive", "drive=12;warmth=1;tone=20000", 1000, 0.25, 1);
+    check (db (w.tone (2000, 0, 1.2, 1.8) / w.tone (1000, 0, 1.2, 1.8)) > -30, "and even ones with warmth");
+    checkNear (w.tone (0, 0, 1.4, 1.8) / 2, 0, 0.004, "without an offset");
+    w = run ("drive", "drive=30;tone=20000", 7000, 0.25, 1);
+    // The fifth overtone, at 35 kHz, would come back at 13 kHz.
+    check (db (w.tone (13000, 0, 1.2, 1.8) / w.tone (7000, 0, 1.2, 1.8)) < -45, "nothing folds back: " + std::to_string (db (w.tone (13000, 0, 1.2, 1.8) / w.tone (7000, 0, 1.2, 1.8))));
+
+    w = run ("chorus", "", 1000, 0.25, 3);
+    double apart = 0;
+    for (size_t i = (size_t) (1.5 * w.rate); i < (size_t) (3.5 * w.rate); ++i)
+        apart = std::max (apart, std::abs (w.samples[i * 2] - w.samples[i * 2 + 1]));
+    check (apart > 0.05, "chorus makes it wide: " + std::to_string (apart));
+
+    // Every one of them, new and with any settings.
+    int count = 0;
+    std::srand (7);
+    for (int i = 0; i < gm_plugin_count (e); ++i)
+    {
+        const std::string id = gm_plugin_identifier (e, i);
+        if (gm_plugin_is_instrument (e, i) || id.rfind ("Gumusay:", 0) != 0)
+            continue;
+        ++count;
+        const auto name = id.substr (8);
+        w = run (name, "", 1000, 0.25, 2);
+        checkNear (rms (w, 1.5, 2.9), db (0.25), 4, "a new " + name + " keeps the level");
+        const std::string normal = gm_effect_state (e, "effect");
+        const int settings = gm_parameter_count (e, "effect");
+        bool fine = true, back = true;
+        double highest = 0;
+        for (int turn = 0; turn < 12; ++turn)
+        {
+            for (int p = 0; p < settings; ++p)
+                gm_parameter_set (e, "effect", p, turn == 0 ? 0.0f : turn == 1 ? 1.0f : (float) std::rand() / (float) RAND_MAX);
+            const std::string state = gm_effect_state (e, "effect");
+            w = run (name, state, turn % 2 ? 90 : 5000, 0.5, 0.5);
+            for (auto sample : w.samples)
+            {
+                fine = fine && std::isfinite (sample);
+                highest = std::max (highest, std::abs (sample));
+            }
+            back = back && state == gm_effect_state (e, "effect");
+        }
+        check (fine && highest < 30, name + " with any settings: " + std::to_string (highest));
+        check (back, name + " gets back the same settings");
+        gm_effect_settings (e, "effect", "");
+        check (normal == gm_effect_state (e, "effect"), name + " as new: " + normal);
+        for (int p = 0; p < settings; ++p)
+        {
+            const auto value = gm_parameter_value (e, "effect", p);
+            if (std::abs (value - gm_parameter_normal (e, "effect", p)) > 1e-5 || std::string (gm_parameter_text (e, "effect", p)) != gm_parameter_text_for (e, "effect", p, value))
+                check (false, std::string ("the value of ") + gm_parameter_id (e, "effect", p));
+        }
+    }
+    check (count == 7, "all effects of the engine");
+
+    // Automation: the settings stay those that were set by hand.
+    run ("eq", "secondFrequency=1000;secondGain=0", 1000, 0.25, 4);
+    const std::string state = gm_effect_state (e, "effect");
+    const double times[] = { 1, 5 };
+    const float values[] = { 0.5f, 0 };
+    check (gm_automation_set (e, "a", "effect", "secondGain", times, values, 2), "automate a band");
+    check (gm_export_wav (e, out.string().c_str()), "export");
+    w = readWav (out);
+    checkNear (db (w.tone (1000, 0, 2.95, 3.05)) - plain, -9, 0.4, "it is half way down");
+    checkNear (db (w.tone (1000, 0, 4.8, 4.9)) - plain, -16.9, 0.6, "and then nearly at the end");
+    check (state == gm_effect_state (e, "effect"), std::string ("its settings are not those of the automation: ") + gm_effect_state (e, "effect"));
+    gm_effect_settings (e, "effect", "secondGain=6");
+    gm_automation_set (e, "a", "effect", "secondGain", nullptr, nullptr, 0);
+    check (std::string (gm_effect_state (e, "effect")).find ("secondGain=6;") != std::string::npos, "without automation it is what was set");
+    checkNear (response (2500), 6, 0.01, "and is heard so");
+    gm_effect_enable (e, "effect", false);
+    check (gm_export_wav (e, out.string().c_str()), "export");
+    checkNear (db (readWav (out).tone (1000, 0, 2, 3)) - plain, 0, 0.05, "an effect that is off");
+    gm_destroy (e);
+}
+
 int main (int argc, char** argv)
 {
     if (argc == 4 && ! std::strcmp (argv[1], "--scan-plugin"))
@@ -1021,7 +1197,7 @@ int main (int argc, char** argv)
     const std::pair<const char*, std::function<void()>> parts[] = {
         { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
-        { "stretch", [&] { testStretch (folder); } },
+        { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)

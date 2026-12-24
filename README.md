@@ -105,7 +105,7 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 ## Instruments and notes
 
-**Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds and two drum kits of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
+**Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds, two drum kits and a set of hand drums of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
 
 **Shape the Sound…** in the menu of the instrument opens its settings. A synthesizer can get brighter or darker, softer or longer, with more or less chorus, delay and reverb. A drum kit has a level each for the kick, the snare, the hi-hats, the toms, the cymbals and the percussion, and a tuning, a length and a room for all of them.
 
@@ -115,7 +115,7 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 ### Beats
 
-**Drum Beat** in the menu of the + button adds a drum track that already plays: rock, pop, funk, disco, house, hip-hop, trap, reggae, bossa nova, jazz and more, with fills where they belong, and Turkish usuls such as aksak in 9/8, devr-i hindi in 7/8 and aksak semai in 10/8. An empty project takes the signature of the beat you choose.
+**Drum Beat** in the menu of the + button adds a drum track that already plays: rock, pop, funk, disco, house, hip-hop, trap, reggae, bossa nova, jazz and more, with fills where they belong, and nine rhythms of Turkish music, such as düyek, aksak in 9/8, devr-i hindi in 7/8 and aksak semai in 10/8. Those play on hand drums: darbuka, bendir, davul, finger cymbals, tambourine and spoons, with bongos and congas beside them. An empty project takes the signature of the beat you choose.
 
 Drums open in a grid of their own, with a row for each drum and a cell for each step. A click lets a drum sound there or not, a drag does so for several cells, and a click with ⌥ makes a hit loud, normal or soft. Choose steps from eighth notes to 1/32, also triplets, and let the beat swing. The grid shows what you played as well and leaves its timing alone. The keyboard at the right of the bar changes to the piano roll.
 
@@ -230,6 +230,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.35 | The assistant reduces noise, removes silence, bounces tracks and matches the tone | Released |
 | 0.36 | A de-esser for sharp s sounds | Released |
 | 0.37 | A beat grid for drums, with rhythms to start from | Released |
+| 0.38 | Darbuka, bendir and other hand drums, and more usuls | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -766,3 +766,31 @@
 "İnce bongo" = "High Bongo";
 "İnce tom" = "High Tom";
 "İnce tom 2" = "High Tom 2";
+
+/* The hand drums */
+"Asma davul" = "Davul";
+"Asma davul: düm" = "Davul: Düm";
+"Asma davul: çubuk" = "Davul: Stick";
+"Beledi" = "Baladi";
+"Bendir" = "Bendir";
+"Bendir: düm" = "Bendir: Düm";
+"Bendir: tek" = "Bendir: Tek";
+"Bongo ve konga" = "Bongos & Congas";
+"Darbuka" = "Darbuka";
+"Darbuka: düm" = "Darbuka: Düm";
+"Darbuka: ke" = "Darbuka: Ke";
+"Darbuka: tek" = "Darbuka: Tek";
+"Darbuka: uzun tek" = "Darbuka: Long Tek";
+"Darbuka: şak" = "Darbuka: Slap";
+"El davulları (darbuka, bendir…)" = "Hand Drums (Darbuka, Bendir…)";
+"Kalın kaşık" = "Low Spoons";
+"Kapalı parmak zili" = "Closed Finger Cymbal";
+"Parmak zili" = "Finger Cymbal";
+"Semai" = "Semai";
+"Sofyan" = "Sofyan";
+"Tef: vuruş" = "Tambourine: Hit";
+"Tef: şıngırtı" = "Tambourine: Shake";
+"Türk Aksağı" = "Türk Aksağı";
+"Yürük Semai" = "Yürük Semai";
+"Ziller ve tef" = "Bells & Tambourine";
+"İnce kaşık" = "High Spoons";

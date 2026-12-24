@@ -32,7 +32,10 @@ if len(effects) != 8 or not all(effects.values()):
 problems += [f"Plugin.swift has no name for {effect}" for effect in effects if f'case "{effect}": L(' not in plugins]
 names = set(re.findall(r'case "(\w+)": L\(', app))
 instruments = re.findall(r'\{ "(\w+)", "[^"]+", [^,]+, [^,]+, [^,]+, Scale::', "".join((root / f"engine/src/{name}.cpp").read_text(encoding="utf-8") for name in ("instruments", "sampler")))
-if len(instruments) != 30:
+# The hand drums have six levels of their own.
+hands = re.search(r'drumGroups> groups \{(.*?)\} \};', (root / "engine/src/instruments.cpp").read_text(encoding="utf-8"), re.S)
+instruments += re.findall(r'\{ "(\w+)", "', hands[1]) if hands else []
+if len(instruments) != 36:
     problems.append(f"the settings in instruments.cpp and sampler.cpp cannot be read: {instruments}")
 for effect, settings in [*effects.items(), ("instruments", instruments)]:
     problems += [f"{effect}: no name for {setting}" for setting in settings if setting not in names]

@@ -814,7 +814,7 @@ static void testInstruments (const fs::path& folder)
         check (highest > 0.1 && highest < 1, name + ": peak " + std::to_string (20 * std::log10 (highest)) + " dB, average " + std::to_string (rms) + " dB");
         fs::copy_file (out, folder.parent_path() / ("instrument " + id.substr (8) + ".wav"), fs::copy_options::overwrite_existing);
     }
-    check (count == 11, "all instruments of the engine");
+    check (count == 12, "all instruments of the engine");
 
     // Every setting of every instrument, and what a new one has.
     const auto load = [&] (const std::string& id, const std::string& state) {
@@ -886,6 +886,27 @@ static void testInstruments (const fs::path& folder)
     check (render().tone (42, 0, 0.8, 1.2) < low / 5, "and shorter");
     load ("Gumusay:deep-drums", "room=1");
     check (peak (render(), 2.2, 2.4) > 1e-3, "in a room");
+
+    // The strokes of a darbuka: a low one and two high ones, the second softer.
+    const auto stroke = [&] (int key, const char* settings = "") {
+        const GMNote hit[] = { { 0.5, 0.1, key, 110 } };
+        gm_notes_set (e, "notes", "a", 0, 3, false, hit, 1);
+        load ("Gumusay:hand-drums", settings);
+        return render();
+    };
+    const auto dum = stroke (36), tek = stroke (38), ke = stroke (37), bendir = stroke (41);
+    const auto level = [&] (const Wav& w, double from, double to) { return 20 * std::log10 (peak (w, from, to) + 1e-9); };
+    check (dum.tone (92, 0, 0.55, 0.75) > 4 * dum.tone (415, 0, 0.55, 0.75), "düm is low");
+    check (tek.tone (415, 0, 0.5, 0.6) > 8 * tek.tone (92, 0, 0.5, 0.6), "tek is high");
+    check (level (tek, 0.5, 0.6) - level (ke, 0.5, 0.6) > 2, "ke is softer: " + std::to_string (level (tek, 0.5, 0.6) - level (ke, 0.5, 0.6)));
+    check (level (tek, 0.8, 0.9) < level (tek, 0.5, 0.6) - 30 && level (bendir, 0.8, 0.9) > level (bendir, 0.5, 0.6) - 15, "a bendir sounds longer");
+    checkNear (level (stroke (38, "darbuka=-12"), 0.5, 0.6) - level (tek, 0.5, 0.6), -12, 0.1, "a quieter darbuka");
+    checkNear (level (stroke (41, "darbuka=-12"), 0.5, 0.6) - level (bendir, 0.5, 0.6), 0, 0.1, "and the bendir as before");
+    // The second finger cymbal is closed, and ends the first.
+    const GMNote bells[] = { { 0.5, 0.1, 46, 110 }, { 1, 0.1, 42, 110 } };
+    const auto open = stroke (46);
+    gm_notes_set (e, "notes", "a", 0, 3, false, bells, 2);
+    check (level (render(), 1.3, 1.5) < level (open, 1.3, 1.5) - 20, "a closed cymbal ends an open one");
 
     // A darker synthesizer.
     gm_notes_set (e, "notes", "a", 0, 2, false, chord, 1);

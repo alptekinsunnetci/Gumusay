@@ -99,7 +99,7 @@ Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyi
 
 ## Enstrümanlar ve notalar
 
-**+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
+**+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi, iki davul seti ve bir el davulları seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
 
 Enstrümanın menüsündeki **Sesini ayarla…** ayarlarını açar. Bir synth'i parlaklaştırabilir, koyulaştırabilir, yumuşatabilir veya uzatabilir, chorus, delay ve reverb miktarını değiştirebilirsiniz. Davul setinde büyük davul, trampet, hi-hat, tomlar, ziller ve perküsyonun ayrı düzeyi, hepsinin de akordu, uzunluğu ve odası vardır.
 
@@ -109,7 +109,7 @@ Ses klibinin menüsündeki **Bu sesten enstrüman yap** klibi tuşlara yerleşti
 
 ### Davul ritimleri
 
-**+** düğmesinin menüsündeki **Davul ritmi**, hemen çalan bir davul kanalı ekler: rock, pop, funk, disko, house, hip-hop, trap, reggae, bossa nova, caz ve ötekiler; Türk usullerinden de düyek, 9/8 aksak, 7/8 devr-i hindî ve 10/8 aksak semai vardır. Boş proje seçtiğiniz ritmin ölçüsünü alır.
+**+** düğmesinin menüsündeki **Davul ritmi**, hemen çalan bir davul kanalı ekler: rock, pop, funk, disko, house, hip-hop, trap, reggae, bossa nova, caz ve ötekiler; Türk müziğinden de düyek, sofyan, semai, yürük semai, Türk aksağı, devr-i hindî, aksak, aksak semai ve beledi vardır. Bunlar el davullarıyla çalınır: darbuka, bendir, asma davul, parmak zili, tef ve kaşık; yanlarında bongo ve konga da bulunur. Boş proje seçtiğiniz ritmin ölçüsünü alır.
 
 Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutudur. Tıklayınca davul orada çalar veya susar, sürükleyince birkaç kutu birden değişir, ⌥ ile tıklamak vuruşu sert, normal veya hafif yapar. Adımı sekizlikten 1/32'ye kadar, üçlemeler dahil seçebilir, ritme swing verebilirsiniz. Izgara kendi çaldıklarınızı da gösterir ve zamanlamalarına dokunmaz. Sağdaki klavye simgesi piano roll'a geçirir.
 
@@ -222,6 +222,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.35 | Asistan gürültüyü azaltır, sessizlikleri çıkarır, kanalı sese çevirir, tınıyı yaklaştırır | Yayımlandı |
 | 0.36 | Sert “s” sesleri için de-esser | Yayımlandı |
 | 0.37 | Davullar için vuruş ızgarası ve hazır ritimler | Yayımlandı |
+| 0.38 | Darbuka, bendir ve öbür el davulları, yeni usuller | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -113,7 +113,7 @@ public struct MixBalance: Sendable {
     /// sound.
     public static func role(of track: Project.Track, sound: TrackSound) -> Role {
         if let instrument = track.instrument {
-            if ["Gumusay:drums", "Gumusay:deep-drums"].contains(instrument.plugin) || instrument.sample?.pads != nil { return .drums }
+            if instrument.isDrums || instrument.sample?.pads != nil { return .drums }
             if instrument.plugin.hasPrefix("Gumusay:"), instrument.plugin.hasSuffix("bass") { return .bass }
         }
         let name = track.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))

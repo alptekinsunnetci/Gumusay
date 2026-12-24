@@ -41,8 +41,11 @@ struct PitchModel {
         defer { try? manager.removeItem(at: partial) }
         for (index, (path, digest)) in files.enumerated() {
             progress(Double(index) / Double(files.count))
-            let (data, response) = try await URLSession.shared.data(from: URL(string: source + path)!)
-            guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw Problem("the server does not have the model") }
+            let data = try await patiently {
+                let (data, response) = try await URLSession.shared.data(from: URL(string: source + path)!)
+                guard try status(of: response) == 200 else { throw Problem("the server does not have the model") }
+                return data
+            }
             guard SHA256.hash(data: data).map({ String(format: "%02x", $0) }).joined() == digest else { throw Problem("the downloaded model is damaged") }
             let file = partial.appending(path: path)
             try manager.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)

@@ -121,6 +121,27 @@ ui key 36
 EDITED="My Beat 0+0:4 4+0:4 12+10:2; $BASS; $PAD"
 expect "rename a track" "$EDITED"
 
+# The state of now gets a name, which is kept in the package.
+ui key 1 command option
+sleep 2
+ui type "Before the mix"
+ui key 36
+sleep 2
+screencapture -x "$OUT/versions-en.png"
+python3 - "$PROJECT" <<'END' || { echo "FAIL: keep a version under a name"; exit 1; }
+import json, sys
+from pathlib import Path
+files = list((Path(sys.argv[1]) / "Versions").glob("* named.json"))
+print("     ", [f.name for f in files])
+assert len(files) == 1
+version = json.loads(files[0].read_text())
+assert version["name"] == "Before the mix" and version["project"]["tracks"][0]["name"] == "My Beat"
+END
+echo "PASS: keep a version under a name"
+ui key 53
+sleep 1
+expect "the project is the same" "$EDITED"
+
 # song <what was done> <tempo> <loop>
 song() { soon "$1" has_song "$2 $3"; }
 has_song() {

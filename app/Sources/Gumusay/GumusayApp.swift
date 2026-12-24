@@ -61,6 +61,7 @@ private struct ProjectCommands: Commands {
         CommandGroup(before: .saveItem) {
             Button(L("Kaydet")) { session.save() }.keyboardShortcut("s")
             Button(L("Farklı kaydet…")) { session.saveAs() }.keyboardShortcut("s", modifiers: [.command, .shift])
+            Button(L("Eski hâlleri…")) { session.showsVersions = true }.keyboardShortcut("s", modifiers: [.command, .option]).disabled(session.package == nil)
         }
         CommandGroup(before: .toolbar) {
             Button(L("Yakınlaştır")) { session.zoom(to: session.pointsPerSecond * 1.5) }.keyboardShortcut("+")
@@ -271,6 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let id = CommandLineTool.value(of: "--rhythm", arguments), let rhythm = Rhythm.all.first(where: { $0.id == id }) { session.addRhythm(rhythm) }
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
+            if arguments.contains("--versions") { session.showsVersions = session.package != nil }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }

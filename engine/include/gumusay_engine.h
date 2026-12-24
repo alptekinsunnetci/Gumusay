@@ -125,6 +125,13 @@ void gm_set_tempo(GMEngine *, const GMTempo *tempos, int count);
 /// 2; also when it is off). It is not in the export.
 void gm_set_metronome(GMEngine *, bool on, int count_in);
 
+/// Keeps what is heard at the end of the master, for a window that measures it.
+void gm_master_listen(GMEngine *, bool on);
+/// Takes what was kept since the last call, not more than `frames`: two
+/// channels in turn. Returns the number of frames. Call it a few times a second,
+/// or something gets lost.
+int gm_master_heard(GMEngine *, float *samples, int frames, double *sample_rate);
+
 // Playback.
 void gm_play(GMEngine *);
 void gm_stop(GMEngine *);

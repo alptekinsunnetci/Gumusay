@@ -352,6 +352,22 @@ public final class AudioEngine {
     /// most, since the last call.
     public func reduction(of effect: UUID) -> Double { Double(gm_effect_reduction(engine, effect.uuidString)) }
 
+    /// Whether what the master plays is kept for `heard`.
+    public var listens = false {
+        didSet { gm_master_listen(engine, listens) }
+    }
+
+    /// What the master has played since the last call, two channels in turn. An
+    /// export is not heard.
+    public func heard() -> (samples: [Float], rate: Double) {
+        var rate = 0.0
+        let most = 65536
+        let samples = [Float](unsafeUninitializedCapacity: 2 * most) { buffer, count in
+            count = 2 * Int(gm_master_heard(engine, buffer.baseAddress, Int32(most), &rate))
+        }
+        return rate > 0 ? (samples, rate) : ([], rate)
+    }
+
     /// What the engine calls a track, a bus or the master.
     private static func name(_ strip: UUID) -> String { strip == Project.masterID ? GM_MASTER : strip.uuidString }
 

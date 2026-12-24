@@ -116,6 +116,10 @@ A clip has a speed, a pitch and, if it follows the project, a tempo of its own; 
 
 `Stretcher` makes the files in the background, up to four at once, and stops when they are not needed any more. A clip is silent until its file is there, and an export waits for it. The files are in `~/Library/Caches/Gumusay/Stretched`, under a checksum of the original with the speed and the pitch, for a month after their last use. They are not saved with the project, since they can be made again.
 
+### Meter
+
+`Listener` in `engine/src/listener.cpp` is the last plug-in of the master. While the meter is open it copies what is heard into a queue without locks, and `gm_master_heard` takes it out, about 30 times a second. An export passes by it. `MixAnalyzer` in the core does the measuring: the loudness and the true peak with the same `LoudnessMeter` that masters an export (ITU-R BS.1770), the spectrum with an FFT over 8192 samples in 60 bands of a sixth of an octave, in which noise with as much in every octave is flat, and the correlation of both sides over about 0.4 seconds.
+
 ### Practice speed
 
 `Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.

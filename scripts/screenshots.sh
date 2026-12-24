@@ -47,6 +47,12 @@ picture main-tr tr 8
 picture main-en en 8 --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
 
 [ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: no copy for recovery"; exit 1; }
+cp -r "$DATA/Recovery" "$WORK/recovery"
+forget
+picture meter-tr tr 12 --meter --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
+picture meter-en en 12 --meter --play "--open=$WORK/song/Song.wav"
+forget
+cp -r "$WORK/recovery" "$DATA/Recovery"
 picture recover-en en 6
 [ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: the copy went before the answer"; exit 1; }
 forget

@@ -53,6 +53,12 @@ public struct LoudnessMeter {
         return Self.loudness(loud.reduce(0, +) / Double(loud.count))
     }
 
+    /// Of the newest tenths of a second; of all there is, if that is less.
+    func last(tenths wanted: Int) -> Double {
+        let newest = tenths.suffix(wanted)
+        return newest.isEmpty ? Self.silence : max(Self.silence, Self.loudness(newest.reduce(0, +) / Double(newest.count)))
+    }
+
     /// In dB: the highest level between the samples too, which a converter or
     /// an encoder can reach.
     public var truePeak: Double { 20 * log10(max(Double(highest), 1e-6)) }

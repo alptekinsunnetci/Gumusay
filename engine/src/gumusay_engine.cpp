@@ -3,6 +3,7 @@
 
 #include "audio_unit_maker.h"
 #include "effects.h"
+#include "listener.h"
 #include "gumusay_engine.h"
 #include "instruments.h"
 #include "sampler.h"
@@ -355,6 +356,9 @@ struct GMEngine
         masterMeter = dynamic_cast<te::LevelMeterPlugin*> (edit->getPluginCache().createNewPlugin (te::LevelMeterPlugin::create()).get());
         master.insertPlugin (*masterVolume, -1, nullptr);
         master.insertPlugin (*masterMeter, -1, nullptr);
+        registerListener (engine);
+        listener = dynamic_cast<Listener*> (edit->getPluginCache().createNewPlugin (Listener::xmlTypeName, {}).get());
+        master.insertPlugin (*listener, -1, nullptr);
 
         registerInstruments (engine);
         registerEffects (engine);
@@ -421,6 +425,7 @@ struct GMEngine
         tracks.clear();
         masterVolume = nullptr;
         masterMeter = nullptr;
+        listener = nullptr;
         edit.reset();
     }
 
@@ -678,6 +683,7 @@ struct GMEngine
     std::map<te::AutomatableParameter::Ptr, float> byHand;
     te::VolumeAndPanPlugin::Ptr masterVolume;
     juce::ReferenceCountedObjectPtr<te::LevelMeterPlugin> masterMeter;
+    juce::ReferenceCountedObjectPtr<Listener> listener;
     int lastBus = 0;
     // By the names the app gave them.
     std::map<std::string, te::AudioTrack::Ptr> tracks;
@@ -914,6 +920,14 @@ void gm_track_send (GMEngine* e, const char* id, const char* busID, float db)
         track->pluginList.insertPlugin (added, track->pluginList.indexOf (track->getVolumePlugin()) + 1, nullptr);
     }
     send->setGainDb (db);
+}
+
+void gm_master_listen (GMEngine* e, bool on) { e->listener->listen (on); }
+
+int gm_master_heard (GMEngine* e, float* samples, int frames, double* rate)
+{
+    *rate = e->listener->rate();
+    return e->listener->take (samples, frames);
 }
 
 float gm_track_level (GMEngine* e, const char* id)

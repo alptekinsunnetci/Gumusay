@@ -270,6 +270,28 @@ static void testRecording (const fs::path& folder)
     gm_track_input (e, "a", 0, 1, true);
     run (0.5);
     check (played.tone (440, 0, 0.3, 0.5) > 0.1, "with monitoring it is: " + std::to_string (played.tone (440, 0, 0.3, 0.5)));
+
+    // What is heard, for the window that measures it.
+    std::vector<float> heard (2 * 48000);
+    double rate = 0;
+    check (gm_master_heard (e, heard.data(), 48000, &rate) == 0, "nothing is kept that nobody wants");
+    gm_master_listen (e, true);
+    run (0.5);
+    checkNear (gm_master_heard (e, heard.data(), 48000, &rate), (int) (0.5 * 48000 / 512) * 512, 0, "all of it is kept");
+    checkNear (rate, 48000, 0, "with its sample rate");
+    bool same = true;
+    for (size_t i = 0; i < played.samples.size(); ++i)
+        same = same && std::abs (heard[i] - (float) played.samples[i]) < 1e-6f;
+    check (same, "as it is heard");
+    run (0.1);
+    checkNear (gm_master_heard (e, heard.data(), 512, &rate), 512, 0, "a part of it");
+    gm_master_listen (e, false);
+    run (0.1);
+    gm_master_listen (e, true);
+    check (gm_master_heard (e, heard.data(), 48000, &rate) == 0, "it begins anew");
+    run (4);
+    check (gm_master_heard (e, heard.data(), 48000, &rate) == 48000, "and does not grow without end");
+    gm_master_listen (e, false);
     gm_track_input (e, "a", 0, 1, false);
 
     gm_set_position (e, 1);

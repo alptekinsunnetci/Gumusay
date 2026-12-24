@@ -372,7 +372,7 @@ final class BeatCellsView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { session.edit(nil) } else { super.keyDown(with: event) }
+        if event.keyCode == 53 { session.escape() } else { super.keyDown(with: event) }
     }
 
     // MARK: Sound

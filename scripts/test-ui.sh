@@ -124,7 +124,7 @@ expect "rename a track" "$EDITED"
 # A copy of the track, which then goes two places down.
 COPY="My Beat 2 0+0:4 4+0:4 12+10:2"
 ui click 330 200
-ui key 2 command option
+ui key 2 command shift
 expect "duplicate a track" "${EDITED%%;*}; $COPY;${EDITED#*;}"
 ui drag 28 264 0 192
 expect "drag a track to another place" "$EDITED; $COPY"

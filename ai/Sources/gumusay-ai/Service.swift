@@ -7,8 +7,8 @@ import DemucsAudio
 import DemucsMLX
 import Foundation
 
-/// Splits a song into its stems, hears its notes, or writes one more part for
-/// it, and ends:
+/// Splits a song into its stems, hears its notes, writes one more part for it,
+/// or writes a new song, and ends:
 ///
 ///   gumusay-ai separate --model <name> --models <folder> --output <folder>
 ///                       [--download] <audio file>
@@ -18,6 +18,10 @@ import Foundation
 ///                   [--from <seconds>] [--length <seconds>]
 ///                   [--part <audio file> --new-from <seconds> --new-length <seconds>]
 ///                   --models <folder> --output <file> [--download] <audio file>
+///   gumusay-ai song --description <text> [--lyrics <text> --language <code>]
+///                   --length <seconds> --seed <number>
+///                   [--tempo <number>] [--beats <number>] [--key <key>]
+///                   --models <folder> --output <file> [--download]
 ///
 /// With --part, that part is played again, with something new in the given
 /// passage. All times are those of the song.
@@ -40,7 +44,7 @@ struct Service {
             switch options.job {
             case .separate(let model): try await separate(options, model)
             case .notes: try await hear(options)
-            case .part(let request): try await play(options, request)
+            case .part(let request), .song(let request): try await play(options, request)
             }
         }
         let sources = cancelOnTermination(job)
@@ -54,19 +58,21 @@ struct Service {
         }
     }
 
-    private static func checkInput(_ options: Options) {
-        if (try? AVAudioFile(forReading: options.input)) != nil { return }
+    /// The audio file, if macOS can read it.
+    private static func input(of options: Options) throws -> URL {
+        guard let input = options.input else { throw Problem("an audio file is needed") }
+        if (try? AVAudioFile(forReading: input)) != nil { return input }
         report(["event": "unreadable"])
         _exit(1)
     }
 
     private static func hear(_ options: Options) async throws {
-        checkInput(options)
+        let input = try input(of: options)
         let model = try await PitchModel.load(models: options.models, download: options.download) {
             report(["event": "downloading", "fraction": $0])
         }
         report(["event": "listening", "fraction": 0.0])
-        let activity = try model.activity(in: options.input) { report(["event": "listening", "fraction": $0]) }
+        let activity = try model.activity(in: input) { report(["event": "listening", "fraction": $0]) }
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
         try activity.write(to: options.output, options: .atomic)
@@ -74,7 +80,7 @@ struct Service {
     }
 
     private static func play(_ options: Options, _ request: Accompaniment.Request) async throws {
-        checkInput(options)
+        let input = options.input == nil ? nil : try input(of: options)
         let folder = try await MusicModel.folder(models: options.models, download: options.download) {
             report(["event": "downloading", "fraction": $0])
         }
@@ -82,21 +88,28 @@ struct Service {
         // In full the largest model takes 3 GB, and the app and everything else
         // need their share too.
         let bits = options.bits ?? (ProcessInfo.processInfo.physicalMemory < 15 << 30 ? 8 : 16)
-        let rate = Double(Accompaniment.rate)
-        let song = options.piece(of: try Sound.stereo(options.input, rate: rate), rate: rate)
+        let model = Accompaniment(folder: folder, bits: bits < 16 ? bits : nil), rate = Double(Accompaniment.rate)
+        let progress: (Double) throws -> Void = {
+            try Task.checkCancellation()
+            report(["event": "playing", "fraction": $0])
+        }
+        guard let input else {
+            return try finish(options, with: try model.compose(request, length: Int((options.length ?? 60) * rate), progress: progress))
+        }
+        let song = options.piece(of: try Sound.stereo(input, rate: rate), rate: rate)
         let rewriting = try options.old.map { old in
             let first = max(0, Int((old.from - options.from) * rate)), last = min(song.count / 2, Int((old.from + old.length - options.from) * rate))
             guard first < last else { throw Problem("the passage is somewhere else") }
             return Accompaniment.Rewriting(part: options.piece(of: try Sound.stereo(old.part, rate: rate), rate: rate), passage: first..<last)
         }
-        let part = try Accompaniment(folder: folder, bits: bits < 16 ? bits : nil).play(request, with: song, rewriting: rewriting) {
-            try Task.checkCancellation()
-            report(["event": "playing", "fraction": $0])
-        }
+        try finish(options, with: try model.play(request, with: song, rewriting: rewriting, progress: progress))
+    }
+
+    private static func finish(_ options: Options, with sound: [Float]) throws {
         let partial = options.output.deletingLastPathComponent().appending(path: ".partial-\(UUID().uuidString).wav")
         defer { try? FileManager.default.removeItem(at: partial) }
         try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Sound.write(part, rate: rate, to: partial)
+        try Sound.write(sound, rate: Double(Accompaniment.rate), to: partial)
         try Task.checkCancellation()
         try? FileManager.default.removeItem(at: options.output)
         try FileManager.default.moveItem(at: partial, to: options.output)
@@ -104,12 +117,12 @@ struct Service {
     }
 
     private static func separate(_ options: Options, _ model: DemucsModel) async throws {
-        checkInput(options)
+        let input = try input(of: options)
         let separator = try await Separator.load(
             model: model, cacheDirectory: options.models, download: options.download ? .ifMissing : .never
         ) { report(["event": "downloading", "fraction": $0.fractionCompleted]) }
         report(["event": "separating", "fraction": 0.0])
-        let result = try await DemucsAudio.separate(options.input, using: separator) {
+        let result = try await DemucsAudio.separate(input, using: separator) {
             report(["event": "separating", "fraction": $0.fractionCompleted])
         }
 
@@ -155,7 +168,7 @@ struct Problem: LocalizedError {
 
 private struct Options {
     enum Job {
-        case separate(DemucsModel), notes, part(Accompaniment.Request)
+        case separate(DemucsModel), notes, part(Accompaniment.Request), song(Accompaniment.Request)
     }
 
     let job: Job
@@ -165,7 +178,9 @@ private struct Options {
     var from = 0.0, length: Double?
     /// A part that is there already, and its passage that is to be new.
     var old: (part: URL, from: Double, length: Double)?
-    let models, output, input: URL
+    let models, output: URL
+    /// nil for a new song.
+    let input: URL?
     let download: Bool
 
     init(_ arguments: ArraySlice<String>) throws {
@@ -177,7 +192,7 @@ private struct Options {
         while let argument = arguments.popFirst() {
             switch argument {
             case "--download": download = true
-            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--from", "--length", "--part", "--new-from", "--new-length",
+            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--from", "--length", "--part", "--new-from", "--new-length", "--lyrics", "--language",
                  "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
             default: files.append(argument)
             }
@@ -187,10 +202,16 @@ private struct Options {
             guard let model = values["--model"].flatMap(DemucsModel.init(rawValue:)) else { throw Problem("unknown model") }
             job = .separate(model)
         case "notes": job = .notes
-        case "part":
-            guard let instrument = values["--instrument"], Accompaniment.instruments.contains(instrument) else { throw Problem("unknown instrument") }
+        case "part", "song":
+            let wish: Accompaniment.Request.Wish
+            if name == "song" {
+                wish = .song(lyrics: values["--lyrics"] ?? "", language: values["--language"] ?? "unknown")
+            } else {
+                guard let instrument = values["--instrument"], Accompaniment.instruments.contains(instrument) else { throw Problem("unknown instrument") }
+                wish = .part(instrument)
+            }
             guard let seed = values["--seed"].flatMap(UInt64.init) else { throw Problem("--seed is needed") }
-            var request = Accompaniment.Request(instrument: instrument, description: values["--description"] ?? "", seed: seed)
+            var request = Accompaniment.Request(wish, description: values["--description"] ?? "", seed: seed)
             request.tempo = values["--tempo"].flatMap(Int.init)
             request.beats = values["--beats"].flatMap(Int.init)
             request.key = values["--key"]
@@ -205,15 +226,15 @@ private struct Options {
                 }
                 old = (URL(filePath: part), from, length)
             }
-            job = .part(request)
+            job = name == "song" ? .song(request) : .part(request)
         default: throw Problem("unknown job")
         }
-        guard let models = values["--models"], let output = values["--output"], files.count == 1 else {
-            throw Problem("--models, --output and one audio file are needed")
+        guard let models = values["--models"], let output = values["--output"], files.count == (name == "song" ? 0 : 1) else {
+            throw Problem("--models, --output and, except for a new song, one audio file are needed")
         }
         self.models = URL(filePath: models)
         self.output = URL(filePath: output)
-        input = URL(filePath: files[0])
+        input = files.first.map { URL(filePath: $0) }
         self.download = download
     }
 

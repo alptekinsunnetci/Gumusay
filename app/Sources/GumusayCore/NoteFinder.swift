@@ -152,13 +152,14 @@ extension Project {
     /// there is not a single note.
     public mutating func addTrack(name: String, instrument: Effect, below track: UUID, notes: [UUID: [HeardNote]]) -> UUID? {
         guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
+        let map = tempoMap
         let clips = tracks[row].clips.compactMap { clip -> Clip? in
             guard let heard = clip.file.flatMap({ notes[$0] }) else { return nil }
             let inside = heard.compactMap { note -> Note? in
                 // One that begins a hair before the cut still belongs to it.
                 let start = note.start / clip.speed - clip.offset, end = min(note.end / clip.speed - clip.offset, clip.length)
                 guard start > -0.05, end - max(0, start) > 0.03 else { return nil }
-                return Note(start: max(0, start) / tempo.quarter, length: (end - max(0, start)) / tempo.quarter,
+                return Note(start: quarters(max(0, start), after: clip.start, map), length: quarters(end - max(0, start), after: clip.start + max(0, start), map),
                             pitch: min(max(0, note.pitch + Int(clip.pitch.rounded())), 127),
                             velocity: Int((note.strength * 127).rounded()))
             }

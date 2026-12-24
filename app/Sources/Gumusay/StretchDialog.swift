@@ -23,7 +23,7 @@ struct StretchDialog: View {
         _follows = State(initialValue: clip.tempo != nil)
         _speed = State(initialValue: clip.speed * 100)
         // Without a word about it: as it plays now is right.
-        _own = State(initialValue: clip.tempo ?? Session.shared.project.tempo.bpm / clip.speed)
+        _own = State(initialValue: clip.tempo ?? Session.shared.project.tempo(at: clip.start).bpm / clip.speed)
         _pitch = State(initialValue: clip.pitch)
     }
 
@@ -93,7 +93,7 @@ struct StretchDialog: View {
         if heardNothing { return L("Düzenli bir vuruş duyulmadı.") }
         guard isPossible else { return L("Hız yüzde 25 ile 400, perde −24 ile 24 yarım ses arasında olabilir.") }
         let clip = question.first
-        let new = follows ? session.project.tempo.bpm / own : speed / 100
+        let new = follows ? session.project.tempo(at: clip.start).bpm / own : speed / 100
         let length = Timecode.text(clip.length * clip.speed / new)
         return question.clips.count == 1
             ? L("Klip %@ yerine %@ sürecek. Hız perdeyi, perde de hızı değiştirmez.", Timecode.text(clip.length), length)

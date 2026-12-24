@@ -28,7 +28,7 @@ extension Project {
     public func span(ofSection id: UUID) -> Range<Double>? {
         guard let index = sections.firstIndex(where: { $0.id == id }) else { return nil }
         let start = sections[index].start
-        return start..<(index + 1 < sections.count ? sections[index + 1].start : max(length, start + tempo.bar))
+        return start..<(index + 1 < sections.count ? sections[index + 1].start : max(length, start + tempo(at: start).bar))
     }
 
     /// Where one begins already, there is nothing to add. Without a name it
@@ -90,7 +90,7 @@ extension Project {
     }
 
     /// Puts the song together anew from pieces of what it was: clips,
-    /// automation, sections and chords. The loop stays where it is.
+    /// automation, sections, chords and the tempo. The loop stays where it is.
     mutating func arrange(_ pieces: [Range<Double>]) {
         // Pieces that follow each other in the song stay in one piece.
         var parts: [Range<Double>] = []
@@ -106,13 +106,19 @@ extension Project {
             defer { place += part.upperBound - part.lowerBound }
             return (part: part, shift: place - part.lowerBound)
         }
+        let old = tempoMap
+        arrangeTempo(places, old)
+        let new = tempoMap
         for row in tracks.indices {
             var known: Set<UUID> = []
             tracks[row].clips = places.flatMap { part, shift in
                 tracks[row].clips.compactMap { clip in
                     guard var piece = clip.piece(in: part) else { return nil }
                     if !known.insert(clip.id).inserted { piece = piece.copy() }
+                    let origin = piece.start - piece.offset, before = old.quarters(at: piece.start) - old.quarters(at: origin)
                     piece.start += shift
+                    // Another tempo can be before it now than was there.
+                    if piece.hasNotes, !old.isConstant { piece.offset = piece.start - new.seconds(at: new.quarters(at: piece.start) - before) }
                     return piece
                 }
             }

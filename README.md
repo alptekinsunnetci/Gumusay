@@ -51,6 +51,8 @@ Add a song to an empty project, and Gümüşay listens to it: how fast it is, wh
 
 You can also click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Audio stays as it is when the tempo changes, unless a clip follows the tempo.
 
+A song can change its tempo and its signature on the way. Put the playhead where the new part begins and choose **Playback > New Tempo from Here…** (⌥⇧⌘T), and type the tempo. The tempo window shows all changes, the ruler shows where they are, and the metronome, the grid and the notes follow them. When you move or repeat sections, they take their tempo along. The changes also go to other programs, and come from there, in MIDI and DAWproject files.
+
 ### Speed and pitch
 
 A clip can play faster or slower without getting higher or lower, and the other way round: **Speed and Pitch…** in its menu (⌥⌘E) takes both. Or hold ⌥ and drag its right edge, and the sound fills the new length. A clip that follows the tempo of the project keeps its beats on the grid when you change the tempo.
@@ -146,6 +148,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.15 | Recording round after round in a loop, and choosing the best take of each line | Released |
 | 0.16 | What the AI tried as takes, and seams without clicks | Released |
 | 0.17 | The chords of a song, found, corrected and played | Released |
+| 0.18 | Songs that change their tempo and signature | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

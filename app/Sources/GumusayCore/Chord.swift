@@ -224,7 +224,7 @@ extension Project {
         chords.indices.compactMap { index in
             let mark = chords[index]
             guard let chord = mark.chord else { return nil }
-            return ChordSpan(mark: mark, chord: chord, end: index + 1 < chords.count ? chords[index + 1].start : max(length, mark.start + tempo.bar))
+            return ChordSpan(mark: mark, chord: chord, end: index + 1 < chords.count ? chords[index + 1].start : max(length, mark.start + tempo(at: mark.start).bar))
         }
     }
 
@@ -270,11 +270,12 @@ extension Project {
     /// the song. What was heard a hair beside a beat is on it.
     mutating func setChords(_ heard: [HeardChord], in part: Range<Double>) {
         // What comes after the part stays as it was.
+        let map = tempoMap
         let after = part.upperBound < length - 0.001 ? [HeardChord(time: part.upperBound, chord: chordMark(at: part.upperBound)?.chord)] : []
         var new = chords.filter { $0.start < part.lowerBound - Self.shortestChord }
         for next in heard + after {
             let time = max(part.lowerBound, min(next.time, part.upperBound))
-            let beat = (time / tempo.beat).rounded() * tempo.beat
+            let beat = map.nearestBeat(to: time)
             let start = abs(beat - time) < 0.08 ? beat : time
             // Two in the same place: the later one is meant.
             while let last = new.last, last.start > start - Self.shortestChord, last.start >= part.lowerBound - 0.08 { new.removeLast() }
@@ -315,8 +316,10 @@ extension Project {
     /// the clip begins; for finding its chords. nil if nobody has chosen a
     /// tempo: then those that are heard say more.
     public func grid(in clip: Clip) -> HeardTempo? {
-        guard tempo.bpm != Tempo().bpm || clip.tempo != nil else { return nil }
-        let bar = ((clip.start / tempo.bar - 0.000_1).rounded(.up) * tempo.bar - clip.start) * clip.speed
+        let map = tempoMap, tempo = map.tempo(at: clip.start)
+        // What is heard cannot change its tempo either.
+        guard map.part(at: clip.start) == map.part(at: clip.end - 0.001), tempo.bpm != Tempo().bpm || clip.tempo != nil else { return nil }
+        let bar = (map.barEnd(at: clip.start) - clip.start) * clip.speed
         return HeardTempo(bpm: 60 / tempo.quarter / clip.speed, firstBar: max(0, bar), isSteady: true)
     }
 
@@ -326,31 +329,34 @@ extension Project {
     /// Returns whether there are any.
     @discardableResult
     public mutating func findChords(ofNotes ids: Set<UUID>) -> Bool {
+        let map = tempoMap
         var beats: [ChordFinder.Beat] = [], from = Double.infinity, to = 0.0
         var notes: [(start: Double, end: Double, pitch: Int)] = []
         for track in tracks where track.instrument?.isDrums == false {
             for clip in track.clips where ids.contains(clip.id) {
                 (from, to) = (min(from, clip.start), max(to, clip.end))
+                let origin = map.quarters(at: clip.start - clip.offset)
                 for note in clip.notes {
-                    let start = clip.start - clip.offset + note.start * tempo.quarter
-                    let (first, last) = (max(start, clip.start), min(start + note.length * tempo.quarter, clip.end))
+                    let (first, last) = (max(map.seconds(at: origin + note.start), clip.start), min(map.seconds(at: origin + note.end), clip.end))
                     if last > first { notes.append((first, last, note.pitch)) }
                 }
             }
         }
         guard !notes.isEmpty else { return false }
-        let beat = tempo.beat, perBar = max(1, Int((tempo.bar / beat).rounded()))
-        let numbers = Int((from / beat + 0.001).rounded(.down))..<Int((to / beat - 0.001).rounded(.up))
-        beats = numbers.map { number in
-            var own = ChordFinder.Beat(all: .init(repeating: 0, count: 12), bass: .init(repeating: 0, count: 12), beginsBar: number % perBar == 0)
-            let (begin, end) = (Double(number) * beat, Double(number + 1) * beat)
+        // From the beat on in which the first of them begins.
+        let lines = map.lines(from: map.barStart(at: from), to: map.barEnd(at: to)) { $0.beat }
+        let first = lines.lastIndex { $0 <= from + 0.001 } ?? 0
+        let times = lines[first...].filter { $0 < to - 0.001 }
+        beats = zip(times, times.dropFirst() + [map.barEnd(at: to)]).map { begin, end in
+            var own = ChordFinder.Beat(all: .init(repeating: 0, count: 12), bass: .init(repeating: 0, count: 12),
+                                       beginsBar: abs(map.barStart(at: begin) - begin) < 0.001)
             let sounding = notes.filter { $0.start < end - 0.001 && $0.end > begin + 0.001 }
-            for note in sounding { own.all[note.pitch % 12] += (min(note.end, end) - max(note.start, begin)) / beat }
+            for note in sounding { own.all[note.pitch % 12] += (min(note.end, end) - max(note.start, begin)) / (end - begin) }
             if let lowest = sounding.map(\.pitch).min() { own.bass[lowest % 12] = 1 }
             own.all = own.all.map { $0.squareRoot() }
             return own
         }
-        let heard = ChordFinder.changes(ChordFinder.chords(of: beats, key: key, areWritten: true), at: numbers.map { Double($0) * beat })
+        let heard = ChordFinder.changes(ChordFinder.chords(of: beats, key: key, areWritten: true), at: times)
         guard !heard.isEmpty else { return false }
         setChords(heard, in: from..<to)
         return true
@@ -362,7 +368,7 @@ extension Project {
     public mutating func addChordTrack(name: String, instrument: Effect) -> UUID? {
         let spans = chordSpans
         guard let first = spans.first, let last = spans.last else { return nil }
-        let from = (first.start / tempo.bar + 0.000_1).rounded(.down) * tempo.bar
+        let map = tempoMap, from = map.barStart(at: first.start)
         let track = addTrack(name: name, instrument: instrument)
         guard let clip = addClip(on: track, start: from, length: last.end - from) else { return nil }
         var before: [Int] = [], notes: [Note] = []
@@ -371,7 +377,7 @@ extension Project {
             // the root below.
             let hand = Self.hand(for: span.chord, after: before)
             before = hand
-            let start = (span.start - from) / tempo.quarter, length = (span.end - span.start) / tempo.quarter
+            let start = map.quarters(at: span.start) - map.quarters(at: from), length = map.quarters(at: span.end) - map.quarters(at: span.start)
             for pitch in [36 + span.chord.root] + hand { notes.append(Note(start: start, length: length, pitch: pitch, velocity: 80)) }
         }
         setNotes(notes, of: clip)

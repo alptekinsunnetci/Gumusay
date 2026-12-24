@@ -1065,17 +1065,43 @@ void gm_note_play (GMEngine* e, const char* id, int pitch, int velocity)
 }
 
 //==============================================================================
-void gm_set_tempo (GMEngine* e, double bpm, int beats, int unit)
+void gm_set_tempo (GMEngine* e, const GMTempo* tempos, int count)
 {
+    if (count < 1)
+        return;
     auto& sequence = e->edit->tempoSequence;
-    if (auto* signature = sequence.getTimeSig (0); signature->numerator != beats || signature->denominator != unit)
-    {
-        signature->numerator = beats;
-        signature->denominator = unit;
-    }
-    if (auto* tempo = sequence.getTempo (0); ! approximatelyEqual (tempo->getBpm(), bpm))
-        tempo->set (te::BeatPosition(), bpm, 0.0f, false);
+    for (int i = sequence.getNumTempos(); --i > 0;)
+        sequence.removeTempo (i, false);
+    for (int i = sequence.getNumTimeSigs(); --i > 0;)
+        sequence.removeTimeSig (i);
+    const auto setSignature = [] (te::TimeSigSetting& signature, const GMTempo& tempo) {
+        if (signature.numerator != tempo.beats || signature.denominator != tempo.unit)
+        {
+            signature.numerator = tempo.beats;
+            signature.denominator = tempo.unit;
+        }
+    };
+    setSignature (*sequence.getTimeSig (0), tempos[0]);
+    // The curve 1 stays the same until the next tempo.
+    constexpr float held = 1.0f;
+    if (auto* tempo = sequence.getTempo (0); ! approximatelyEqual (tempo->getBpm(), tempos[0].bpm) || tempo->getCurve() < held)
+        tempo->set (te::BeatPosition(), tempos[0].bpm, held, false);
     sequence.updateTempoData();
+    // A beat is as long as the signature says.
+    te::BeatPosition beat;
+    for (int i = 1; i < count; ++i)
+    {
+        const auto &last = tempos[i - 1], &next = tempos[i];
+        beat = beat + te::BeatDuration::fromBeats ((next.bar - last.bar) * last.beats);
+        if (! approximatelyEqual (next.bpm, last.bpm))
+            sequence.insertTempo (beat, next.bpm, held);
+        if (next.beats != last.beats || next.unit != last.unit)
+        {
+            sequence.updateTempoData();
+            setSignature (*sequence.insertTimeSig (beat), next);
+        }
+        sequence.updateTempoData();
+    }
 }
 
 void gm_set_metronome (GMEngine* e, bool on, int countIn)

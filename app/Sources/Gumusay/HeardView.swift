@@ -33,9 +33,15 @@ struct HeardDialog: View {
 
     init(heard: Session.Heard) {
         self.heard = heard
-        _bpm = State(initialValue: heard.song.tempo?.bpm ?? Session.shared.project.tempo.bpm)
+        _bpm = State(initialValue: heard.song.tempo?.bpm ?? Self.tempo(heard).bpm)
         _key = State(initialValue: heard.song.key)
         _aligning = State(initialValue: heard.song.tempo?.isSteady ?? false)
+    }
+
+    /// That of the project where the clip begins.
+    private static func tempo(_ heard: Session.Heard) -> Tempo {
+        let project = Session.shared.project
+        return project.tempo(at: project.clip(heard.clip)?.start ?? 0)
     }
 
     var body: some View {
@@ -55,7 +61,7 @@ struct HeardDialog: View {
                             .labelsHidden().multilineTextAlignment(.trailing).frame(width: 64)
                         Button(L("Yarısı")) { bpm /= 2 }.disabled(bpm / 2 < Tempo.range.lowerBound)
                         Button(L("İki katı")) { bpm *= 2 }.disabled(bpm * 2 > Tempo.range.upperBound)
-                        if fits { Text(verbatim: "→ \(session.project.tempo.bpm.formatted(.number.precision(.fractionLength(0...2))))").foregroundStyle(.secondary) }
+                        if fits { Text(verbatim: "→ \(Self.tempo(heard).bpm.formatted(.number.precision(.fractionLength(0...2))))").foregroundStyle(.secondary) }
                     }
                 }
                 KeyPicker(key: $key, none: L("Belirtilmedi"))

@@ -25,6 +25,11 @@ struct Tiles: View {
     }
 }
 
+extension Tempo {
+    /// "♩ = 90  3/4".
+    var text: String { "♩ = \(bpm.formatted(.number.precision(.fractionLength(0...2))))  \(beats)/\(unit)" }
+}
+
 /// The sections, the chords, the loop, and bars or minutes. A click puts the playhead there.
 struct Ruler: View {
     @EnvironmentObject private var session: Session
@@ -32,18 +37,22 @@ struct Ruler: View {
 
     var body: some View {
         let scale = session.pointsPerSecond
-        let step = session.rulerStep
         VStack(spacing: 0) {
             if !session.project.sections.isEmpty { SectionStrip(width: width) }
             if !session.project.chords.isEmpty { ChordStrip(width: width) }
             LoopStrip(width: width)
             Tiles(width: width) { context, size, from in
                 // The text of a mark can reach into the next tile.
-                for index in max(0, Int(from / (step * scale)) - 1)...Int((from + size.width) / (step * scale)) + 1 {
-                    let time = Double(index) * step, x = time * scale - from
-                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(Theme.line))
-                    let text = session.showsBars ? session.project.tempo.rulerText(time) : Timecode.rulerText(time, step: step)
-                    context.draw(Text(text).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
+                for mark in marks(from: (from - 104) / scale, to: (from + size.width) / scale) {
+                    let x = mark.time * scale - from
+                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(mark.isChange ? Theme.loop.opacity(0.6) : Theme.line))
+                    guard let text = mark.text else { continue }
+                    let shown = context.resolve(Text(text).font(.caption2).foregroundStyle(.secondary))
+                    context.draw(shown, at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
+                    if let tempo = mark.tempo {
+                        context.draw(Text(verbatim: tempo.text).font(.caption2).foregroundStyle(Theme.loop),
+                                     at: CGPoint(x: x + 9 + shown.measure(in: size).width, y: size.height / 2), anchor: .leading)
+                    }
                 }
             }
             .frame(height: Theme.rulerHeight - Theme.loopHeight)
@@ -51,6 +60,15 @@ struct Ruler: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { session.seekSnapping(to: $0.location.x / scale) })
         }
         .background(Theme.panel)
+    }
+
+    private func marks(from: Double, to: Double) -> [TempoMap.Mark] {
+        let scale = session.pointsPerSecond
+        if session.showsBars { return session.project.tempoMap.marks(from: from, to: to, pointsPerSecond: scale) }
+        let step = Timecode.rulerStep(pointsPerSecond: scale)
+        return TempoMap(Tempo()).lines(from: from, to: to) { _ in step }.map {
+            TempoMap.Mark(time: $0, isChange: false, text: Timecode.rulerText($0, step: step))
+        }
     }
 }
 
@@ -104,17 +122,20 @@ struct GridLines: View {
 
     var body: some View {
         let scale = session.pointsPerSecond
-        let strong = session.showsBars ? max(session.project.tempo.bar, session.rulerStep) : session.rulerStep
+        let map = session.rulerMap, song = session.project.tempoMap
         ZStack(alignment: .topLeading) {
             if let loop = session.project.loop, loop.on {
                 Theme.loop.opacity(0.07).frame(width: (loop.end - loop.start) * scale).offset(x: loop.start * scale)
             }
             Tiles(width: width) { context, size, from in
-                for (step, opacity) in [(session.gridStep ?? strong, 0.045), (strong, 0.07)] {
+                let range = (from: (from - 1) / scale, to: (from + size.width) / scale)
+                let strong = map.lines(from: range.from, to: range.to) { session.showsBars ? max($0.bar, session.rulerStep($0)) : session.rulerStep($0) }
+                let weak = session.grid == .off ? strong : song.lines(from: range.from, to: range.to) {
+                    session.grid.step($0, pointsPerSecond: scale) ?? $0.bar
+                }
+                for (times, opacity) in [(weak, 0.045), (strong, 0.07)] {
                     var lines = Path()
-                    for line in Int(from / (step * scale))...Int((from + size.width) / (step * scale)) + 1 {
-                        lines.addRect(CGRect(x: Double(line) * step * scale - from, y: 0, width: 1, height: size.height))
-                    }
+                    for time in times { lines.addRect(CGRect(x: time * scale - from, y: 0, width: 1, height: size.height)) }
                     context.fill(lines, with: .color(.white.opacity(opacity)))
                 }
             }

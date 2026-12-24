@@ -66,7 +66,7 @@ final class CopyingTests: XCTestCase {
         XCTAssertEqual(row(project, 0), ["0+0:8"], "it follows the tempo")
         XCTAssertEqual(project.tracks[0].clips[0].speed, 0.5)
         XCTAssertEqual(row(project, 1), ["4+0:4"], "a bar after the other one, as before")
-        XCTAssertEqual(project.tracks[1].clips[0].heardNotes(project.tempo).map(\.start), [1])
+        XCTAssertEqual(project.tracks[1].clips[0].heardNotes(project.tempoMap).map(\.start), [1])
         _ = project.paste(copy, at: 8)
         XCTAssertEqual(project.files.count, 1)
         XCTAssertEqual(project.tracks.count, 4, "nothing says that the new tracks are the old ones")

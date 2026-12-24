@@ -333,7 +333,7 @@ struct PartDialog: View {
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(downloaded ? L("Çal") : L("İndir ve çal")) {
                     dismiss()
-                    let tempo = Session.shared.project.tempo, seed = UInt32.random(in: 0..<1_000_000)
+                    let tempo = Session.shared.project.tempo(at: range.lowerBound), seed = UInt32.random(in: 0..<1_000_000)
                     if let rewriting = question.rewriting {
                         var request = PartRequest.rewriting(range, songLength: question.song.upperBound, instrument: instrument,
                                                             description: description, key: key, tempo: tempo, seed: seed)

@@ -26,17 +26,18 @@ struct TransportBar: View {
             toggle("pianokeys", on: session.isTyping, color: Theme.loop, help: L("Bilgisayarın klavyesiyle çal")) { session.isTyping.toggle() }
             position
             Button { session.showsTempo.toggle() } label: {
+                let tempo = session.project.tempo(at: playback.position)
                 VStack(spacing: 1) {
-                    Text(session.project.tempo.bpm.formatted(.number.precision(.fractionLength(0...2)))).font(.title3.monospacedDigit())
+                    Text(tempo.bpm.formatted(.number.precision(.fractionLength(0...2)))).font(.title3.monospacedDigit())
                     HStack(spacing: 5) {
-                        Text(verbatim: "\(session.project.tempo.beats)/\(session.project.tempo.unit)")
+                        Text(verbatim: "\(tempo.beats)/\(tempo.unit)")
                         if let key = session.project.key { Text(verbatim: key.symbol) }
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .help(L("Tempo, ölçü ve ton"))
-            .popover(isPresented: $session.showsTempo, arrowEdge: .bottom) { TempoView() }
+            .popover(isPresented: $session.showsTempo, arrowEdge: .bottom) { TempoView(playback: playback) }
             Spacer()
             if session.engine.device(.output) == nil {
                 Label(L("Ses çıkışı yok"), systemImage: "speaker.slash").font(.callout).foregroundStyle(.orange).lineLimit(1)
@@ -71,7 +72,7 @@ struct TransportBar: View {
     /// Bars and minutes; a click changes which of them is large and in the
     /// ruler.
     private var position: some View {
-        let bars = session.project.tempo.position(playback.position), time = Timecode.text(playback.position)
+        let bars = session.project.tempoMap.position(playback.position), time = Timecode.text(playback.position)
         return Button { session.showsBars.toggle() } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Text(session.showsBars ? bars : time)
@@ -122,60 +123,63 @@ private extension SnapGrid {
     }
 }
 
-/// The tempo, the signature and the metronome.
-private struct TempoView: View {
-    @EnvironmentObject private var session: Session
-    @State private var taps = TapTempo()
+/// A field for beats per minute. It has a text of its own: what is written
+/// around it changes with the playhead, and must not take back half a number.
+private struct TempoField: View {
+    let bpm: Double
+    let set: (Double) -> Void
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    private var shown: String { bpm.formatted(.number.precision(.fractionLength(0...2))) }
+    private var typed: Double? { Double(text.replacingOccurrences(of: ",", with: ".")) }
 
     var body: some View {
-        let bpm = Binding(get: { session.project.tempo.bpm }, set: { set(bpm: $0) })
+        TextField(L("Tempo"), text: $text)
+            .labelsHidden().multilineTextAlignment(.trailing).frame(width: 64)
+            .focused($isFocused)
+            .onAppear { text = shown }
+            .onChange(of: text) {
+                guard isFocused else {
+                    if text != shown { text = shown }
+                    return
+                }
+                if let typed, Tempo.range.contains(typed), text != shown { set(typed) }
+            }
+            .onChange(of: bpm) { if typed != bpm { text = shown } }
+            .onChange(of: isFocused) { if !isFocused { text = shown } }
+            .onSubmit {
+                if let typed, text != shown { set(typed) }
+                // Or Escape would bring back what it was before Return.
+                isFocused = false
+            }
+    }
+}
+
+/// The tempo and the signature at the playhead, where they change, and the
+/// metronome.
+private struct TempoView: View {
+    @EnvironmentObject private var session: Session
+    @ObservedObject var playback: Session.Playback
+    @State private var taps = TapTempo()
+
+    private var tempo: Tempo { session.project.tempo(at: playback.position) }
+
+    var body: some View {
+        let map = session.project.tempoMap, part = map.part(at: playback.position)
         Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
-            GridRow {
-                Text(L("Tempo"))
-                HStack(spacing: 6) {
-                    TextField(L("Tempo"), value: bpm, format: .number.precision(.fractionLength(0...2)))
-                        .labelsHidden().multilineTextAlignment(.trailing).frame(width: 64)
-                    Stepper(L("Tempo"), value: bpm, in: Tempo.range).labelsHidden()
-                    Button(L("Ritmi tıkla")) {
-                        if let found = taps.tap(at: ProcessInfo.processInfo.systemUptime) { set(bpm: found) }
-                    }
-                    .help(L("Şarkının vuruşlarıyla birlikte birkaç kez tıklayın"))
-                }
+            if !map.isConstant {
+                Text(map.end(of: part).map { L("%1$ld.–%2$ld. ölçüler arasında:", part.bar + 1, $0.bar) } ?? L("%ld. ölçüden başlayarak:", part.bar + 1))
+                    .foregroundStyle(.secondary)
             }
-            GridRow {
-                Text(L("Ölçü"))
-                HStack(spacing: 6) {
-                    Picker(L("Ölçü"), selection: Binding(
-                        get: { session.project.tempo.beats }, set: { set(beats: $0) }
-                    )) { ForEach(1...16, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
-                    Text(verbatim: "/")
-                    Picker(L("Ölçü"), selection: Binding(
-                        get: { session.project.tempo.unit }, set: { set(unit: $0) }
-                    )) { ForEach(Tempo.units, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
-                }
-                .labelsHidden().fixedSize()
-            }
+            tempoRow
+            signatureRow
+            changesRow(map, at: part.bar)
             GridRow {
                 Text(L("Ton"))
                 KeyPicker(key: Binding(get: { session.project.key }, set: { session.setKey($0) }), none: L("Belirtilmedi")).labelsHidden().fixedSize()
             }
-            if let clip = session.clipToHear {
-                GridRow {
-                    Text(L("Şarkı"))
-                    HStack(spacing: 6) {
-                        Button(L("Dinleyip bul…")) {
-                            session.showsTempo = false
-                            session.listen(to: clip)
-                        }
-                        .disabled(session.listening != nil)
-                        .help(L("Tempoyu ve tonu şarkıdan bul…"))
-                        Button { session.moveAudio(beats: -1) } label: { Image(systemName: "arrow.left.to.line") }
-                            .help(L("Sesi bir vuruş geri kaydır"))
-                        Button { session.moveAudio(beats: 1) } label: { Image(systemName: "arrow.right.to.line") }
-                            .help(L("Sesi bir vuruş ileri kaydır"))
-                    }
-                }
-            }
+            songRow
             Toggle(L("Metronom"), isOn: $session.metronome)
             Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
         }
@@ -184,8 +188,103 @@ private struct TempoView: View {
         .onDisappear { session.endGesture() }
     }
 
+    @ViewBuilder private var tempoRow: some View {
+        let bpm = Binding(get: { tempo.bpm }, set: { set(bpm: $0) })
+        GridRow {
+            Text(L("Tempo"))
+            HStack(spacing: 6) {
+                TempoField(bpm: tempo.bpm) { set(bpm: $0) }
+                Stepper(L("Tempo"), value: bpm, in: Tempo.range).labelsHidden()
+                Button(L("Ritmi tıkla")) {
+                    if let found = taps.tap(at: ProcessInfo.processInfo.systemUptime) { set(bpm: found) }
+                }
+                .help(L("Şarkının vuruşlarıyla birlikte birkaç kez tıklayın"))
+            }
+        }
+    }
+
+    private var signatureRow: some View {
+        GridRow {
+            Text(L("Ölçü"))
+            HStack(spacing: 6) {
+                Picker(L("Ölçü"), selection: Binding(
+                    get: { tempo.beats }, set: { set(beats: $0) }
+                )) { ForEach(1...16, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
+                Text(verbatim: "/")
+                Picker(L("Ölçü"), selection: Binding(
+                    get: { tempo.unit }, set: { set(unit: $0) }
+                )) { ForEach(Tempo.units, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
+            }
+            .labelsHidden().fixedSize()
+        }
+    }
+
+    private func changesRow(_ map: TempoMap, at part: Int) -> some View {
+        GridRow(alignment: .top) {
+            Text(L("Değişiklikler"))
+            VStack(alignment: .leading, spacing: 6) {
+                if !map.isConstant { changes(map, at: part) }
+                let bar = session.newTempoBar
+                Button(bar.map { L("%ld. ölçüden başlayarak değiştir", $0 + 1) } ?? L("Çalma çizgisinden başlayarak değiştir")) { session.addTempoChange() }
+                    .disabled(bar == nil)
+                    .help(L("Şarkı çalma çizgisinin yanındaki ölçüden sonra başka bir tempo veya ölçüyle sürer"))
+            }
+        }
+    }
+
+    @ViewBuilder private var songRow: some View {
+        if let clip = session.clipToHear {
+            GridRow {
+                Text(L("Şarkı"))
+                HStack(spacing: 6) {
+                    Button(L("Dinleyip bul…")) {
+                        session.showsTempo = false
+                        session.listen(to: clip)
+                    }
+                    .disabled(session.listening != nil)
+                    .help(L("Tempoyu ve tonu şarkıdan bul…"))
+                    Button { session.moveAudio(beats: -1) } label: { Image(systemName: "arrow.left.to.line") }
+                        .help(L("Sesi bir vuruş geri kaydır"))
+                    Button { session.moveAudio(beats: 1) } label: { Image(systemName: "arrow.right.to.line") }
+                        .help(L("Sesi bir vuruş ileri kaydır"))
+                }
+            }
+        }
+    }
+
+    /// A click goes there.
+    private func changes(_ map: TempoMap, at bar: Int) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 2) {
+                ForEach(map.parts, id: \.bar) { part in
+                    HStack(spacing: 6) {
+                        Button { session.seek(part.time) } label: {
+                            HStack {
+                                Text(verbatim: "\(part.bar + 1).").foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
+                                Text(verbatim: part.tempo.text)
+                                Spacer()
+                            }
+                            .monospacedDigit()
+                            .padding(.vertical, 2)
+                            .background(part.bar == bar ? Theme.loop.opacity(0.18) : .clear, in: .rect(cornerRadius: 4))
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(L("Oraya git"))
+                        if part.bar > 0 {
+                            Button { session.removeTempoChange(bar: part.bar) } label: { Image(systemName: "trash") }
+                                .buttonStyle(.borderless)
+                                .help(L("Değişikliği kaldır: önceki tempo sürer"))
+                        }
+                    }
+                }
+            }
+        }
+        .frame(width: 210, height: min(140, Double(map.parts.count) * 23))
+    }
+
     private func set(bpm: Double? = nil, beats: Int? = nil, unit: Int? = nil) {
-        let old = session.project.tempo
+        let old = tempo
         session.setTempo(Tempo(bpm: bpm ?? old.bpm, beats: beats ?? old.beats, unit: unit ?? old.unit))
     }
 }

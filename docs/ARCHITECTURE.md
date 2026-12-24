@@ -20,7 +20,7 @@ Two rules shape the design:
 
 `Project` is a plain Swift value. Every change goes through `Session.change`, which makes a new value and does three things with it: `History` keeps the old one for undo, `AudioEngine.apply` compares the new one with what the engine has and sends only the difference, and `RecoveryStore` writes a copy a second later. Tracks, clips and effects have ids that never change, also in the engine. Clips on one track do not overlap: where one is put on another, it cuts it.
 
-All times are in seconds. A project has one tempo, which gives the ruler, the grid and the metronome their lines; audio does not follow it unless its clip is told to, while `Project.setTempo` moves clips of notes and what is in them, so that they stay on their beats. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
+All times are in seconds. A project has a tempo and changes of it, each of which begins with a bar and lasts until the next. `TempoMap` puts them together and says where bars, beats and quarter notes are; the ruler, the grid, the piano roll, the notes and the metronome of the engine all ask it. Audio does not follow the tempo unless its clip is told to, and then that of the place where it begins, while `Project.keepingBars` moves clips of notes and what is in them, so that they stay on their beats. Notes count quarter notes from the beginning of their clip, or of what was cut from it (`Project.origin`), so a clip that moves into another tempo gets longer or shorter. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
 
 A project on disk is a folder that the Finder shows as one file:
 
@@ -145,7 +145,7 @@ The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bur
 
 ### DAWproject
 
-`DAWProject` turns a `Project` into the XML of [DAWproject 1.0](https://github.com/bitwig/dawproject) and back; `DAWProjectFile` packs it with the audio as WAV files. Times in the arrangement are in beats, those within an audio clip in seconds. The format has no level for clips, so a clip with one gets a copy of its audio. Automation of the volume is a curve in the format's linear scale and gets points in between.
+`DAWProject` turns a `Project` into the XML of [DAWproject 1.0](https://github.com/bitwig/dawproject) and back; `DAWProjectFile` packs it with the audio as WAV files. Times in the arrangement are in beats, those within an audio clip in seconds. A tempo that changes is written as steps; of a file with ramps, or with changes within a bar, `TempoCollector` makes steps at the nearest bars. The format has no level for clips, so a clip with one gets a copy of its audio. Automation of the volume is a curve in the format's linear scale and gets points in between.
 
 Other programs nest more than Gümüşay does, so reading flattens: clips within clips show only their part, loops become clips one after the other, and the level of a group goes to its tracks. A clip that was stretched evenly becomes one with a speed, and follows the tempo if it did so before; of one whose speed changes on the way only the average is left. `Imported.losses` says what could not be taken over, and the app shows it. The files that are written are valid by the XSD of the format.
 

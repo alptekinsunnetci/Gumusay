@@ -81,8 +81,11 @@ extension Project {
         return copy
     }
 
-    /// How fast a clip plays that is `bpm` beats per minute fast by itself.
-    func speed(following bpm: Double) -> Double { min(max(Stretch.possible.lowerBound, tempo.bpm / bpm), Stretch.possible.upperBound) }
+    /// How fast a clip plays that is `bpm` beats per minute fast by itself. It
+    /// follows the tempo that there is where it begins.
+    func speed(following bpm: Double, at time: Double) -> Double {
+        min(max(Stretch.possible.lowerBound, tempo(at: time).bpm / bpm), Stretch.possible.upperBound)
+    }
 
     /// Lets audio clips play faster or slower, and higher or lower. With `own`,
     /// their own tempo, they follow the project instead. Clips keep their
@@ -90,7 +93,7 @@ extension Project {
     /// stems, stay together.
     public mutating func stretchClips(_ ids: Set<UUID>, speed: Double, pitch: Double, following own: Double? = nil) {
         guard let first = clips.filter({ ids.contains($0.id) && !$0.hasNotes }).map(\.start).min() else { return }
-        let new = own.map { self.speed(following: $0) } ?? min(max(Stretch.speeds.lowerBound, speed), Stretch.speeds.upperBound)
+        let new = own.map { self.speed(following: $0, at: first) } ?? min(max(Stretch.speeds.lowerBound, speed), Stretch.speeds.upperBound)
         for row in tracks.indices where tracks[row].instrument == nil {
             let chosen = tracks[row].clips.filter { ids.contains($0.id) }
             guard !chosen.isEmpty else { continue }
@@ -119,10 +122,11 @@ extension Project {
         stretchClips(ids, speed: 1, pitch: clip.pitch + semitones, following: bpm / clip.speed)
         guard let bar, let new = self.clip(id) else { return }
         let time = new.start + bar * clip.speed / new.speed
-        var shift = (time / tempo.bar).rounded() * tempo.bar - time
+        let map = tempoMap
+        var shift = map.nearestBar(to: time) - time
         // Nothing can begin before the beginning.
         let first = clips.filter { ids.contains($0.id) }.map(\.start).min() ?? 0
-        if first + shift < -0.000_1 { shift += tempo.bar }
+        if first + shift < -0.000_1 { shift = map.start(ofBar: map.bar(at: time + shift) + 1) - time }
         moveClips(ids, by: shift, tracks: 0)
     }
 
@@ -147,7 +151,7 @@ extension Project {
         guard let clip = clip(id), !clip.hasNotes else { return }
         let speed = stretched(clip, toEnd: time).speed
         // One that follows the tempo goes on doing so, from its new length on.
-        stretchClips([id], speed: speed, pitch: clip.pitch, following: clip.tempo.map { _ in tempo.bpm / speed })
+        stretchClips([id], speed: speed, pitch: clip.pitch, following: clip.tempo.map { _ in tempo(at: clip.start).bpm / speed })
     }
 }
 

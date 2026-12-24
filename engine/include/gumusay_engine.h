@@ -109,9 +109,18 @@ bool gm_notes_set(GMEngine *, const char *clip, const char *track, double start,
 /// ends it.
 void gm_note_play(GMEngine *, const char *track, int pitch, int velocity);
 
-/// Quarter notes per minute, and bars of `beats` notes of the length 1/`unit`.
-/// Only the metronome and the count-in use it: clips stay where they are.
-void gm_set_tempo(GMEngine *, double bpm, int beats, int unit);
+/// Quarter notes per minute, and bars of `beats` notes of the length 1/`unit`,
+/// from the beginning of a bar on; the first bar is 0.
+typedef struct GMTempo {
+    int bar;
+    double bpm;
+    int beats, unit;
+} GMTempo;
+
+/// The tempo and its changes, in order; the first is that of bar 0. Only the
+/// metronome, the count-in and plug-ins use it: clips stay where they are. A
+/// count-in has as many beats as the first bar.
+void gm_set_tempo(GMEngine *, const GMTempo *tempos, int count);
 /// The metronome, and how many bars it counts before a recording starts (0 to
 /// 2; also when it is off). It is not in the export.
 void gm_set_metronome(GMEngine *, bool on, int count_in);

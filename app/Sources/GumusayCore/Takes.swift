@@ -49,6 +49,7 @@ extension Project {
         guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
         let span = loop.upperBound - loop.lowerBound
         var new: [(take: Clip.Take, length: Double)] = []
+        let map = tempoMap
         for part in recorded {
             for round in Self.rounds(from: part.start, length: part.length, loop: loop) {
                 let isWhole = round.length >= span - 0.05
@@ -60,8 +61,9 @@ extension Project {
                         let start = note.start * tempo.quarter - round.origin
                         guard start > -0.000_1, start < round.length - 0.000_1 else { return nil }
                         var note = note
-                        note.start = max(0, start) / tempo.quarter
-                        note.length = min(note.length, round.length / tempo.quarter - note.start)
+                        let length = min(note.length * tempo.quarter, round.length - max(0, start))
+                        note.start = quarters(max(0, start), after: loop.lowerBound, map)
+                        note.length = quarters(length, after: loop.lowerBound + max(0, start), map)
                         return note
                     }
                     if !notes.isEmpty { new.append((Clip.Take(file: nil, notes: notes), isWhole ? span : round.length)) }

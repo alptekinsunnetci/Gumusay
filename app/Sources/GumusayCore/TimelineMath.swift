@@ -13,11 +13,11 @@ import Foundation
 public enum TimelineMath {
     /// Magnetic snap: pulls a time to the nearest target, but only when it is
     /// within `threshold` points of it. `grid` is the distance of lines that
-    /// are targets too.
+    /// are targets too, or `line` gives the one that is nearest to a time.
     public static func snap(
-        _ time: Double, to targets: [Double], grid: Double? = nil, pointsPerSecond: Double, threshold: Double = 8
+        _ time: Double, to targets: [Double], grid: Double? = nil, line nearest: ((Double) -> Double)? = nil, pointsPerSecond: Double, threshold: Double = 8
     ) -> Double {
-        let lines = grid.map { [line(time, step: $0)] } ?? []
+        let lines = (grid.map { [line(time, step: $0)] } ?? []) + (nearest.map { [$0(time)] } ?? [])
         guard let nearest = (targets + lines).min(by: { abs($0 - time) < abs($1 - time) }) else { return time }
         return abs(nearest - time) * pointsPerSecond <= threshold ? nearest : time
     }
@@ -28,10 +28,11 @@ public enum TimelineMath {
     /// Snaps a moving clip with whichever of its ends is nearer to a target.
     /// Returns how far to move it.
     public static func snapMove(
-        from start: Double, length: Double, by distance: Double, to targets: [Double], grid: Double? = nil, pointsPerSecond: Double
+        from start: Double, length: Double, by distance: Double, to targets: [Double], grid: Double? = nil,
+        line: ((Double) -> Double)? = nil, pointsPerSecond: Double
     ) -> Double {
         let snapped = [start, start + length].compactMap { edge -> Double? in
-            let time = snap(edge + distance, to: targets, grid: grid, pointsPerSecond: pointsPerSecond)
+            let time = snap(edge + distance, to: targets, grid: grid, line: line, pointsPerSecond: pointsPerSecond)
             return time == edge + distance ? nil : time - edge
         }
         return snapped.min { abs($0 - distance) < abs($1 - distance) } ?? distance

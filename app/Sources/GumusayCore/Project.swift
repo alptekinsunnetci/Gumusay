@@ -108,10 +108,17 @@ public struct Project: Codable, Equatable, Sendable {
 
         /// The notes that are heard, in seconds from the beginning of the
         /// clip. One that begins before it is not.
-        public func heardNotes(_ tempo: Tempo) -> [(start: Double, length: Double, pitch: Int, velocity: Int)] {
-            notes.compactMap { note in
-                let start = note.start * tempo.quarter - offset
-                let length = min(note.length * tempo.quarter, self.length - start)
+        public func heardNotes(_ map: TempoMap) -> [(start: Double, length: Double, pitch: Int, velocity: Int)] {
+            let origin = map.quarters(at: self.start - offset), quarter = map.parts[0].tempo.quarter
+            return notes.compactMap { note in
+                let start: Double, whole: Double
+                if map.isConstant {
+                    (start, whole) = (note.start * quarter - offset, note.length * quarter)
+                } else {
+                    start = map.seconds(at: origin + note.start) - self.start
+                    whole = map.seconds(at: origin + note.end) - self.start - start
+                }
+                let length = min(whole, self.length - start)
                 // What is a hair before it because of rounding belongs to it.
                 return start > -0.000_1 && length > 0.000_1 ? (max(0, start), length, note.pitch, note.velocity) : nil
             }
@@ -267,7 +274,10 @@ public struct Project: Codable, Equatable, Sendable {
     /// The sum of all tracks and buses.
     public private(set) var master = Track(id: masterID, name: "Master")
     public static let masterID = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+    /// From the beginning on.
     public var tempo = Tempo()
+    /// Later ones, in order; each is in a later bar than the one before.
+    public internal(set) var tempoChanges: [TempoChange] = []
     /// nil if nobody has said it.
     public var key: Key?
     public var loop: Loop?
@@ -291,6 +301,8 @@ public struct Project: Codable, Equatable, Sendable {
         loop = try values.decodeIfPresent(Loop.self, forKey: .loop).flatMap { $0.isValid ? $0 : nil }
         // New in version 0.12.
         sections = try values.decodeIfPresent([Section].self, forKey: .sections)?.filter { $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
+        // New in version 0.18.
+        tempoChanges = try values.decodeIfPresent([TempoChange].self, forKey: .tempoChanges)?.filter { $0.bar > 0 }.sorted { $0.bar < $1.bar } ?? []
         // New in version 0.17.
         chords = try values.decodeIfPresent([ChordMark].self, forKey: .chords)?.filter { $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
     }
@@ -315,6 +327,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// recorded or added meanwhile but are not used.
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
+            && tempoChanges == other.tempoChanges
             && sections == other.sections && chords == other.chords
     }
 
@@ -389,9 +402,9 @@ public struct Project: Codable, Equatable, Sendable {
     /// bar, but not into the next clip.
     public mutating func extend(clip id: UUID) {
         guard let row = trackIndex(ofClip: id), let clip = clip(id), let last = clip.notes.map(\.end).max() else { return }
-        let end = clip.start - clip.offset + last * tempo.quarter
+        let map = tempoMap, end = map.isConstant ? clip.start - clip.offset + last * tempo.quarter : map.seconds(at: origin(of: clip) + last)
         guard end > clip.end + 0.000_1 else { return }
-        let bar = (end / tempo.bar - 0.000_1).rounded(.up) * tempo.bar
+        let bar = map.barEnd(at: end)
         let next = tracks[row].clips.map(\.start).filter { $0 >= clip.end - 0.000_1 }.min() ?? .infinity
         updateClips([id]) { $0.length = max($0.length, min(bar, next) - $0.start) }
     }
@@ -400,45 +413,21 @@ public struct Project: Codable, Equatable, Sendable {
     /// the bar on, but between the other clips. nil if there is one already.
     public func freePlace(on track: UUID, at time: Double, length: Double) -> (start: Double, length: Double)? {
         guard let clips = tracks.first(where: { $0.id == track })?.clips, !clips.contains(where: { $0.start <= time && time < $0.end }) else { return nil }
-        let bar = (time / tempo.bar + 0.000_1).rounded(.down) * tempo.bar
+        let bar = tempoMap.barStart(at: time)
         let start = max(bar, clips.map(\.end).filter { $0 <= time }.max() ?? 0)
         let next = clips.map(\.start).filter { $0 > time }.min() ?? .infinity
         return (start, min(length, next - start))
     }
 
-    /// Notes stay in their bars, and so do clips that follow the tempo and,
-    /// with these, the sections and chords. Other audio stays where it is.
-    public mutating func setTempo(_ new: Tempo) {
-        let ratio = tempo.bpm / new.bpm
-        tempo = new
-        guard ratio != 1 else { return }
-        if hasNotes || clips.contains(where: { $0.tempo != nil }) {
-            for index in sections.indices { sections[index].start *= ratio }
-            for index in chords.indices { chords[index].start *= ratio }
-        }
-        for row in tracks.indices where tracks[row].instrument != nil {
-            for index in tracks[row].clips.indices {
-                tracks[row].clips[index].start *= ratio
-                tracks[row].clips[index].offset *= ratio
-                tracks[row].clips[index].length *= ratio
-            }
-            tracks[row].stretchAutomation(by: ratio)
-        }
-        for row in tracks.indices where tracks[row].clips.contains(where: { $0.tempo != nil }) {
-            for index in tracks[row].clips.indices {
-                guard let own = tracks[row].clips[index].tempo else { continue }
-                tracks[row].clips[index].start *= ratio
-                tracks[row].clips[index].change(speed: speed(following: own))
-            }
-            tracks[row].clips.sort { $0.start < $1.start }
-            if tracks[row].clips.allSatisfy({ $0.tempo != nil }) { tracks[row].stretchAutomation(by: ratio) }
-        }
-    }
+    /// Another tempo at the beginning. Notes stay in their bars, and so do
+    /// clips that follow the tempo and, with these, the sections and chords.
+    /// Other audio stays where it is.
+    public mutating func setTempo(_ new: Tempo) { keepingBars { $0.tempo = new } }
 
     /// Moves all audio, with its automation, so that a bar begins at a time
     /// where one begins in the music. Notes are in their bars already.
     public mutating func alignAudio(barAt time: Double) {
-        let bar = tempo.bar, late = time - (time / bar).rounded(.down) * bar
+        let map = tempoMap, bar = map.tempo(at: time).bar, late = time - map.barStart(at: time)
         // Nobody hears less, and the song would have to begin a bar later.
         guard late > 0.02, bar - late > 0.02 else { return }
         moveAudio(by: -late)
@@ -580,12 +569,10 @@ public struct Project: Codable, Equatable, Sendable {
         let rows = tracks.indices.filter { row in tracks[row].clips.contains { ids.contains($0.id) } }
         let (shift, down) = possibleMove(of: ids, by: seconds, tracks: places)
         let moved = rows.map { row in tracks[row].clips.filter { ids.contains($0.id) } }
+        let first = moved.joined().map(\.start).min() ?? 0
         for row in rows { tracks[row].clips.removeAll { ids.contains($0.id) } }
         for (row, clips) in zip(rows, moved) {
-            for var clip in clips {
-                clip.start += shift
-                place(clip, on: row + down)
-            }
+            for clip in clips { place(carried(clip, with: first, by: shift), on: row + down) }
         }
     }
 
@@ -644,8 +631,7 @@ public struct Project: Codable, Equatable, Sendable {
         var copies: Set<UUID> = []
         for row in tracks.indices {
             for clip in tracks[row].clips where ids.contains(clip.id) {
-                var copy = clip.copy()
-                copy.start += end - start
+                let copy = carried(clip.copy(), with: start, by: end - start)
                 copies.insert(copy.id)
                 place(copy, on: row)
             }

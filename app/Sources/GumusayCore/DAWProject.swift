@@ -44,8 +44,8 @@ public enum DAWProject {
     /// `presets` are the settings of the plug-ins in the format of their kind,
     /// by effect. In the package they are in the folder "plugins".
     public static func xml(_ project: Project, version: String, audio: [Use: Audio], presets: [UUID: Data] = [:]) -> String {
-        let quarter = project.tempo.quarter
-        func beats(_ seconds: Double) -> String { number(seconds / quarter) }
+        let map = project.tempoMap
+        func beats(_ seconds: Double) -> String { number(map.quarters(at: seconds)) }
         var count = 0
         func id() -> String { count += 1; return "id\(count)" }
         func real(_ name: String, _ id: String, _ value: Double, unit: String, _ range: ClosedRange<Double>) -> XML {
@@ -85,9 +85,9 @@ public enum DAWProject {
         }
 
         func clip(_ clip: Project.Clip, on track: Project.Track) -> XML? {
-            var about = [("time", beats(clip.start)), ("duration", beats(clip.length)), ("name", track.name), ("enable", String(!clip.mute))]
+            var about = [("time", beats(clip.start)), ("duration", number(map.quarters(at: clip.end) - map.quarters(at: clip.start))), ("name", track.name), ("enable", String(!clip.mute))]
             guard let file = clip.file else {
-                about += [("contentTimeUnit", "beats"), ("playStart", beats(clip.offset))]
+                about += [("contentTimeUnit", "beats"), ("playStart", number(map.quarters(at: clip.start) - map.quarters(at: clip.start - clip.offset)))]
                 return XML("Clip", about, [XML("Notes", [("id", id())], clip.notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }.map { note in
                     let velocity = number(Double(note.velocity) / 127)
                     return XML("Note", [("time", number(note.start)), ("duration", number(note.length)), ("channel", "0"), ("key", String(note.pitch)),
@@ -134,18 +134,27 @@ public enum DAWProject {
             return XML("Lanes", [("track", name.track), ("id", id())],
                        [XML("Clips", [("id", id())], strip.clips.compactMap { clip($0, on: strip) })] + strip.automation.compactMap { points($0, name) })
         }
+        let tempoID = id(), signatureID = id()
+        let changes = map.isConstant ? [] : [
+            XML("TempoAutomation", [("timeUnit", "beats"), ("unit", "bpm"), ("id", id())], [XML("Target", [("parameter", tempoID)])] + map.parts.map {
+                XML("RealPoint", [("time", number($0.quarter)), ("value", number($0.tempo.bpm)), ("interpolation", "hold")])
+            }),
+            XML("TimeSignatureAutomation", [("timeUnit", "beats"), ("id", id())], [XML("Target", [("parameter", signatureID)])] + map.parts.map {
+                XML("TimeSignaturePoint", [("time", number($0.quarter)), ("numerator", String($0.tempo.beats)), ("denominator", String($0.tempo.unit))])
+            }),
+        ]
         return XML.header + XML("Project", [("version", "1.0")], [
             XML("Application", [("name", "Gümüşay"), ("version", version)]),
             XML("Transport", [], [
-                real("Tempo", id(), project.tempo.bpm, unit: "bpm", Tempo.range),
-                XML("TimeSignature", [("denominator", String(project.tempo.unit)), ("numerator", String(project.tempo.beats)), ("id", id())]),
+                real("Tempo", tempoID, project.tempo.bpm, unit: "bpm", Tempo.range),
+                XML("TimeSignature", [("denominator", String(project.tempo.unit)), ("numerator", String(project.tempo.beats)), ("id", signatureID)]),
             ]),
             XML("Structure", [], structure),
             XML("Arrangement", [("id", id())], [XML("Lanes", [("timeUnit", "beats"), ("id", id())], lanes)] + (project.sections.isEmpty ? [] : [
                 XML("Markers", [("timeUnit", "beats"), ("id", id())], project.sections.map {
-                    XML("Marker", [("time", number($0.start / quarter)), ("name", $0.name)])
+                    XML("Marker", [("time", beats($0.start)), ("name", $0.name)])
                 }),
-            ])),
+            ]) + changes),
             XML("Scenes"),
         ]).text() + "\n"
     }
@@ -296,8 +305,6 @@ private final class Reader {
     func imported() -> DAWProject.Imported {
         for element in root["Structure"]?.children ?? [] { addTracks(element) }
         if let arrangement = root["Arrangement"] {
-            let tempos = Set((arrangement["TempoAutomation"]?.children ?? []).compactMap { $0.number("value") })
-            if tempos.count > 1 { result.losses.insert(.tempoChanges) }
             if let lanes = arrangement["Lanes"] { readLane(lanes, unit: .beats, source: nil) }
             if let markers = arrangement["Markers"] {
                 let second = markers.attributes["timeUnit"] == "seconds" ? 1 : quarter
@@ -308,7 +315,41 @@ private final class Reader {
             }
         }
         makeTracks()
+        if let arrangement = root["Arrangement"] { readTempo(arrangement) }
         return result
+    }
+
+    /// Up to here everything is as if the tempo was that of the beginning.
+    private func readTempo(_ arrangement: Element) {
+        var points: [(time: Double, bpm: Double?, signature: (Int, Int)?)] = [], ramps = false, last: (value: Double, isHeld: Bool)?
+        if let automation = arrangement["TempoAutomation"] {
+            let size = length(of: unit(of: automation, else: .beats)) / quarter
+            for point in automation.children where point.name == "RealPoint" {
+                guard let time = point.number("time"), let value = point.number("value"), Tempo.range.contains(value) else { continue }
+                if let last, !last.isHeld, last.value != value { ramps = true }
+                last = (value, point.attributes["interpolation"] != "linear")
+                points.append((time * size, value, nil))
+            }
+        }
+        if let automation = arrangement["TimeSignatureAutomation"] {
+            let size = length(of: unit(of: automation, else: .beats)) / quarter
+            for point in automation.children where point.name == "TimeSignaturePoint" {
+                guard let time = point.number("time"), let beats = point.number("numerator"), let unit = point.number("denominator") else { continue }
+                points.append((time * size, nil, (Int(beats), Int(unit))))
+            }
+        }
+        var found = TempoCollector(result.project.tempo)
+        // At one time the signature first, because the bars go by it.
+        for point in points.sorted(by: { ($0.time, $0.bpm == nil ? 0 : 1) < ($1.time, $1.bpm == nil ? 0 : 1) }) {
+            found.add(at: point.time, bpm: point.bpm, signature: point.signature.map { (beats: $0.0, unit: $0.1) })
+        }
+        if ramps || !found.isExact { result.losses.insert(.tempoChanges) }
+        // What is not in beats is right already, but only with one tempo.
+        if !found.changes.isEmpty, arrangement["Lanes"].map({ unit(of: $0, else: .beats) }) == .seconds {
+            result.losses.insert(.tempoChanges)
+            return
+        }
+        result.project.keepingBars(movingAudio: true) { ($0.tempo, $0.tempoChanges) = (found.tempo, found.changes) }
     }
 
     // MARK: Tracks

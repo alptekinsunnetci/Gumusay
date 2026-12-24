@@ -418,7 +418,7 @@ private struct ClipView: View {
                         WaveformTile(waveform: session.waveforms[file], start: (clip.offset + from / session.pointsPerSecond) * clip.speed,
                                      pointsPerSecond: session.pointsPerSecond / clip.speed, gain: pow(10, clip.gain / 20))
                     } else {
-                        NotesTile(clip: clip, tempo: session.project.tempo, start: from / session.pointsPerSecond, pointsPerSecond: session.pointsPerSecond)
+                        NotesTile(clip: clip, tempo: session.project.tempoMap, start: from / session.pointsPerSecond, pointsPerSecond: session.pointsPerSecond)
                     }
                 }
                 .frame(width: min(Self.tile, width - from))
@@ -508,7 +508,7 @@ private struct ClipView: View {
                 if !session.selection.contains(clip.id) { session.selection = [clip.id] }
                 let seconds = TimelineMath.snapMove(
                     from: clip.start, length: clip.length, by: value.translation.width / session.pointsPerSecond,
-                    to: session.snapTargets(without: session.selection), grid: session.snapGrid, pointsPerSecond: session.pointsPerSecond)
+                    to: session.snapTargets(without: session.selection), line: session.gridLine, pointsPerSecond: session.pointsPerSecond)
                 let move = session.project.possibleMove(
                     of: session.selection, by: seconds, tracks: Int((value.translation.height / Theme.trackHeight).rounded()))
                 drag.update(session.selection, .move(seconds: move.seconds, tracks: move.tracks))
@@ -529,7 +529,7 @@ private struct ClipView: View {
                     .onChanged { value in
                         let time = (edge == .leading ? clip.start : clip.end) + value.translation.width / session.pointsPerSecond
                         let snapped = TimelineMath.snap(
-                            time, to: session.snapTargets(without: [clip.id]), grid: session.snapGrid, pointsPerSecond: session.pointsPerSecond)
+                            time, to: session.snapTargets(without: [clip.id]), line: session.gridLine, pointsPerSecond: session.pointsPerSecond)
                         session.selection = [clip.id]
                         // With ⌥ nothing is cut: the sound takes as long.
                         let stretches = edge == .trailing && !clip.hasNotes && (NSApp.currentEvent?.modifierFlags.contains(.option) ?? false)
@@ -670,7 +670,7 @@ private struct WaveformTile: View {
 /// A part of a clip with notes, from `start` seconds behind its beginning on.
 private struct NotesTile: View {
     let clip: Project.Clip
-    let tempo: Tempo
+    let tempo: TempoMap
     let start: Double
     let pointsPerSecond: Double
 

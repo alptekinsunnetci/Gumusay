@@ -31,13 +31,15 @@ jobs:
           song=${{ matrix.song }}; if [ $song = context ]; then key="A minor"; else key="D minor"; fi
           "$AI" part --seed 1 --instrument bass --steps 1 --bits 8 --models try/models --download --output try/first.wav try/context.wav | tail -n 1 | sed 's/^/DEBUG first /'
           run() { name=$1; file=$2; shift 2; "$AI" part --tempo 120 --beats 4 --bits 8 --steps 30 --shift 3 --models try/models --output try/out/$name.wav "$@" try/$file.wav >log || true; echo "DEBUG $name $(tail -n 1 log)"; }
-          for seed in 1 2 3 4; do
-            for what in plain key loud both; do
-              file=$song; extra=()
-              case $what in loud|both) file=$song-loud;; esac
-              case $what in key|both) extra=(--key "$key");; esac
-              run "$song-bass-$what-$seed" $file --instrument bass --description "warm electric bass guitar that follows the root notes of the chords, steady groove" --seed $seed ${extra[@]+"${extra[@]}"}
-              run "$song-keyboard-$what-$seed" $file --instrument keyboard --description "electric piano playing the chords of the song" --seed $seed ${extra[@]+"${extra[@]}"}
+          for seed in 1 2 3 4 5 6 7 8; do
+            for instrument in bass keyboard strings; do
+              case $instrument in
+                bass) text="warm electric bass guitar that follows the root notes of the chords, steady groove";;
+                keyboard) text="electric piano playing the chords of the song";;
+                strings) text="slow warm string section holding the chords of the song";;
+              esac
+              export TRY_EARLY=$PWD/try/out/$song-$instrument-early-$seed
+              run "$song-$instrument-end-$seed" $song --instrument $instrument --description "$text" --seed $seed
             done
           done
       - if: always()

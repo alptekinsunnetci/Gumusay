@@ -133,6 +133,14 @@ public struct Accompaniment {
         let latents = try write(request, conditions: conditions, context: context, old: old) { try progress(hearing + (playing - hearing) * $0) }
         Memory.clearCache()
         let part = try sound(latents) { try progress(playing + (1 - playing) * $0) }
+        if let folder = ProcessInfo.processInfo.environment["TRY_EARLY"] {
+            for (step, guess) in Early.guesses {
+                let early = try sound(guess) { _ in }.prefix(2 * length)
+                // One channel at 6 kHz is enough to look at the notes below 2 kHz.
+                let small = stride(from: 0, to: early.count - 16, by: 16).map { at in (0..<16).reduce(Float(0)) { $0 + early[at + $1] } / 16 }
+                try small.withUnsafeBytes { try Data($0).write(to: URL(filePath: "\(folder)-\(step).f32")) }
+            }
+        }
         let new = Array(part.prefix(2 * length))
         guard let rewriting, let old else { return Self.level(new, with: song) }
         // What goes on from the old part is as loud as that.
@@ -327,7 +335,9 @@ public struct Accompaniment {
             try progress(Double(step) / Double(request.steps))
             let time = MLXArray([now, now]), both = concatenated([state, state], axis: 0).asType(.bfloat16)
             let velocity = model(both, timestep: time, timestepR: time, contextLatents: surroundings, cache: cache).asType(.float32)
-            state = state - guide(wanted: velocity[..<1], unasked: velocity[1...]) * (now - next)
+            let change = guide(wanted: velocity[..<1], unasked: velocity[1...])
+            if [2, 4, 6, 8, 11, 15].contains(step + 1) { let guess = state - change * now; eval(guess); Early.guesses.append((step + 1, guess)) }
+            state = state - change * (now - next)
             if let old, let kept, step < request.steps / 2 {
                 state = which(kept, next * noise + (1 - next) * old.latents, state)
             }
@@ -362,3 +372,5 @@ struct Guide {
         return wanted + (strength - 1) * sideways
     }
 }
+
+enum Early { nonisolated(unsafe) static var guesses: [(Int, MLXArray)] = [] }

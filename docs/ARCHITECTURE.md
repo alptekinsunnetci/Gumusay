@@ -22,6 +22,8 @@ Two rules shape the design:
 
 All times are in seconds. A project has a tempo and changes of it, each of which begins with a bar and lasts until the next. `TempoMap` puts them together and says where bars, beats and quarter notes are; the ruler, the grid, the piano roll, the notes and the metronome of the engine all ask it. Audio does not follow the tempo unless its clip is told to, and then that of the place where it begins, while `Project.keepingBars` moves clips of notes and what is in them, so that they stay on their beats. Notes count quarter notes from the beginning of their clip, or of what was cut from it (`Project.origin`), so a clip that moves into another tempo gets longer or shorter. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
 
+The metronome is that of Tracktion Engine, which only stresses the first beat of a bar. `engine/click_groups.cmake` changes four places in its source when the engine is built, so that it asks `gumusayClickLevel` how loud each beat is, and stops the build if these places look different one day. The groups belong to a signature and are saved with the project.
+
 A project on disk is a folder that the Finder shows as one file:
 
 | In `Name.gumusay` | Contents |

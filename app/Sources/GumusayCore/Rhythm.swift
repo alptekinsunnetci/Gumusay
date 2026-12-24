@@ -179,6 +179,7 @@ extension Project {
     /// signature fits.
     public mutating func fill(_ id: UUID, with rhythm: Rhythm) {
         guard let clip = clip(id), clip.hasNotes else { return }
+        countLike(rhythm)
         let heard = heardQuarters(of: clip)
         setNotes(rhythm.notes(tempoMap, origin: origin(of: clip), first: heard.lowerBound, last: heard.upperBound), of: id)
     }

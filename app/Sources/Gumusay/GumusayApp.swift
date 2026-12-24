@@ -235,6 +235,7 @@ private struct ProjectCommands: Commands {
                 .keyboardShortcut("-", modifiers: [.command, .option]).disabled(session.isRecording)
             Button(L("Daha hızlı çal")) { session.setPracticeSpeed(PracticeSpeed.next(to: session.practiceSpeed, faster: true)) }
                 .keyboardShortcut("+", modifiers: [.command, .option]).disabled(session.isRecording)
+            TrainerItems(session: session)
             Divider()
             Button(L("Tempo ve ölçü…")) { session.showsTempo = true }.keyboardShortcut("t", modifiers: [.command, .option])
             Button(L("Buradan sonra başka tempo…")) {
@@ -307,6 +308,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let style = CommandLineTool.value(of: "--band", arguments) { session.askBand(style: style) }
             if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
+            if arguments.contains("--trainer") { session.askingTrainer = true }
+            if arguments.contains("--train") { session.train(LoopTrainer(first: 0.5, goal: 1, step: 0.25, rounds: 1)) }
+            if arguments.contains("--tempo") { session.showsTempo = true }
             if arguments.contains("--transpose") { session.showsTranspose = true }
             if arguments.contains("--lyrics") { StemSplitter.shared.askingLyrics = session.lyricsQuestion }
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),

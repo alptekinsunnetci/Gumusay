@@ -19,6 +19,8 @@ final class Stretcher {
     private var made: [StretchedFile: Project.AudioFile] = [:]
     /// What the project needs, with the original files.
     private var wanted: [StretchedFile: URL] = [:]
+    /// What will be needed next. Nobody waits for it.
+    private var later: [StretchedFile: URL] = [:]
     private var running: [StretchedFile: Cancellation] = [:]
     private var start: Task<Void, Never>?
     private let store = StretchStore()
@@ -33,20 +35,26 @@ final class Stretcher {
     /// What is still being made.
     var waiting: Set<StretchedFile> { Set(wanted.keys.filter { made[$0] == nil && !failed.contains($0) }) }
 
-    /// Starts to make what the project needs and stops with the rest.
-    func prepare(_ project: Project) {
-        wanted = Dictionary(uniqueKeysWithValues: project.stretchedFiles.compactMap { stretched in
-            project.file(stretched.file).map { (stretched, $0.url) }
-        })
-        for (stretched, cancellation) in running where wanted[stretched] == nil { cancellation.cancel() }
-        failed.formIntersection(wanted.keys)
+    /// Starts to make what the project needs and stops with the rest. After
+    /// that it makes what the others need.
+    func prepare(_ project: Project, then others: [Project] = []) {
+        wanted = Self.files(of: project)
+        later = others.reduce(into: [:]) { $0.merge(Self.files(of: $1)) { $1 } }.filter { wanted[$0.key] == nil }
+        for (stretched, cancellation) in running where wanted[stretched] == nil && later[stretched] == nil { cancellation.cancel() }
+        failed.formIntersection(Set(wanted.keys).union(later.keys))
         start?.cancel()
-        guard !waiting.isEmpty else { return }
+        guard !waiting.isEmpty || !next.isEmpty else { return }
         // While a tempo is being chosen there is another one all the time.
         start = Task {
             try? await Task.sleep(for: .seconds(0.25))
             if !Task.isCancelled { makeNext() }
         }
+    }
+
+    private var next: [StretchedFile] { later.keys.filter { made[$0] == nil && !failed.contains($0) }.sorted { $0.stretch.speed < $1.stretch.speed } }
+
+    private static func files(of project: Project) -> [StretchedFile: URL] {
+        Dictionary(uniqueKeysWithValues: project.stretchedFiles.compactMap { stretched in project.file(stretched.file).map { (stretched, $0.url) } })
     }
 
     /// The project as the engine can play it now.
@@ -62,8 +70,8 @@ final class Stretcher {
     }
 
     private func makeNext() {
-        for stretched in waiting where running[stretched] == nil && running.count < Self.atOnce {
-            guard let source = wanted[stretched] else { continue }
+        for stretched in Array(waiting) + next where running[stretched] == nil && running.count < Self.atOnce {
+            guard let source = wanted[stretched] ?? later[stretched] else { continue }
             let cancellation = Cancellation(), store = store
             running[stretched] = cancellation
             Task {

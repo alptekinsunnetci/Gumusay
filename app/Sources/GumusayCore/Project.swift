@@ -315,6 +315,8 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var lyrics: [LyricLine] = []
     /// What the knobs of a MIDI controller move here.
     public internal(set) var knobs: [KnobLink] = []
+    /// How bars are counted, at most one for each signature.
+    public internal(set) var barGroups: [BarGroups] = []
 
     public init() {}
 
@@ -341,6 +343,8 @@ public struct Project: Codable, Equatable, Sendable {
         lyrics = try values.decodeIfPresent([LyricLine].self, forKey: .lyrics)?.filter { !$0.words.isEmpty && $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
         // New in version 0.54.
         knobs = try values.decodeIfPresent([KnobLink].self, forKey: .knobs)?.filter(\.knob.canBeLinked) ?? []
+        // New in version 0.59.
+        barGroups = try values.decodeIfPresent([BarGroups].self, forKey: .barGroups)?.filter(\.isValid) ?? []
     }
 
     public static let shortestClip = 0.01
@@ -363,7 +367,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// recorded or added meanwhile but are not used.
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
-            && tempoChanges == other.tempoChanges && intonation == other.intonation
+            && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
             && sections == other.sections && chords == other.chords && lyrics == other.lyrics
     }
 

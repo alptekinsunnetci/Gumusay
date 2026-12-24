@@ -79,6 +79,8 @@ Metronomsuz çalanlar yer yer hızlanır, yavaşlar. Gümüşay bunu duyarsa **�
 
 Şarkının temposu ve ölçüsü yolda değişebilir. Çalma çizgisini yeni bölümün başına koyun, **Çalma > Buradan sonra başka tempo…** (⌥⇧⌘T) komutunu seçin ve tempoyu yazın. Tempo penceresi bütün değişiklikleri, cetvel de yerlerini gösterir; metronom, ızgara ve notalar onlara uyar. Bölümleri taşır veya çoğaltırsanız tempoları da birlikte gider. Değişiklikler MIDI ve DAWproject dosyalarıyla başka programlara gider, oradan da gelir.
 
+5/8, 7/8, 9/8, 10/8 gibi ölçülerde metronom vuruş gruplarını vurgulayabilir, örneğin 2 + 2 + 2 + 3: tempo penceresinden seçin. Hızlı usullerde yalnız grup başlarını çaldırabilirsiniz. Aksak gibi bir ritimle başlarsanız grupları kendiliğinden seçilir.
+
 ### Hız ve perde
 
 Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de incelip kalınlaşabilir: klibin menüsündeki **Hız ve perde…** (⌥⌘E) ikisini de ayarlar. ⌥ basılıyken klibin sağ kenarını sürüklerseniz ses yeni uzunluğa yayılır. Projenin temposuna uyan bir klibin vuruşları, tempoyu değiştirdiğinizde de ızgarada kalır.
@@ -90,6 +92,8 @@ Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsü
 ### Yavaş çalışma
 
 Çal düğmesinin yanındaki kaplumbağa bütün şarkıyı yavaşlatır: yarı hıza kadar iner, perde aynı kalır; daha hızlı çalmak da olur. ⌥⌘− ve ⌥⌘+ bir adım değiştirir. Metronom, notalar ve döngü de uyar, böylece zor bir yeri tekrar tekrar çalışabilirsiniz: şarkıyı stem'lere ayırın, kendi enstrümanınızı susturun, akorları buldurun, dört ölçüyü döngüye alın ve %70 hızda birlikte çalın. Projeniz değişmez. Kayıt ve dışa aktarma şarkının kendi hızına döner; yanınıza alacağınız bir dosya için dışa aktarma penceresinde çalışma hızını seçebilirsiniz.
+
+Döngü kendiliğinden de hızlanabilir: aynı yerdeki **Döngüyü hızlanarak çal…** ilk ve son hızı, her seferinde ne kadar ve kaç turda bir hızlanacağını sorar. Kaplumbağanın yanındaki sayı nerede olduğunuzu gösterir.
 
 ### Kanallar
 
@@ -299,6 +303,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.56 | Bütün klavye kısayolları bir pencerede | Yayımlandı |
 | 0.57 | Hazır akor yürüyüşleri ve 24 tarzda eşlik eden orkestra | Yayımlandı |
 | 0.58 | Döngü ve sesler için, onları şarkıya uyduran bir tarayıcı | Yayımlandı |
+| 0.59 | 9/8 ve başka usuller için metronom, hızlanan döngü | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

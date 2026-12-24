@@ -584,7 +584,7 @@
 "Bunu yapamadım. Başka türlü söylemeyi deneyin veya ne yapabildiğime bakın." = "I could not do that. Try other words, or see what I can do.";
 "Döngü: %ld. ölçüden %ld. ölçünün sonuna" = "Loop from bar %ld to the end of bar %ld";
 "Döngüyü kapat" = "Turn the loop off";
-"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Kanalları dengeletebilir veya yeni bir parti isteyebilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, tempo, sections, the loop, or a fade at the beginning or the end. You can also have the tracks balanced or ask for a new part. First it shows what it understood; nothing changes before you agree.";
+"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Kanalları dengeletebilir, yeni bir parti veya ikinci ses isteyebilir, perdeyi ve zamanlamayı düzelttirebilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, tempo, sections, the loop, or a fade at the beginning or the end. You can also have the tracks balanced, ask for a new part or harmony voices, and have pitch and timing corrected. First it shows what it understood; nothing changes before you agree.";
 "Kanalları dinleyip dengele (pencerede onaylarsınız)" = "Listen to the tracks and balance them (you confirm it in a window)";
 "Kanalı sil: %@" = "Delete track: %@";
 "Nakaratı bir kez daha çal, bası biraz kıs" = "Play the chorus once more and turn the bass down a little";
@@ -659,3 +659,7 @@
 "“%@” ile kim söylesin?" = "Who sings along with “%@”?";
 "“%@” için ikinci ses söyleniyor…" = "Singing along with “%@”…";
 "“%@” için ikinci ses yapılamadı." = "The harmony voices for “%@” could not be made.";
+"Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir." = "This only works on tracks with recorded sound.";
+"Perdeyi düzelt: %@ (pencerede onaylarsınız)" = "Correct the pitch: %@ (you confirm it in a window)";
+"Zamanlamayı düzelt: %@ (pencerede onaylarsınız)" = "Correct the timing: %@ (you confirm it in a window)";
+"İkinci ses ekle: %@ (pencerede onaylarsınız)" = "Add harmony voices: %@ (you confirm it in a window)";

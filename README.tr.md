@@ -115,7 +115,7 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 ## Ne yapacağını söyleme
 
-**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi veya yeni bir partiyi de başlatır; onlar için alıştığınız pencere açılır.
+**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde ve zamanlama düzeltmesini de başlatır (“vokal detone, düzelt”); onlar için alıştığınız pencere açılır.
 
 ![Asistan bir şeyi değiştirmeden önce ne anladığını gösteriyor](docs/images/assistant-tr.png)
 
@@ -190,6 +190,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.27 | Vokaller doğru perdede | Yayımlandı |
 | 0.28 | Davullar ve gitarlar zamanında | Yayımlandı |
 | 0.29 | Kendi sesinizden ikinci sesler | Yayımlandı |
+| 0.30 | Asistan perdeyi ve zamanlamayı düzeltir, ikinci ses ekler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

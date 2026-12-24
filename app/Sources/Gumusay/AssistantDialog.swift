@@ -40,7 +40,7 @@ struct AssistantDialog: View {
             } else if let plan {
                 PlanView(plan: plan, project: session.project)
             } else {
-                Text(L("Düzey, yön, susturma, solo, efekt, kanal adı, tempo, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Kanalları dengeletebilir veya yeni bir parti isteyebilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez."))
+                Text(L("Düzey, yön, susturma, solo, efekt, kanal adı, tempo, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Kanalları dengeletebilir, yeni bir parti veya ikinci ses isteyebilir, perdeyi ve zamanlamayı düzelttirebilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if !downloaded, splitter.work == nil {

@@ -1865,8 +1865,25 @@ extension Session {
             question.wish = (instrument, style)
             StemSplitter.shared.askingPart = question
         case .balance: Task { await balanceTracks() }
+        case .correctPitch(let track):
+            // The one that is selected, or else the longest.
+            let clips = audioClips(of: [track])
+            if let clip = clips.first(where: { selection.contains($0.id) }) ?? clips.max(by: { $0.length < $1.length }) { askTuning(for: clip.id) }
+        case .correctTiming(let tracks):
+            let clips = audioClips(of: tracks)
+            selection = Set(clips.map(\.id))
+            if let first = clips.first { askTiming(for: first.id) }
+        case .addHarmony(let track):
+            let clips = audioClips(of: [track])
+            selection = Set(clips.map(\.id))
+            if let first = clips.first { askHarmony(for: first.id) }
         default: break
         }
+    }
+
+    /// Those that are heard.
+    private func audioClips(of tracks: [UUID]) -> [Project.Clip] {
+        project.tracks.filter { tracks.contains($0.id) }.flatMap(\.clips).filter { !$0.hasNotes && !$0.mute }
     }
 
     struct BalanceQuestion: Identifiable {

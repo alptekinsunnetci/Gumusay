@@ -86,12 +86,11 @@ final class AssistantExamTests: XCTestCase {
     }
 
     // The first two were there while the text for the model was written. The
-    // other two were written afterwards; when they were asked for the first
-    // time, 35 of 40 answers were right.
+    // other two were written afterwards.
     private static let exams = [
         Exam(name: "Turkish, known", project: AssistantTests.project(bpm: 96, bars: 32, [
             AssistantTests.track("Vokal"), AssistantTests.track("Geri Vokal", -6), AssistantTests.track("Davul", -3), AssistantTests.track("Bas", -2, "compressor"), AssistantTests.track("Gitar", -5, pan: -0.3), AssistantTests.track("Piyano", -8, mute: true),
-        ], [("Giriş", 1), ("Kıta", 5), ("Nakarat", 13), ("Köprü", 21), ("Bitiş", 25)]), selected: 3, requests: #"""
+        ], [("Giriş", 1), ("Kıta", 5), ("Nakarat", 13), ("Köprü", 21), ("Bitiş", 25)], all: true), selected: 3, requests: #"""
             ~bası biraz kıs | {"do":"quieter","tracks":["Bas"],"db":2}
             vokali 3 dB aç | {"do":"louder","tracks":["Vokal"],"db":3}
             davulu -6 dB yap | {"do":"set_volume","tracks":["Davul"],"db":-6}
@@ -140,10 +139,13 @@ final class AssistantExamTests: XCTestCase {
             ~gitarı sola, piyanoyu sağa yasla | {"do":"pan","tracks":["Gitar"],"to":-50},{"do":"pan","tracks":["Piyano"],"to":50}
             ~vokal dışındaki kanalları biraz kıs | {"do":"quieter","all_except":["Vokal"],"db":2}
             trompet kanalını sustur | {"do":"none"}
+            vokal detone olmuş, düzelt | {"do":"tune","track":"Vokal"}
+            davulun ritmi kaymış, vuruşlara oturt | {"do":"fix_timing","tracks":["Davul"]}
+            vokale ikinci ses ekle | {"do":"add_harmony","track":"Vokal"}
             """#),
         Exam(name: "English, known", project: AssistantTests.project(bpm: 128, bars: 16, [
             AssistantTests.track("Kick", -4), AssistantTests.track("Snare", -6), AssistantTests.track("Lead Vox", -3, "reverb"), AssistantTests.track("Synth Pad", -9), AssistantTests.track("Strings", -10),
-        ], []), requests: #"""
+        ], [], all: true), requests: #"""
             ~make the lead vocal louder | {"do":"louder","tracks":["Lead Vox"],"db":4}
             add some echo to the synth pad | {"do":"add_effect","tracks":["Synth Pad"],"effect":"delay"}
             ~pan the strings slightly left | {"do":"pan","tracks":["Strings"],"to":-30}
@@ -155,11 +157,13 @@ final class AssistantExamTests: XCTestCase {
             remove the reverb from the vocals and turn them up by 2 dB | {"do":"remove_effect","tracks":["Lead Vox"],"effect":"reverb"},{"do":"louder","tracks":["Lead Vox"],"db":2}
             mute everything except the drums | {"do":"mute","all_except":["Kick","Snare"]}
             fade in over the first two bars | {"do":"fade_in","bars":2}
+            autotune the vocals | {"do":"tune","track":"Lead Vox"}
+            tighten up the timing of the snare | {"do":"fix_timing","tracks":["Snare"]}
             """#),
         Exam(name: "Turkish, new", project: AssistantTests.project(bpm: 84, bars: 40, [
             AssistantTests.track("Ana Ses", -1), AssistantTests.track("Koro 1", -7, pan: -0.4), AssistantTests.track("Koro 2", -7, pan: 0.4), AssistantTests.track("Kick", -4), AssistantTests.track("Trampet", -5), AssistantTests.track("Hi-hat", -12),
             AssistantTests.track("Bas Gitar", -5), AssistantTests.track("Ritim Gitar", -9), AssistantTests.track("Org", -11, pan: 0.6),
-        ], [("Intro", 1), ("Verse 1", 5), ("Nakarat", 13), ("Verse 2", 21), ("Nakarat 2", 29), ("Outro", 37)]), requests: #"""
+        ], [("Intro", 1), ("Verse 1", 5), ("Nakarat", 13), ("Verse 2", 21), ("Nakarat 2", 29), ("Outro", 37)], all: true), requests: #"""
             koroları 3 dB kıs | {"do":"quieter","tracks":["Koro 1","Koro 2"],"db":3}
             ~kick biraz daha duyulsun | {"do":"louder","tracks":["Kick"],"db":2}
             ~ritim gitarı sola yasla | {"do":"pan","tracks":["Ritim Gitar"],"to":-50}
@@ -183,10 +187,15 @@ final class AssistantExamTests: XCTestCase {
             bana pizza söyle | {"do":"none"}
             9 ile 12. ölçüler arasını döngüye al | {"do":"loop_bars","from":9,"to":12}
             hepsini 2 dB kıs | {"do":"quieter","tracks":["Master"],"db":2} | {"do":"quieter","tracks":["Ana Ses","Koro 1","Koro 2","Kick","Trampet","Hi-hat","Bas Gitar","Ritim Gitar","Org"],"db":2}
+            ana ses yer yer yanlış perdeden söylüyor, toparla | {"do":"tune","track":"Ana Ses"}
+            bas gitar vuruşların gerisinde kalıyor, tam zamanında çalsın | {"do":"fix_timing","tracks":["Bas Gitar"]}
+            ana sese bir üçlü üstten eşlik eden ses yap | {"do":"add_harmony","track":"Ana Ses"}
+            ana sesi çiftle | {"do":"add_harmony","track":"Ana Ses"}
+            ritim gitarı ızgaraya oturt ve biraz reverb ver | {"do":"fix_timing","tracks":["Ritim Gitar"]},{"do":"add_effect","tracks":["Ritim Gitar"],"effect":"reverb"}
             """#),
         Exam(name: "English, new", project: AssistantTests.project(bpm: 140, bars: 32, [
             AssistantTests.track("Vocals", -2, "reverb"), AssistantTests.track("Drums", -3), AssistantTests.track("Bass", -5), AssistantTests.track("Keys", -8), AssistantTests.track("Guitar Solo", -6),
-        ], [("Intro", 1), ("Verse", 5), ("Chorus", 13), ("Bridge", 21)]), requests: #"""
+        ], [("Intro", 1), ("Verse", 5), ("Chorus", 13), ("Bridge", 21)], all: true), requests: #"""
             ~turn the drums down a lot | {"do":"quieter","tracks":["Drums"],"db":8}
             make the keys wider with a chorus effect | {"do":"add_effect","tracks":["Keys"],"effect":"chorus"}
             kill the bridge | {"do":"delete_section","section":"Bridge"}
@@ -204,6 +213,11 @@ final class AssistantExamTests: XCTestCase {
             what time is it | {"do":"none"}
             make the whole song 1 dB quieter | {"do":"quieter","tracks":["Master"],"db":1} | {"do":"quieter","tracks":["Vocals","Drums","Bass","Keys","Guitar Solo"],"db":1}
             play the chorus twice and speed it up to 145 | {"do":"repeat_section","section":"Chorus"},{"do":"tempo","bpm":145}
+            the singer is a bit flat, can you fix that | {"do":"tune","track":"Vocals"}
+            quantize the drums | {"do":"fix_timing","tracks":["Drums"]}
+            give the vocals a harmony a third above | {"do":"add_harmony","track":"Vocals"}
+            the bass is rushing, put it on the beat | {"do":"fix_timing","tracks":["Bass"]}
+            double the lead vocals | {"do":"add_harmony","track":"Vocals"}
             """#),
     ]
 }

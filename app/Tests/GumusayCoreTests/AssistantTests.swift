@@ -12,8 +12,8 @@ final class AssistantTests: XCTestCase {
         return track
     }
 
-    /// The first track has a sound of so many bars.
-    static func project(bpm: Double, bars: Int, _ tracks: [Project.Track], _ sections: [(String, Int)]) -> Project {
+    /// The first track has a sound of so many bars, or all of them.
+    static func project(bpm: Double, bars: Int, _ tracks: [Project.Track], _ sections: [(String, Int)], all: Bool = false) -> Project {
         var project = Project()
         project.tempo = Tempo(bpm: bpm, beats: 4, unit: 4)
         let file = project.addFile("/a.wav", length: Double(bars) * project.tempo.bar)
@@ -21,6 +21,7 @@ final class AssistantTests: XCTestCase {
         let clips = project.tracks[0].clips
         project.tracks = tracks
         project.tracks[0].clips = clips
+        if all { for row in tracks.indices.dropFirst() { project.tracks[row].clips = clips.map { $0.copy() } } }
         for (name, bar) in sections { project.addSection(name, at: Double(bar - 1) * project.tempo.bar) }
         return project
     }
@@ -36,6 +37,19 @@ final class AssistantTests: XCTestCase {
     }
 
     // MARK: What it answers
+
+    func testSungAndPlayed() {
+        XCTAssertEqual(done(#"[{"do":"tune","track":"Vokal"}]"#).plan.commands, [.correctPitch(ids[0])])
+        XCTAssertEqual(done(#"[{"do":"add_harmony","track":"Vokal"}]"#).plan.commands, [.addHarmony(ids[0])])
+        // Nothing was recorded on the others.
+        let (same, plan) = done(#"[{"do":"fix_timing","tracks":["Vokal","Bas"]}]"#)
+        XCTAssertEqual(plan.commands, [.correctTiming([ids[0]])])
+        XCTAssertEqual(same, song)
+        XCTAssertTrue(plan.commands.allSatisfy(\.asks))
+        XCTAssertEqual(plan.lines(in: song).count, 1)
+        XCTAssertEqual(done(#"[{"do":"tune","track":"Bas"}]"#).plan.commands, [])
+        XCTAssertEqual(done(#"[{"do":"tune","track":"Bas"}]"#).plan.problems.count, 1)
+    }
 
     func testLevelsAndPans() {
         let (new, plan) = done(#"[{"do":"louder","tracks":["Bas","Vokal"],"db":3},{"do":"quieter","tracks":["Master"],"db":1.5},{"do":"set_volume","tracks":["Piyano"],"db":-7},{"do":"pan","tracks":["Bas"],"to":-250}]"#)
@@ -164,7 +178,7 @@ final class AssistantTests: XCTestCase {
     /// Every command in the examples and rules is one that the app knows.
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "tempo", "repeat_section", "delete_section", "loop_section",
-                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none"])
+                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony"])
         var allowed: Set<String> = []
         for form in Assistant.forms(for: song) {
             let words = form.dropFirst(#"{"do":""#.count).prefix { $0 != "\"" }

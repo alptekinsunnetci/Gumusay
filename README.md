@@ -63,6 +63,8 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 **File > Export…** (⌘E) writes the song as WAV with 24 bits or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
 
+**File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. **File > Open…** also opens DAWproject files from them. Effects and instruments are not exchanged yet.
+
 ## Projects
 
 A project is one file in the Finder, `Name.gumusay`. It contains all of its audio, so you can move it to another Mac or back it up as it is. Changes to tracks, clips and effects can be undone, and if the app ever quits unexpectedly, it offers your unsaved work the next time you open it.
@@ -100,7 +102,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.3.2 | Audio to MIDI | Released |
 | 0.4 | Parts written by an AI that hears the project | Released |
 | 0.5 | Mastering to a target loudness, M4A export | Released |
-| 1.0 | DAWproject exchange, notarized app | Planned |
+| 0.6 | DAWproject exchange with other programs | Released |
+| 1.0 | Notarized app | Planned |
 
 ## Building
 

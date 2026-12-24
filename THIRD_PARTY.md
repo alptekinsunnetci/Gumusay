@@ -10,6 +10,7 @@ Apart from the files in the next section, the build downloads the sources. The a
 | [Basic Pitch](https://github.com/spotify/basic-pitch) (commit fa5997a), Copyright 2022 Spotify AB | [Apache-2.0](LICENSES/basic-pitch.txt) | Finding notes in `app/Sources/GumusayCore/NoteFinder.swift`, written anew in Swift |
 | [mlx-ace-step-swift](https://github.com/xocialize/mlx-ace-step-swift) (commit fc9e4be), © 2026 Dustin Nielson (xocialize) | [MIT](LICENSES/mlx-ace-step-swift.txt) | The layers of ACE-Step in `ai/Sources/ACEStep`, with changes |
 | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (commit 2e59c9d), © 2026 ACEStep | [MIT](LICENSES/ace-step.txt) | How the model is asked for a part, in `ai/Sources/ACEStep/Accompaniment.swift`, written anew in Swift |
+| [DAWproject](https://github.com/bitwig/dawproject), © Bitwig GmbH | [MIT](LICENSES/dawproject.txt) | The example of the format, in the test `app/Tests/GumusayCoreTests/DAWProjectTests.swift` |
 
 ## Audio engine
 

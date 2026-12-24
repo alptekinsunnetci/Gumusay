@@ -94,6 +94,12 @@ The engine mixes the project into a WAV file in floating point, so nothing is cu
 
 The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bursts of noise and a mix, at 22 to 96 kHz.
 
+### DAWproject
+
+`DAWProject` turns a `Project` into the XML of [DAWproject 1.0](https://github.com/bitwig/dawproject) and back; `DAWProjectFile` packs it with the audio as WAV files. Times in the arrangement are in beats, those within an audio clip in seconds. The format has no level for clips, so a clip with one gets a copy of its audio. Automation of the volume is a curve in the format's linear scale and gets points in between.
+
+Other programs nest more than Gümüşay does, so reading flattens: clips within clips show only their part, loops become clips one after the other, and the level of a group goes to its tracks. There is no time stretching yet, so audio that follows a tempo plays at its own speed. `Imported.losses` says what could not be taken over, and the app shows it. The files that are written are valid by the XSD of the format.
+
 ## Updates
 
 `UpdateClient` reads the newest release from GitHub and downloads its disk image. `UpdateInstaller` copies the app out of the image, checks it, and swaps it with the installed app in a single rename. `Updater` (the window) and `--self-update` (the command line) run the same steps.

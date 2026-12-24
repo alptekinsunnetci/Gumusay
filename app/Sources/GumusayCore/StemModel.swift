@@ -85,6 +85,8 @@ public struct StemStore: Sendable {
     public let stems: URL
     /// What the AI wrote itself.
     public let parts: URL
+    /// The audio of projects from other programs.
+    public let imports: URL
     /// What the model for notes heard; macOS may clear this folder.
     private let heard: URL
 
@@ -92,6 +94,7 @@ public struct StemStore: Sendable {
         models = folder.appending(path: "Models")
         stems = folder.appending(path: "Stems")
         parts = folder.appending(path: "Parts")
+        imports = folder.appending(path: "Imports")
         heard = caches.appending(path: "Notes")
     }
 

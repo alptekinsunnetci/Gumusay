@@ -28,6 +28,7 @@ import GumusayEngine
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that
 ///   --save=<project>           saves the project there
+///   --exchange=<file>          exports the project as DAWproject
 ///   --export[=<file>]          exports the song as WAV or M4A, or asks how;
 ///   --target=<name>            as loud as that: streaming, loud, broadcast
 ///

@@ -74,6 +74,33 @@ final class SoundFileTests: XCTestCase {
         XCTAssertLessThan(meter.truePeak, -0.5)
     }
 
+    /// The project as another program gets it, and gives it back.
+    func testExchange() throws {
+        let sound = try mix(rate: 44100, level: 0.5), file = folder.appending(path: "Şarkı.dawproject")
+        var project = Project()
+        project.addTrack(name: "Bas", file: project.addFile(sound.path, length: 2))
+        project.splitClips([], at: 1)
+        project.setGain({ _ in 12 }, clips: [project.tracks[0].clips[1].id])
+        for _ in 0..<2 { // the second time it replaces the file
+            try DAWProjectFile.write(project, title: "Şarkı", version: "1", to: file)
+        }
+        let imports = folder.appending(path: "imports")
+        let new = try DAWProjectFile.read(file, into: imports) { _ in Project.Effect(plugin: "x", name: "x") }
+        XCTAssertEqual(new.losses, [])
+        let clips = new.project.clips
+        XCTAssertEqual(clips.map(\.start), [0, 1])
+        XCTAssertEqual(clips.map(\.length), [1, 1])
+        XCTAssertEqual(clips.map(\.gain), [0, 0], "it is in the audio")
+        for (clip, level) in zip(clips, [0.5, 0.5 * pow(10, 12 / 20.0)]) {
+            let sound = try read(XCTUnwrap(new.project.file(XCTUnwrap(clip.file))).url).sound
+            XCTAssertEqual(Double(sound.floatChannelData![0][25]), level * sin(2 * .pi * 440 * 25 / 44100), accuracy: 0.001)
+        }
+
+        try Data("no archive".utf8).write(to: file)
+        XCTAssertThrowsError(try DAWProjectFile.read(file, into: folder.appending(path: "bad")) { _ in Project.Effect(plugin: "x", name: "x") })
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "bad").path))
+    }
+
     func testAFileThatIsNoSound() throws {
         let bad = folder.appending(path: "bad.wav"), file = folder.appending(path: "song.wav")
         try Data("no sound".utf8).write(to: bad)

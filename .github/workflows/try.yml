@@ -3,6 +3,7 @@ on: { push: { branches: [try/parts] } }
 permissions: { contents: read }
 jobs:
   ours:
+    strategy: { fail-fast: false, matrix: { song: [context, context2] } }
     runs-on: macos-26
     timeout-minutes: 90
     steps:
@@ -19,23 +20,26 @@ jobs:
       - run: bash scripts/build-ai.sh
       - run: |
           mkdir -p try/out; python3 try/song.py; python3 try/song2.py
+          python3 - <<'END'
+          import wave, struct
+          for name in ("context", "context2"):
+              with wave.open(f"try/{name}.wav") as f: p, s = f.getparams(), struct.unpack(f"<{f.getnframes()}h", f.readframes(f.getnframes()))
+              top = max(map(abs, s)); print("DEBUG peak", name, top)
+              with wave.open(f"try/{name}-loud.wav", "wb") as f: f.setparams(p); f.writeframes(struct.pack(f"<{len(s)}h", *[round(v * 31000 / top) for v in s]))
+          END
           AI=build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai
+          song=${{ matrix.song }}; if [ $song = context ]; then key="A minor"; else key="D minor"; fi
           "$AI" part --seed 1 --instrument bass --steps 1 --bits 8 --models try/models --download --output try/first.wav try/context.wav | tail -n 1 | sed 's/^/DEBUG first /'
-          run() { name=$1; song=$2; shift 2; "$AI" part --tempo 120 --beats 4 --bits 8 --models try/models --output try/out/$name.wav "$@" try/$song.wav >log || true; echo "DEBUG $name $(tail -n 1 log)"; }
-          B="warm electric bass guitar that follows the root notes of the chords, steady groove"
-          # Something new in the third and fourth bar, once in a short part and once with nothing around it.
-          run again-old context2 --instrument bass --description "$B" --seed 1
-          run again-new context2 --instrument bass --description "$B" --seed 2 --part try/out/again-old.wav --new-from 4 --new-length 4
-          run again-all context2 --instrument bass --description "$B" --seed 2 --part try/out/again-old.wav --new-from 0 --new-length 16
-          for set in "50 1" "50 3" "30 3"; do set -- $set
-            for seed in 1 2 3; do
-              for song in context context2; do
-                run "$song-bass-$1-$2-$seed" $song --instrument bass --description "$B" --steps $1 --shift $2 --seed $seed
-                run "$song-keyboard-$1-$2-$seed" $song --instrument keyboard --description "electric piano playing the chords of the song" --steps $1 --shift $2 --seed $seed
-                [ $seed = 3 ] || run "$song-strings-$1-$2-$seed" $song --instrument strings --description "string section with long sustained chords" --steps $1 --shift $2 --seed $seed
-              done
+          run() { name=$1; file=$2; shift 2; "$AI" part --tempo 120 --beats 4 --bits 8 --steps 30 --shift 3 --models try/models --output try/out/$name.wav "$@" try/$file.wav >log || true; echo "DEBUG $name $(tail -n 1 log)"; }
+          for seed in 1 2 3 4; do
+            for what in plain key loud both; do
+              file=$song; extra=()
+              case $what in loud|both) file=$song-loud;; esac
+              case $what in key|both) extra=(--key "$key");; esac
+              run "$song-bass-$what-$seed" $file --instrument bass --description "warm electric bass guitar that follows the root notes of the chords, steady groove" --seed $seed ${extra[@]+"${extra[@]}"}
+              run "$song-keyboard-$what-$seed" $file --instrument keyboard --description "electric piano playing the chords of the song" --seed $seed ${extra[@]+"${extra[@]}"}
             done
           done
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: ours, path: "try/out" }
+        with: { name: "ours-${{ matrix.song }}", path: "try/out" }

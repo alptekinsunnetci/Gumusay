@@ -93,7 +93,7 @@ Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsü
 
 ### Kanallar
 
-Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar turuncu, baslar kırmızı gibi. Kanal menüsündeki **Renk** ile başka bir renk verebilirsiniz. Kanalı adından sürükleyerek yerini değiştirin, ⇧⌘D ile çoğaltın: kopyada aynı klipler, efektler, gönderimler ve otomasyon olur. **Klipsiz çoğalt** aynı sese sahip boş bir kanal açar; ikinci bir vokal veya gitar için uygundur.
+Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar turuncu, baslar kırmızı gibi. Kanal menüsündeki **Renk** ile başka bir renk verebilirsiniz. Kanalı adından sürükleyerek yerini değiştirin, ⇧⌘N ile çoğaltın: kopyada aynı klipler, efektler, gönderimler ve otomasyon olur. **Klipsiz çoğalt** aynı sese sahip boş bir kanal açar; ikinci bir vokal veya gitar için uygundur.
 
 ### Kopyalama
 

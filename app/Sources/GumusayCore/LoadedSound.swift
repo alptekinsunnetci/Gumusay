@@ -76,6 +76,12 @@ public struct LoadedSound: Sendable {
         channels = try VoiceShifter.shifted(channels, rate: rate, pitch: correction.pitch, shifts: correction.shifts, progress: progress)
     }
 
+    /// Turns the melody into another voice; every `number` sings a little
+    /// differently.
+    public mutating func sing(_ part: PitchCorrection, number: Int, progress: (Double) throws -> Void) throws {
+        channels = try VoiceShifter.voice(channels, rate: rate, part, number: number, progress: progress)
+    }
+
     /// As a WAV file with floating point.
     public func write(to file: URL) throws {
         let settings: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: channels.count,

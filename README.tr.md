@@ -45,6 +45,10 @@ Klip menüsündeki **Perdeyi düzelt…** (⌥⌘U) ne söylendiğini ve her not
 
 Düzeltilen sesin rengi, süresi ve nefesleri değişmez. Sonuç klibin yeni bir kaydı olur; ⌥↑ ve ⌥↓ onunla söylenen arasında geçer. Bir kayıttaki iki ses veya akorlar düzeltilemez, birkaç yarım tondan fazla taşınan nota da belli olur.
 
+### İkinci sesler
+
+**İkinci ses ekle…** (⇧⌘H) kendi sesinizi kendinize eşlik ettirir: üst üçlü veya beşli, alt üçlü veya altılı, ya da aynı ezgiyi bir kez daha söyleyen çift ses. Sesler tonda kalır; projede akorlar varsa onlara da uyar: ezgi akorun bir notasındaysa ikinci ses de akorun bir notasını söyler. Her biri kendi kanalında, ana sesten kısık, yana açılmış ve onun efektleriyle gelir; başka her kanal gibi karıştırır, keser, susturursunuz. Nefesler ve “s” sesleri onlarda daha hafiftir, böylece üst üste duyulmazlar. Yalnızca nakaratta ikinci ses istiyorsanız yalnızca onun kliplerini seçin.
+
 ### Zamanında çalmak
 
 Klip menüsündeki **Zamanlamayı düzelt…** (⇧⌥⌘U) davulun, gitarın veya piyanonun vuruşlarını ızgaraya oturtur. Gümüşay her vuruşun yerini duyar ve onlara uyan ızgarayı önerir (dörtlükten onaltılık üçlemeye kadar); ne kadar yaklaşacaklarına siz karar verirsiniz. Güçlü bir vuruşun hemen önündeki hafif vuruşlar ve iki çizgi arasında kalanlar yanlarındakilerle birlikte kayar. Her vuruşun başı kaydedildiği gibi kalır; özgün kayıt burada da klipte bir kayıt olarak durur.
@@ -185,6 +189,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.26 | Söylediğinizi projede yapan asistan | Yayımlandı |
 | 0.27 | Vokaller doğru perdede | Yayımlandı |
 | 0.28 | Davullar ve gitarlar zamanında | Yayımlandı |
+| 0.29 | Kendi sesinizden ikinci sesler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -51,6 +51,10 @@ To sing or play a passage until it is right, put the loop over it and record: th
 
 The corrected voice keeps its color, its length and its breaths. It becomes one more take of the clip, so ⌥↑ and ⌥↓ change between it and what was sung. Two voices or chords in one recording cannot be corrected, and moving a note by more than a few semitones is audible.
 
+### Harmony voices
+
+**Add Harmony Voices…** (⇧⌘H) lets your own voice sing along with itself: a third or a fifth above, a third or a sixth below, or the same melody once more as a double. The voices stay in the key, and if the project has chords, they follow them: on a note of the chord the second voice has one as well. Each comes on a track of its own, quieter than the lead, to one side and with its effects, so you can mix, cut and mute it like anything else. Breaths and s sounds are softer in them, so that you do not hear them several times. To have harmonies only in the chorus, select only its clips.
+
 ### Playing in time
 
 **Correct Timing…** in the menu of a clip (⇧⌥⌘U) moves the hits of drums, a guitar or a piano to the grid. Gümüşay hears where each hit is and suggests the grid that suits them, from quarter notes to sixteenth triplets, and you decide how far they go. Quiet strokes just before a loud one, such as in a flam, and hits between two lines move along with those around them. The attack of every hit stays exactly as it was recorded, and here as well the original stays in the clip as a take.
@@ -193,6 +197,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.26 | An assistant that changes the project as you tell it | Released |
 | 0.27 | Vocals in tune | Released |
 | 0.28 | Drums and guitars in time | Released |
+| 0.29 | Harmony voices from your own voice | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -129,6 +129,12 @@ This needs no model; all of it is in `GumusayCore` and runs in the app.
 
 It was measured with the 40 solo vocals of [Vocadito](https://zenodo.org/records/5578807) (CC BY 4.0), which two people annotated and which are not part of this repository. Where Gümüşay heard a pitch, 99 % of the moments were within half a semitone of the annotation and less than 0.4 % an octave away; it found 96 % of what was sung. Of 1987 notes, 47 % were more than a quarter of a semitone beside their note before the correction and 0.7 % after it. These numbers say that the notes are in tune, not how natural it sounds.
 
+### Harmony voices
+
+`HarmonyVoice.note` chooses the note for a note of the melody: so many steps up or down the scale, and if the melody is on a note of the chord, the nearest one of the chord instead. A minor key gets its raised seventh where the chord has it. The result is a `PitchCorrection` in which every note is chosen, so `VoiceShifter` sings it like a correction. `VoiceShifter.voice` also lets it wander by about a tenth of a semitone, delays it by 12 to 26 ms, and makes what has no pitch 9 dB quieter. `Project.addVoices` puts the voices below the lead, 8 dB quieter and with copies of its effects.
+
+With the 40 vocals of Vocadito, half of all moments were within 0.05 semitones of the wanted note and nine in ten within 0.14, with the wandering; at most 0.5 % were an octave off.
+
 ### Correcting timing
 
 `PlayedHit.all` finds the hits with the method of `gm_file_hits`, for recordings of any length. `TimingCorrection` chooses the grid that makes the hits most likely (a finer one explains more, but has more lines to choose from), gives each line its strongest hit, and lets all others move along. Hits outside the clip stay where they are, and none goes over its end.

@@ -125,6 +125,10 @@ Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve ya
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.
 
+### Söz videosu
+
+**Dosya > Söz videosu…** (⇧⌘E) YouTube, Instagram veya bir karaoke akşamı için MP4 dosyası yapar: sözler satır satır görünür, her söz söylenirken renkle dolar. Uzun aralardan sonra üç nokta sesin girişine kadar geri sayar. 16:9, kare veya 9:16 biçimini, arka plan için renkleri ya da kendi resminizi seçin; isterseniz akorlar da görünür. Vokal ayrı bir kanaldaysa, örneğin **Stem'lere ayır…** komutundan sonra, video vokalsiz de olabilir; söylemek başkalarına kalır. Size ait olmayan bir şarkının haklarına dikkat edin.
+
 ### Nota kâğıdı
 
 **Dosya > Nota kâğıdı…** (⇧⌘P) kanallarınızın notalarını dizeklere yazar; akorları, sözleri ve bölüm adlarını da ekler. Tek çalgı için parti de olur, hepsi için partisyon da. Yazdırın, PDF olarak kaydedin veya MusicXML olarak kaydedip MuseScore, Sibelius, Dorico ya da Finale'de sürdürün. Klarnet, trompet, alto saksafon ve korno için onların okuduğu sesten yazar. 9/8'de nota kirişleri vuruşların nasıl gruplandığını gösterir.
@@ -315,6 +319,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.60 | Nota kâğıdı: yazdırılacak partisyon ve partiler, MusicXML | Yayımlandı |
 | 0.61 | Nota kâğıdında makamlar, koma işaretleriyle | Yayımlandı |
 | 0.62 | Başka programların notalarını açma (MusicXML) | Yayımlandı |
+| 0.63 | Söz ve karaoke videoları | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

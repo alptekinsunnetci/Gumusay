@@ -58,6 +58,8 @@ import GumusayEngine
 ///                              wrote into a file
 ///   --sheet                    shows the words and the chords as on paper
 ///   --score                    shows the notes of the tracks as on paper
+///   --video                    shows how a video with the lyrics would look
+///   --video=<file>             writes one
 ///   --score=<file>             writes them into a PDF file, and as MusicXML
 ///   --chords                   finds the chords of the song
 ///   --notes                    turns the first track into notes, or asks

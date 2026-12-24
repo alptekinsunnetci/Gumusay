@@ -120,6 +120,12 @@ json.dump(document, open(sys.argv[1], "w"))
 END
 picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 
+# A video with the words: 1920 x 1080, as long as the song.
+picture video-en en 9 "--open=$WORK/Sheet.gumusay" --video
+picture video-file-en en "$OUT/lyrics.mp4" "--open=$WORK/Sheet.gumusay" "--video=$OUT/lyrics.mp4"
+afinfo "$OUT/lyrics.mp4" | grep -E "duration|Data format|bit rate"
+qlmanage -t -s 960 -o "$OUT" "$OUT/lyrics.mp4" || true
+
 # The knobs of a MIDI controller move the level, the pan and an effect.
 picture band-en en 9 --band=pop
 picture band-tr tr 9 --band=aksak

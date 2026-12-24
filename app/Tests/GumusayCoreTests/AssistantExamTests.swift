@@ -192,6 +192,8 @@ final class AssistantExamTests: XCTestCase {
             ana sese bir üçlü üstten eşlik eden ses yap | {"do":"add_harmony","track":"Ana Ses"}
             ana sesi çiftle | {"do":"add_harmony","track":"Ana Ses"}
             ritim gitarı ızgaraya oturt ve biraz reverb ver | {"do":"fix_timing","tracks":["Ritim Gitar"]},{"do":"add_effect","tracks":["Ritim Gitar"],"effect":"reverb"}
+            ana sesin s'leri çok keskin, yumuşat | {"do":"add_effect","tracks":["Ana Ses"],"effect":"de-esser"}
+            korolara de-esser koy | {"do":"add_effect","tracks":["Koro 1","Koro 2"],"effect":"de-esser"}
             """#),
         Exam(name: "English, seen", project: AssistantTests.project(bpm: 140, bars: 32, [
             AssistantTests.track("Vocals", -2, "reverb"), AssistantTests.track("Drums", -3), AssistantTests.track("Bass", -5), AssistantTests.track("Keys", -8), AssistantTests.track("Guitar Solo", -6),
@@ -218,6 +220,7 @@ final class AssistantExamTests: XCTestCase {
             give the vocals a harmony a third above | {"do":"add_harmony","track":"Vocals"}
             the bass is rushing, put it on the beat | {"do":"fix_timing","tracks":["Bass"]}
             double the lead vocals | {"do":"add_harmony","track":"Vocals"}
+            the vocals are too sibilant, tame them | {"do":"add_effect","tracks":["Vocals"],"effect":"de-esser"}
             """#),
         Exam(name: "Turkish, new", project: AssistantTests.project(bpm: 104, bars: 36, [
             AssistantTests.track("Solist", -2), AssistantTests.track("Geri Vokaller", -8), AssistantTests.track("Bağlama", -5, pan: 0.2), AssistantTests.track("Darbuka", -4), AssistantTests.track("Kontrbas", -6), AssistantTests.track("Akordeon", -9, "reverb"),
@@ -242,6 +245,8 @@ final class AssistantExamTests: XCTestCase {
             kontrbasa kompresör koy, darbukayı da sustur | {"do":"add_effect","tracks":["Kontrbas"],"effect":"compressor"},{"do":"mute","tracks":["Darbuka"]}
             şarkıya bir piyano ekle | {"do":"new_part","instrument":"keyboard"}
             bana bir şiir yaz | {"do":"none"}
+            solistin kulak tırmalayan s'lerini azalt | {"do":"add_effect","tracks":["Solist"],"effect":"de-esser"}
+            geri vokallerde ş harfleri çok batıyor | {"do":"add_effect","tracks":["Geri Vokaller"],"effect":"de-esser"}
             """#),
         Exam(name: "English, new", project: AssistantTests.project(bpm: 118, bars: 24, [
             AssistantTests.track("Singer", -3), AssistantTests.track("Choir", -9), AssistantTests.track("Acoustic", -6, pan: -0.3), AssistantTests.track("Cajon", -5), AssistantTests.track("Upright Bass", -5, "compressor"),
@@ -261,6 +266,7 @@ final class AssistantExamTests: XCTestCase {
             add a string section, very quiet and long | {"do":"new_part","instrument":"strings"}
             silence the cajon and raise the singer by 1 dB | {"do":"mute","tracks":["Cajon"]},{"do":"louder","tracks":["Singer"],"db":1}
             order me a taxi | {"do":"none"}
+            the esses of the choir hurt my ears | {"do":"add_effect","tracks":["Choir"],"effect":"de-esser"}
             """#),
     ]
 }

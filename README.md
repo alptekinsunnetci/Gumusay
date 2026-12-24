@@ -125,7 +125,7 @@ MIDI files can be dropped into the window, and **File > Export as MIDI…** writ
 
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
-Gümüşay brings seven effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus and a drive. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
+Gümüşay brings eight effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus, a drive and a de-esser, which turns sharp s sounds of a voice down and leaves the notes alone. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
 
 **Track > Balance the Tracks…** (⌥⌘L) makes a first mix. Gümüşay listens to every track you hear, tells vocals, drums, bass and accompaniment apart by their names, instruments and sound, and shows where it would put the faders. Correct what a track plays, and the levels follow. If you like, the accompaniment is spread to the left and right. Drum tracks keep their balance among each other, and tracks whose level you automated stay as they are. It is a place to start from, and one ⌘Z brings the old mix back.
 
@@ -220,6 +220,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.33 | Cutting out silence, and clips that play backwards | Released |
 | 0.34 | The tone of a song you like | Released |
 | 0.35 | The assistant reduces noise, removes silence, bounces tracks and matches the tone | Released |
+| 0.36 | A de-esser for sharp s sounds | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

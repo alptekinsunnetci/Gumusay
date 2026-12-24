@@ -228,7 +228,7 @@ echo "PASS: a broken plug-in does not take the app with it"
 undo
 expect "undo it" "$EDITED"
 
-# Two effects of the app, whose windows float over the main one.
+# Three effects of the app, whose windows float over the main one.
 # effect <what was done> <what has to be true of the last effect e and its settings s, in Python>
 effect() { soon "$1" has_effect "$2"; }
 has_effect() {
@@ -263,6 +263,18 @@ ui key 49
 effect "add a compressor" "e['plugin'] == 'Gumusay:compressor' and s['ratio'] == 3"
 undo
 effect "undo the compressor" "not effects"
+ui click 28 206
+sleep 1
+ui type "De-E"
+ui key 36
+sleep 1
+ui key 49
+sleep 2
+screencapture -x "$OUT/de-esser-en.png"
+ui key 49
+effect "add a de-esser" "e['plugin'] == 'Gumusay:de-esser' and s['frequency'] == 5000 and s['range'] == -8"
+undo
+effect "undo the de-esser" "not effects"
 
 # An instrument from the sound of a clip: a new track below it that is armed,
 # and its window. An A on the keys of the computer plays it.

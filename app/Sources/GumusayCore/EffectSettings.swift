@@ -86,6 +86,11 @@ public struct EffectSettings: Equatable, Sendable {
             Preset(name: L("Davul"), text: "threshold=-32;range=-50;attack=0.3;hold=40;release=90"),
             Preset(name: L("Gitar uğultusu"), text: "threshold=-50;range=-60;attack=1;hold=200;release=400"),
         ]
+        case "Gumusay:de-esser": [
+            Preset(name: L("Kadın vokal"), text: "frequency=6000;threshold=-7;range=-8"),
+            Preset(name: L("Erkek vokal"), text: "frequency=4500;threshold=-7;range=-8"),
+            Preset(name: L("Çok sert s sesleri"), text: "frequency=5000;threshold=-10;range=-15"),
+        ]
         default: []
         }
     }
@@ -122,6 +127,7 @@ public struct EffectSettings: Equatable, Sendable {
         case "tune": L("Akort")
         case "length": L("Uzunluk")
         case "room": L("Oda")
+        case "frequency": L("Frekans")
         case "threshold": L("Eşik")
         case "ratio": L("Oran")
         case "attack": L("Atak")

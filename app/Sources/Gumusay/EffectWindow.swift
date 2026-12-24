@@ -62,7 +62,7 @@ private struct EffectPanel: View {
                 EqualizerCurve(effect: effect)
                 BandTable(effect: effect, strip: strip)
             } else {
-                if ["Gumusay:compressor", "Gumusay:gate"].contains(effect.plugin) { ReductionMeter(id: id) }
+                if ["Gumusay:compressor", "Gumusay:gate", "Gumusay:de-esser"].contains(effect.plugin) { ReductionMeter(id: id) }
                 SettingsList(effect: effect, strip: strip)
             }
         }

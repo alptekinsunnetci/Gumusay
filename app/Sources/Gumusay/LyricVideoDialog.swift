@@ -94,7 +94,7 @@ struct LyricVideoDialog: View {
 
     private var hint: String {
         LyricVideo.withoutVoice(session.project) == nil && session.project.tracks.count == 1
-            ? L("Karaoke için önce Kanal > Stem'lere ayır… ile vokali ayrı bir kanala alın.")
+            ? L("Karaoke için önce kanalın menüsündeki Stem'lere ayır… ile vokali ayrı bir kanala alın.")
             : L("Her söz söylendiği anda renklenir. Uzun aralardan sonra üç nokta geri sayar. Şarkının ve resmin haklarına siz dikkat edin.")
     }
 

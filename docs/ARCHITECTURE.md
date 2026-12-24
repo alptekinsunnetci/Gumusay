@@ -81,6 +81,8 @@ Tracktion Engine offers every input channel and every pair as a device of its ow
 
 The first block of a recording tells Tracktion Engine where in the song the file begins. `gm_record` therefore waits until the device runs and has moved to the start, which takes a moment after an input was opened. The device test records right after opening one and compares the start and the length with the file.
 
+With a loop, the transport goes round and round, but each track still writes one file. `gm_stop` turns the loop off just before it ends the recording, because Tracktion Engine would otherwise cut the file up. `Project.addTakes` divides the recording into rounds: a clip has a list of takes, each with its file and where in that file the passage begins, or with its notes. Choosing a take only changes the file and the offset of the clip. That is why each piece of a clip that was split can play another take at the same place, and why pulling its edge outwards brings back what was sung just before.
+
 The recovery copy also names the takes that are being recorded. A WAV file that was never closed says that it is empty; `WavRepair` writes the lengths into its header. The engine never opens an input by itself, and the app closes it when no track is armed.
 
 ## AI service

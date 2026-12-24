@@ -22,7 +22,8 @@ struct SongDialog: View {
     private static let ownLanguage = Locale.current.language.languageCode.map(\.identifier)
         .flatMap { SongWish.languages.contains($0) ? $0 : nil } ?? "en"
     private static let languages: [(code: String, name: String)] = SongWish.languages
-        .map { ($0, Locale.current.localizedString(forLanguageCode: $0) ?? $0) }.sorted { $0.1.localizedCompare($1.1) == .orderedAscending }
+        .map { (code: $0, name: Locale.current.localizedString(forLanguageCode: $0) ?? $0) }
+        .sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
 
     var body: some View {
         let downloaded = splitter.store.hasPartModel

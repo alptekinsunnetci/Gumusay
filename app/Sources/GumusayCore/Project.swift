@@ -313,6 +313,8 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var chords: [ChordMark] = []
     /// In order.
     public internal(set) var lyrics: [LyricLine] = []
+    /// What the knobs of a MIDI controller move here.
+    public internal(set) var knobs: [KnobLink] = []
 
     public init() {}
 
@@ -337,6 +339,8 @@ public struct Project: Codable, Equatable, Sendable {
         chords = try values.decodeIfPresent([ChordMark].self, forKey: .chords)?.filter { $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
         // New in version 0.52.
         lyrics = try values.decodeIfPresent([LyricLine].self, forKey: .lyrics)?.filter { !$0.words.isEmpty && $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
+        // New in version 0.54.
+        knobs = try values.decodeIfPresent([KnobLink].self, forKey: .knobs)?.filter(\.knob.canBeLinked) ?? []
     }
 
     public static let shortestClip = 0.01

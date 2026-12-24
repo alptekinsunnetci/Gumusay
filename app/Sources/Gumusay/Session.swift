@@ -235,6 +235,7 @@ final class Session: ObservableObject {
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
         searches += 1
         if searches % 90 == 0, !playing { findKeyboards() } // every 3 seconds
+        for (knob, value) in engine.movedKnobs() { KnobDesk.shared.move(knob, to: value, in: self) }
         var levels: [UUID: Double] = [:]
         for track in project.strips {
             var level = engine.level(of: track.id)
@@ -594,6 +595,8 @@ final class Session: ObservableObject {
             $0.removeBus(id)
         }
     }
+    func link(_ knob: Knob?, to target: KnobLink.Target) { change { $0.link(knob, to: target) } }
+
     func setColor(_ color: TrackColor?, of id: UUID) { change { $0.update(track: id) { $0.color = color } } }
 
     /// A copy below it, with the settings that its plug-ins have now.

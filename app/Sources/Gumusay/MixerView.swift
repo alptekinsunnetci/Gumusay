@@ -100,6 +100,9 @@ private struct ChannelStrip: View {
                     ColorMenu(track: strip)
                     Button(L("Kanalı çoğalt")) { session.duplicate(track: strip.id) }
                 }
+            }
+            Button(L("MIDI düğmesine bağla…")) { KnobDesk.shared.ask(strip: strip.id) }
+            if kind != .master {
                 Button(kind == .bus ? L("Bus'ı sil") : L("Kanalı sil"), role: .destructive) { session.remove(track: strip.id) }
             }
         }

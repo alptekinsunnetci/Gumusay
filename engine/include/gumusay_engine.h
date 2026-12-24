@@ -100,6 +100,18 @@ const char *gm_keyboard_name(GMEngine *, int keyboard);
 /// it go.
 void gm_keys_play(GMEngine *, int pitch, int velocity);
 
+/// A knob, a fader or a button of a MIDI keyboard or controller that was
+/// moved: its channel from 1 to 16, its number and its value, both up to 127.
+/// Those above 119 are not among them, because they are no controls.
+typedef struct GMKnob {
+    int channel, number, value;
+} GMKnob;
+
+/// Takes what was moved since the last call, in order, not more than `most`:
+/// the newest of a knob that is turned, but every press of a button. Returns
+/// how many there are.
+int gm_knobs_moved(GMEngine *, GMKnob *knobs, int most);
+
 /// Adds a clip, or moves and trims the one with this name; the file of a clip
 /// does not change. It plays `length` seconds of the file from `offset` on.
 bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *audio_file,

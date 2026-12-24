@@ -27,7 +27,15 @@ struct SettingsView: View {
                     }
                     .disabled(session.isRecording)
                 }
-                LabeledContent(L("MIDI klavyeleri"), value: session.keyboards.isEmpty ? L("Bağlı değil") : session.keyboards.joined(separator: ", "))
+                LabeledContent {
+                    Button(L("Düğmeler…")) {
+                        KnobDesk.shared.ask()
+                        NSApp.windows.first { $0.identifier?.rawValue == AppDelegate.mainWindow }?.makeKeyAndOrderFront(nil)
+                    }
+                } label: {
+                    Text(L("MIDI klavyeleri"))
+                    Text(session.keyboards.isEmpty ? L("Bağlı değil") : session.keyboards.joined(separator: ", "))
+                }
             }
             Section(L("Eklentiler")) {
                 LabeledContent(L("Bulunan efekt ve enstrümanlar"), value: session.plugins.count.formatted())

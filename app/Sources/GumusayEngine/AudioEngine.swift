@@ -347,6 +347,19 @@ public final class AudioEngine {
         }
     }
 
+    /// From 0 to 1; nil if the effect has no such setting.
+    public func value(of parameter: String, in effect: UUID) -> Double? {
+        index(of: parameter, in: effect).map { Double(gm_parameter_value(engine, effect.uuidString, $0)) }
+    }
+
+    public func setValue(_ value: Double, of parameter: String, in effect: UUID) {
+        if let index = index(of: parameter, in: effect) { gm_parameter_set(engine, effect.uuidString, index, Float(value)) }
+    }
+
+    private func index(of parameter: String, in effect: UUID) -> Int32? {
+        (0..<gm_parameter_count(engine, effect.uuidString)).first { String(cString: gm_parameter_id(engine, effect.uuidString, $0)) == parameter }
+    }
+
     // MARK: The effects and instruments that come with the app
 
     /// A setting as its window shows it, with a value from 0 to 1.
@@ -466,6 +479,12 @@ public final class AudioEngine {
     /// something is playing.
     public func findKeyboards() -> [String] {
         (0..<gm_keyboards_find(engine)).map { String(cString: gm_keyboard_name(engine, $0)) }
+    }
+
+    /// What was moved on them since the last call.
+    public func movedKnobs() -> [(knob: Knob, value: Int)] {
+        let moved = [GMKnob](unsafeUninitializedCapacity: 128) { buffer, count in count = Int(gm_knobs_moved(engine, buffer.baseAddress, 128)) }
+        return moved.map { (Knob(channel: Int($0.channel), number: Int($0.number)), Int($0.value)) }
     }
 
     /// Records on all tracks with an input or with keys, into new files in the folder.

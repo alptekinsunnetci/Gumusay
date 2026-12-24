@@ -183,12 +183,15 @@ private struct SettingControl: View {
 
     var body: some View {
         let automation = strip.automation(of: .effect(effect, parameter: setting.id))
-        if strip.instrument?.id == effect {
-            // The automation of a synthesizer goes through its range in another way.
-            control(setting.value).disabled(automation != nil)
-        } else {
-            Automated(automation: automation, playback: session.playback) { control($0 ?? setting.value) }
+        Group {
+            if strip.instrument?.id == effect {
+                // The automation of a synthesizer goes through its range in another way.
+                control(setting.value).disabled(automation != nil)
+            } else {
+                Automated(automation: automation, playback: session.playback) { control($0 ?? setting.value) }
+            }
         }
+        .contextMenu { KnobItem(session: session, target: .effect(effect, parameter: setting.id)) }
     }
 
     @ViewBuilder private func control(_ value: Double) -> some View {

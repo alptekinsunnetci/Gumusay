@@ -16,6 +16,7 @@
 #include <atomic>
 #include <cstring>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <thread>
@@ -333,6 +334,48 @@ struct PluginScan
     std::atomic<int> left;
     std::atomic<bool> stopped { false };
     std::vector<std::thread> threads;
+};
+
+/// Keeps what is moved on the keyboards and controllers until the app asks.
+struct Knobs final : te::PhysicalMidiInputDevice::Listener
+{
+    /// On the thread of the device.
+    void handleIncomingMidiMessage (const MidiMessage& message) override
+    {
+        if (! message.isController() || message.getControllerNumber() >= 120)
+            return;
+        const GMKnob now { message.getChannel(), message.getControllerNumber(), message.getControllerValue() };
+        const std::scoped_lock guard (lock);
+        // A turn has many steps, of which only the last matters. But a button
+        // goes from one end to the other.
+        const auto isEnd = [] (int value) { return value == 0 || value == 127; };
+        for (auto last = moved.rbegin(); last != moved.rend(); ++last)
+        {
+            if (last->channel != now.channel || last->number != now.number)
+                continue;
+            if (! (isEnd (last->value) && isEnd (now.value)))
+            {
+                last->value = now.value;
+                return;
+            }
+            break;
+        }
+        if (moved.size() < 1024) // nobody asks
+            moved.push_back (now);
+    }
+
+    int take (GMKnob* knobs, int most)
+    {
+        const std::scoped_lock guard (lock);
+        const auto count = jmin (moved.size(), (size_t) jmax (0, most));
+        std::copy_n (moved.begin(), count, knobs);
+        moved.erase (moved.begin(), moved.begin() + (std::ptrdiff_t) count);
+        return (int) count;
+    }
+
+private:
+    std::mutex lock;
+    std::vector<GMKnob> moved;
 };
 
 constexpr float silence = -100.0f;
@@ -719,6 +762,7 @@ struct GMEngine
     };
 
     ScopedJuceInitialiser_GUI juce;
+    Knobs knobs; // before the devices, which call it until they are gone
     te::Engine engine;
     std::unique_ptr<te::Edit> edit;
     /// The values that automated parameters had before, and will have again.
@@ -1072,12 +1116,18 @@ int gm_keyboards_find (GMEngine* e)
         e->keyboards = here;
         e->findMidiDevices();
         for (auto& device : devices.getMidiInDevices())
-            if (dynamic_cast<te::PhysicalMidiInputDevice*> (device.get()) != nullptr && ! device->isEnabled())
-                device->setEnabled (true);
+            if (auto* keyboard = dynamic_cast<te::PhysicalMidiInputDevice*> (device.get()))
+            {
+                if (! keyboard->isEnabled())
+                    keyboard->setEnabled (true);
+                keyboard->addListener (&e->knobs); // is in the list only once
+            }
         e->connectInputs();
     }
     return e->keyboards.size();
 }
+
+int gm_knobs_moved (GMEngine* e, GMKnob* knobs, int most) { return e->knobs.take (knobs, most); }
 
 const char* gm_keyboard_name (GMEngine* e, int index) { return e->text (e->keyboards[index].name); }
 
@@ -1448,8 +1498,10 @@ GMControl gm_take_control (GMEngine* e, int index, int control)
 /// Only for the test: a pedal or a wheel of the keyboard moves.
 extern "C" void gm_test_control (GMEngine* e, int kind, int value)
 {
+    const auto message = kind == GM_PITCH_WHEEL ? MidiMessage::pitchWheel (1, value) : MidiMessage::controllerEvent (1, kind, value);
+    e->knobs.handleIncomingMidiMessage (message);
     if (auto* keys = e->keyboard())
-        keys->handleIncomingMidiMessage (kind == GM_PITCH_WHEEL ? MidiMessage::pitchWheel (1, value) : MidiMessage::controllerEvent (1, kind, value), {});
+        keys->handleIncomingMidiMessage (message, {});
 }
 
 /// Only for the test, in an engine without a device: `frames` samples come in

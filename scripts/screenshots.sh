@@ -150,6 +150,9 @@ picture start-tr tr 6
 for template in song band beat turkish podcast; do
 	picture "template-$template-en" en "$WORK/$template.gumusay/project.json" "--template=$template" "--save=$WORK/$template.gumusay" -mixer YES
 done
+# With a frozen track the song is as loud as before.
+picture frozen-en en "$WORK/exported/frozen.wav" --band-now=pop --freeze "--export=$WORK/exported/frozen.wav"
+python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/frozen.wav" "$WORK/exported/pop" 5
 # A song that is 6 dB louder than the mix.
 python3 - "$WORK/song/Pad.wav" "$WORK/Reference.wav" <<'END'
 import array, sys, wave

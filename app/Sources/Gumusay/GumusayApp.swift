@@ -113,6 +113,10 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
+            Button(session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }?.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) {
+                if let track = session.trackInHand { session.toggleFrozen(track) }
+            }
+            .keyboardShortcut("f", modifiers: [.command, .shift]).disabled(session.trackInHand == nil || session.tuning != nil || session.isRecording)
             Button(L("Efektleriyle sese çevir")) { if let track = session.trackInHand { session.bounce(track) } }.keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.tuning != nil || session.isRecording)
             Divider()
@@ -317,6 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let style = CommandLineTool.value(of: "--band", arguments) { session.askBand(style: style) }
             if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
+            if arguments.contains("--freeze"), let track = session.project.tracks.first { session.toggleFrozen(track.id) }
             if arguments.contains("--trainer") { session.askingTrainer = true }
             if arguments.contains("--train") { session.train(LoopTrainer(first: 0.5, goal: 1, step: 0.25, rounds: 1)) }
             if arguments.contains("--tempo") { session.showsTempo = true }

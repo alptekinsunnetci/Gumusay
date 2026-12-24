@@ -329,6 +329,7 @@ final class Session: ObservableObject {
         var new = project
         body(&new)
         guard new != project else { return }
+        new.thawChanged(since: project)
         history.record(withStates(goingTo: new), gesture: gesture)
         show(new)
     }
@@ -405,7 +406,8 @@ final class Session: ObservableObject {
     /// The song as the engine plays it.
     private func played(_ project: Project, comparing: Bool = true) -> Project {
         let heard = recordedPart.map { project.open($0.part.start..<$0.part.end, on: $0.tracks) } ?? project
-        let all = comparing && recordedPart == nil ? comparison.map(heard.compared) ?? heard : heard
+        let light = heard.withFrozen
+        let all = comparing && recordedPart == nil ? comparison.map(light.compared) ?? light : light
         return all.slowed(to: practiceSpeed)
     }
 
@@ -1377,6 +1379,11 @@ final class Session: ObservableObject {
 
     func showEffect(_ id: UUID) {
         guard let effect = project.effects.first(where: { $0.id == id }) else { return }
+        // The engine does not have it while the track is frozen.
+        if let track = project.tracks.first(where: { $0.frozen != nil && $0.chain.contains { $0.id == id } }) {
+            if isRecording { return NSSound.beep() }
+            change { $0.thaw(track.id) }
+        }
         if Plugin.isOwn(effect.plugin) { EffectWindows.show(effect, session: self) } else { engine.showEffect(id) }
     }
 
@@ -1440,6 +1447,7 @@ final class Session: ObservableObject {
 
     func toggleArmed(_ id: UUID) {
         guard !isRecording else { return NSSound.beep() }
+        if !armed.contains(id), project.tracks.contains(where: { $0.id == id && $0.frozen != nil }) { change { $0.thaw(id) } }
         if armed.remove(id) != nil {
             monitored.remove(id)
             applyInput(of: id)
@@ -2539,6 +2547,34 @@ extension Session {
                 if let clip { selection = [clip] }
             } catch {
                 errorMessage = L("“%@” sese çevrilemedi.", track.name)
+            }
+        }
+    }
+
+    /// Lets the engine play a recording of the track, so that its instrument
+    /// and its effects need no computing any more, or takes that back.
+    func toggleFrozen(_ id: UUID) {
+        guard tuning == nil, !isRecording, exportProgress == nil, balanceProgress == nil,
+              let track = project.tracks.first(where: { $0.id == id }) else { return NSSound.beep() }
+        if track.frozen != nil { return change { $0.thaw(id) } }
+        guard !track.clips.isEmpty else { return NSSound.beep() }
+        if armed.contains(id) { toggleArmed(id) }
+        let folder = StemSplitter.shared.store.corrected
+        let file = folder.appending(path: "\(track.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(UUID().uuidString.prefix(8)).wav")
+        tuning = (L("“%@” donduruluyor…", track.name), 0)
+        Task {
+            defer { tuning = nil }
+            do {
+                try await finishStretching()
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
+                // Plug-ins may write their settings only when they are asked.
+                project = engine.withEffectStates(project)
+                try mix(project.soundOnly(of: id), to: file)
+                guard let length = engine.length(of: file) else { throw CocoaError(.fileReadUnknown) }
+                change { $0.freeze(id, into: Project.AudioFile(path: file.path, length: length)) }
+            } catch {
+                errorMessage = L("“%@” dondurulamadı.", track.name)
             }
         }
     }

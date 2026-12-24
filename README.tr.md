@@ -197,6 +197,8 @@ Ana çıkışın altındaki **Ölç** (⇧⌘L), şarkıyı çalarken ölçen bi
 
 **Kanal > Kanalları dengele…** (⌥⌘L) ilk miksi yapar. Gümüşay duyduğunuz her kanalı dinler; vokali, davulu, bası ve eşliği adından, enstrümanından ve sesinden ayırt eder, faderleri nereye koyacağını gösterir. Bir kanalın ne çaldığını düzeltirseniz düzeyler ona uyar. İsterseniz eşlik kanalları sağa ve sola yayılır. Davul kanalları kendi aralarındaki dengeyi korur, düzey otomasyonu olan kanallar olduğu gibi kalır. Bu bir başlangıçtır; ⌘Z eski miksi geri getirir.
 
+**Kanal > Kanalı dondur** (⇧⌘F) çok eklentili projelerde Mac'inizi rahatlatır. Gümüşay kanalın enstrümanından ve efektlerinden çıkan sesi kaydeder, onu çalar ve eklentileri bırakır. Ses düzeyi, pan, gönderimler ve susturma çalışmaya devam eder. Kanalda bir kar tanesi görünür; tıklayınca kanal çözülür. Bir notayı, klibi veya efekti değiştirirseniz kanal kendiliğinden çözülür, yani gördüğünüz ile duyduğunuz hep aynıdır.
+
 **Kanal > Efektleriyle sese çevir** (⇧⌘B) seçili klibin kanalını, enstrümanı ve efektleriyle birlikte tek bir ses kaydına çevirir. Kayıt hemen altta kendi kanalında, aynı fader, yön ve gönderilerle durur; ilk kanal susturulur, şarkı aynı duyulur. Sonra onu kesebilir, ilk kanalın sesini açıp geri dönebilir veya projeyi eklentileriniz olmayan birine verebilirsiniz.
 
 **Kanal > Referans şarkıyla karşılaştır…** şarkı çalarken B tuşuyla miksiniz ve bitmiş bir şarkı arasında geçmenizi sağlar. İki sesten yüksek olanı hep daha iyi gelir; bu yüzden Gümüşay ikisini de ölçer ve şarkıyı miksiniz kadar yüksek çalar. Oynatma çizgisinde şarkının neresinin duyulacağını dalga biçimine tıklayarak seçin, örneğin onun nakaratı sizinkinin üzerine gelsin. Şarkı ana çıkışınızdaki efektlerden geçmez; projenize de dışa aktardıklarınıza da girmez.
@@ -329,6 +331,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.64 | Yeni projeler için şablonlar | Yayımlandı |
 | 0.65 | Bir yerin üzerine kayıt (punch in/out) | Yayımlandı |
 | 0.66 | Miksi bir referans şarkıyla karşılaştırma | Yayımlandı |
+| 0.67 | Kanal dondurma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

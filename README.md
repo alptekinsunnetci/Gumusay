@@ -207,6 +207,8 @@ Gümüşay brings fourteen effects of its own: an equalizer whose curve you can 
 
 **Track > Balance the Tracks…** (⌥⌘L) makes a first mix. Gümüşay listens to every track you hear, tells vocals, drums, bass and accompaniment apart by their names, instruments and sound, and shows where it would put the faders. Correct what a track plays, and the levels follow. If you like, the accompaniment is spread to the left and right. Drum tracks keep their balance among each other, and tracks whose level you automated stay as they are. It is a place to start from, and one ⌘Z brings the old mix back.
 
+**Track > Freeze Track** (⇧⌘F) gives your Mac a rest when a project has many plug-ins. Gümüşay records what the instrument and the effects of the track make, plays that, and lets go of the plug-ins. Fader, pan, sends and mute still work. A snowflake marks the track; click it to unfreeze. If you change a note, a clip or an effect, the track unfreezes by itself, so you always hear what you see.
+
 **Track > Bounce to Audio** (⇧⌘B) turns the track of the selected clip, with its instrument and its effects, into one recording. It comes on a track of its own below, with the same fader, pan and sends, and the first track is muted, so the song sounds as before. Then you can cut and stretch it like any recording, or give the project to someone who does not have your plug-ins. Unmute the first track to go back.
 
 **Track > Compare with a Reference Song…** lets you change between your mix and a finished song with the B key while it plays. The louder of two always seems to be the better one, so Gümüşay measures both and plays the song as loud as your mix. Click in its waveform to choose which part is heard at the playhead, its chorus at yours for example. The song goes around the effects of your master, and it is never part of your project or of an export.
@@ -345,6 +347,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.64 | Templates for new projects | Released |
 | 0.65 | Recording over one passage (punch in and out) | Released |
 | 0.66 | Comparing the mix with a reference song | Released |
+| 0.67 | Freezing tracks | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

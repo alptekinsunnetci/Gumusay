@@ -267,6 +267,12 @@ private struct TrackHeader: View {
                     .help(L("Adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin"))
                     .onTapGesture(count: 2) { session.renaming = track.id }
                     .gesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag($0.translation.height) }.onEnded { _ in drag(nil) })
+                if track.frozen != nil {
+                    Button { session.toggleFrozen(track.id) } label: { Image(systemName: "snowflake").foregroundStyle(.cyan) }
+                        .buttonStyle(.plain)
+                        .help(L("Donmuş: enstrümanı ve efektleri çalışmıyor. Çözmek için tıklayın."))
+                        .accessibilityLabel(L("Kanalı çöz"))
+                }
                 StripSwitches(strip: track)
             }
             HStack(spacing: 8) {
@@ -317,6 +323,8 @@ private struct TrackHeader: View {
                     .disabled(splitter.work != nil || track.clips.isEmpty)
                 Divider()
             }
+            Button(track.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) { session.toggleFrozen(track.id) }
+                .disabled(track.clips.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Efektleriyle sese çevir")) { session.bounce(track.id) }
                 .disabled(track.clips.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("MIDI düğmesine bağla…")) { KnobDesk.shared.ask(strip: track.id) }

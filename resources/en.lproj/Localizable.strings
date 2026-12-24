@@ -553,3 +553,6 @@
 "Kök nota" = "Root Note";
 "İnce akort" = "Fine Tuning";
 "Sonuna kadar çal" = "Play to the End";
+"Vuruşlarını tuşlara dağıt" = "Put Its Hits on the Keys";
+"Vuruşlar" = "Hits";
+"“%@” içinde birbirinden ayrı vuruşlar duyulmadı. Bütün klibi tek bir enstrüman yapabilirsiniz." = "No separate hits were heard in “%@”. You can make one instrument from the whole clip instead.";

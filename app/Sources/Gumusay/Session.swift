@@ -685,6 +685,24 @@ final class Session: ObservableObject {
         showEffect(instrument.id)
     }
 
+    /// A new track with a key for every hit in a clip, and notes that play the
+    /// same as the clip.
+    func makePads(from id: UUID) {
+        guard let clip = project.clip(id), let file = clip.file.flatMap(project.file) else { return }
+        let part = clip.heardPart
+        let hits = engine.hits(in: file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound)
+        guard hits.count > 1 else {
+            errorMessage = L("“%@” içinde birbirinden ayrı vuruşlar duyulmadı. Bütün klibi tek bir enstrüman yapabilirsiniz.", file.url.deletingPathExtension().lastPathComponent)
+            return
+        }
+        let name = "\(file.url.deletingPathExtension().lastPathComponent) · \(L("Vuruşlar"))"
+        var track: UUID?
+        change { track = $0.addPads(from: id, name: name, instrument: L("Örnekleyici"), hits: hits) }
+        guard let new = project.tracks.first(where: { $0.id == track }) else { return }
+        armOnly(new.id)
+        edit(new.clips.first?.id)
+    }
+
     func setInstrument(_ plugin: Plugin, of id: UUID) {
         let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         change { project in

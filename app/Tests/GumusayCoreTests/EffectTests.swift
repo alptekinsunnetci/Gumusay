@@ -57,6 +57,37 @@ final class EffectTests: XCTestCase {
         XCTAssertEqual(new.usedFiles.map(\.path), ["/a/Voice.wav"])
     }
 
+    func testPadsFromAClip() throws {
+        var project = Project() // 120 beats a minute
+        let file = project.addFile("/a/Loop.wav", length: 20)
+        project.addTrack(name: "Loop", file: file)
+        project.trimClip(project.clips[0].id, .leading, to: 4)
+        project.trimClip(project.clips[0].id, .trailing, to: 6)
+        project.update(track: project.tracks[0].id) { $0.volume = -3 }
+        let clip = project.clips[0].id
+        XCTAssertNil(project.addPads(from: clip, name: "P", instrument: "Sampler", hits: []))
+        let track = try XCTUnwrap(project.addPads(from: clip, name: "P", instrument: "Sampler", hits: [0, 0.5, 1.25, 7]))
+        XCTAssertEqual(project.tracks.map(\.id), [project.tracks[0].id, track])
+        XCTAssertEqual(project.tracks[1].volume, -3)
+        var sample = Project.Sample(file: file.id, offset: 4, length: 2)
+        sample.pads = [0, 0.5, 1.25]
+        XCTAssertEqual(project.tracks[1].instrument?.sample, sample)
+        XCTAssertEqual(project.tracks[0].clips[0].mute, true, "or it would be heard twice")
+        let new = project.tracks[1].clips[0]
+        XCTAssertEqual([new.start, new.length], [4, 2])
+        XCTAssertEqual(new.notes.map(\.start), [0, 1, 2.5])
+        XCTAssertEqual(new.notes.map(\.length), [1, 1.5, 1.5])
+        XCTAssertEqual(new.notes.map(\.pitch), [36, 37, 38])
+        XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)), project)
+        // A clip that plays twice as fast has its hits twice as fast.
+        project.update(track: project.tracks[0].id) { $0.clips[0].speed = 2; $0.clips[0].offset = 2; $0.clips[0].length = 1 }
+        _ = project.addPads(from: clip, name: "Q", instrument: "Sampler", hits: [0, 0.5, 1.25])
+        XCTAssertEqual(project.tracks[1].name, "Q")
+        XCTAssertEqual(project.tracks[1].clips[0].notes.map(\.start), [0, 0.5, 1.25])
+        XCTAssertEqual(project.tracks[1].clips[0].length, 1)
+        XCTAssertEqual(project.tracks[1].instrument?.sample, sample)
+    }
+
     func testTheProjectKeepsThem() throws {
         var project = Project()
         let track = project.addTrack(name: "A", instrument: Project.Effect(plugin: "Gumusay:organ", name: "")), bus = project.addBus(name: "B")

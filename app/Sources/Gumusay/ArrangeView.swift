@@ -581,6 +581,7 @@ private struct ClipView: View {
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(session.isRecording)
+            Button(L("Vuruşlarını tuşlara dağıt")) { session.makePads(from: clip.id) }.disabled(session.isRecording)
             Button(L("Tempoyu ve tonu bul…")) { session.listen(to: clip.id) }
                 .disabled(session.listening != nil || session.isRecording)
             Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }

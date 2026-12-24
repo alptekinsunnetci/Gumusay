@@ -245,7 +245,16 @@ public final class AudioEngine {
     /// read.
     private func loadSample(of effect: Project.Effect) -> String? {
         guard let sample = effect.sample, let file = project.file(sample.file) else { return nil }
-        return gm_effect_sample(engine, effect.id.uuidString, file.path, sample.offset, sample.length) ? nil : file.url.lastPathComponent
+        let pads = sample.pads ?? []
+        return gm_effect_sample(engine, effect.id.uuidString, file.path, sample.offset, sample.length, pads, Int32(pads.count)) ? nil : file.url.lastPathComponent
+    }
+
+    /// Where something is hit in a part of a file, in seconds from its
+    /// beginning.
+    public func hits(in file: URL, from start: Double, length: Double) -> [Double] {
+        var hits = [Double](repeating: 0, count: 64)
+        let count = gm_file_hits(engine, file.path, start, length, &hits)
+        return Array(hits.prefix(Int(count)))
     }
 
     /// The note that is heard in a part of a file; 0 if there is none.

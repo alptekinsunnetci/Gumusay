@@ -97,10 +97,10 @@ final class NoteTests: XCTestCase {
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        func format(_ name: String, _ project: Project) throws -> Int? {
+        func format(_ name: String, _ project: Project, same: Bool = true) throws -> Int? {
             let package = ProjectPackage(url: folder.appending(path: name))
             try package.write(project, current: nil)
-            XCTAssertEqual(try package.read(), project)
+            if same { XCTAssertEqual(try package.read(), project) }
             let json = try JSONSerialization.jsonObject(with: Data(contentsOf: package.url.appending(path: "project.json"))) as? [String: Any]
             return json?["format"] as? Int
         }
@@ -109,6 +109,16 @@ final class NoteTests: XCTestCase {
         project = project.withFiles { $0.path }
         XCTAssertEqual(try format("notes.gumusay", project), 2)
         XCTAssertEqual(try format("empty.gumusay", Project()), 1)
+        let sound = folder.appending(path: "a.wav")
+        try Data("sound".utf8).write(to: sound)
+        var sampler = Project()
+        sampler.addTrack(name: "A", file: sampler.addFile(sound.path, length: 2))
+        var pads = sampler
+        _ = sampler.addSampler(from: sampler.clips[0].id, name: "S", instrument: "S", pitch: 0)
+        _ = pads.addPads(from: pads.clips[0].id, name: "P", instrument: "S", hits: [0, 1])
+        XCTAssertEqual(sampler.tracks[1].instrument?.state, "", "on C3")
+        XCTAssertEqual(try format("sampler.gumusay", sampler, same: false), 4)
+        XCTAssertEqual(try format("pads.gumusay", pads, same: false), 5)
     }
 
     // MARK: Piano roll

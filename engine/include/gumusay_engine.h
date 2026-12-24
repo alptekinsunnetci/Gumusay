@@ -205,10 +205,16 @@ const char *gm_effect_state(GMEngine *, const char *effect);
 /// new one. Does nothing with others.
 void gm_effect_settings(GMEngine *, const char *effect, const char *state);
 /// Gives the instrument "Gumusay:sampler", which is not in the list of plug-ins,
-/// the part of a file that it plays; not more than the first minute of it.
-bool gm_effect_sample(GMEngine *, const char *effect, const char *file, double start, double length);
+/// the part of a file that it plays; not more than the first minute of it. With
+/// `pads`, seconds from its beginning, the keys from 36 on play one piece each,
+/// from one of these times to the next.
+bool gm_effect_sample(GMEngine *, const char *effect, const char *file, double start, double length, const double *pads, int pad_count);
+/// Finds where something is hit in a part of a file, in seconds from its
+/// beginning and in order; at most 64. The first one is 0 if there is sound
+/// before the first hit. Returns how many there are.
+int gm_file_hits(GMEngine *, const char *file, double start, double length, double hits[64]);
 /// The note that is heard in a part of a file, as in 69.1 for an A that is a
-/// little too high; 0 if there is none.
+/// little too high; 0 if there is none, or not only one.
 double gm_file_pitch(GMEngine *, const char *file, double start, double length);
 /// How much louder an equalizer makes these frequencies; false for others.
 bool gm_effect_response(GMEngine *, const char *effect, const double *frequencies, double *decibels, int count);

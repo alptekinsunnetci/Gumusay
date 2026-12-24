@@ -126,6 +126,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { if let clip = session.selectedAudioClip { session.makeInstrument(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
+            Button(L("Vuruşlarını tuşlara dağıt")) { if let clip = session.selectedAudioClip { session.makePads(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option, .shift])
+                .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.selectedAudioClip == nil || session.isRecording)

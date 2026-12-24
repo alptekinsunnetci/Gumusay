@@ -1660,19 +1660,33 @@ static std::pair<AudioBuffer<float>, double> readPart (GMEngine* e, const char* 
         return {};
     const int fade = jmin (count / 4, (int) (0.003 * reader->sampleRate));
     if (start > 0)
-        part.applyGainRamp (0, fade, 0.0f, 1.0f);
+        part.applyGainRamp (0, fade / 3, 0.0f, 1.0f);
     part.applyGainRamp (count - fade, fade, 1.0f, 0.0f);
     return { std::move (part), reader->sampleRate };
 }
 
-bool gm_effect_sample (GMEngine* e, const char* effect, const char* file, double start, double length)
+bool gm_effect_sample (GMEngine* e, const char* effect, const char* file, double start, double length, const double* pads, int padCount)
 {
     auto* instrument = dynamic_cast<Sampler*> (e->effect (effect));
     auto [part, rate] = readPart (e, file, start, length);
     if (instrument == nullptr || part.getNumSamples() == 0)
         return e->fail (String::fromUTF8 (file));
-    instrument->setSound (std::move (part), rate);
+    std::vector<int> places;
+    for (int i = 0; i < jmin (padCount, mostPads); ++i)
+        if (const int place = roundToInt (pads[i] * rate); place >= 0 && place < part.getNumSamples() && (places.empty() || place > places.back()))
+            places.push_back (place);
+    instrument->setSound (std::move (part), rate, std::move (places));
     return true;
+}
+
+int gm_file_hits (GMEngine* e, const char* file, double start, double length, double hits[64])
+{
+    const auto [part, rate] = readPart (e, file, start, length);
+    if (part.getNumSamples() == 0)
+        return 0;
+    const auto found = hitsOf (part, rate, mostPads);
+    std::copy (found.begin(), found.end(), hits);
+    return (int) found.size();
 }
 
 double gm_file_pitch (GMEngine* e, const char* file, double start, double length)

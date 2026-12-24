@@ -285,6 +285,15 @@ sampler "make an instrument from a clip" "document['format'] == 4 and i['plugin'
 ui key 53
 undo
 sampler "undo the instrument" "document['format'] == 1 and not i"
+
+# The same clip with a key for every hit: two bars of drums on every beat.
+ui click 330 200
+ui key 34 command option shift
+sleep 2
+screencapture -x "$OUT/pads-en.png"
+sampler "put the hits on the keys" "document['format'] == 5 and len(i['sample']['pads']) == len(tracks[1]['clips'][0]['notes']) == 8 and tracks[0]['clips'][0]['mute']"
+undo
+sampler "undo the keys" "document['format'] == 1 and not i and not tracks[0]['clips'][0]['mute']"
 expect "the song is still as it was" "$EDITED"
 
 # An instrument: a new track from the menu of the plus, a clip of four bars,

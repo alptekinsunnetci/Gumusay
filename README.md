@@ -157,9 +157,11 @@ The model is [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Güm
 
 ## Exporting and mastering
 
-**File > Export…** (⌘E) writes the song as WAV with 24 bits or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
+**File > Export…** (⌘E) writes the song as WAV or FLAC with 24 bits, as WAV for a CD (16 bits, 44.1 kHz) or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
 
-**Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin with the song, so they line up.
+**Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin at the same place, so they line up.
+
+If your project has a loop, **Only the loop** exports just that part, as a song or as a file of each track. The file is exactly as long as the loop, so it repeats without a gap in a sampler or another program.
 
 **File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. Your VST3 and Audio Unit plug-ins go along with their settings, if the other program can load them. The equalizer, the compressor and the gate of Gümüşay are written so that another program can use its own with the same settings, and the other way round. **File > Open…** opens DAWproject files from other programs in the same way: loops that were stretched to the tempo stay in time, and plug-ins you have come with their settings. Gümüşay names the ones it does not find.
 
@@ -237,6 +239,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.38 | Darbuka, bendir and other hand drums, and more usuls | Released |
 | 0.39 | Shaping how notes are played: grid, swing, dynamics, legato, strumming, arpeggios | Released |
 | 0.40 | Earlier versions of a project | Released |
+| 0.41 | Export as FLAC, for a CD, or only the loop | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

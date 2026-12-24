@@ -151,9 +151,11 @@ Model [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay 
 
 ## Dışa aktarma ve mastering
 
-**Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
+**Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya FLAC, CD için WAV (16 bit, 44,1 kHz) ya da M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
 
-Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi şarkının başından başlar, böylece üst üste oturur.
+Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi aynı yerden başlar, böylece üst üste oturur.
+
+Projenizde döngü varsa **Yalnızca döngü** sadece o bölümü dışa aktarır; ister şarkı olarak, ister her kanalı ayrı dosya olarak. Dosya tam döngü kadar uzundur, bu yüzden bir sampler'da veya başka bir programda boşluksuz tekrarlanır.
 
 **Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. Öbür program yükleyebiliyorsa VST3 ve Audio Unit eklentileriniz de ayarlarıyla birlikte gider. Gümüşay'ın ekolayzeri, kompresörü ve gate'i, öbür programın kendi efektini aynı ayarlarla kullanabileceği biçimde yazılır; tersi de geçerlidir. **Dosya > Aç…** başka programlardan gelen DAWproject dosyalarını aynı biçimde açar: tempoya uydurulmuş döngüler tempoda kalır, sizde olan eklentiler ayarlarıyla gelir. Gümüşay bulamadıklarını adıyla söyler.
 
@@ -229,6 +231,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.38 | Darbuka, bendir ve öbür el davulları, yeni usuller | Yayımlandı |
 | 0.39 | Notaların çalınışını şekillendirme: ızgara, swing, dinamik, legato, tıngırdatma, arpej | Yayımlandı |
 | 0.40 | Projenin eski hâlleri | Yayımlandı |
+| 0.41 | FLAC, CD için WAV ve yalnızca döngüyü dışa aktarma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

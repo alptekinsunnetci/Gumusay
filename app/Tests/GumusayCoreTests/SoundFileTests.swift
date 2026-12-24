@@ -83,6 +83,70 @@ final class SoundFileTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted(), ["mix.wav", "Şarkı.wav"].sorted())
     }
 
+    func testWritesFLAC() throws {
+        let mix = try mix(rate: 48000, level: 0.5), file = folder.appending(path: "song.flac")
+        _ = try SoundFile.export(mix, to: file, as: .flac, target: nil)
+        let (written, sound) = try read(file), before = try read(mix).sound
+        XCTAssertEqual(written.fileFormat.settings[AVFormatIDKey] as? UInt32, kAudioFormatFLAC)
+        XCTAssertEqual(written.fileFormat.sampleRate, 48000)
+        XCTAssertEqual(sound.frameLength, before.frameLength)
+        for channel in 0..<2 {
+            for frame in stride(from: 0, to: Int(sound.frameLength), by: 7) {
+                XCTAssertEqual(sound.floatChannelData![channel][frame], before.floatChannelData![channel][frame], accuracy: 1e-6, "all 24 bits")
+            }
+        }
+    }
+
+    /// How much of the tone of `mix` there is in the middle of a sound, at 44.1 kHz.
+    private func tone(_ sound: AVAudioPCMBuffer) -> Double {
+        let range = 11025..<(11025 + 44100)
+        var (real, imaginary) = (0.0, 0.0)
+        for frame in range {
+            let angle = 2 * .pi * 440 * Double(frame) / 44100, value = Double(sound.floatChannelData![0][frame])
+            (real, imaginary) = (real + value * cos(angle), imaginary + value * sin(angle))
+        }
+        return 2 * (real * real + imaginary * imaginary).squareRoot() / Double(range.count)
+    }
+
+    func testWritesForACD() throws {
+        for (rate, level) in [(48000.0, Float(0.5)), (44100, 0.5), (48000, 0.4 / 32768), (44100, 0.4 / 32768)] {
+            let file = folder.appending(path: "cd.wav")
+            _ = try SoundFile.export(try mix(rate: rate, level: level), to: file, as: .cd, target: nil)
+            let (written, sound) = try read(file)
+            XCTAssertEqual(written.fileFormat.settings[AVLinearPCMBitDepthKey] as? Int, 16)
+            XCTAssertEqual(written.fileFormat.sampleRate, 44100)
+            XCTAssertEqual(Double(sound.frameLength), 88200, accuracy: 2)
+            // Even a tone that is quieter than the last bit is there, in noise.
+            XCTAssertEqual(tone(sound) / Double(level), 1, accuracy: 0.05, "\(rate) Hz, \(level)")
+        }
+    }
+
+    func testWritesAPart() throws {
+        let mix = try mix(rate: 44100, level: 0.5), file = folder.appending(path: "part.wav"), before = try read(mix).sound
+        _ = try SoundFile.export(mix, part: 0.5..<1.25, to: file, as: .wav, target: nil)
+        var sound = try read(file).sound
+        XCTAssertEqual(Int(sound.frameLength), 33075)
+        for frame in stride(from: 0, to: 33075, by: 11) {
+            XCTAssertEqual(sound.floatChannelData![0][frame], before.floatChannelData![0][22050 + frame], accuracy: 1e-6)
+        }
+        // A loop goes on after the last sound, so the file does.
+        _ = try SoundFile.export(mix, part: 1.5..<3, to: file, as: .wav, target: nil)
+        sound = try read(file).sound
+        XCTAssertEqual(Int(sound.frameLength), 66150)
+        XCTAssertEqual(sound.floatChannelData![0][25], before.floatChannelData![0][66150 + 25], accuracy: 1e-6)
+        XCTAssertTrue((22050..<66150).allSatisfy { sound.floatChannelData![0][$0] == 0 })
+        // The loudness is that of the part.
+        XCTAssertEqual(try SoundFile.export(mix, part: 0..<1, to: file, as: .wav, target: .streaming).loudness, -14, accuracy: 0.15)
+        XCTAssertEqual(try SoundFile.export(mix, part: 5..<6, to: file, as: .wav, target: nil).loudness, LoudnessMeter.silence)
+    }
+
+    func testNamesOfFiles() {
+        XCTAssertEqual(SoundFile.Format(fileExtension: "WAV"), .wav)
+        XCTAssertEqual(SoundFile.Format(fileExtension: "flac"), .flac)
+        XCTAssertNil(SoundFile.Format(fileExtension: "mp3"))
+        XCTAssertEqual(SoundFile.Format.cd.fileExtension, "wav")
+    }
+
     func testMastersM4A() throws {
         let file = folder.appending(path: "song.m4a")
         let result = try SoundFile.export(try mix(rate: 96000, level: 1.5), to: file, as: .m4a, target: .streaming)

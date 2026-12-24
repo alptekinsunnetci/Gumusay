@@ -22,6 +22,26 @@ extension Mastering.Target {
     }
 }
 
+extension SoundFile.Format {
+    var title: String {
+        switch self {
+        case .wav: "WAV"
+        case .cd: L("CD için WAV")
+        case .flac: "FLAC"
+        case .m4a: "M4A"
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .wav: L("24 bit, projenin örnekleme hızında. Başka programlar ve yayın hizmetleri için.")
+        case .cd: L("16 bit, 44,1 kHz.")
+        case .flac: L("24 bit, WAV ile aynı ses, daha küçük dosya.")
+        case .m4a: L("AAC, saniyede 256 kbit. Göndermek ve telefonda dinlemek için küçük dosya.")
+        }
+    }
+}
+
 /// Asks for the format of the file and how loud the song is to be, or for a
 /// file of each track.
 struct ExportDialog: View {
@@ -31,22 +51,27 @@ struct ExportDialog: View {
     /// Empty: as it is.
     @AppStorage("exportTarget") private var target = ""
     @State private var separate = false
+    @State private var loopOnly = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(L("Şarkıyı dışa aktar")).font(.headline)
             Picker(L("Biçim"), selection: $format) {
-                Text(L("WAV, 24 bit")).tag(SoundFile.Format.wav)
-                Text(L("M4A, 256 kbit/sn")).tag(SoundFile.Format.m4a)
+                ForEach(SoundFile.Format.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            Text(format.summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Picker(L("İçerik"), selection: $separate) {
                 Text(L("Şarkının tamamı")).tag(false)
                 Text(L("Her kanal ayrı dosya")).tag(true)
             }
             .pickerStyle(.segmented)
+            if session.loopToExport != nil {
+                Toggle(L("Yalnızca döngü"), isOn: $loopOnly)
+                    .help(L("Dosya tam döngünün başında başlar ve sonunda biter."))
+            }
             if separate {
-                Text(L("Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi şarkının başından başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz."))
+                Text(L("Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi aynı yerden başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             } else {
                 Text(L("Mastering")).font(.subheadline.bold())
@@ -66,7 +91,12 @@ struct ExportDialog: View {
                     dismiss()
                     // The panel for the file waits until this one has gone.
                     DispatchQueue.main.async {
-                        if separate { session.exportTracks(as: format) } else { session.export(as: format, target: Mastering.Target(rawValue: target)) }
+                        let part = loopOnly ? session.loopToExport : nil
+                        if separate {
+                            session.exportTracks(as: format, part: part)
+                        } else {
+                            session.export(as: format, target: Mastering.Target(rawValue: target), part: part)
+                        }
                     }
                 }
                 .keyboardShortcut(.defaultAction)

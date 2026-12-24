@@ -4,9 +4,10 @@
 """Checks that two songs (24-bit WAV) are the same, except for differences that
 are so many dB quieter:
 
-    python3 scripts/check-same.py <song> <other> <dB> [--reversed]
+    python3 scripts/check-same.py <song> <other> <dB> [--reversed] [--part=<start>,<end>]
 
-With --reversed the other one is played backwards."""
+With --reversed the other one is played backwards. With --part it is only that
+part of the song, in seconds, and exactly so long."""
 import array
 import math
 import struct
@@ -36,6 +37,14 @@ if "--reversed" in sys.argv:
     # Both end with the same silence, or none.
     count = min(len(one), len(other))
     one, other = one[:count], [other[index + side] for index in range(count - 2, -1, -2) for side in (0, 1)]
+for option in sys.argv:
+    if option.startswith("--part="):
+        with open(sys.argv[1], "rb") as file:
+            header = file.read(4096)
+        rate = struct.unpack_from("<I", header, header.index(b"fmt ") + 12)[0]
+        start, end = (2 * round(float(second) * rate) for second in option[len("--part="):].split(","))
+        assert len(other) == end - start, f"FAIL: {len(other) // 2} samples instead of {(end - start) // 2}"
+        one = one[start:end]
 print("lengths", len(one) // 2, len(other) // 2)
 for side in (0, 1):
     signal = sum(value * value for value in one[side::2])

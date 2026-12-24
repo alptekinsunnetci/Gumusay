@@ -103,8 +103,27 @@ done
 compgen -G "$DATA/Corrected/Drums *.wav" || { echo "FAIL: the track was not turned into audio"; exit 1; }
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Before.wav" "$WORK/exported/After.wav" 60
 
-picture export-ask-en en 6 "--open=$WORK/song/Song.wav" --export
+# The loop of a project alone, and the other formats.
+cp -R "$WORK/Saved.gumusay" "$WORK/Looped.gumusay"
+python3 - "$WORK/Looped.gumusay/project.json" <<'END'
+import json, sys
+document = json.load(open(sys.argv[1]))
+document["project"]["loop"] = {"start": 2, "end": 6, "on": True}
+json.dump(document, open(sys.argv[1], "w"))
+END
+picture export-ask-en en 6 "--open=$WORK/Looped.gumusay" --export
 forget
+for name in All.wav Loop.wav Loop.cd.wav Loop.flac; do
+	option=(); [ $name = All.wav ] || option=(--loop-only)
+	[ $name != Loop.cd.wav ] || option+=(--format=cd)
+	picture "exported-$name-tr" tr "$WORK/exported/$name" "--open=$WORK/Looped.gumusay" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name"
+	forget
+	afinfo "$WORK/exported/$name" | grep -E "Data format|duration"
+done
+afinfo "$WORK/exported/Loop.cd.wav" | grep -E "Data format.*44100 Hz.*(16-bit|Int16)" || { echo "FAIL: this is not for a CD"; exit 1; }
+python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Loop.wav" 100 --part=2,6
+afconvert -f WAVE -d LEI24 "$WORK/exported/Loop.flac" "$WORK/exported/Unpacked.wav"
+python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Loop.wav" "$WORK/exported/Unpacked.wav" 100
 for name in Song.wav Song.m4a; do
 	picture "exported-${name#*.}-en" en "$WORK/exported/$name" "--open=$WORK/song/Song.wav" "--export=$WORK/exported/$name" --target=loud
 	forget

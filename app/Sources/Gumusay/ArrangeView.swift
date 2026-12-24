@@ -14,8 +14,9 @@ enum Theme {
     static let selectedClip = Color(red: 0.31, green: 0.39, blue: 0.68)
     static let loop = Color(red: 0.95, green: 0.77, blue: 0.36)
     static func clip(_ color: TrackColor, selected: Bool = false) -> Color {
+        if color == .blue { return selected ? selectedClip : clip }
         let (hue, saturation) = switch color {
-        case .blue: return selected ? selectedClip : clip
+        case .blue: (0.63, 0.58)
         case .teal: (0.5, 0.6)
         case .green: (0.38, 0.5)
         case .yellow: (0.14, 0.65)
@@ -228,9 +229,9 @@ private struct TrackHeaders: View {
                     if let change {
                         dragged = (track.id, change)
                     } else {
-                        let places = tracks.firstIndex { $0.id == track.id }.map { places(from: $0, tracks.count) } ?? 0
+                        let way = tracks.firstIndex { $0.id == track.id }.map { places(from: $0, tracks.count) } ?? 0
                         dragged = nil
-                        if places != 0 { session.move(track: track.id, by: places) }
+                        if way != 0 { session.move(track: track.id, by: way) }
                     }
                 }
                 .background(Theme.panel)

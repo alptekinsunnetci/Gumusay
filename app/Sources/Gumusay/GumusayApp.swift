@@ -100,7 +100,7 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
             Button(L("Tınıyı bir şarkıya yaklaştır…")) { session.chooseTone() }
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
-            Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("d", modifiers: [.command, .shift])
+            Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
             Button(L("Efektleriyle sese çevir")) { if let track = session.trackInHand { session.bounce(track) } }.keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.tuning != nil || session.isRecording)

@@ -52,19 +52,31 @@ print("; ".join(t["name"] + " " + " ".join(f"{round(c['start'], 1):g}+{round(c['
 END
 }
 
-# expect <what was done> <clips>: saves, and compares what is in the project
-expect() {
-	ui key 1 command
-	sleep 1
-	local now
-	now="$(clips "$PROJECT/project.json")"
-	if [ "$now" != "$2" ]; then
-		screencapture -x "$OUT/ui-failed.png"
-		printf 'FAIL: %s\n  expected %s\n  found    %s\n' "$1" "$2" "$now"
-		exit 1
-	fi
-	echo "PASS: $1"
+# soon <what was done> <check ...>: saves until the check passes. A runner
+# that does several things at once can need some seconds for a click.
+soon() {
+	local what="$1" said
+	shift
+	for _ in 1 2 3 4 5 6 7 8; do
+		ui key 1 command
+		sleep 1
+		if said="$("$@" 2>&1)"; then
+			[ -z "$said" ] || echo "$said"
+			echo "PASS: $what"
+			return
+		fi
+	done
+	screencapture -x "$OUT/ui-failed.png"
+	printf 'FAIL: %s\n%s\n' "$what" "$said"
+	exit 1
 }
+
+# same <expected> <found>
+same() { [ "$1" = "$2" ] || { printf '  expected %s\n  found    %s\n' "$1" "$2"; return 1; }; }
+
+# expect <what was done> <clips>: compares what is in the project
+expect() { soon "$1" has_clips "$2"; }
+has_clips() { same "$1" "$(clips "$PROJECT/project.json")"; }
 
 # A second is 40 points wide and starts at 250; a track is 96 points high.
 BASS="Bass 2+2:6 8+8:2 10+10:6" PAD="Pad 0+0:16"
@@ -109,24 +121,16 @@ ui key 36
 EDITED="My Beat 0+0:4 4+0:4 12+10:2; $BASS; $PAD"
 expect "rename a track" "$EDITED"
 
-# song <what was done> <tempo> <loop>: saves, and compares both
-song() {
-	ui key 1 command
-	sleep 1
-	local now
-	now="$(python3 - "$PROJECT/project.json" <<'END'
+# song <what was done> <tempo> <loop>
+song() { soon "$1" has_song "$2 $3"; }
+has_song() {
+	same "$1" "$(python3 - "$PROJECT/project.json" <<'END'
 import json, sys
 project = json.load(open(sys.argv[1]))["project"]
 tempo, loop = project["tempo"], project.get("loop")
 print(f"{tempo['bpm']:g} {tempo['beats']}/{tempo['unit']}", loop and f"{loop['start']:g}-{loop['end']:g} {'on' if loop['on'] else 'off'}")
 END
 )"
-	if [ "$now" != "$2 $3" ]; then
-		screencapture -x "$OUT/ui-failed.png"
-		printf 'FAIL: %s\n  expected %s\n  found    %s\n' "$1" "$2 $3" "$now"
-		exit 1
-	fi
-	echo "PASS: $1"
 }
 ui drag 333 109 158 0 # 2.1 to 6 seconds; it goes to the beats
 song "choose a loop" "120 4/4" "2-6 on"
@@ -153,38 +157,36 @@ for _ in 1 2 3; do ui key 24 command shift; done
 sleep 1
 screencapture -x "$OUT/zoom-en.png"
 for _ in 1 2 3; do ui key 27 command; done
-sleep 1
+sleep 2
 
 # Fades and the level of a clip.
 ui click 330 200
 ui drag 264 155 40 0
 ui drag 396 155 -20 0
 for _ in 1 2 3; do ui key 126 command option; done
-ui key 1 command
-sleep 1
-python3 - "$PROJECT/project.json" <<'END'
+has_fades() {
+	python3 - "$PROJECT/project.json" <<'END'
 import json, sys
 clip = json.load(open(sys.argv[1]))["project"]["tracks"][0]["clips"][0]
 print("     ", {name: round(clip[name], 2) for name in ("fadeIn", "fadeOut", "gain")})
-assert abs(clip["fadeIn"] - 1) < 0.1 and abs(clip["fadeOut"] - 0.5) < 0.1 and clip["gain"] == 3, "FAIL: fades and the level of a clip"
+assert abs(clip["fadeIn"] - 1) < 0.1 and abs(clip["fadeOut"] - 0.5) < 0.1 and clip["gain"] == 3
 END
-echo "PASS: fades and the level of a clip"
+}
+soon "fades and the level of a clip" has_fades
 screencapture -x "$OUT/fades-en.png"
 for _ in 1 2 3 4 5; do undo; done
 expect "undo them" "$EDITED"
 
 # Volume automation on the first track, whose lane goes from 142 to 237.
 # points <what was done> <time:value ...>
-points() {
-	ui key 1 command
-	sleep 1
-	python3 - "$PROJECT/project.json" "$1" "$2" <<'END'
+points() { soon "$1" has_points "$2"; }
+has_points() {
+	python3 - "$PROJECT/project.json" "$1" <<'END'
 import json, sys
 found = [p for a in json.load(open(sys.argv[1]))["project"]["tracks"][0].get("automation", []) for p in a["points"]]
 found = " ".join(f"{round(p['time'], 1):g}:{round(p['value'], 1):g}" for p in found)
-assert found == sys.argv[3], f"FAIL: {sys.argv[2]}: expected {sys.argv[3]}, found {found}"
+assert found == sys.argv[2], f"expected {sys.argv[2]}, found {found}"
 END
-	echo "PASS: $1"
 }
 ui key 0
 sleep 1
@@ -211,17 +213,18 @@ screencapture -x "$OUT/plugin-menu-en.png"
 ui key 36
 sleep 3
 screencapture -x "$OUT/plugin-en.png"
-ui key 1 command
-sleep 1
-python3 - "$PROJECT/project.json" <<'END'
+has_plugin() {
+	python3 - "$PROJECT/project.json" <<'END'
 import json, sys
 effects = json.load(open(sys.argv[1]))["project"]["tracks"][0]["effects"]
 print("     ", [(e["name"], e["plugin"], len(e["state"])) for e in effects])
-assert [e["name"] for e in effects] == ["Gumusay TestGain"] and effects[0]["state"], "FAIL: add a VST3 plug-in"
+assert [e["name"] for e in effects] == ["Gumusay TestGain"] and effects[0]["state"]
 END
+}
+soon "add a VST3 plug-in" has_plugin
 grep -q TestCrash "$HOME/Library/Application Support/Gumusay/VST3.xml" || { echo "FAIL: the broken plug-in is not known"; exit 1; }
 [ -z "$(find "$HOME/Library/Logs/DiagnosticReports" -iname "gumusay*")" ] || { echo "FAIL: its crash was reported"; exit 1; }
-echo "PASS: add a VST3 plug-in"
+echo "PASS: a broken plug-in does not take the app with it"
 undo
 expect "undo it" "$EDITED"
 
@@ -229,19 +232,17 @@ expect "undo it" "$EDITED"
 # and notes in the piano roll. Its grid is from 58, 423 to 1024, 651, with the
 # whole clip of 16 quarter notes in it.
 # notes <what was done> <what the notes have to be, in Python>
-notes() {
-	ui key 1 command
-	sleep 1
-	python3 - "$PROJECT/project.json" "$1" "$2" <<'END'
+notes() { soon "$1" has_notes "$2"; }
+has_notes() {
+	python3 - "$PROJECT/project.json" "$1" <<'END'
 import json, sys
 document = json.load(open(sys.argv[1]))
 track = document["project"]["tracks"][-1]
 clip = track["clips"][0] if track["clips"] else {"notes": []}
 n = [(round(n["start"], 2), round(n["length"], 2), n["pitch"], n["velocity"]) for n in clip["notes"]]
 print("     ", track["name"], track.get("instrument", {}).get("plugin"), n)
-assert document["format"] == 2 and eval(sys.argv[3]), f"FAIL: {sys.argv[2]}"
+assert document["format"] == 2 and eval(sys.argv[2])
 END
-	echo "PASS: $1"
 }
 ui click 232 123
 sleep 1
@@ -318,9 +319,8 @@ expect "recover after a crash" "$LOST"
 # Records on a new track, and again where that ended, until the app is killed.
 RECORDINGS="$HOME/Library/Application Support/Gumusay/Recordings"
 # recorded <clips>: the recorded track has clips of 2 to 7 seconds without gaps
-recorded() {
-	ui key 1 command
-	sleep 1
+recorded() { soon "$2" has_recorded "$1"; }
+has_recorded() {
 	python3 - "$PROJECT" "$1" <<'END'
 import json, struct, sys
 from pathlib import Path
@@ -338,7 +338,6 @@ for clip in track["clips"]:
     length = struct.unpack("<I", data[sound - 4:sound])[0]
     assert abs(length / 3 / 48000 - clip["length"]) < 0.1 and len(data) - sound - length < 8, "FAIL: the length in the file"
 END
-	echo "PASS: $2"
 }
 ui key 36 # back to the beginning
 ui key 15

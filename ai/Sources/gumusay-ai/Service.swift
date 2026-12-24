@@ -88,7 +88,9 @@ struct Service {
         // In full the largest model takes 3 GB, and the app and everything else
         // need their share too.
         let bits = options.bits ?? (ProcessInfo.processInfo.physicalMemory < 15 << 30 ? 8 : 16)
-        let model = Accompaniment(folder: folder, bits: bits < 16 ? bits : nil), rate = Double(Accompaniment.rate)
+        var model = Accompaniment(folder: folder, bits: bits < 16 ? bits : nil)
+        let rate = Double(Accompaniment.rate)
+        model.heardTakes = { report(["event": "chosen", "fits": $0.map { ($0 * 100).rounded() / 100 }]) }
         let progress: (Double) throws -> Void = {
             try Task.checkCancellation()
             report(["event": "playing", "fraction": $0])
@@ -193,7 +195,7 @@ private struct Options {
             switch argument {
             case "--download": download = true
             case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--from", "--length", "--part", "--new-from", "--new-length", "--lyrics", "--language",
-                 "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
+                 "--takes", "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
             default: files.append(argument)
             }
         }
@@ -215,6 +217,9 @@ private struct Options {
             request.tempo = values["--tempo"].flatMap(Int.init)
             request.beats = values["--beats"].flatMap(Int.init)
             request.key = values["--key"]
+            // What has no notes of its own fits every song equally well.
+            let hasNotes = name == "part" && !["drums", "percussion", "fx"].contains(values["--instrument"])
+            request.takes = min(16, max(1, values["--takes"].flatMap(Int.init) ?? (hasNotes ? 4 : 1)))
             if let steps = values["--steps"].flatMap(Int.init), steps > 0 { request.steps = steps }
             if let shift = values["--shift"].flatMap(Float.init), shift > 0 { request.shift = shift }
             from = max(0, values["--from"].flatMap(Double.init) ?? 0)

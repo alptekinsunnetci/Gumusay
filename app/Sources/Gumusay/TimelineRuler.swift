@@ -148,17 +148,22 @@ final class Viewport {
 
     /// Keeps the playhead where it is on the screen when the scale changes,
     /// or the middle of the window if it is not seen.
-    func zoom(by factor: Double, playhead: Double) -> Double {
+    /// `content` is how wide everything is then. The next change of the scale
+    /// can come before the window has scrolled, so it goes by the result.
+    func zoom(by factor: Double, playhead: Double, content: Double) -> Double {
+        let width = visible.upperBound - visible.lowerBound
         let middle = (visible.lowerBound + visible.upperBound) / 2
         let fixed = visible.contains(playhead) ? playhead : middle
-        return max(0, fixed * factor - (fixed - visible.lowerBound))
+        let start = max(0, min(fixed * factor - (fixed - visible.lowerBound), content - width))
+        visible = start...start + width
+        return start
     }
 }
 
 /// Scrolls with the playhead while something plays.
 struct PlayheadFollower: View {
     @ObservedObject var playback: Session.Playback
-    let pointsPerSecond: Double
+    let pointsPerSecond, content: Double
     let viewport: Viewport
     @Binding var scroll: ScrollPosition
 
@@ -170,7 +175,7 @@ struct PlayheadFollower: View {
                 }
             }
             .onChange(of: pointsPerSecond) { old, new in
-                scroll.scrollTo(x: viewport.zoom(by: new / old, playhead: playback.position * old))
+                scroll.scrollTo(x: viewport.zoom(by: new / old, playhead: playback.position * old, content: content))
             }
     }
 }

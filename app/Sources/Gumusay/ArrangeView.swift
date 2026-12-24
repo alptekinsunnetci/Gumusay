@@ -138,7 +138,7 @@ struct ArrangeView: View {
                     $0.visibleRect.minX...max($0.visibleRect.minX, $0.visibleRect.maxX)
                 } action: { viewport.visible = $1 }
                 .background {
-                    PlayheadFollower(playback: session.playback, pointsPerSecond: session.pointsPerSecond, viewport: viewport, scroll: $scroll)
+                    PlayheadFollower(playback: session.playback, pointsPerSecond: session.pointsPerSecond, content: content, viewport: viewport, scroll: $scroll)
                 }
                 .simultaneousGesture(
                     MagnifyGesture()

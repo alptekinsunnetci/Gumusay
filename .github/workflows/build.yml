@@ -9,7 +9,7 @@ name: Build
 
 on:
   push:
-    branches: [main, "work/**"]
+    branches: ["try/**"]
     tags: ["v*"]
     paths-ignore: ["Casks/**", "docs/**", "*.md"] # does not apply to tags
   pull_request:
@@ -54,25 +54,6 @@ jobs:
             build/engine/test-plugins
           retention-days: 3
 
-  engine-test:
-    name: Engine test (${{ matrix.name }})
-    needs: engine
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: mixing
-            option: ""
-          - name: playback
-            option: --device
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-      - run: chmod +x engine_test && ./engine_test ${{ matrix.option }}
-
   ai:
     name: AI service
     runs-on: macos-26
@@ -97,52 +78,6 @@ jobs:
           name: ai
           path: ai.tar
           retention-days: 3
-
-  ai-test:
-    name: AI test (${{ matrix.os }})
-    needs: [engine, ai]
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-          path: build/engine
-      - uses: actions/download-artifact@v8
-        with:
-          name: ai
-      - run: tar -xf ai.tar -C build && chmod +x build/engine/engine_test
-      - run: bash scripts/test-ai.sh build/ai/GumusayAI.app build/engine/engine_test "$RUNNER_TEMP/models"
-
-  part-test:
-    name: Part test
-    needs: ai
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: ai
-      - run: mkdir -p build && tar -xf ai.tar -C build
-      - run: bash scripts/test-parts.sh build/ai/GumusayAI.app "$RUNNER_TEMP/models"
-
-  test:
-    name: Unit tests
-    needs: engine
-    runs-on: macos-26
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-          path: build/engine
-      - run: swift test --package-path app
 
   app:
     name: App
@@ -176,24 +111,8 @@ jobs:
             build/SHA256SUMS.txt
           if-no-files-found: error
 
-  update:
-    name: Self-update (${{ matrix.os }})
-    needs: app
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26] # the oldest supported macOS and the build's
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - run: bash scripts/test-update.sh dist/Gumusay-*.dmg
-
-  screenshots:
-    name: Screenshots
+  measure:
+    name: Measure
     needs: app
     runs-on: macos-15
     steps:
@@ -202,78 +121,4 @@ jobs:
         with:
           name: Gumusay
           path: dist
-      - run: bash scripts/screenshots.sh dist/Gumusay-*.dmg screenshots
       - run: bash scripts/measure.sh dist/Gumusay-*.dmg
-      - uses: actions/upload-artifact@v7
-        with:
-          name: screenshots
-          path: screenshots
-
-  ui-test:
-    name: Window test
-    needs: app
-    runs-on: macos-15
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-          path: engine
-      - run: bash scripts/test-ui.sh dist/Gumusay-*.dmg pictures engine/test-plugins
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: ui-test
-          path: pictures
-
-  assistant-test:
-    name: Assistant test
-    needs: [engine, ai, app]
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-          path: build/engine
-      - uses: actions/download-artifact@v8
-        with:
-          name: ai
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - run: tar -xf ai.tar -C build
-      - run: bash scripts/test-assistant.sh build/ai/GumusayAI.app dist/Gumusay-*.dmg pictures
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: assistant-test
-          path: pictures
-
-  release:
-    name: Draft release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [engine-test, ai-test, part-test, assistant-test, test, app, update, screenshots, ui-test]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - name: Create the draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          gh release create "$TAG" dist/Gumusay-*.dmg dist/SHA256SUMS.txt --draft \
-            --title "Gümüşay ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md"

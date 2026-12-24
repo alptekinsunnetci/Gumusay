@@ -83,6 +83,8 @@ final class AssistantExamTests: XCTestCase {
                     var song = project
                     song.apply(command)
                     return ["loop \(song.loop.map { "\($0.start) \($0.end)" } ?? "")"]
+                // The notes of a makam are a set, which has no order.
+                case .tuneTo(let makam): return ["makam \(makam?.makam?.id ?? "") \(makam?.tonic ?? 0)"]
                 default: return ["\(command)"]
                 }
             }.sorted()

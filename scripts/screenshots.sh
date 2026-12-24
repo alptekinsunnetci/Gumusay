@@ -150,6 +150,17 @@ picture start-tr tr 6
 for template in song band beat turkish podcast; do
 	picture "template-$template-en" en "$WORK/$template.gumusay/project.json" "--template=$template" "--save=$WORK/$template.gumusay" -mixer YES
 done
+# A song that is 6 dB louder than the mix.
+python3 - "$WORK/song/Pad.wav" "$WORK/Reference.wav" <<'END'
+import array, sys, wave
+with wave.open(sys.argv[1]) as old, wave.open(sys.argv[2], "wb") as new:
+    assert old.getsampwidth() == 2
+    new.setparams(old.getparams())
+    samples = array.array("h", old.readframes(old.getnframes()))
+    new.writeframes(array.array("h", [max(-32768, min(32767, 2 * sample)) for sample in samples]).tobytes())
+END
+picture compare-en en 12 "--open=$WORK/song/Pad.wav" "--compare=$WORK/Reference.wav"
+picture compare-tr tr 12 "--open=$WORK/song/Drums.wav" "--compare=$WORK/song/Bass.wav"
 picture metronome-en en 8 --rhythm=aksak --tempo
 picture trainer-en en 8 "--open=$WORK/song/Bass.wav" --trainer
 # Notes on staves, drawn by Verovio.

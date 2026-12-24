@@ -107,6 +107,8 @@ private struct ProjectCommands: Commands {
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
             Button(L("Kanalları dengele…")) { Task { await session.balanceTracks() } }.keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
+            Button(L("Referans şarkıyla karşılaştır…")) { ComparisonWindow.toggle(session: session) }.disabled(session.project.tracks.isEmpty)
+            Button(L("Miks / referans")) { session.toggleComparison() }.keyboardShortcut("b", modifiers: []).disabled(session.comparison == nil || session.isNaming || session.isRecording)
             Button(L("Tınıyı bir şarkıya yaklaştır…")) { session.chooseTone() }
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
@@ -354,6 +356,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             if let knobs = CommandLineTool.value(of: "--knobs", arguments) { KnobDesk.shared.show(knobs, in: session) }
+            if let file = CommandLineTool.value(of: "--compare", arguments) { session.compare(with: URL(filePath: file)) }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }

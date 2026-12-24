@@ -254,6 +254,10 @@ It was measured with ten of the vocals of Vocadito, to which hiss, pink noise or
 
 It was tried with 75 pairs of songs of the same genre (pop, rock, disco, country and hip hop), with half a minute of each. They were 5.2 dB apart (the middle one of all pairs) and 3.1 dB after the equalizer had done all it can, and every pair came nearer. The window suggests 70 % of that. Whether it sounds better is for ears to say.
 
+### Reference song
+
+`Comparison` is not in the project. `Session.played`, which makes what the engine gets, adds the song as one more track with `Project.compared`: muted while the mix is heard; while the song is heard, everything else is muted and the effects of the master are off. No clip changes between the two, so playback goes on. `SoundFile.loudness` measures both files, and the fader of the hidden track takes the difference. `Session.mix`, which every export and every AI job uses, leaves the song out.
+
 ### Silence
 
 `SoundFinder` measures the level every 10 ms and suggests a limit between the quiet moments and the loud ones, a third of the way up. What is louder is sound, from 50 ms before until 100 ms after it, and pauses under 0.3 s stay. With the 40 vocals of Vocadito, half of them lost none of the moments that are sung and none lost more than 1.3 %; with added noise 20 dB below the voice, none lost more than 2.7 %. `Project.keep` then cuts the clip.

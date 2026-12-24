@@ -209,6 +209,10 @@ Gümüşay brings fourteen effects of its own: an equalizer whose curve you can 
 
 **Track > Bounce to Audio** (⇧⌘B) turns the track of the selected clip, with its instrument and its effects, into one recording. It comes on a track of its own below, with the same fader, pan and sends, and the first track is muted, so the song sounds as before. Then you can cut and stretch it like any recording, or give the project to someone who does not have your plug-ins. Unmute the first track to go back.
 
+**Track > Compare with a Reference Song…** lets you change between your mix and a finished song with the B key while it plays. The louder of two always seems to be the better one, so Gümüşay measures both and plays the song as loud as your mix. Click in its waveform to choose which part is heard at the playhead, its chorus at yours for example. The song goes around the effects of your master, and it is never part of your project or of an export.
+
+![A mix and a reference song at the same loudness](docs/images/compare-en.png)
+
 **Track > Match the Tone of a Song…** compares your mix with a song you like and brings its balance of lows and highs near to it. The window shows both and the result, and you choose how near. What comes out is an equalizer on the master that you can change like any other. Choose a song with similar instruments: this is about the tone, not about the arrangement or the loudness.
 
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Or let your hand write it: press W, play the song and move a fader or a setting, and what you do becomes automation, from the first move until you let go. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
@@ -340,6 +344,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.63 | Lyric and karaoke videos | Released |
 | 0.64 | Templates for new projects | Released |
 | 0.65 | Recording over one passage (punch in and out) | Released |
+| 0.66 | Comparing the mix with a reference song | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

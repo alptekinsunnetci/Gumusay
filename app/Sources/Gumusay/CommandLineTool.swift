@@ -38,6 +38,7 @@ import GumusayEngine
 ///   --reverse                  plays the first clip backwards
 ///   --tone=<file>              asks how near the tone is to come to that of
 ///                              a song; --tone-now=<file> does it
+///   --compare=<file>           compares the mix with a song
 ///   --bounce                   turns the first track into audio
 ///   --makam=<name>             gives the project its notes (Makam.swift), and
 ///                              shows them with --shows-makam

@@ -199,6 +199,8 @@ Ana çıkışın altındaki **Ölç** (⇧⌘L), şarkıyı çalarken ölçen bi
 
 **Kanal > Efektleriyle sese çevir** (⇧⌘B) seçili klibin kanalını, enstrümanı ve efektleriyle birlikte tek bir ses kaydına çevirir. Kayıt hemen altta kendi kanalında, aynı fader, yön ve gönderilerle durur; ilk kanal susturulur, şarkı aynı duyulur. Sonra onu kesebilir, ilk kanalın sesini açıp geri dönebilir veya projeyi eklentileriniz olmayan birine verebilirsiniz.
 
+**Kanal > Referans şarkıyla karşılaştır…** şarkı çalarken B tuşuyla miksiniz ve bitmiş bir şarkı arasında geçmenizi sağlar. İki sesten yüksek olanı hep daha iyi gelir; bu yüzden Gümüşay ikisini de ölçer ve şarkıyı miksiniz kadar yüksek çalar. Oynatma çizgisinde şarkının neresinin duyulacağını dalga biçimine tıklayarak seçin, örneğin onun nakaratı sizinkinin üzerine gelsin. Şarkı ana çıkışınızdaki efektlerden geçmez; projenize de dışa aktardıklarınıza da girmez.
+
 **Kanal > Tınıyı bir şarkıya yaklaştır…** miksinizi beğendiğiniz bir şarkıyla karşılaştırır ve bas ile tiz arasındaki dengeyi ona yaklaştırır. Pencere ikisini ve sonucu gösterir; ne kadar yaklaşacağını siz seçersiniz. Ortaya çıkan, ana çıkışta her zamanki gibi değiştirebileceğiniz bir ekolayzerdir. Benzer enstrümanlarla çalınmış bir şarkı seçin: konu tınıdır, düzenleme veya ses yüksekliği değil.
 
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Elinizle de yazabilirsiniz: W tuşuna basın, şarkıyı çalın, bir faderi veya ayarı oynatın; ilk hareketten bırakana kadar yaptığınız otomasyon olur. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
@@ -326,6 +328,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.63 | Söz ve karaoke videoları | Yayımlandı |
 | 0.64 | Yeni projeler için şablonlar | Yayımlandı |
 | 0.65 | Bir yerin üzerine kayıt (punch in/out) | Yayımlandı |
+| 0.66 | Miksi bir referans şarkıyla karşılaştırma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

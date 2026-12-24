@@ -212,6 +212,15 @@ final class Session: ObservableObject {
     private var recordedLoop: Loop?
     /// The part that is recorded over, and on which tracks.
     private var recordedPart: (part: Loop, tracks: Set<UUID>)?
+    /// The song that the mix is compared with.
+    @Published var comparison: Comparison? {
+        didSet {
+            guard comparison?.file != oldValue?.file || comparison?.shift != oldValue?.shift || comparison?.gain != oldValue?.gain || comparison?.isHeard != oldValue?.isHeard else { return }
+            if practiceSpeed != 1 { stretcher.prepare(played(project)) }
+            if !isRecording { playStretched() }
+        }
+    }
+    @Published var isMeasuring = false
     /// Whether only what is played inside the loop is recorded, once.
     @Published var recordsInside = false
     /// How many bars are heard before that.
@@ -394,9 +403,10 @@ final class Session: ObservableObject {
     // MARK: - Practising
 
     /// The song as the engine plays it.
-    private func played(_ project: Project) -> Project {
+    private func played(_ project: Project, comparing: Bool = true) -> Project {
         let heard = recordedPart.map { project.open($0.part.start..<$0.part.end, on: $0.tracks) } ?? project
-        return heard.slowed(to: practiceSpeed)
+        let all = comparing && recordedPart == nil ? comparison.map(heard.compared) ?? heard : heard
+        return all.slowed(to: practiceSpeed)
     }
 
     /// Plays the song slower or faster, as high as before. Recordings, the AI
@@ -674,6 +684,8 @@ final class Session: ObservableObject {
     }
 
     /// Mixes the project as it would be with a change that is only for this.
+    func mix(to file: URL) throws { try mix(played(project, comparing: false), to: file) }
+
     func mix(_ other: Project, to file: URL) throws {
         engine.apply(stretcher.baked(other))
         defer { engine.apply(stretcher.baked(played(project))) }
@@ -1577,6 +1589,7 @@ final class Session: ObservableObject {
             do { try await finishStretching() } catch { return errorMessage = L("Kayıt başlatılamadı.") }
             guard !isRecording else { return }
         }
+        comparison?.isHeard = false
         if recordsInside, let part = project.loop, part.isValid {
             if engine.isPlaying { engine.stop() }
             (recordedLoop, recordedPart) = (nil, (part, armed))
@@ -1679,6 +1692,7 @@ final class Session: ObservableObject {
     /// Shows a project in place of the open one.
     private func replace(with new: Project, saved: Project, package: ProjectPackage?) {
         StemSplitter.shared.cancel()
+        comparison?.isHeard = false
         listeningTask?.cancel()
         (listening, heard) = (nil, nil)
         stop()
@@ -1973,7 +1987,7 @@ final class Session: ObservableObject {
             let mix = folder.appending(path: "mix.wav")
             try await finishStretching(slowed: slowed)
             let part = part.map { $0.lowerBound / practiceSpeed..<$0.upperBound / practiceSpeed }
-            try engine.exportWAV(to: mix)
+            try self.mix(to: mix)
             exported = try await Task.detached {
                 let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target) { done in
                     Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
@@ -2563,7 +2577,7 @@ extension Session {
                     return
                 }
                 try await finishStretching()
-                try engine.exportWAV(to: mix)
+                try self.mix(to: mix)
                 guard let match = try await Task.detached(operation: { () -> ToneMatch? in
                     try ToneCurve.of(mix) { report(0.5 + $0 / 2) }.map { ToneMatch(own: $0, wanted: wanted) }
                 }).value else {

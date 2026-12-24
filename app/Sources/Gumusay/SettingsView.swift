@@ -66,6 +66,20 @@ struct SettingsView: View {
                     Text(L("Sesten notaya (Basic Pitch)"))
                     Text(NoteModel.downloadSize.formatted(.byteCount(style: .file)))
                 }
+                LabeledContent {
+                    if splitter.store.hasSomeOfPartModel {
+                        Button(L("Sil")) {
+                            do { try splitter.store.deletePartModel() } catch { NSAlert(error: error).runModal() }
+                            refresh()
+                        }
+                        .disabled(splitter.work != nil)
+                    } else {
+                        Text(L("İndirilmedi"))
+                    }
+                } label: {
+                    Text(L("Parti yazma (ACE-Step 1.5)"))
+                    Text(PartModel.downloadSize.formatted(.byteCount(style: .file)))
+                }
                 Button(L("Ayrılmış stem'leri Finder'da göster")) { showStems() }
             }
         }

@@ -2,15 +2,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import AVFAudio
+import ACEStep
 import DemucsAudio
 import DemucsMLX
 import Foundation
 
-/// Splits a song into its stems, or hears its notes, and ends:
+/// Splits a song into its stems, hears its notes, or writes one more part for
+/// it, and ends:
 ///
 ///   gumusay-ai separate --model <name> --models <folder> --output <folder>
 ///                       [--download] <audio file>
 ///   gumusay-ai notes --models <folder> --output <file> [--download] <audio file>
+///   gumusay-ai part --instrument <name> --description <text> --seed <number>
+///                   [--tempo <number>] [--beats <number>] [--key <key>]
+///                   [--from <seconds>] [--length <seconds>]
+///                   --models <folder> --output <file> [--download] <audio file>
 ///
 /// The model is read from the models folder. Only with --download, which the
 /// app adds after the user has agreed, is a missing one fetched. The output
@@ -18,7 +24,7 @@ import Foundation
 /// says PitchModel.activity.
 ///
 /// Standard output has one JSON object per line: "downloading" and
-/// "separating" or "listening" with a "fraction", then "finished", or
+/// "separating", "listening" or "playing" with a "fraction", then "finished", or
 /// "failed" with a "message", or "unreadable" if macOS cannot read the audio
 /// file. A cancelled job just ends. It is cancelled by
 /// SIGTERM, and when the program that started it has gone.
@@ -27,7 +33,11 @@ struct Service {
     static func main() async {
         let job = Task {
             let options = try Options(CommandLine.arguments.dropFirst())
-            if let model = options.model { try await separate(options, model) } else { try await hear(options) }
+            switch options.job {
+            case .separate(let model): try await separate(options, model)
+            case .notes: try await hear(options)
+            case .part(let request): try await play(options, request)
+            }
         }
         let sources = cancelOnTermination(job)
         defer { sources.forEach { $0.cancel() } }
@@ -56,6 +66,31 @@ struct Service {
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
         try activity.write(to: options.output, options: .atomic)
+        report(["event": "finished"])
+    }
+
+    private static func play(_ options: Options, _ request: Accompaniment.Request) async throws {
+        checkInput(options)
+        let folder = try await MusicModel.folder(models: options.models, download: options.download) {
+            report(["event": "downloading", "fraction": $0])
+        }
+        report(["event": "playing", "fraction": 0.0])
+        // In full the largest model takes 3 GB, and the app and everything else
+        // need their share too.
+        let bits = options.bits ?? (ProcessInfo.processInfo.physicalMemory < 15 << 30 ? 8 : 16)
+        let rate = Double(Accompaniment.rate)
+        let song = options.piece(of: try Sound.stereo(options.input, rate: rate), rate: rate)
+        let part = try Accompaniment(folder: folder, bits: bits < 16 ? bits : nil).play(request, with: song) {
+            try Task.checkCancellation()
+            report(["event": "playing", "fraction": $0])
+        }
+        let partial = options.output.deletingLastPathComponent().appending(path: ".partial-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: partial) }
+        try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Sound.write(part, rate: rate, to: partial)
+        try Task.checkCancellation()
+        try? FileManager.default.removeItem(at: options.output)
+        try FileManager.default.moveItem(at: partial, to: options.output)
         report(["event": "finished"])
     }
 
@@ -110,34 +145,66 @@ struct Problem: LocalizedError {
 }
 
 private struct Options {
-    /// What splits the song; nil to hear its notes.
-    let model: DemucsModel?
+    enum Job {
+        case separate(DemucsModel), notes, part(Accompaniment.Request)
+    }
+
+    let job: Job
+    /// How exact the model for parts is; what suits the Mac if nil.
+    var bits: Int?
+    /// The part of the song that is wanted, in seconds.
+    var from = 0.0, length: Double?
     let models, output, input: URL
     let download: Bool
 
     init(_ arguments: ArraySlice<String>) throws {
         var arguments = arguments
-        let job = arguments.popFirst()
-        guard job == "separate" || job == "notes" else { throw Problem("unknown job") }
+        let name = arguments.popFirst()
         var values: [String: String] = [:]
         var download = false
         var files: [String] = []
         while let argument = arguments.popFirst() {
             switch argument {
             case "--download": download = true
-            case "--model", "--models", "--output": values[argument] = arguments.popFirst()
+            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--from", "--length", "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
             default: files.append(argument)
             }
         }
-        let model = values["--model"].flatMap(DemucsModel.init(rawValue:))
-        guard (model != nil) == (job == "separate") else { throw Problem("unknown model") }
+        switch name {
+        case "separate":
+            guard let model = values["--model"].flatMap(DemucsModel.init(rawValue:)) else { throw Problem("unknown model") }
+            job = .separate(model)
+        case "notes": job = .notes
+        case "part":
+            guard let instrument = values["--instrument"], Accompaniment.instruments.contains(instrument) else { throw Problem("unknown instrument") }
+            guard let seed = values["--seed"].flatMap(UInt64.init) else { throw Problem("--seed is needed") }
+            var request = Accompaniment.Request(instrument: instrument, description: values["--description"] ?? "", seed: seed)
+            request.tempo = values["--tempo"].flatMap(Int.init)
+            request.beats = values["--beats"].flatMap(Int.init)
+            request.key = values["--key"]
+            if let steps = values["--steps"].flatMap(Int.init), steps > 0 { request.steps = steps }
+            if let shift = values["--shift"].flatMap(Float.init), shift > 0 { request.shift = shift }
+            from = max(0, values["--from"].flatMap(Double.init) ?? 0)
+            length = values["--length"].flatMap(Double.init)
+            bits = values["--bits"].flatMap(Int.init)
+            job = .part(request)
+        default: throw Problem("unknown job")
+        }
         guard let models = values["--models"], let output = values["--output"], files.count == 1 else {
             throw Problem("--models, --output and one audio file are needed")
         }
-        self.model = model
         self.models = URL(filePath: models)
         self.output = URL(filePath: output)
         input = URL(filePath: files[0])
         self.download = download
+    }
+
+    /// Of samples with two channels in turn; after the end of the song it is
+    /// silent.
+    func piece(of song: [Float], rate: Double) -> [Float] {
+        let first = min(Int(from * rate) * 2, song.count)
+        let count = length.map { Int(($0 * rate).rounded()) * 2 } ?? song.count - first
+        let piece = song[first..<min(first + count, song.count)]
+        return piece + [Float](repeating: 0, count: count - piece.count)
     }
 }

@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song, saves projects, and exports the mix.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -24,6 +24,12 @@ The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and 
 The models do not come with the app. Before the first use, Gümüşay shows the source, size and license of the model and downloads it if you agree. The license of the Demucs weights is not clear, and their author says that the six-stem model probably [does not allow commercial use](https://github.com/adefossez/demucs#license).
 
 ![A song split into six stems](docs/images/stems-en.png)
+
+## Letting the AI play
+
+**Let the AI Play…** in the menu of the + button adds an instrument to your song. The AI listens to the tracks you hear at that moment, and plays a new part to them: drums, percussion, bass, guitar, keyboard, synth, strings, brass or woodwinds, for the loop or for the whole song. Say in your own words how it is to play, and let it try up to three times. Each attempt is an audio track like any other.
+
+The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), which according to its authors was trained on licensed, royalty-free and synthetic music. Gümüşay downloads it once if you agree (6.7 GB) and runs it on your Mac; your song is not sent anywhere.
 
 ## Recording
 
@@ -86,7 +92,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.3 | Piano roll and instruments | Released |
 | 0.3.1 | Recording from MIDI keyboards and the keys of the Mac, MIDI files | Released |
 | 0.3.2 | Audio to MIDI | Released |
-| 0.4 | Generated parts in the key and tempo of the project | Next |
+| 0.4 | Parts written by an AI that hears the project | Released |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
 
 ## Building

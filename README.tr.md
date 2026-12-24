@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor, projeleri kaydediyor ve miksi dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -18,6 +18,12 @@ Kanaldaki **Stem'lere ayır…** şarkıyı vokal, davul, bas, gitar, piyano ve 
 Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağını, boyutunu ve lisansını gösterir, onaylarsanız indirir. Demucs ağırlıklarının lisansı belirsiz; yazarına göre 6 stem'li model büyük olasılıkla [ticari kullanıma izin vermiyor](https://github.com/adefossez/demucs#license).
 
 ![6 stem'e ayrılmış bir şarkı](docs/images/stems-en.png)
+
+## Yapay zekâ çalsın
+
+**+** düğmesinin menüsündeki **Yapay zekâ çalsın…** şarkınıza bir enstrüman ekler. Yapay zekâ o an duyduğunuz kanalları dinler ve onlara yeni bir parti çalar: davul, perküsyon, bas, gitar, klavye, synth, yaylılar, bakır veya tahta üflemeliler; döngü aralığında veya tüm şarkıda. Nasıl çalacağını kendi sözlerinizle anlatabilir, üç kez deneme yaptırabilirsiniz. Her deneme, öbürleri gibi bir ses kanalıdır.
+
+Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara göre lisanslı, telifsiz ve sentetik müzikle eğitildi. Gümüşay onu onayınızla bir kez indirir (6,7 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez.
 
 ## Kayıt
 
@@ -78,7 +84,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.3 | Piano roll ve enstrümanlar | Yayımlandı |
 | 0.3.1 | MIDI klavyeden ve Mac'in tuşlarından kayıt, MIDI dosyaları | Yayımlandı |
 | 0.3.2 | Sesten MIDI'ye | Yayımlandı |
-| 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Sırada |
+| 0.4 | Projeyi dinleyen yapay zekânın yazdığı partiler | Yayımlandı |
 | 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

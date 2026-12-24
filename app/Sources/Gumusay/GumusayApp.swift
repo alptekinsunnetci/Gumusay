@@ -27,6 +27,7 @@ struct GumusayApp: App {
 
 private struct ProjectCommands: Commands {
     @ObservedObject var session: Session
+    @ObservedObject private var splitter = StemSplitter.shared
 
     var body: some Commands {
         CommandGroup(after: .appInfo) {
@@ -70,6 +71,9 @@ private struct ProjectCommands: Commands {
             Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
             Menu(L("Yeni enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
+            Divider()
+            Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
+                .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
         }
         CommandMenu(L("Klip")) {
             Button(L("Çalma çizgisinde böl")) { session.splitAtPlayhead() }.keyboardShortcut("t")
@@ -150,6 +154,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     StemSplitter.shared.findNotes(request, sensitivity: 0.5, download: false)
                 } else {
                     StemSplitter.shared.askingNotes = request
+                }
+            }
+            if let instrument = CommandLineTool.part(arguments), let question = session.partQuestion {
+                if let instrument, StemSplitter.shared.store.hasPartModel {
+                    let request = PartRequest(instrument: instrument, start: 0, length: question.song.upperBound, tempo: session.project.tempo, seed: 7)
+                    StemSplitter.shared.writeParts(request, count: 1, download: false)
+                } else {
+                    StemSplitter.shared.askingPart = question
                 }
             }
         }

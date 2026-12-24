@@ -43,7 +43,7 @@ public final class ServiceJob: @unchecked Sendable {
             guard let fields = try? JSONDecoder().decode(Fields.self, from: Data(line.utf8)) else { return nil }
             switch fields.event {
             case "downloading": self = .progress(.downloading(fields.fraction ?? 0))
-            case "separating", "listening": self = .progress(.working(fields.fraction ?? 0))
+            case "separating", "listening", "playing": self = .progress(.working(fields.fraction ?? 0))
             case "finished": self = .finished
             case "failed": self = .failed(.failed(fields.message ?? ""))
             case "unreadable": self = .failed(.unreadable)
@@ -72,6 +72,12 @@ public final class ServiceJob: @unchecked Sendable {
     /// Hears the notes in a song. The file `output` is for `PitchActivity`.
     public convenience init(notesOf song: URL, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
         self.init(["notes"], store: store, output: output, download: download, song, service: service)
+    }
+
+    /// Writes a part for a song, as long as the request says. The file `output`
+    /// is a WAV file.
+    public convenience init(part: PartRequest, for song: URL, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
+        self.init(part.arguments, store: store, output: output, download: download, song, service: service)
     }
 
     /// Returns when the output is there. Cancelling the task

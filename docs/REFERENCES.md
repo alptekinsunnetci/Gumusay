@@ -20,12 +20,14 @@ Code:
 | Version | File | From |
 | --- | --- | --- |
 | 0.0.4, 0.1 | `app/Sources/GumusayCore/TimelineMath.swift`: magnetic snapping, also to a grid, and trimming | Majiks Music Studio, `StudioTimelineMath.swift` |
+| 0.4 | `ai/Sources/ACEStep`: the layers of the music model on MLX | [mlx-ace-step-swift](https://github.com/xocialize/mlx-ace-step-swift) (MIT) |
 
 Rewritten in Swift:
 
 | Version | File | From |
 | --- | --- | --- |
 | 0.3.2 | `app/Sources/GumusayCore/NoteFinder.swift`: notes from what the model hears | [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache-2.0), `note_creation.py` |
+| 0.4 | `ai/Sources/ACEStep/Accompaniment.swift`: asking the model for one more part, and its guidance | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), `acestep/core/generation/handler`, `modeling_acestep_v15_base.py` and `apg_guidance.py` |
 
 Ideas:
 
@@ -37,6 +39,7 @@ Ideas:
 | 0.0.4 | A project carries its audio with it | openDAW |
 | 0.0.4 | A copy for recovery next to the saved project, offered after a crash | Majiks Music Studio |
 | 0.3.2 | Audio to MIDI with Basic Pitch, a model small enough to need no graphics processor | OpenStudio, openDAW |
+| 0.4 | A part is written in answer to the song that is heard, and one model after the other is in memory | Majiks' `gen_protocol.py` (its "layer"), Remiqora, ACE-Step-DAW |
 | 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |
 
@@ -44,5 +47,5 @@ Ideas:
 
 | Version | Work | Start with |
 | --- | --- | --- |
-| 0.4 | Generated parts | Majiks' `gen_protocol.py`, Remiqora's engine switching, ACE-Step-DAW |
+| 0.4.x | Writing a passage again, continuing a song | Majiks' `gen_protocol.py`, ACE-Step-DAW |
 | 1.0 | DAWproject exchange | openDAW's `dawproject` |

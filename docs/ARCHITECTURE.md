@@ -67,12 +67,22 @@ The recovery copy also names the takes that are being recorded. A WAV file that 
 
 | Folder in `~/Library/Application Support/Gumusay` | Contents |
 | --- | --- |
-| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift and in `PitchModel.swift`, and checked. |
+| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift, `PitchModel.swift` and `MusicModel.swift`, and checked. |
+| `Parts` | What the AI wrote, 32-bit float WAV. |
 | `Stems` | Finished stems, 32-bit float WAV. The name of each folder contains a checksum of the song and the model, so nothing is computed twice. |
 
 Model weights are never part of the repository or the app. The app only downloads one after showing its source, author and license; without `--download` the service does not use the network.
 
 Notes are heard by [Basic Pitch](https://github.com/spotify/basic-pitch), a small model that Core ML runs without a library of its own. The service only returns how likely each key sounds at each moment. `PitchActivity` in `GumusayCore` makes notes of that, with the algorithm of Basic Pitch written in Swift, so another sensitivity does not need the model again.
+
+Parts are written by the base model of [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5), the only one of its models that knows the task "lego": it hears a song and writes one more track for it. The app exports what is heard as a WAV file, and the service answers with a WAV file of the same length. In between (`Accompaniment`):
+
+1. The encoder of the VAE turns the song into 25 steps of 64 numbers for each second. The model gets them as the context of what it writes.
+2. A text model reads the instrument, the description, the tempo, the bar and the key.
+3. The diffusion model starts with noise and removes it in 50 steps. At each step it is asked with and without the text, and the difference is made larger (adaptive projected guidance).
+4. The decoder of the VAE turns the result into sound. It is made quieter if it is louder than the song.
+
+One model after the other is in memory, and the VAE works on windows of ten seconds that overlap by more than it can hear. On a Mac with less than 16 GB the diffusion model is used with 8 bits per weight. ACE-Step's planner, a language model, is not needed for this task. The download goes on where it stopped if it was interrupted.
 
 `scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
 

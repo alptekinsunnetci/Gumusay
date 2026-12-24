@@ -77,8 +77,8 @@ public enum SoundFile {
 
     /// How loud each hundredth of a second of a file is.
     public static func levels(of file: URL) throws -> [Float] {
-        var listener = VoiceLevels.Listener(rate: try open(file).rate)
-        try read(file) { listener.add($0) }
+        var listener = VoiceLevels.Listener(rate: try open(file, mono: true).rate)
+        try read(file, mono: true) { listener.add($0) }
         return listener.levels
     }
 

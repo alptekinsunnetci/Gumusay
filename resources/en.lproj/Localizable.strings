@@ -1217,3 +1217,13 @@
 "Duraksama sesleri için önce sözleri dinletin (Kanal > Sözleri dinle ve yaz…)." = "To find sounds such as “um”, let the words be written down first (Track > Write Down the Lyrics…).";
 "Yazılan sözlerin içinde duraksama sesi yok." = "There is no “um” among the words that were written down.";
 "Konuşma dinleniyor…" = "Listening to the speech…";
+"Video" = "Video";
+"Bir videonun sesini burada düzenleyebilirsiniz: sesi bir kanala gelir, görüntüsü bu pencerede çalar." = "You can edit the sound of a video here: its sound goes to a track and its pictures play in this window.";
+"Video ekle…" = "Add Video…";
+"Videonun dosyası bulunamadı." = "The file of the video was not found.";
+"Videoyu göster" = "Show the Video";
+"Videoyu çıkar" = "Remove the Video";
+"“%@” açılıyor…" = "Opening “%@”…";
+"%@ açılamadı." = "%@ could not be opened.";
+"Görüntü, projenin sesiyle birlikte kaydedilir. Ses yayın platformlarının istediği yüksekliğe getirilir." = "The pictures are saved with the sound of the project, as loud as streaming services want it.";
+"Videoyu dışa aktar…" = "Export Video…";

@@ -151,7 +151,7 @@ final class Session: ObservableObject {
     @Published var showsSongSheet = false
     @Published var showsScore = false
     @Published var showsVideo = false
-    private(set) var videoTask: Task<Void, Never>?
+    var videoTask: Task<Void, Never>?
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -164,7 +164,7 @@ final class Session: ObservableObject {
     private var listeningTask: Task<Void, Never>?
     /// Whether the window asks how to export the song.
     @Published var exporting = false
-    @Published private(set) var exportProgress: Double?
+    @Published var exportProgress: Double?
     /// The tracks are listened to one after the other, from 0 to 1.
     @Published private(set) var balanceProgress: Double?
     @Published var askingBalance: BalanceQuestion?
@@ -390,7 +390,7 @@ final class Session: ObservableObject {
         armed.formIntersection(new.tracks.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
-        for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
+        for file in new.usedSounds where waveforms[file.id] == nil { loadWaveform(of: file) }
         scheduleRecovery()
     }
 
@@ -502,6 +502,12 @@ final class Session: ObservableObject {
     // MARK: - Tracks
 
     func add(_ files: [URL]) {
+        // One film at a time, with the sound that belongs to it.
+        if let film = files.first(where: { VideoFile.fileExtensions.contains($0.pathExtension.lowercased()) }) {
+            addVideo(film)
+            let others = files.filter { !VideoFile.fileExtensions.contains($0.pathExtension.lowercased()) }
+            return others.isEmpty ? () : add(others)
+        }
         var failed: [String] = []
         let isFirst = project.clips.isEmpty
         change { project in
@@ -1177,7 +1183,7 @@ final class Session: ObservableObject {
     /// the words.
     var rulerHeight: Double {
         Theme.rulerHeight + (project.sections.isEmpty ? 0 : Theme.sectionHeight) + (project.chords.isEmpty ? 0 : Theme.chordHeight)
-            + (project.lyrics.isEmpty ? 0 : Theme.chordHeight)
+            + (project.lyrics.isEmpty ? 0 : Theme.chordHeight) + (project.video == nil ? 0 : Theme.chordHeight)
     }
     var sectionAtPlayhead: UUID? { project.section(at: playback.position)?.id }
 

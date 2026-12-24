@@ -53,7 +53,7 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.recentProjects.isEmpty)
             Divider()
-            Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
+            Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
             Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
             Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
             Button(L("DAWproject olarak dışa aktar…")) { session.exportExchanged() }.disabled(session.project.clips.isEmpty)

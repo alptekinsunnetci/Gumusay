@@ -36,7 +36,7 @@
 
 /* Project window */
 "Ses veya MIDI dosyalarını buraya bırakın" = "Drop audio or MIDI files here";
-"Ses veya MIDI ekle…" = "Add Audio or MIDI…";
+"Ses, MIDI veya nota ekle…" = "Add Audio, MIDI or Sheet Music…";
 "Dışa aktar…" = "Export…";
 "Miks" = "Mix";
 "Çalma" = "Playback";

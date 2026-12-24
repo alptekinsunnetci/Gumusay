@@ -470,6 +470,8 @@ final class Session: ObservableObject {
                     } else {
                         failed.append(file.lastPathComponent)
                     }
+                } else if ScoreFile.fileExtensions.contains(file.pathExtension.lowercased()) {
+                    if let score = try? ScoreFile(file: file) { project.add(score, name: name, instrument: instrument) } else { failed.append(file.lastPathComponent) }
                 } else if let length = engine.length(of: file) {
                     let audio = project.addFile(file.path, length: length)
                     project.addTrack(name: name, file: audio)
@@ -1823,7 +1825,7 @@ final class Session: ObservableObject {
 
     func chooseFiles() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.audio]
+        panel.allowedContentTypes = [.audio] + ScoreFile.fileExtensions.compactMap { UTType(filenameExtension: $0) }
         panel.allowsMultipleSelection = true
         if panel.runModal() == .OK { add(panel.urls) }
     }

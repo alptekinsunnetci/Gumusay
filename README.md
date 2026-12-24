@@ -179,7 +179,7 @@ The lane at the bottom can also show the sustain pedal, the pitch wheel or the m
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
-MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one.
+MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one. So can sheet music as MusicXML (.musicxml, .mxl), which MuseScore, Sibelius, Dorico and Finale write: every part becomes a track, and in an empty project the tempo, the key, the chords, the lyrics and the rehearsal marks come along. Repeats are played as they are written. If the signature is that of a makam, the instruments are tuned to it.
 
 ![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
@@ -324,6 +324,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.59 | A metronome for 9/8 and other usuls, and loops that get faster | Released |
 | 0.60 | Sheet music: scores and parts to print, and MusicXML | Released |
 | 0.61 | Makams in sheet music, with the signs for commas | Released |
+| 0.62 | Opening sheet music from other programs (MusicXML) | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

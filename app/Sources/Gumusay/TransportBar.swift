@@ -62,7 +62,7 @@ struct TransportBar: View {
                 .frame(width: 140)
                 .help(L("Yakınlaştır"))
             Button { session.chooseFiles() } label: { Image(systemName: "square.and.arrow.down") }
-                .help(L("Ses veya MIDI ekle…"))
+                .help(L("Ses, MIDI veya nota ekle…"))
             Button { session.exporting = true } label: { Image(systemName: "square.and.arrow.up") }
                 .help(L("Dışa aktar…"))
                 .disabled(session.project.tracks.isEmpty)

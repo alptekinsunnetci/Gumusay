@@ -119,6 +119,19 @@ jobs:
       - run: tar -xf ai.tar -C build && chmod +x build/engine/engine_test
       - run: bash scripts/test-ai.sh build/ai/GumusayAI.app build/engine/engine_test "$RUNNER_TEMP/models"
 
+  part-test:
+    name: Part test
+    needs: ai
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ai
+      - run: mkdir -p build && tar -xf ai.tar -C build
+      - run: bash scripts/test-parts.sh build/ai/GumusayAI.app "$RUNNER_TEMP/models"
+
   test:
     name: Unit tests
     needs: engine
@@ -220,7 +233,7 @@ jobs:
   release:
     name: Draft release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [engine-test, ai-test, test, app, update, screenshots, ui-test]
+    needs: [engine-test, ai-test, part-test, test, app, update, screenshots, ui-test]
     runs-on: ubuntu-latest
     permissions:
       contents: write

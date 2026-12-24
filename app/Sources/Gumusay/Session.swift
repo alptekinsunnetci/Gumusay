@@ -340,6 +340,17 @@ final class Session: ObservableObject {
 
     // MARK: - Changes
 
+    /// Counts the projects that were opened: what takes long can end when
+    /// another one is there.
+    private(set) var opened = 0
+
+    /// What took long goes into the project when nothing is recorded, or it
+    /// would be lost. Throws if the project is not open anymore.
+    func recordingEnds(in number: Int) async throws {
+        while isRecording { try await Task.sleep(for: .seconds(0.2)) }
+        if number != opened { throw CancellationError() }
+    }
+
     /// Changes the project so that it can be undone. The steps of one
     /// `gesture`, up to `endGesture`, are undone together.
     func change(gesture: String? = nil, whileRecording: Bool = false, _ body: (inout Project) -> Void) {
@@ -410,12 +421,14 @@ final class Session: ObservableObject {
     }
 
     /// Before the song is mixed: waits until all of it can be heard, at its
-    /// own speed unless the one for practising is wanted.
+    /// own speed unless the one for practising is wanted, and until nothing is
+    /// recorded.
     func finishStretching(slowed: Bool = false) async throws {
         repeat {
+            while isRecording { try await Task.sleep(for: .seconds(0.2)) }
             if !slowed { setPracticeSpeed(1) }
             if await !stretcher.finish() { throw CocoaError(.fileReadUnknown) }
-        } while !slowed && practiceSpeed != 1
+        } while isRecording || !slowed && practiceSpeed != 1
         resuming?.cancel()
         resuming = nil
     }
@@ -1066,7 +1079,7 @@ final class Session: ObservableObject {
         let data: Data?, type: NSPasteboard.PasteboardType
         if let clip = editedClip.flatMap(project.clip), !selectedNotes.isEmpty {
             (data, type) = (try? JSONEncoder().encode(clip.notes.filter { selectedNotes.contains($0.id) }), Self.notesType)
-        } else if let copy = engine.withEffectStates(project).copy(of: selection) {
+        } else if let copy = engine.withEffectStates(project).copy(of: selection)?.withFiles({ package?.stored($0)?.path ?? $0.path }) {
             (data, type) = (try? JSONEncoder().encode(copy), Self.clipsType)
         } else {
             return NSSound.beep()
@@ -1080,6 +1093,10 @@ final class Session: ObservableObject {
         guard !isRecording, !selection.isEmpty || !selectedNotes.isEmpty else { return NSSound.beep() }
         copySelection()
         deleteSelection()
+    }
+
+    private var copiedClips: ClipCopy? {
+        NSPasteboard.general.data(forType: Self.clipsType).flatMap { try? JSONDecoder().decode(ClipCopy.self, from: $0) }
     }
 
     /// Clips go to the playhead, on the tracks of the selected clips or where
@@ -1098,7 +1115,7 @@ final class Session: ObservableObject {
                 return result.notes
             }
             selectedNotes = new
-        } else if let data = board.data(forType: Self.clipsType), let copy = try? JSONDecoder().decode(ClipCopy.self, from: data) {
+        } else if let copy = copiedClips {
             let track = project.tracks.first { $0.clips.contains { selection.contains($0.id) } }?.id
             var new: Set<UUID> = []
             change { new = $0.paste(copy, at: playback.position, onto: track) }
@@ -1240,9 +1257,9 @@ final class Session: ObservableObject {
         let name = project.tracks[row].name
         listeningTask?.cancel()
         (heard, listening) = (nil, name)
-        listeningTask = Task {
+        listeningTask = Task { [opened = opened] in
             let song = await hear(clip, grid: project.grid(in: clip))
-            guard !Task.isCancelled else { return }
+            guard (try? await recordingEnds(in: opened)) != nil, !Task.isCancelled else { return }
             listening = nil
             // Meanwhile it may be gone, or sound another way.
             guard let now = project.clip(id), now.stretch == clip.stretch, now.offset == clip.offset, now.length == clip.length else { return }
@@ -1715,9 +1732,11 @@ final class Session: ObservableObject {
         return clips
     }
 
+    /// But not what was copied and can still be pasted into another project.
     private func removeRecordings() {
-        for file in recorded { try? FileManager.default.removeItem(at: file) }
-        recorded = []
+        let copied = Set(copiedClips?.paths ?? [])
+        for file in recorded where !copied.contains(file.path) { try? FileManager.default.removeItem(at: file) }
+        recorded = recorded.filter { copied.contains($0.path) }
     }
 
     // MARK: - Projects
@@ -1748,6 +1767,10 @@ final class Session: ObservableObject {
         waveforms = [:]
         self.package = package
         self.saved = saved
+        opened += 1
+        // A copy of the open project has the same effects. They would keep the
+        // settings that they have now.
+        engine.apply(Project())
         show(new)
         if new == saved { // plug-ins may write the same settings in another way
             project = engine.withEffectStates(project)
@@ -1808,7 +1831,6 @@ final class Session: ObservableObject {
 
     /// A project of another program becomes a new one.
     private func openExchanged(_ url: URL) {
-        guard confirmClosing() else { return }
         let folder = StemStore().imports.appending(path: UUID().uuidString)
         // A name often says that something is a drum kit.
         let drums = Project.Effect(plugin: "Gumusay:drums", name: plugins.first { $0.identifier == "Gumusay:drums" }?.name ?? "")
@@ -1820,6 +1842,8 @@ final class Session: ObservableObject {
         Task { [plugins] in
             do {
                 let result = try await Task.detached { try DAWProjectFile.read(url, into: folder, plugins: plugins, instrument: instrument) }.value
+                // Now, because one could go on working meanwhile.
+                guard confirmClosing() else { return }
                 replace(with: result.project, saved: Project(), package: nil)
                 let losses = DAWProject.Loss.allCases.filter(result.losses.contains).map { loss in
                     loss == .effects && !result.missing.isEmpty ? "\(loss.text) (\(result.missing.joined(separator: ", ")))" : loss.text
@@ -1897,7 +1921,8 @@ final class Session: ObservableObject {
             package = new
             saved = project
             recoveryTask?.cancel()
-            recovery.clear()
+            // What is being recorded is not saved yet.
+            if isRecording { writeRecovery() } else { recovery.clear() }
             noteRecent(new.url)
             return true
         } catch {
@@ -1923,7 +1948,8 @@ final class Session: ObservableObject {
         guard let package, !isRecording else { return false }
         do {
             let old = try package.read(version)
-            change { $0 = old }
+            project = engine.withEffectStates(project)
+            change { $0 = old.loadedAnew(over: project) }
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -1976,7 +2002,8 @@ final class Session: ObservableObject {
         // Not while another copy of the app works with these files.
         guard NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").count < 2 else { return }
         guard let (project, url, takes) = recovery.read() else {
-            try? FileManager.default.removeItem(at: recordings) // of a time long ago
+            // Of a time long ago. Not if this version cannot read the copy.
+            if !recovery.exists { try? FileManager.default.removeItem(at: recordings) }
             return
         }
         let alert = NSAlert()
@@ -2052,6 +2079,7 @@ extension Session {
         let recording: LoadedSound
         /// Where the recording begins in the file of the clip.
         let start: Double
+        let takes: [UUID: Project.Clip.Take]
         var correction: PitchCorrection
     }
 
@@ -2066,6 +2094,7 @@ extension Session {
         // A little more, so that the clip can still be made longer.
         let start = max(0, part.lowerBound - 1), length = min(file.length, part.upperBound + 1) - start
         tuning = (L("“%@” dinleniyor…", name), 0)
+        let takes = project.takesHeard
         Task {
             let report = tuningReport
             guard let (recording, pitch) = try? await Task.detached(priority: .userInitiated, operation: {
@@ -2077,7 +2106,7 @@ extension Session {
                 return
             }
             tuning = nil
-            let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, correction: PitchCorrection(pitch, scale: project.key, intonation: project.intonation, transposed: clip.pitch))
+            let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, takes: takes, correction: PitchCorrection(pitch, scale: project.key, intonation: project.intonation, transposed: clip.pitch))
             guard !question.correction.notes.isEmpty else {
                 errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir.", name)
                 return
@@ -2093,7 +2122,7 @@ extension Session {
         tuning = (L("“%@” akort ediliyor…", question.name), 0)
         let source = project.clip(question.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
         let file = StemSplitter.shared.store.corrected.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
-        Task {
+        Task { [opened = opened] in
             defer { tuning = nil }
             let report = tuningReport
             do {
@@ -2103,8 +2132,10 @@ extension Session {
                     try recording.write(to: file)
                 }.value
                 guard let length = engine.length(of: file) else { throw CocoaError(.fileReadCorruptFile) }
-                change { $0.addTake(Project.AudioFile(path: file.path, length: length), to: question.clip, startingAt: question.start) }
+                try await recordingEnds(in: opened)
+                change { $0.addTake(Project.AudioFile(path: file.path, length: length), to: question.clip, startingAt: question.start, of: question.takes[question.clip]) }
                 selection = [question.clip] // so that the keys choose between both
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” düzeltilemedi.", question.name)
             }
@@ -2125,6 +2156,7 @@ extension Session {
         let id = UUID()
         let name: String
         var parts: [Part]
+        let takes: [UUID: Project.Clip.Take]
         /// Where the sounds begin in the project, and how fast they are played.
         let start: Double
         let speed: Double
@@ -2157,6 +2189,7 @@ extension Session {
             }
         }
         tuning = (L("“%@” dinleniyor…", name), 0)
+        let takes = project.takesHeard
         Task {
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) { () -> ([TimingQuestion.Part], [PlayedHit], [Float]) in
@@ -2184,7 +2217,7 @@ extension Session {
                 errorMessage = L("Birlikte düzeltilecek dosyaların örnekleme hızı aynı olmalı.")
                 return
             }
-            let question = TimingQuestion(name: name, parts: parts, start: start, speed: speed,
+            let question = TimingQuestion(name: name, parts: parts, takes: takes, start: start, speed: speed,
                                           correction: TimingCorrection(hits, map: map, heard: from - 0.01..<to), peaks: peaks)
             guard question.correction.count > 1 else {
                 errorMessage = L("“%@” içinde vuruş duyulmadı. Bu komut davul, gitar veya piyano gibi belirgin vuruşu olan kayıtlar içindir.", name)
@@ -2205,7 +2238,7 @@ extension Session {
             return folder.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
         }
         let hits = question.correction.hits.map(\.time), targets = question.correction.targets
-        Task {
+        Task { [opened = opened] in
             defer { tuning = nil }
             let report = tuningReport
             do {
@@ -2217,15 +2250,17 @@ extension Session {
                 }.value
                 let lengths = files.map { engine.length(of: $0) }
                 guard !lengths.contains(nil) else { throw CocoaError(.fileReadCorruptFile) }
+                try await recordingEnds(in: opened)
                 change { project in
                     for (index, part) in question.parts.enumerated() {
-                        project.addTake(Project.AudioFile(path: files[index].path, length: lengths[index] ?? 0), to: part.clip, startingAt: part.start)
+                        project.addTake(Project.AudioFile(path: files[index].path, length: lengths[index] ?? 0), to: part.clip, startingAt: part.start, of: question.takes[part.clip])
                         // The hit that the clip begins with.
                         guard let start = project.clip(part.clip)?.start, let first = hits.firstIndex(where: { abs($0 - start) < 0.02 }) else { continue }
                         project.openStart(of: part.clip, to: targets[first] - 0.006)
                     }
                 }
                 selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” düzeltilemedi.", question.name)
             }
@@ -2305,7 +2340,7 @@ extension Session {
         let voices = HarmonyVoice.allCases.filter(question.voices.contains), folder = StemSplitter.shared.store.corrected, spans = project.chordSpans
         guard !voices.isEmpty else { return }
         tuning = (L("“%@” için ikinci ses söyleniyor…", question.name), 0)
-        Task {
+        Task { [opened = opened] in
             defer { tuning = nil }
             let report = tuningReport
             do {
@@ -2339,8 +2374,10 @@ extension Session {
                     }
                     return (name: "\(question.name) · \(voice.name)", files: own)
                 }
+                try await recordingEnds(in: opened)
                 let effects = engine.withEffectStates(project).tracks.first { $0.id == question.track }?.effects
                 change { _ = $0.addVoices(sung, below: question.track, effects: effects) }
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” için ikinci ses yapılamadı.", question.name)
             }
@@ -2360,6 +2397,7 @@ extension Session {
         let id = UUID()
         let name: String
         let parts: [Part]
+        let takes: [UUID: Project.Clip.Take]
         /// In dB.
         var amount: Double
 
@@ -2377,6 +2415,7 @@ extension Session {
             return (clip.id, file.url, start, min(file.length, clip.heardPart.upperBound + 1) - start)
         }
         tuning = (L("“%@” dinleniyor…", name), 0)
+        let takes = project.takesHeard
         Task {
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) { () -> [NoiseQuestion.Part] in
@@ -2392,7 +2431,7 @@ extension Session {
                 return
             }
             // Less than this no one hears, not even in a mastered song.
-            let question = NoiseQuestion(name: name, parts: heard.filter { ($0.noise.level ?? -200) > -85 }, amount: 15)
+            let question = NoiseQuestion(name: name, parts: heard.filter { ($0.noise.level ?? -200) > -85 }, takes: takes, amount: 15)
             guard !question.parts.isEmpty else {
                 errorMessage = L("“%@” içinde sürekli bir gürültü duyulmadı.", name)
                 return
@@ -2411,7 +2450,7 @@ extension Session {
             let source = project.clip(part.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
             return folder.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
         }
-        Task {
+        Task { [opened = opened] in
             defer { tuning = nil }
             let report = tuningReport
             do {
@@ -2425,12 +2464,14 @@ extension Session {
                 }.value
                 let lengths = files.map { engine.length(of: $0) }
                 guard !lengths.contains(nil) else { throw CocoaError(.fileReadCorruptFile) }
+                try await recordingEnds(in: opened)
                 change { project in
                     for (index, part) in question.parts.enumerated() {
-                        project.addTake(Project.AudioFile(path: files[index].path, length: lengths[index] ?? 0), to: part.clip, startingAt: part.start)
+                        project.addTake(Project.AudioFile(path: files[index].path, length: lengths[index] ?? 0), to: part.clip, startingAt: part.start, of: question.takes[part.clip])
                     }
                 }
                 selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” düzeltilemedi.", question.name)
             }
@@ -2532,7 +2573,8 @@ extension Session {
             return (clip.id, file.url, part, folder.appending(path: "\(file.url.deletingPathExtension().lastPathComponent) \(UUID().uuidString.prefix(8)).wav"))
         }
         tuning = (L("“%@” ters çevriliyor…", name), 0)
-        Task {
+        let takes = project.takesHeard
+        Task { [opened = opened] in
             defer { tuning = nil }
             let report = tuningReport
             do {
@@ -2546,12 +2588,14 @@ extension Session {
                 }.value
                 let lengths = jobs.map { engine.length(of: $0.to) }
                 guard !lengths.contains(nil) else { throw CocoaError(.fileReadCorruptFile) }
+                try await recordingEnds(in: opened)
                 change { project in
                     for (index, job) in jobs.enumerated() {
-                        project.addTake(Project.AudioFile(path: job.to.path, length: lengths[index] ?? 0), to: job.clip, startingAt: job.part.lowerBound)
+                        project.addTake(Project.AudioFile(path: job.to.path, length: lengths[index] ?? 0), to: job.clip, startingAt: job.part.lowerBound, of: takes[job.clip])
                     }
                 }
                 selection = Set(jobs.map(\.clip)) // so that the keys choose between both
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” ters çevrilemedi.", name)
             }
@@ -2566,21 +2610,24 @@ extension Session {
         let folder = StemSplitter.shared.store.corrected
         let file = folder.appending(path: "\(track.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(UUID().uuidString.prefix(8)).wav")
         tuning = (L("“%@” sese çevriliyor…", track.name), 0)
-        Task {
+        Task { [opened = opened] in
             defer { tuning = nil }
             do {
                 try await finishStretching()
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
+                try await recordingEnds(in: opened)
                 try mix(project.soundOnly(of: id), to: file)
                 guard let end = try await Task.detached(operation: { try SoundFile.end(of: file) }).value, let length = engine.length(of: file) else {
                     try? FileManager.default.removeItem(at: file)
                     errorMessage = L("“%@” kanalında ses duyulmadı.", track.name)
                     return
                 }
+                try await recordingEnds(in: opened)
                 var clip: UUID?
                 change { clip = $0.bounce(id, into: Project.AudioFile(path: file.path, length: length), end: end, name: L("%@ (ses)", track.name)) }
                 if let clip { selection = [clip] }
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” sese çevrilemedi.", track.name)
             }
@@ -2655,7 +2702,7 @@ extension Session {
         let name = other.deletingPathExtension().lastPathComponent
         let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
         tuning = (L("“%@” dinleniyor…", name), 0)
-        Task {
+        Task { [opened = opened] in
             defer {
                 tuning = nil
                 try? FileManager.default.removeItem(at: mix)
@@ -2674,7 +2721,9 @@ extension Session {
                     errorMessage = L("Şarkı henüz boş.")
                     return
                 }
+                try await recordingEnds(in: opened)
                 if asking { askingTone = ToneQuestion(name: name, match: match) } else { apply(match) }
+            } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” okunamadı.", name)
             }
@@ -2783,6 +2832,7 @@ extension Session {
             let song = project, tracks = song.heardTracks
             var heard: [MixBalance.Heard] = []
             for (index, track) in tracks.enumerated() {
+                try await finishStretching()
                 try mix(song.beforeFader(track.id), to: file)
                 heard.append(.init(track, sound: try await Task.detached { try SoundFile.listen(to: file) }.value))
                 balanceProgress = Double(index + 1) / Double(tracks.count)
@@ -2824,6 +2874,7 @@ extension Session {
             let song = project, tracks = song.heardTracks
             var files: [URL] = []
             for (index, track) in tracks.enumerated() {
+                try await finishStretching()
                 try self.mix(song.alone(track.id), to: mix)
                 let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
                 _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil) }.value

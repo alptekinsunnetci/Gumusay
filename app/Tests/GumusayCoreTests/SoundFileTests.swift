@@ -146,7 +146,9 @@ final class SoundFileTests: XCTestCase {
             let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: channels)!
             let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 88200)!
             buffer.frameLength = 88200
-            for index in 44100..<88200 { buffer.floatChannelData![Int(channels) - 1][index] = 0.5 }
+            for channel in 0..<Int(channels) {
+                for index in 0..<88200 { buffer.floatChannelData![channel][index] = index >= 44100 && channel == Int(channels) - 1 ? 0.5 : 0 }
+            }
             let url = folder.appending(path: "voice \(channels).wav")
             try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
             let levels = try SoundFile.levels(of: url)

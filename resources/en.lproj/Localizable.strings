@@ -154,7 +154,6 @@
 
 /* Tempo */
 "Tempo" = "Tempo";
-"Tempo ve ölçü" = "Tempo and time signature";
 "Tempo ve ölçü…" = "Tempo and Time Signature…";
 "Ritmi tıkla" = "Tap";
 "Şarkının vuruşlarıyla birlikte birkaç kez tıklayın" = "Click a few times along with the beats of the song";
@@ -322,3 +321,22 @@
 "tempo değişiklikleri" = "tempo changes";
 "tempoya uydurulmuş ses (kendi hızında çalar)" = "audio stretched to the tempo (it plays at its own speed)";
 "bulunamayan ses dosyaları" = "missing audio files";
+"Tempo, ölçü ve ton" = "Tempo, signature and key";
+"%@ vuruş/dk" = "%@ BPM";
+"Belirtilmedi" = "Not set";
+"Bu şarkının temposu sabit değil; bu yaklaşık bir değer ve ızgara şarkıyla her yerde örtüşmez." = "The tempo of this song is not steady; this is an approximate value, and the grid will not match the song everywhere.";
+"Dinleyip bul…" = "Hear It in the Song…";
+"Düzenli bir vuruş duyulmadı." = "No regular beat was heard.";
+"Metronomu açıp (K) dinleyerek denetleyin. Ölçü yanlış vuruşta başlıyorsa tempo penceresindeki oklarla sesi bir vuruş kaydırın." = "Turn on the metronome (K) and listen to check it. If the bars begin on the wrong beat, move the audio by a beat with the arrows in the tempo window.";
+"Projede kullan" = "Use in Project";
+"Projede kullan…" = "Use in Project…";
+"Sesi bir vuruş geri kaydır" = "Move the audio back by a beat";
+"Sesi bir vuruş ileri kaydır" = "Move the audio forward by a beat";
+"Sesi kaydır, ölçüleri ızgaraya otursun" = "Move the audio so that its bars are on the grid";
+"Tempoyu ve tonu şarkıdan bul…" = "Find Tempo and Key of the Song…";
+"Tempoyu ve tonu bul…" = "Find Tempo and Key…";
+"Yarısı" = "Half";
+"İki katı" = "Double";
+"Şarkı" = "Song";
+"“%@” içinde duyulanlar" = "What was heard in “%@”";
+"“%@” içinde tempo ve ton duyulmadı." = "No tempo or key was heard in “%@”.";

@@ -215,6 +215,10 @@ public struct Project: Codable, Equatable, Sendable {
             automation.removeAll { if case .effect(effect, _) = $0.target { true } else { false } }
         }
 
+        mutating func moveAutomation(by seconds: Double) {
+            for index in automation.indices { automation[index].move(by: seconds) }
+        }
+
         mutating func stretchAutomation(by ratio: Double) {
             for index in automation.indices { automation[index].stretch(by: ratio) }
         }
@@ -232,6 +236,8 @@ public struct Project: Codable, Equatable, Sendable {
     public private(set) var master = Track(id: masterID, name: "Master")
     public static let masterID = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
     public var tempo = Tempo()
+    /// nil if nobody has said it.
+    public var key: Key?
     public var loop: Loop?
 
     public init() {}
@@ -245,6 +251,7 @@ public struct Project: Codable, Equatable, Sendable {
         buses = try values.decodeIfPresent([Track].self, forKey: .buses) ?? []
         master = try values.decodeIfPresent(Track.self, forKey: .master) ?? master
         tempo = try values.decodeIfPresent(Tempo.self, forKey: .tempo) ?? Tempo()
+        key = try values.decodeIfPresent(Key.self, forKey: .key)
         loop = try values.decodeIfPresent(Loop.self, forKey: .loop).flatMap { $0.isValid ? $0 : nil }
     }
 
@@ -265,7 +272,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// Whether it sounds the same. Without the loop, and the files that were
     /// recorded or added meanwhile but are not used.
     public func isSameSong(as other: Project) -> Bool {
-        tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo
+        tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
@@ -365,6 +372,38 @@ public struct Project: Codable, Equatable, Sendable {
             }
             tracks[row].stretchAutomation(by: ratio)
         }
+    }
+
+    /// Moves all audio, with its automation, so that a bar begins at a time
+    /// where one begins in the music. Notes are in their bars already.
+    public mutating func alignAudio(barAt time: Double) {
+        let bar = tempo.bar, late = time - (time / bar).rounded(.down) * bar
+        // Nobody hears less, and the song would have to begin a bar later.
+        guard late > 0.02, bar - late > 0.02 else { return }
+        moveAudio(by: -late)
+    }
+
+    /// Moves all audio by so many beats; the first beat of its bars becomes
+    /// another one.
+    public mutating func moveAudio(beats: Int) { moveAudio(by: Double(beats) * tempo.beat) }
+
+    /// At the beginning it goes on to the next bar, and with a whole empty bar
+    /// back to the one before.
+    private mutating func moveAudio(by seconds: Double) {
+        let audio = tracks.indices.filter { tracks[$0].instrument == nil }
+        guard let first = audio.flatMap({ tracks[$0].clips.map(\.start) }).min() else { return }
+        var seconds = seconds
+        if first + seconds < -0.000_1 {
+            seconds += tempo.bar
+        } else if seconds > 0, first < tempo.bar, first + seconds >= tempo.bar - 0.000_1 {
+            seconds -= tempo.bar
+        }
+        for row in audio {
+            for index in tracks[row].clips.indices { tracks[row].clips[index].start = max(0, tracks[row].clips[index].start + seconds) }
+            tracks[row].moveAutomation(by: seconds)
+        }
+        for index in buses.indices { buses[index].moveAutomation(by: seconds) }
+        master.moveAutomation(by: seconds)
     }
 
     /// Puts a recording on a track. Returns the clip.

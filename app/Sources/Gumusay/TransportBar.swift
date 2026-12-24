@@ -28,10 +28,14 @@ struct TransportBar: View {
             Button { session.showsTempo.toggle() } label: {
                 VStack(spacing: 1) {
                     Text(session.project.tempo.bpm.formatted(.number.precision(.fractionLength(0...2)))).font(.title3.monospacedDigit())
-                    Text(verbatim: "\(session.project.tempo.beats)/\(session.project.tempo.unit)").font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 5) {
+                        Text(verbatim: "\(session.project.tempo.beats)/\(session.project.tempo.unit)")
+                        if let key = session.project.key { Text(verbatim: key.symbol) }
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .help(L("Tempo ve ölçü"))
+            .help(L("Tempo, ölçü ve ton"))
             .popover(isPresented: $session.showsTempo, arrowEdge: .bottom) { TempoView() }
             Spacer()
             if session.engine.device(.output) == nil {
@@ -150,6 +154,27 @@ private struct TempoView: View {
                     )) { ForEach(Tempo.units, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
                 }
                 .labelsHidden().fixedSize()
+            }
+            GridRow {
+                Text(L("Ton"))
+                KeyPicker(key: Binding(get: { session.project.key }, set: { session.setKey($0) }), none: L("Belirtilmedi")).labelsHidden().fixedSize()
+            }
+            if let clip = session.clipToHear {
+                GridRow {
+                    Text(L("Şarkı"))
+                    HStack(spacing: 6) {
+                        Button(L("Dinleyip bul…")) {
+                            session.showsTempo = false
+                            session.listen(to: clip)
+                        }
+                        .disabled(session.listening != nil)
+                        .help(L("Tempoyu ve tonu şarkıdan bul…"))
+                        Button { session.moveAudio(beats: -1) } label: { Image(systemName: "arrow.left.to.line") }
+                            .help(L("Sesi bir vuruş geri kaydır"))
+                        Button { session.moveAudio(beats: 1) } label: { Image(systemName: "arrow.right.to.line") }
+                            .help(L("Sesi bir vuruş ileri kaydır"))
+                    }
+                }
             }
             Toggle(L("Metronom"), isOn: $session.metronome)
             Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)

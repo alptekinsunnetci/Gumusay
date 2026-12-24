@@ -122,6 +122,9 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.renaming != nil)
             Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
+            Button(L("Tempoyu ve tonu şarkıdan bul…")) { if let clip = session.clipToHear { session.listen(to: clip) } }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+                .disabled(session.clipToHear == nil || session.listening != nil || session.isRecording)
             Button(L("Tempo ve ölçü…")) { session.showsTempo = true }.keyboardShortcut("t", modifiers: [.command, .option])
         }
         CommandGroup(replacing: .help) {
@@ -160,6 +163,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let model = CommandLineTool.split(arguments) {
                 if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
             }
+            if arguments.contains("--listen"), let clip = session.clipToHear { session.listen(to: clip) }
             if arguments.contains("--notes"), let track = session.project.tracks.first, let request = session.noteRequest(for: track) {
                 if StemSplitter.shared.store.hasNoteModel {
                     StemSplitter.shared.findNotes(request, sensitivity: 0.5, download: false)

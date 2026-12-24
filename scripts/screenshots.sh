@@ -79,6 +79,10 @@ for name in Song.wav Song.m4a; do
 	forget
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration|bit rate"
 done
+picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
+forget
+picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen
+forget
 picture split-tr tr 6 "--open=$WORK/song/Song.wav" --split
 forget
 picture split-en en 6 "--open=$WORK/song/Song.wav" --split

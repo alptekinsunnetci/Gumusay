@@ -24,6 +24,25 @@ struct Shortcut: Hashable {
         return (main?.items ?? []).flatMap { item in item.submenu.map { items(of: $0, in: item.title.isEmpty ? $0.title : item.title) } ?? [] }
     }
 
+    /// The command with this name, such as ["File", "Save"]; the menus only
+    /// tell which one of two with the same name. Nil if there is none now.
+    @MainActor static func command(_ path: [String], in main: NSMenu? = NSApp.mainMenu) -> NSMenuItem? {
+        var found: (item: NSMenuItem, same: Int)?
+        func look(in menu: NSMenu, below names: [String]) {
+            menu.update()
+            for item in menu.items {
+                if let submenu = item.submenu {
+                    look(in: submenu, below: names + [item.title])
+                } else if item.title == path.last, !item.isHidden, !item.isAlternate {
+                    let same = names.count { path.contains($0) }
+                    if same > found?.same ?? -1 { found = (item, same) }
+                }
+            }
+        }
+        if let main { look(in: main, below: []) }
+        return found?.item
+    }
+
     /// "⇧⌘S", in the order of macOS.
     static func text(_ key: String, _ modifiers: NSEvent.ModifierFlags) -> String {
         let signs: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]

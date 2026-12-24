@@ -217,6 +217,8 @@ picture shortcuts-en en 6 "--open=$WORK/song/Song.wav" --shortcuts
 picture shortcuts-tr tr 6 "--open=$WORK/song/Song.wav" --shortcuts "--shortcuts=$WORK/shortcuts.txt"
 cat "$WORK/shortcuts.txt"
 [ "$(grep -c "⌘" "$WORK/shortcuts.txt")" -gt 40 ] || { echo "FAIL: shortcuts are missing"; exit 1; }
+picture help-en en 6 "--open=$WORK/song/Song.wav" "--help-about=pitch"
+picture help-tr tr 6 "--open=$WORK/song/Song.wav" "--help-about=sözler"
 ! grep "^TWICE" "$WORK/shortcuts.txt" || { echo "FAIL: keys that call two commands"; exit 1; }
 
 # Faders that move while the song plays write automation.

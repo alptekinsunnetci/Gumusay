@@ -41,7 +41,7 @@ private struct ChannelStrip: View {
         VStack(spacing: 6) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 3) {
-                    InstrumentMenu(track: strip)
+                    InstrumentMenu(track: strip, isNarrow: true)
                     ForEach(strip.effects) { EffectButton(effect: $0, strip: strip).frame(maxWidth: .infinity, alignment: .leading) }
                     EffectMenu(strip: strip)
                     if kind == .track {

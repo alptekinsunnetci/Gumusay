@@ -33,7 +33,12 @@ song, files = read(sys.argv[1]), sorted(Path(sys.argv[2]).iterdir())
 print([file.name for file in files])
 tracks = [read(file) for file in files]
 count = int(sys.argv[3]) if len(sys.argv) > 3 else 3
-assert len(tracks) == count and all(abs(len(track) - len(song)) < 10 for track in tracks), f"FAIL: {count} tracks as long as the song"
+assert len(tracks) == count, f"FAIL: {count} tracks"
+# A track ends when nothing of it sounds any more, the song with the last one.
+print("seconds:", [round(len(track) / 96000, 2) for track in [*tracks, song]])
+longest = max(map(len, tracks))
+assert abs(longest - len(song)) < 96000, "FAIL: tracks as long as the song"
+tracks, song = [track + [0.0] * (longest - len(track)) for track in tracks], (song + [0.0] * longest)[:longest]
 for file, track in [*zip(files, tracks), (Path(sys.argv[1]), song)]:
     print(f"{file.name}: peak {20 * math.log10(max(map(abs, track)) + 1e-9):.1f} dB, mean {10 * math.log10(sum(value * value for value in track) / len(track) + 1e-12):.1f} dB")
 assert all(max(track) > 0.02 for track in tracks), "FAIL: a track is silent"

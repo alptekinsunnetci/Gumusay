@@ -925,10 +925,13 @@ int main (int argc, char** argv)
 
     const auto again = folder / "again.wav";
     fs::rename (out, again);
-    check (put ("low", "a", again, 0, 0, 3) && put ("high", "b", high, 1, 0, 2, true), "play the mix");
+    // A clip keeps its file, so this is another one.
+    put ("low", "a", low, 0, 0, 2, true);
+    check (put ("again", "a", again, 0, 0, 3) && put ("high", "b", high, 1, 0, 2, true), "play the mix");
     wav = mix();
     checkNear (first (wav, 440), centre, 1e-4, "a mix that is mixed again stays as loud");
     checkNear (second (wav, 1000), centre, 1e-4, "all of it");
+    gm_clip_remove (e, "again");
     put ("low", "a", low, 0, 0, 2);
     put ("high", "b", high, 1, 0, 2);
     gm_track_set (e, "a", 6, 0, false, false);

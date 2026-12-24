@@ -185,6 +185,29 @@ static void testDevice (const fs::path& folder, const fs::path& file)
         checkNear (level, -12, 3, "still heard");
         gm_stop (e);
 
+        // Fewer samples at once, and back.
+        int sizes[16];
+        const int buffers = gm_device_buffers (e, sizes, 16), usual = gm_device_buffer (e);
+        std::printf ("     %d samples at once of %d to %d, %.1f ms to the output\n", usual, buffers > 0 ? sizes[0] : 0, buffers > 0 ? sizes[buffers - 1] : 0, 1000 * gm_device_latency (e));
+        check (buffers > 1 && gm_device_latency (e) > 0, "sizes of the buffer to choose from");
+        if (std::find (sizes, sizes + buffers, 128) != sizes + buffers)
+        {
+            const bool set = gm_device_set_buffer (e, 128);
+            check (set && gm_device_buffer (e) == 128, set ? "a buffer of 128 samples" : std::string ("another buffer: ") + gm_last_error (e));
+            gm_set_position (e, 0);
+            gm_track_level (e, "t");
+            gm_play (e);
+            level = -100;
+            for (int i = 0; i < 60; ++i)
+            {
+                CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+                level = std::max (level, gm_track_level (e, "t"));
+            }
+            checkNear (level, -12, 3, "it plays with that");
+            gm_stop (e);
+            gm_device_set_buffer (e, usual);
+        }
+
         for (int i = 0; i < gm_device_count (e, true); ++i)
             std::printf ("     input: %s\n", gm_device_at (e, true, i));
         if (gm_device_count (e, true) == 0)
@@ -1460,6 +1483,80 @@ static void testEffects (const fs::path& folder)
         apart = std::max (apart, std::abs (w.samples[i * 2] - w.samples[i * 2 + 1]));
     check (apart > 0.05, "chorus makes it wide: " + std::to_string (apart));
 
+    // The amplifier: more drive, more overtones; its loudspeaker leaves out the highs.
+    const auto over = [&] (const Wav& wav, double n, double tone) { return db (wav.tone (n * tone, 0, 1.2, 1.8) / wav.tone (tone, 0, 1.2, 1.8)); };
+    w = run ("amp", "drive=0;cabinet=3", 500, 0.05, 1);
+    check (over (w, 3, 500) < -45, "a clean amp: " + std::to_string (over (w, 3, 500)));
+    checkNear (db (w.tone (500, 0, 1.2, 1.8)) - db (0.05), 0, 4, "about as loud");
+    w = run ("amp", "drive=45;cabinet=3", 500, 0.05, 1);
+    check (over (w, 3, 500) > -16 && over (w, 2, 500) > -40, "a driven one: " + std::to_string (over (w, 3, 500)) + ", " + std::to_string (over (w, 2, 500)));
+    checkNear (rms (w, 1.2, 1.8), db (0.25), 5, "that is not much louder");
+    w = run ("amp", "drive=50;cabinet=3", 7000, 0.25, 1);
+    check (db (w.tone (13000, 0, 1.2, 1.8) / w.tone (7000, 0, 1.2, 1.8)) < -40, "nothing folds back: " + std::to_string (db (w.tone (13000, 0, 1.2, 1.8) / w.tone (7000, 0, 1.2, 1.8))));
+    const double open = db (run ("amp", "drive=0;cabinet=3", 9000, 0.05, 1).tone (9000, 0, 1.2, 1.8));
+    for (const std::string cabinet : { "0", "1", "2" })
+        check (db (run ("amp", "drive=0;cabinet=" + cabinet, 9000, 0.05, 1).tone (9000, 0, 1.2, 1.8)) < open - 14, "a loudspeaker has no highs");
+
+    // The limiter: never above, and otherwise the sound as it is, at its place.
+    const auto most = [] (const Wav& wav) {
+        double highest = 0;
+        for (auto sample : wav.samples)
+            highest = std::max (highest, std::abs (sample));
+        return highest;
+    };
+    w = run ("limiter", "push=12;ceiling=-6", 90, 0.9, 1);
+    checkNear (db (most (w)), -6, 0.05, "the ceiling");
+    check (over (w, 3, 90) < -30, "it does not bend the wave: " + std::to_string (over (w, 3, 90)));
+    checkNear (gm_effect_reduction (e, "effect"), db (0.9) + 18, 0.5, "it says how much");
+    const auto same = run ("limiter", "push=0;ceiling=-1", 1000, 0.5, 1), without = run ("", "", 1000, 0.5, 1);
+    double off = 0;
+    for (size_t i = 0; i < std::min (same.samples.size(), without.samples.size()); ++i)
+        off = std::max (off, std::abs (same.samples[i] - without.samples[i]));
+    check (off < 1e-4, "what is below stays, and in time: " + std::to_string (off));
+
+    // In quarter notes at 120 beats: loudest on the beat, softest between two.
+    const auto level = [&] (const Wav& wav, double time, int channel = 0) { return rms (wav, time - 0.01, time + 0.01, channel); };
+    w = run ("tremolo", "note=7;depth=1", 1000, 0.25, 2);
+    checkNear (level (w, 2), db (0.25), 0.3, "tremolo on the beat");
+    check (level (w, 1.75) < -40 && level (w, 2.25) < -40, "and between two: " + std::to_string (level (w, 1.75)));
+    w = run ("tremolo", "note=7;depth=1;sides=1", 1000, 0.25, 2);
+    check (level (w, 2) > level (w, 2, 1) + 25 && level (w, 1.75, 1) > level (w, 1.75) + 25, "or from side to side");
+    w = run ("tremolo", "speed=2;depth=0.5;shape=1", 1000, 0.25, 2);
+    double low = 0, high = -100;
+    for (double time = 1.2; time < 2.8; time += 0.02)
+    {
+        low = std::min (low, level (w, time));
+        high = std::max (high, level (w, time));
+    }
+    checkNear (high - low, 6, 0.3, "half as loud at a depth of one half");
+
+    w = run ("phaser", "speed=1;depth=1;feedback=0;width=0", 900, 0.25, 3);
+    low = 0, high = -100;
+    for (double time = 1.2; time < 3.8; time += 0.02)
+    {
+        low = std::min (low, level (w, time));
+        high = std::max (high, level (w, time));
+    }
+    check (high - low > 12 && high < db (0.25) + 3, "notches go through a tone: " + std::to_string (high) + ", " + std::to_string (low));
+
+    // What the chorus made wide.
+    const auto apartWith = [&] (const std::string& width) {
+        gm_effect_remove (e, "wide");
+        run ("chorus", "", 200, 0.25, 3);
+        check (gm_effect_add (e, "wide", "a", 1, "Gumusay:width", width.c_str()), "stereo width");
+        gm_export_wav (e, out.string().c_str());
+        const auto wav = readWav (out);
+        double sum = 0;
+        for (size_t i = (size_t) (1.5 * wav.rate); i < (size_t) (3.5 * wav.rate); ++i)
+            sum += std::pow (wav.samples[i * 2] - wav.samples[i * 2 + 1], 2);
+        gm_effect_remove (e, "wide");
+        return std::sqrt (sum);
+    };
+    const double normalWidth = apartWith ("");
+    check (normalWidth > 1 && apartWith ("width=0") < 1e-3 * normalWidth, "mono");
+    checkNear (apartWith ("width=2") / normalWidth, 2, 0.02, "twice as wide");
+    check (apartWith ("monoBelow=500") < 0.25 * normalWidth, "the bass in the middle");
+
     // Every one of them, new and with any settings.
     int count = 0;
     std::srand (7);
@@ -1501,7 +1598,7 @@ static void testEffects (const fs::path& folder)
                 check (false, std::string ("the value of ") + gm_setting_id (e, "effect", p));
         }
     }
-    check (count == 9, "all effects of the engine");
+    check (count == 14, "all effects of the engine");
 
     // Automation: the settings stay those that were set by hand.
     run ("eq", "secondFrequency=1000;secondGain=0", 1000, 0.25, 4);

@@ -41,7 +41,7 @@ The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), whi
 
 ## Recording
 
-Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track. macOS asks for access to the microphone the first time, and the input is only open while a track is armed or the tuner is open. If the app quits unexpectedly while it records, the take can be recovered as well.
+Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track, sooner with a small **Audio Buffer** in the settings. macOS asks for access to the microphone the first time, and the input is only open while a track is armed or the tuner is open. If the app quits unexpectedly while it records, the take can be recovered as well.
 
 **Tuner** in the Playback menu (⇧⌘A), and in the menu of the input on an armed track, shows which note your string plays and how far it is from it. It hears guitar, bass, bağlama, violin and any other instrument that plays one note at a time. Set the A to anything from 430 to 450 Hz.
 
@@ -153,7 +153,7 @@ Plug-ins do not know about it, and MIDI and DAWproject files leave it out.
 
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
-Gümüşay brings nine effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus, a drive, a de-esser, which turns sharp s sounds of a voice down and leaves the notes alone, and a ducker. That one makes a track quieter while another is heard: music under a voice, or a bass that makes room for every kick. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
+Gümüşay brings fourteen effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus, a drive, a de-esser, which turns sharp s sounds of a voice down and leaves the notes alone, and a ducker. That one makes a track quieter while another is heard: music under a voice, or a bass that makes room for every kick. There is a **guitar amp** as well, from clean to metal, with three loudspeakers to choose from, so an electric guitar needs only an audio interface; a limiter, which lets no peak above its ceiling; a tremolo that can follow the tempo or go from side to side; a phaser; and one for the stereo width, which can keep the bass in the middle. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
 
 **Meter** under the master (⇧⌘L) opens a window that measures the song while it plays: how loud it is now, over the last three seconds and since you pressed play, in LUFS; its highest true peak; how its frequencies are spread; and whether left and right would take each other away on a phone with one loudspeaker. A mark shows −14 LUFS, where most music platforms play songs.
 
@@ -267,6 +267,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.46 | Colours for tracks, duplicating them, and moving them with the mouse | Released |
 | 0.47 | A tuner for guitar, bass, bağlama and other instruments | Released |
 | 0.48 | Makams: instruments, voices and the tuner with the notes of Turkish music | Released |
+| 0.49 | Big projects answer at once | Released |
+| 0.50 | A guitar amp, a limiter, a tremolo, a phaser and stereo width | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

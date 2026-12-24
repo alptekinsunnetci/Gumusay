@@ -860,6 +860,52 @@ void gm_input_close (GMEngine* e)
     e->updateDevices();
 }
 
+int gm_device_buffers (GMEngine* e, int* sizes, int most)
+{
+    int count = 0;
+    if (auto* device = e->engine.getDeviceManager().deviceManager.getCurrentAudioDevice())
+    {
+        const auto all = device->getAvailableBufferSizes();
+        for (int size = 32; size <= 2048 && count < most; size *= 2)
+            if (all.contains (size))
+                sizes[count++] = size;
+    }
+    return count;
+}
+
+int gm_device_buffer (GMEngine* e)
+{
+    auto* device = e->engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
+    return device != nullptr ? device->getCurrentBufferSizeSamples() : 0;
+}
+
+bool gm_device_set_buffer (GMEngine* e, int samples)
+{
+    auto& devices = e->engine.getDeviceManager().deviceManager;
+    const auto old = devices.getAudioDeviceSetup();
+    if (devices.getCurrentAudioDevice() == nullptr)
+        return e->fail ({});
+    if (gm_device_buffer (e) == samples)
+        return true;
+    e->edit->getTransport().stop (false, false);
+    auto setup = old;
+    setup.bufferSize = samples;
+    const auto problem = devices.setAudioDeviceSetup (setup, true);
+    if (problem.isNotEmpty())
+        devices.setAudioDeviceSetup (old, true);
+    e->connectInputs();
+    return problem.isEmpty() || e->fail (problem);
+}
+
+double gm_device_latency (GMEngine* e)
+{
+    auto* device = e->engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
+    if (device == nullptr || device->getCurrentSampleRate() <= 0)
+        return 0;
+    const bool hears = device->getActiveInputChannels().countNumberOfSetBits() > 0;
+    return (device->getOutputLatencyInSamples() + (hears ? device->getInputLatencyInSamples() : 0)) / device->getCurrentSampleRate();
+}
+
 int gm_input_channels (GMEngine* e)
 {
     auto* device = e->engine.getDeviceManager().deviceManager.getCurrentAudioDevice();

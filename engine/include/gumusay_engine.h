@@ -42,6 +42,17 @@ const char *gm_device_name(GMEngine *, bool input);
 /// this Mac. Stops the playback. Remembered for the next start.
 bool gm_device_open(GMEngine *, bool input, const char *name);
 void gm_input_close(GMEngine *);
+/// How many samples the devices take at once: fewer let you hear yourself
+/// sooner, more are safer. Writes the ones to choose from, at most `most`, and
+/// returns how many there are.
+int gm_device_buffers(GMEngine *, int *sizes, int most);
+/// The one in use; 0 without a device.
+int gm_device_buffer(GMEngine *);
+/// Stops the playback. Remembered for the next start.
+bool gm_device_set_buffer(GMEngine *, int samples);
+/// How long a sound takes from the input to the output, in seconds, or only to
+/// the output while no input is open.
+double gm_device_latency(GMEngine *);
 /// The input that gm_device_open opens without a name.
 const char *gm_input_preferred(GMEngine *);
 /// Of the input device that is open.

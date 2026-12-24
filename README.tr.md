@@ -35,7 +35,7 @@ Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara 
 
 ## Kayıt
 
-Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken veya akort aleti açıkken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
+Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar; ayarlardaki **ses arabelleği** ne kadar küçükse o kadar erken duyarsınız. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken veya akort aleti açıkken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
 
 Çalma menüsündeki **Akort aleti** (⇧⌘A), çaldığınız telin hangi notada olduğunu ve ondan ne kadar uzak kaldığını gösterir. Kayda hazır kanalın giriş menüsünden de açılır. Gitar, bas, bağlama, keman ve aynı anda tek ses çalan her enstrüman içindir. La sesini 430 ile 450 Hz arasında seçebilirsiniz.
 
@@ -147,7 +147,7 @@ Eklentiler bu perdeleri bilmez; MIDI ve DAWproject dosyalarına da yazılmaz.
 
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
 
-Gümüşay dokuz efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus, drive, vokaldeki sert “s” seslerini kısıp notalara dokunmayan bir de-esser ve bir ducker. Ducker, başka bir kanal duyulurken kanalı kısar: vokal girince müzik geri çekilir veya bas her kick vuruşuna yer açar. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
+Gümüşay on dört efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus, drive, vokaldeki sert “s” seslerini kısıp notalara dokunmayan bir de-esser ve bir ducker. Ducker, başka bir kanal duyulurken kanalı kısar: vokal girince müzik geri çekilir veya bas her kick vuruşuna yer açar. Bir de **gitar amfisi** var: temizden metale uzanır, üç hoparlörden birini seçersiniz, elektro gitar için bir ses kartı yeter. Limiter hiçbir tepeyi tavanın üstüne bırakmaz; tremolo tempoyu izleyebilir veya sesi sağa sola gezdirir; phaser ve basları ortada tutabilen stereo genişliği de listededir. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
 
 Ana çıkışın altındaki **Ölç** (⇧⌘L), şarkıyı çalarken ölçen bir pencere açar: şu anki, son üç saniyedeki ve çalmaya bastığınızdan beri ses yüksekliği (LUFS), en yüksek gerçek tepe, frekansların dağılımı ve sol ile sağın tek hoparlörlü bir telefonda birbirini götürüp götürmeyeceği. Bir çizgi −14 LUFS'u gösterir; müzik platformlarının çoğu şarkıları bu düzeyde çalar.
 
@@ -259,6 +259,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.46 | Kanallara renk, çoğaltma ve fareyle taşıma | Yayımlandı |
 | 0.47 | Gitar, bas, bağlama ve başka enstrümanlar için akort aleti | Yayımlandı |
 | 0.48 | Makamlar: enstrümanlarda, perde düzeltmede ve akort aletinde komalı perdeler | Yayımlandı |
+| 0.49 | Büyük projelerde takılmayan pencere | Yayımlandı |
+| 0.50 | Gitar amfisi, limiter, tremolo, phaser ve stereo genişliği | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

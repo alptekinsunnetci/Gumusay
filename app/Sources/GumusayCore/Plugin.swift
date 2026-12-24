@@ -49,6 +49,11 @@ public struct Plugin: Hashable, Sendable {
         case "Gumusay:gate": L("Gate")
         case "Gumusay:de-esser": L("De-esser (sert s sesleri)")
         case "Gumusay:ducker": L("Ducker (başka kanala yer aç)")
+        case "Gumusay:amp": L("Gitar amfisi")
+        case "Gumusay:limiter": L("Limiter")
+        case "Gumusay:tremolo": L("Tremolo")
+        case "Gumusay:phaser": L("Phaser")
+        case "Gumusay:width": L("Stereo genişliği")
         default: nil
         }
     }

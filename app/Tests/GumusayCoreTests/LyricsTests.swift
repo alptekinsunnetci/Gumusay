@@ -131,4 +131,16 @@ final class LyricsTests: XCTestCase {
         XCTAssertEqual(LyricsFile.srt.text(of: song, title: ""), "1\n00:00:02,000 --> 00:00:03,400\nUzun ince bir\n\n2\n00:00:08,000 --> 00:00:09,400\nyoldayım gidiyorum gündüz\n")
         XCTAssertEqual(LyricsFile.txt.text(of: song, title: ""), "Uzun ince bir\n\nyoldayım gidiyorum gündüz\n")
     }
+
+    func testWhatNobodySang() {
+        let heard = HeardLyrics(language: "tr", lines: [
+            line(" Müzik", 1), line(" Uzun ince bir", 20), line(" Teşekkürler.", 23.2), line(" yoldayım", 24.5), line(" ...", 26), line(" Altyazı M.K.", 27), line(" Thank you.", 60),
+        ])
+        let kept = heard.corrected
+        // Sung right between two lines it stays.
+        XCTAssertEqual(kept.lines.map { $0.map(\.text).joined() }, [" Uzun ince bir", " Teşekkürler.", " yoldayım"])
+        XCTAssertEqual(kept.lines[0][0].start, 20.1, accuracy: 1e-9)
+        XCTAssertEqual(kept.lines[0][0].end - kept.lines[0][0].start, heard.lines[1][0].end - heard.lines[1][0].start, accuracy: 1e-9)
+        XCTAssertTrue(HeardLyrics(language: "en", lines: [line(" Thank you.", 0)]).corrected.lines.isEmpty)
+    }
 }

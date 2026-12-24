@@ -398,14 +398,14 @@ ui key 53
 sleep 1
 # The lane below shows the pedal, and then the wheel.
 controls() { notes "$1" "[(c['kind'], round(c['time'], 1), c['value']) for c in clip['controls']] $2"; }
-ui click 775 391
+ui click 810 391
 sleep 1
 ui type "Pedal"
 ui key 36
 sleep 1
 ui drag 64 680 118 0
 controls "press the pedal" "== [(64, 0, 127), (64, 2, 0)]"
-ui click 775 391
+ui click 810 391
 sleep 1
 ui type "Pitch"
 ui key 36
@@ -415,7 +415,7 @@ notes "turn the wheel" "sum(c['kind'] == 128 for c in clip['controls']) > 5 and 
 screencapture -x "$OUT/pedal-en.png"
 ui doubleclick 300 681
 notes "let it go" "not any(c['kind'] == 128 for c in clip['controls'])"
-ui click 775 391
+ui click 810 391
 sleep 1
 ui type "Velocity"
 ui key 36

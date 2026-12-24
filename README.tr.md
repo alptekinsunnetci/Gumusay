@@ -110,6 +110,7 @@ Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar tu
 ![Sözler şarkıyı izliyor](docs/images/lyrics-tr.png)
 
 Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve yaklaşık 100 dil bilir. Gümüşay onu onayınızla bir kez indirir (1,6 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez. Şarkıyı anlamak konuşmayı anlamaktan zordur: temiz bir seste hemen her kelime doğrudur, bağırılan veya gürültülü bir grupla söylenen şarkıda çoğu yanlış olabilir. [Ne kadarı doğru](docs/ARCHITECTURE.md#lyrics) ölçüldü. Kullanmadan önce satırları okuyun.
+
 ### Şarkı kâğıdı
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.

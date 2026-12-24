@@ -203,9 +203,8 @@ public struct TrackRows: Equatable, Sendable {
 
     /// Between which rows a row goes that was dragged down this far.
     public func gap(for row: Int, by distance: Double) -> Int {
-        let middle = tops[row] + distance + height(of: row) / 2
-        let gap = tops.indices.min { abs(tops[$0] - middle) < abs(tops[$1] - middle) } ?? row
-        // The nearest line is one of its own as long as it is about there.
-        return abs(distance) < height(of: row) / 2 ? row : gap
+        // Its edge that is ahead shows the way.
+        let edge = (distance > 0 ? tops[row + 1] : tops[row]) + distance
+        return tops.indices.min { abs(tops[$0] - edge) < abs(tops[$1] - edge) } ?? row
     }
 }

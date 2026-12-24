@@ -119,8 +119,11 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(rows.tracks(from: 0, by: 90), 1)
         XCTAssertEqual(rows.tracks(from: 0, by: 9000), 5)
         XCTAssertEqual(rows.tracks(from: 3, by: -200), -2)
-        XCTAssertEqual(rows.gap(for: 0, by: 20), 0)
-        XCTAssertEqual(rows.gap(for: 0, by: 70), 2)
+        XCTAssertEqual(rows.gap(for: 0, by: 10), 1)
+        XCTAssertEqual(rows.gap(for: 0, by: -10), 0)
+        XCTAssertEqual(rows.gap(for: 0, by: 40), 2)
+        XCTAssertEqual(rows.gap(for: 4, by: 200), 7)
+        XCTAssertEqual(rows.gap(for: 4, by: -200), 2)
         XCTAssertEqual(rows.gap(for: 6, by: -530), 0)
         project.update(folder: folder) { $0.isClosed = true }
         rows = TrackRows(project, track: 100, folder: 30)

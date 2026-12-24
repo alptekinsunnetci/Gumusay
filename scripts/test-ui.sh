@@ -133,6 +133,36 @@ undo
 undo
 expect "undo both" "$EDITED"
 
+# Into a folder, the one below it too, and the folder closed.
+# foldered <what was done> <what there is>
+foldered() { soon "$1" has_folders "$2"; }
+has_folders() {
+	same "$1" "$(python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+project = json.load(open(sys.argv[1]))["project"]
+print("; ".join(f["name"] + (" (closed)" if f["isClosed"] else "") + ": " + ", ".join(t["name"] for t in project["tracks"] if t.get("folder") == f["id"])
+    for f in project["folders"]))
+END
+)"
+}
+ui click 330 200
+ui key 2 command shift
+sleep 1
+ui key 0 command
+ui type "Mine"
+ui key 36
+foldered "put a track into a folder" "Mine: My Beat"
+ui drag 28 296 0 -96
+foldered "drag a track into the folder" "Mine: Bass, My Beat"
+screencapture -x "$OUT/folder-en.png"
+ui click 15 158
+foldered "close the folder" "Mine (closed): Bass, My Beat"
+screencapture -x "$OUT/folder-closed-en.png"
+undo
+undo
+undo
+expect "undo the folder" "$EDITED"
+
 # The state of now gets a name, which is kept in the package.
 ui key 1 command option
 sleep 2

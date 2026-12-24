@@ -109,6 +109,12 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 **Chord > Find the Chords** (⇧⌘K) listens to a song, or reads the notes you selected, and writes the chords over the ruler. It is right most of the time, not always: double-click a chord to type another one, or drag it to where it begins. **Add a Track That Plays the Chords** then lets an instrument of your choice play them.
 
+### Song sheets
+
+**File > Song Sheet…** (⌘P) writes the lyrics on paper, with the chords above the words where they change and the names of the sections. Choose a capo and the chords become those that your hands play; Gümüşay says which fret makes the song easiest on a guitar. Print the sheet, or save it as a PDF, as ChordPro for apps on a tablet, or as plain text.
+
+![A song sheet](docs/images/sheet-en.png)
+
 ### Sections
 
 Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a section at the playhead, and its name is a double click away. From then on you can work with whole sections. Repeat the chorus (⇧⌘D), let two sections change places, or delete one, always with the clips, notes and automation of all tracks. A click on a section goes there, and **Loop the Section** also makes it the passage that the AI writes its next part for. Sections go to other programs in DAWproject and MIDI files, and come from there.

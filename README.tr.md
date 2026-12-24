@@ -103,6 +103,10 @@ Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar tu
 
 **Akor > Akorları bul** (⇧⌘K) şarkıyı dinler veya seçtiğiniz notaları okur, akorları cetvelin üstüne yazar. Çoğunlukla doğrudur ama her zaman değil: başka bir akor yazmak için çift tıklayın, yanlış yerde başlıyorsa sürükleyin. **Akorları çalan kanal ekle** onları istediğiniz enstrümana çaldırır.
 
+### Şarkı kâğıdı
+
+**Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.
+
 ### Bölümler
 
 Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyin: ⇧⌘M çalma çizgisinde yeni bir bölüm açar, adını çift tıklayarak verirsiniz. Artık bölümlerle bir bütün olarak çalışabilirsiniz: nakaratı çoğaltın (⇧⌘D), iki bölümün yerini değiştirin veya birini silin; bütün kanalların klipleri, notaları ve otomasyonu birlikte gider. Bölüme tıklamak sizi oraya götürür. **Bölümü döngüye al** ise yapay zekânın bir sonraki partiyi yazacağı aralığı da seçmiş olur. Bölümler DAWproject ve MIDI dosyalarıyla başka programlara gider, onlardan gelir.

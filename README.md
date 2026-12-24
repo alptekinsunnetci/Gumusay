@@ -247,7 +247,7 @@ The **Effect** menu of a track begins with **Ready Chains**: several effects tha
 
 ### Track folders
 
-**Track > Put into a Folder…** (⇧⌘D) puts the tracks of the selected clips into a folder. Close it with the arrow, and ten tracks take one narrow row that still shows where they play. M and S on the folder count for all that is in it. Drag tracks in and out by their names, or the whole folder to another place; the menu of a track has the same under **Folder**. The stems of a song come in a folder of their own. A folder changes nothing about the sound; for a shared effect, use a bus.
+**Track > Put into a Folder…** (⇧⌘G) puts the tracks of the selected clips into a folder. Close it with the arrow, and ten tracks take one narrow row that still shows where they play. M and S on the folder count for all that is in it. Drag tracks in and out by their names, or the whole folder to another place; the menu of a track has the same under **Folder**. The stems of a song come in a folder of their own. A folder changes nothing about the sound; for a shared effect, use a bus.
 
 **View > Taller Tracks** (⌃⌘+) and **View > Lower Tracks** (⌃⌘−) change how high all tracks are: low ones to see a whole band at once, high ones to cut a recording exactly. A low track shows its name, its switches and its fader; its effects are in the mixer (X).
 

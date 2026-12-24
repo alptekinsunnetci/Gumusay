@@ -231,7 +231,7 @@ Kanalın **Efekt** menüsü **Hazır zincirler** ile başlar: birlikte tek bir s
 
 ### Kanal klasörleri
 
-**Kanal > Klasöre koy…** (⇧⌘D) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
+**Kanal > Klasöre koy…** (⇧⌘G) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
 
 **Görünüm > Kanalları yükselt** (⌃⌘+) ve **Görünüm > Kanalları alçalt** (⌃⌘−) bütün kanalların yüksekliğini değiştirir: alçakken bütün grubu bir arada görür, yüksekken bir kaydı tam yerinden kesersiniz. Alçak kanalda adı, düğmeleri ve faderi durur; efektleri mikserdedir (X).
 

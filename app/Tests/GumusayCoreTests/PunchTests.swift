@@ -59,6 +59,21 @@ final class PunchTests: XCTestCase {
         XCTAssertEqual(other.length, 8, accuracy: 1e-9)
     }
 
+    /// What was played before a short part is no take of its own.
+    func testLongLeadIn() throws {
+        for length in [2.0, 4] {
+            var project = song()
+            let clip = try XCTUnwrap(punch(&project, start: 0, length: 6 + length, into: 6..<(6 + length)))
+            XCTAssertEqual(project.clip(clip)?.takes.count, 2)
+            XCTAssertEqual(project.clip(clip)?.offset ?? 0, 6, accuracy: 1e-9)
+            var early = Project()
+            early.addTrack(name: "A", file: early.addFile("/song.wav", length: 1))
+            let short = try XCTUnwrap(punch(&early, start: 0, length: 7, into: 6..<(6 + length)))
+            XCTAssertEqual(early.clip(short)?.takes.count, 0, "one take is none to choose from")
+            XCTAssertEqual(early.clip(short)?.length ?? 0, 1, accuracy: 1e-9)
+        }
+    }
+
     func testNotes() throws {
         var project = Project()
         let track = project.addTrack(name: "P", instrument: .init(plugin: "Gumusay:bells", name: ""))
@@ -67,6 +82,7 @@ final class PunchTests: XCTestCase {
         // From 2 s on: in quarters of half a second, one before the part and two in it.
         let notes = [0.0, 4, 6].map { Note(start: $0, length: 1, pitch: 72, velocity: 90) }
         let new = try XCTUnwrap(project.punch(.init(notes: notes, start: 2, length: 4.2), on: track, into: 4..<6))
+        XCTAssertEqual(project.clip(new)?.takes.count, 2)
         XCTAssertEqual(project.clip(new)?.notes.map(\.start), [0, 2])
         XCTAssertEqual(project.clip(new)?.notes.map(\.pitch), [72, 72])
         XCTAssertEqual(project.tracks[0].clips.map(\.start), [0, 4, 6])

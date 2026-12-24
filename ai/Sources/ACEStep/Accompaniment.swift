@@ -102,8 +102,19 @@ public struct Accompaniment {
         let latents = try write(request, conditions: conditions, context: context, old: old) { try progress(hearing + (playing - hearing) * $0) }
         Memory.clearCache()
         let part = try sound(latents) { try progress(playing + (1 - playing) * $0) }
-        guard let rewriting, let old else { return Array(part.prefix(2 * length)) }
-        return Self.join(rewriting.part, Array(part.prefix(2 * length)), around: old.passage)
+        let new = Array(part.prefix(2 * length))
+        guard let rewriting, let old else { return Self.level(new, with: song) }
+        // What goes on from the old part is as loud as that.
+        return Self.join(rewriting.part, old.kept.contains(true) ? new : Self.level(new, with: song), around: old.passage)
+    }
+
+    /// The model likes to play louder than full scale. The part is to be no
+    /// louder than the song it joins.
+    private static func level(_ part: [Float], with song: [Float]) -> [Float] {
+        func loudness(_ sound: [Float]) -> Float { (sound.reduce(0) { $0 + $1 * $1 } / Float(max(1, sound.count))).squareRoot() }
+        let peak = part.reduce(0) { max($0, abs($1)) }, own = loudness(part), wanted = loudness(song)
+        let gain = min(1, 0.9 / max(peak, 0.001), wanted > 0.001 ? wanted / max(own, 0.001) : 1)
+        return part.map { $0 * gain }
     }
 
     // MARK: Rewriting

@@ -45,10 +45,7 @@ private final class FilmPlayer: ObservableObject {
         }
         guard !Task.isCancelled else { return }
         isMissing = false
-        if let track = film.tracks(withMediaType: .video).first {
-            let shown = CGRect(origin: .zero, size: track.naturalSize).applying(track.preferredTransform)
-            if shown.width != 0, shown.height != 0 { size = CGSize(width: abs(shown.width), height: abs(shown.height)) }
-        }
+        if let shown = VideoFile.size(of: film) { size = shown }
         player.replaceCurrentItem(with: AVPlayerItem(asset: film))
     }
 
@@ -229,16 +226,8 @@ extension Session {
         }
     }
 
-    /// Asks where to, and writes the film with the sound of the project.
-    func exportFilm() {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.mpeg4Movie]
-        panel.nameFieldStringValue = name
-        panel.message = L("Görüntü, projenin sesiyle birlikte kaydedilir. Ses yayın platformlarının istediği yüksekliğe getirilir.")
-        if panel.runModal() == .OK, let file = panel.url { writeFilm(to: file) }
-    }
-
-    func writeFilm(to file: URL, showing: Bool = true) {
+    /// Writes the film with the sound of the project.
+    func writeFilm(to file: URL, look: FilmLook, isLoud: Bool = true, showing: Bool = true) {
         guard !isRecording, exportProgress == nil, balanceProgress == nil, let video = project.video, let film = project.file(video.file)?.url else { return NSSound.beep() }
         exportProgress = 0
         videoTask = Task {
@@ -252,8 +241,8 @@ extension Session {
                 let song = folder.appending(path: "mix.wav"), sound = folder.appending(path: "sound.wav")
                 try await finishStretching()
                 try self.mix(project, to: song)
-                try await Task.detached { _ = try SoundFile.export(song, to: sound, as: .wav, target: .streaming) }.value
-                try await VideoFile.write(video, of: film, sound: sound, to: file) { done in
+                try await Task.detached { _ = try SoundFile.export(song, to: sound, as: .wav, target: isLoud ? .streaming : nil) }.value
+                try await VideoFile.write(video, of: film, look: look, project: project, sound: sound, to: file) { done in
                     Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
                 }
                 if showing { NSWorkspace.shared.activateFileViewerSelecting([file]) }

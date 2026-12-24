@@ -57,7 +57,7 @@ private struct ProjectCommands: Commands {
             Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
             Button(L("Video ekle…")) { session.chooseVideo() }.keyboardShortcut("i", modifiers: [.command, .shift]).disabled(session.isRecording || session.tuning != nil)
             Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
-            Button(L("Videoyu dışa aktar…")) { session.exportFilm() }.keyboardShortcut("e", modifiers: [.command, .control]).disabled(session.project.video == nil)
+            Button(L("Videoyu dışa aktar…")) { session.exportsFilm = true }.keyboardShortcut("e", modifiers: [.command, .control]).disabled(session.project.video == nil)
             Button(L("Söz videosu…")) { session.showsVideo = true }.keyboardShortcut("e", modifiers: [.command, .shift]).disabled(session.project.lyrics.isEmpty)
             Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
             Button(L("DAWproject olarak dışa aktar…")) { session.exportExchanged() }.disabled(session.project.clips.isEmpty)
@@ -358,7 +358,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--film", arguments) {
                 Task {
                     while session.tuning != nil || arguments.contains("--cut") && session.chosenWords != nil { try? await Task.sleep(for: .seconds(0.1)) }
-                    session.writeFilm(to: URL(filePath: file), showing: false)
+                    let look = CommandLineTool.value(of: "--film-look", arguments)?.split(separator: ",").map(String.init) ?? []
+                    session.writeFilm(to: URL(filePath: file), look: FilmLook(shape: look.first.flatMap(FilmLook.Shape.init) ?? .same, subtitles: look.last.flatMap(FilmLook.Subtitles.init) ?? .none),
+                                      showing: false)
+                }
+            }
+            if arguments.contains("--film") {
+                Task {
+                    while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    session.exportsFilm = true
                 }
             }
             if arguments.contains("--speech") { session.askSpeech() }

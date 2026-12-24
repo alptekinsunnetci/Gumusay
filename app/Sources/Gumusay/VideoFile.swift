@@ -80,8 +80,28 @@ enum VideoFile {
         return new
     }
 
-    /// The film with the sound of the song.
-    static func write(_ video: Project.Video, of url: URL, sound: URL, to file: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
+    /// As it is seen, also if it was filmed with a phone held upright.
+    static func size(of film: AVMutableComposition) -> CGSize? {
+        guard let track = film.tracks(withMediaType: .video).first else { return nil }
+        let shown = CGRect(origin: .zero, size: track.naturalSize).applying(track.preferredTransform)
+        return shown.width == 0 || shown.height == 0 ? nil : CGSize(width: abs(shown.width), height: abs(shown.height))
+    }
+
+    /// One picture of the film as it would be written.
+    static func picture(_ video: Project.Video, of url: URL, look: FilmLook, project: Project, at time: Double) async throws -> CGImage {
+        let film = try await cut(video, of: url)
+        let maker = AVAssetImageGenerator(asset: film)
+        guard let size = size(of: film) else { throw Failed() }
+        if look.isPlain { maker.appliesPreferredTrackTransform = true } else { maker.videoComposition = try await FilmPainter(look, captions: project, film: size).composition(for: film) }
+        maker.maximumSize = CGSize(width: 960, height: 960)
+        maker.requestedTimeToleranceBefore = CMTime(seconds: 0.1, preferredTimescale: scale)
+        maker.requestedTimeToleranceAfter = CMTime(seconds: 0.1, preferredTimescale: scale)
+        return try await maker.image(at: CMTime(seconds: min(time, max(0, video.end - 0.1)), preferredTimescale: scale)).image
+    }
+
+    /// The film with the sound of the song, and with the lyrics of `project` as
+    /// subtitles if `look` wants them.
+    static func write(_ video: Project.Video, of url: URL, look: FilmLook = FilmLook(), project: Project = Project(), sound: URL, to file: URL, progress: @escaping @Sendable (Double) -> Void) async throws {
         let film = try await cut(video, of: url), song = AVURLAsset(url: sound)
         let whole = CMTimeRange(start: .zero, end: film.duration)
         if let heard = try await song.loadTracks(withMediaType: .audio).first,
@@ -94,6 +114,10 @@ enum VideoFile {
         guard let export = AVAssetExportSession(asset: film, presetName: AVAssetExportPresetHighestQuality) else { throw Failed() }
         export.shouldOptimizeForNetworkUse = true
         export.timeRange = whole
+        if !look.isPlain {
+            guard let size = size(of: film) else { throw Failed() }
+            export.videoComposition = try await FilmPainter(look, captions: project, film: size).composition(for: film)
+        }
         let states = export.states(updateInterval: 0.3)
         let watching = Task { for await state in states { if case .exporting(let done) = state { progress(done.fractionCompleted) } } }
         defer { watching.cancel() }

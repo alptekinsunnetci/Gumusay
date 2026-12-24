@@ -142,6 +142,12 @@ picture film-cut-en en "$OUT/film.mp4" "--open=$OUT/lyrics.mp4" "--lyrics=$WORK/
 seconds() { afinfo "$1" | sed -n 's/^estimated duration: \([0-9.]*\) sec.*/\1/p'; }
 python3 -c "import sys; a, b = map(float, sys.argv[1:]); print('film', a, b); assert 0.5 < a - b < 1.3, 'FAIL: the film was not cut'" "$(seconds "$OUT/lyrics.mp4")" "$(seconds "$OUT/film.mp4")"
 qlmanage -t -s 960 -o "$OUT" "$OUT/film.mp4" || true
+# Upright and with subtitles.
+picture film-look-en en 14 "--open=$OUT/lyrics.mp4" "--lyrics=$WORK/words.json" --film
+picture film-tall-en en "$OUT/tall.mp4" "--open=$OUT/lyrics.mp4" "--lyrics=$WORK/words.json" "--film=$OUT/tall.mp4" --film-look=tall,lit
+sips -g pixelWidth -g pixelHeight "$OUT/tall.mp4.png" 2>/dev/null || true
+qlmanage -t -s 960 -o "$OUT" "$OUT/tall.mp4" || true
+sips -g pixelWidth -g pixelHeight "$OUT/tall.mp4.png"
 
 # The knobs of a MIDI controller move the level, the pan and an effect.
 picture band-en en 9 --band=pop

@@ -20,6 +20,9 @@ DATA="$HOME/Library/Application Support/Gumusay"
 WORK="$(mktemp -d)"
 mkdir -p "$OUT" "$WORK/mount"
 fail() { echo "FAIL: $1"; exit 1; }
+# The display would go to sleep during the exam.
+caffeinate -dimsu -w $$ &
+photo() { for _ in 1 2 3 4 5; do screencapture -x "$OUT/$1.png" && return; caffeinate -u -t 2; done; }
 
 echo "==> what a model may write"
 swiftc -o "$WORK/test-forms" ai/Sources/ACEStep/Forms.swift scripts/test-forms/main.swift
@@ -48,14 +51,14 @@ PROJECT="$WORK/song/Demo.gumusay/project.json"
 # ask <picture> <language> <request> <what is saved then, in Python>
 ask() {
 	open -a "$WORK/Gumusay.app" "$WORK/song/Demo.gumusay" --args -AppleLanguages "($2)" "--ask=$3"
-	# The service has gone when the answer is there.
-	sleep 5
-	for _ in $(seq 120); do pgrep -x gumusay-ai >/dev/null || break; sleep 1; done
+	# The service comes, and has gone when the answer is there.
+	for _ in $(seq 60); do pgrep -x gumusay-ai >/dev/null && break; sleep 0.5; done
+	for _ in $(seq 240); do pgrep -x gumusay-ai >/dev/null || break; sleep 1; done
 	sleep 2
-	screencapture -x "$OUT/$1.png"
+	photo "$1"
 	"$WORK/ui" key 36
 	sleep 2
-	screencapture -x "$OUT/$1-done.png"
+	photo "$1-done"
 	"$WORK/ui" key 1 command
 	sleep 2
 	python3 - "$PROJECT" "$4" <<'END' || fail "$3"

@@ -5,7 +5,8 @@
 things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 
 --mix also writes Song.wav, all three together. --live also writes Live.wav,
-three times that song by people who get faster and slower. --project also writes
+three times that song by people who get faster and slower. --voice also writes
+Voice.wav, a voice that sings out of tune. --project also writes
 Demo.gumusay, a project with the three files in several clips."""
 import json
 import math
@@ -57,6 +58,26 @@ if "--mix" in sys.argv:
         with wave.open(str(folder / name)) as part:
             parts.append(struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())))
     save("Song.wav", lambda t: 0.6 * sum(part[round(t * RATE)] for part in parts) / 32768)
+if "--voice" in sys.argv:
+    # Someone who sings "ah", with vibrato, and misses each note by up to 40
+    # hundredths of a semitone.
+    SUNG = [57, 60, 64, 62, 60, 57, 59, 60, 62, 64, 65, 64, 62, 60, 59, 57]
+    MISSED = [0.3, -0.35, 0.2, 0.4, -0.25, -0.4, 0.35, -0.3]
+    phase = [0.0]
+
+    def voice(t):
+        at, note = t % 1, int(t)
+        key = SUNG[note] + MISSED[note % 8] + 0.25 * min(1, at * 3) * math.sin(2 * math.pi * 5.5 * t)
+        hertz = 440 * 2 ** ((key - 69) / 12)
+        phase[0] += hertz / RATE
+        sound = 0.0
+        for harmonic in range(1, int(5000 / hertz)):
+            at_hertz = harmonic * hertz
+            color = sum(level / (1 + ((at_hertz - middle) / width) ** 2) for middle, width, level in ((700, 110, 1), (1200, 130, 0.6), (2600, 200, 0.25)))
+            sound += (color + 0.02) / harmonic ** 0.5 * math.sin(2 * math.pi * harmonic * phase[0])
+        return 0.25 * sound * min(1, at * 20, (0.94 - at) * 20 if at < 0.94 else 0)
+
+    save("Voice.wav", voice)
 if "--live" in sys.argv:
     with wave.open(str(folder / "Song.wav")) as part:
         song = struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())) * 3

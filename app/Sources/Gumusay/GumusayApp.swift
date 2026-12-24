@@ -128,6 +128,8 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
+            Button(L("Perdeyi düzelt…")) { if let clip = session.selectedAudioClip { session.askTuning(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { if let clip = session.selectedAudioClip { session.makeInstrument(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { if let clip = session.selectedAudioClip { session.makePads(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option, .shift])
@@ -230,6 +232,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     session.stretch([song.id], speed: speed, pitch: words.count > 1 ? Double(words[1]) ?? 0 : 0, following: nil)
                 }
             }
+            if let option = arguments.first(where: { $0.hasPrefix("--tune") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askTuning(for: song.id, asking: option != "--tune=now")
+            }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
@@ -239,7 +244,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
-                Task { await session.export(to: file, as: SoundFile.Format(rawValue: file.pathExtension) ?? .wav, target: target) }
+                Task {
+                    while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    await session.export(to: file, as: SoundFile.Format(rawValue: file.pathExtension) ?? .wav, target: target)
+                }
             }
             if let track = session.project.tracks.first, let song = session.stemRequest(for: track),
                let model = CommandLineTool.split(arguments) {

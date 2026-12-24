@@ -22,6 +22,8 @@ import GumusayEngine
 ///   --stretch[=<speed>,<semitones>]
 ///                              plays the first clip that much faster and
 ///                              higher, or asks how
+///   --tune[=now]               shows how the pitch of the first clip would be
+///                              corrected, or does it
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

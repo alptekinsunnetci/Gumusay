@@ -45,6 +45,12 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 
 To sing or play a passage until it is right, put the loop over it and record: the song goes round and round, and every round is a take of its own. The clip then says which one you hear, such as 2/5; click there to choose another, or press ⌥↑ and ⌥↓. Split the clip (⌘T), and each piece can play a different take, so that the best line of each round makes one track. Where two takes meet, one turns into the other without a click. Record in the same loop again, and the new takes join the old ones. This works with audio and with notes.
 
+### Singing in tune
+
+**Correct Pitch…** in the menu of a clip (⌥⌘U) shows what was sung and where each note belongs. It is for vocals and for instruments that play one note at a time. Choose the key, and every note goes to the nearest note of that key; without one it goes to the nearest of all twelve. You decide how much is corrected, and whether vibrato and glides stay as they were sung. If a note was meant to be another one, drag it there.
+
+The corrected voice keeps its color, its length and its breaths. It becomes one more take of the clip, so ⌥↑ and ⌥↓ change between it and what was sung. Two voices or chords in one recording cannot be corrected, and moving a note by more than a few semitones is audible.
+
 ## Tempo and loops
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
@@ -179,6 +185,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.24 | The hits of a drum loop on the keys | Released |
 | 0.25 | A first mix: levels and pan by what the tracks play | Released |
 | 0.26 | An assistant that changes the project as you tell it | Released |
+| 0.27 | Vocals in tune | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -55,9 +55,9 @@ struct ArrangeView: View {
             TypingBar()
             HeardBar()
             StemProgressBar()
-            if let progress = session.exportProgress ?? session.balanceProgress {
+            if let progress = session.exportProgress ?? session.balanceProgress ?? session.tuning?.progress {
                 HStack(spacing: 12) {
-                    Text(session.balanceProgress == nil ? L("Dışa aktarılıyor…") : L("Kanallar dinleniyor…"))
+                    Text(session.exportProgress != nil ? L("Dışa aktarılıyor…") : session.tuning?.title ?? L("Kanallar dinleniyor…"))
                     ProgressView(value: progress)
                 }
                 .font(.callout)
@@ -81,6 +81,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }
         .sheet(item: $session.askingStretch) { StretchDialog(question: $0) }
         .sheet(item: $session.askingBalance) { BalanceDialog(question: $0) }
+        .sheet(item: $session.askingTuning) { TuningDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
@@ -583,6 +584,7 @@ private struct ClipView: View {
             Button(L("Notaları düzenle")) { session.edit(clip.id) }
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(session.isRecording)
+            Button(L("Perdeyi düzelt…")) { session.askTuning(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(session.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { session.makePads(from: clip.id) }.disabled(session.isRecording)
             Button(L("Tempoyu ve tonu bul…")) { session.listen(to: clip.id) }

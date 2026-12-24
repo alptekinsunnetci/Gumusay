@@ -114,6 +114,9 @@ final class Session: ObservableObject {
     /// The tracks are listened to one after the other, from 0 to 1.
     @Published private(set) var balanceProgress: Double?
     @Published var askingBalance: BalanceQuestion?
+    /// How far a voice has been listened to or corrected, from 0 to 1.
+    @Published private(set) var tuning: (title: String, progress: Double)?
+    @Published var askingTuning: TuningQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
@@ -1529,6 +1532,76 @@ final class Session: ObservableObject {
 }
 
 extension Session {
+    struct TuningQuestion: Identifiable {
+        let id = UUID()
+        let clip: UUID
+        let name: String
+        let recording: VoiceRecording
+        /// Where the recording begins in the file of the clip.
+        let start: Double
+        var correction: PitchCorrection
+    }
+
+    /// Finds the pitch in a clip and shows what would be corrected.
+    func askTuning(for id: UUID, asking: Bool = true) {
+        guard tuning == nil, !isRecording, let clip = project.clip(id), let file = clip.file.flatMap(project.file), let row = project.trackIndex(ofClip: id) else { return NSSound.beep() }
+        let name = project.tracks[row].name, part = clip.heardPart
+        guard part.upperBound - part.lowerBound <= VoiceRecording.longest - 2 else {
+            errorMessage = L("Perde en çok 10 dakikalık bir klipte düzeltilebilir. Klibi önce bölün.")
+            return
+        }
+        // A little more, so that the clip can still be made longer.
+        let start = max(0, part.lowerBound - 1), length = min(file.length, part.upperBound + 1) - start
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task {
+            let report = tuningReport
+            guard let (recording, pitch) = try? await Task.detached(priority: .userInitiated, operation: {
+                let recording = try VoiceRecording(file.url, from: start, length: length)
+                return (recording, try recording.pitch { report($0) })
+            }).value else {
+                tuning = nil
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            tuning = nil
+            let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, correction: PitchCorrection(pitch, scale: project.key, transposed: clip.pitch))
+            guard !question.correction.notes.isEmpty else {
+                errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir.", name)
+                return
+            }
+            if asking { askingTuning = question } else { tune(question) }
+        }
+    }
+
+    /// Puts the corrected recording into the clip, as a take beside the one
+    /// that was sung.
+    func tune(_ question: TuningQuestion) {
+        guard tuning == nil else { return }
+        tuning = (L("“%@” akort ediliyor…", question.name), 0)
+        let source = project.clip(question.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
+        let file = StemSplitter.shared.store.corrected.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
+        Task {
+            defer { tuning = nil }
+            let report = tuningReport
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    var recording = question.recording
+                    try recording.correct(question.correction) { report($0) }
+                    try recording.write(to: file)
+                }.value
+                guard let length = engine.length(of: file) else { throw CocoaError(.fileReadCorruptFile) }
+                change { $0.addTake(Project.AudioFile(path: file.path, length: length), to: question.clip, startingAt: question.start) }
+                selection = [question.clip] // so that the keys choose between both
+            } catch {
+                errorMessage = L("“%@” düzeltilemedi.", question.name)
+            }
+        }
+    }
+
+    private var tuningReport: @Sendable (Double) -> Void {
+        { progress in Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = progress } } }
+    }
+
     /// The track of what is selected or open, if that is only one.
     var trackInHand: UUID? {
         let clips = editedClip.map { [$0] } ?? selection

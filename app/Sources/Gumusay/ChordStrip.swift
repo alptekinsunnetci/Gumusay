@@ -17,20 +17,24 @@ struct ChordStrip: View {
         ZStack(alignment: .topLeading) {
             Color.black.opacity(0.15)
             ForEach(project.chordSpans) { span in
-                Text(span.chord.name(in: project.key)).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Theme.silver)
-                    .padding(.horizontal, 5)
-                    .frame(width: max(2, (span.end - span.start) * scale - 1), height: Theme.chordHeight - 2, alignment: .leading)
-                    .background(Theme.silver.opacity(0.13), in: .rect(cornerRadius: 3))
-                    .contentShape(Rectangle())
-                    .gesture(drag(span.mark))
-                    .contextMenu { ChordItems(session: session) { session.project.chordMark(span.id) } }
-                    .accessibilityAddTraits(.isButton)
+                block(span, named: span.chord.name(in: project.key), width: max(2, (span.end - span.start) * scale - 1))
                     .offset(x: span.start * scale, y: 1)
             }
         }
         .frame(width: width, height: Theme.chordHeight, alignment: .topLeading)
         .clipped()
         .help(L("Akorlar: gitmek için tıklayın, başlangıcını değiştirmek için sürükleyin, başka bir akor için çift tıklayın"))
+    }
+
+    private func block(_ span: Project.ChordSpan, named name: String, width: Double) -> some View {
+        Text(name).font(.caption.weight(.medium)).lineLimit(1).minimumScaleFactor(0.7).foregroundStyle(Theme.silver)
+            .padding(.horizontal, 5)
+            .frame(width: width, height: Theme.chordHeight - 2, alignment: .leading)
+            .background(Theme.silver.opacity(0.13), in: .rect(cornerRadius: 3))
+            .contentShape(Rectangle())
+            .gesture(drag(span.mark))
+            .contextMenu { ChordItems(session: session) { session.project.chordMark(span.id) } }
+            .accessibilityAddTraits(.isButton)
     }
 
     /// While one is dragged, as it will be.

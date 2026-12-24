@@ -320,6 +320,7 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var knobs: [KnobLink] = []
     /// How bars are counted, at most one for each signature.
     public internal(set) var barGroups: [BarGroups] = []
+    public internal(set) var video: Video?
 
     public init() {}
 
@@ -348,6 +349,8 @@ public struct Project: Codable, Equatable, Sendable {
         knobs = try values.decodeIfPresent([KnobLink].self, forKey: .knobs)?.filter(\.knob.canBeLinked) ?? []
         // New in version 0.59.
         barGroups = try values.decodeIfPresent([BarGroups].self, forKey: .barGroups)?.filter(\.isValid) ?? []
+        // New in version 0.70.
+        video = try values.decodeIfPresent(Video.self, forKey: .video).flatMap { $0.pieces.isEmpty ? nil : $0 }
     }
 
     public static let shortestClip = 0.01
@@ -371,7 +374,7 @@ public struct Project: Codable, Equatable, Sendable {
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
-            && sections == other.sections && chords == other.chords && lyrics == other.lyrics
+            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
@@ -386,7 +389,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// The files that clips and instruments use, also for takes that are not
     /// heard.
     public var usedFiles: [AudioFile] {
-        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file) + tracks.compactMap(\.frozen))
+        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file) + tracks.compactMap(\.frozen) + (video.map { [$0.file] } ?? []))
         return files.filter { used.contains($0.id) }
     }
 

@@ -1108,7 +1108,7 @@
 "Sözleri yaz" = "Write the lyrics";
 "Çalacak olan" = "Written for";
 "Boy" = "Size";
-"Notalar en yakın onaltılığa veya üçlemeye yazılır; projedeki notalar değişmez. Ses kanallarını önce Kanal > Kanalı notalara çevir… ile notaya dönüştürün." = "Notes are written to the nearest sixteenth or triplet; those in the project stay as they are. For audio tracks, first use Track > Turn the Track into Notes….";
+"Notalar en yakın onaltılığa veya üçlemeye yazılır; projedeki notalar değişmez. Ses kanallarını önce Kanal > Kanalı notalara çevir… ile notaya dönüştürün." = "Notes are written to the nearest sixteenth or triplet; those in the project stay as they are. Track > Turn the Track into Notes… does this for audio tracks first.";
 "Piyano, gitar, keman, ses" = "Piano, guitar, violin, voice";
 "Si♭ klarnet, trompet" = "B♭ clarinet, trumpet";
 "Fa korno" = "Horn in F";

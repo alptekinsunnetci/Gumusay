@@ -797,6 +797,7 @@
 
 /* Shaping notes */
 "%ld nota" = "%ld Notes";
+"1 nota" = "1 Note";
 "Akorları arpeje çevir" = "Turn Chords into Arpeggios";
 "Aşağı" = "Down";
 "Canlılık" = "Liveliness";

@@ -50,18 +50,24 @@ final class PartTests: XCTestCase {
         XCTAssertEqual(Key.all.first?.text, "C major")
     }
 
-    func testOnlyTheFirstIsHeard() {
+    func testAttemptsAreTakes() throws {
         var project = Project()
         let files = (0..<3).map { project.addFile("/part \($0).wav", length: 8) }
-        let clips = project.addParts(files, name: "Bas", start: 4)
-        XCTAssertEqual(project.tracks.map(\.name), ["Bas 1", "Bas 2", "Bas 3"])
-        XCTAssertEqual(project.tracks.map(\.mute), [false, true, true])
-        XCTAssertEqual(project.tracks.flatMap(\.clips).map(\.id), clips)
-        XCTAssertTrue(project.tracks.flatMap(\.clips).allSatisfy { $0.start == 4 && $0.length == 8 })
+        let id = try XCTUnwrap(project.addParts(files, name: "Bas", start: 4))
+        XCTAssertEqual(project.tracks.map(\.name), ["Bas"])
+        var clip = try XCTUnwrap(project.clip(id))
+        XCTAssertEqual([clip.start, clip.length], [4, 8])
+        XCTAssertEqual(clip.file, files[0].id)
+        XCTAssertEqual([clip.takes.count, clip.take], [3, 0])
+        project.stepTake(1, clips: [id])
+        clip = try XCTUnwrap(project.clip(id))
+        XCTAssertEqual(clip.file, files[1].id)
+        XCTAssertEqual(clip.offset, 0)
+        XCTAssertEqual(project.usedFiles.count, 3)
 
-        project.addParts([files[0]], name: "Bas", start: 0)
-        XCTAssertEqual(project.tracks.last?.name, "Bas")
-        XCTAssertEqual(project.tracks.last?.mute, false)
+        XCTAssertNotNil(project.addParts([files[0]], name: "Bas", start: 0))
+        XCTAssertEqual(project.tracks.last?.clips.first?.takes, [])
+        XCTAssertNil(project.addParts([], name: "Bas", start: 0))
     }
 
     func testRewritingHearsWhatIsAround() {
@@ -93,6 +99,23 @@ final class PartTests: XCTestCase {
         XCTAssertEqual(clips.map(\.offset), [0, 15.25, 24.75])
         XCTAssertEqual(clips[1].id, id)
         XCTAssertTrue(clips.contains { $0.id == old.id })
+
+        // The old sound of the passage is a take, and so is another new one.
+        XCTAssertEqual([clips[1].takes.count, clips[1].take], [2, 1])
+        let another = project.addFile("/another.wav", length: 36)
+        let second = try XCTUnwrap(project.rewrite(request, on: track, with: another))
+        XCTAssertEqual(project.tracks[0].clips.map(\.start), [0, 19.25, 24.75])
+        XCTAssertEqual(project.clip(second)?.takes.count, 3)
+        project.stepTake(-1, clips: [second])
+        XCTAssertEqual(project.clip(second)?.file, new.id)
+        XCTAssertEqual(project.clip(second)?.offset, 15.25)
+        project.stepTake(-1, clips: [second])
+        XCTAssertEqual(project.clip(second)?.file, song.id)
+        XCTAssertEqual(project.clip(second)?.offset, 19.25, "as if nothing had been written")
+
+        // With a level of its own the old clip would be heard differently.
+        project.setGain({ _ in -6 }, clips: [second])
+        XCTAssertEqual(project.rewrite(request, on: track, with: another).flatMap(project.clip)?.takes, [])
 
         let instrument = project.addTrack(name: "Piyano", instrument: Project.Effect(plugin: "x", name: "x"))
         XCTAssertNil(project.rewrite(request, on: instrument, with: new))

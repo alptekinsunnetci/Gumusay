@@ -27,11 +27,11 @@ The models do not come with the app. Before the first use, Gümüşay shows the 
 
 ## Letting the AI play
 
-**Let the AI Play…** in the menu of the + button adds an instrument to your song. The AI listens to the tracks you hear at that moment, and plays a new part to them: drums, percussion, bass, guitar, keyboard, synth, strings, brass or woodwinds, for the loop or for the whole song. Say in your own words how it is to play, and let it try up to three times. For each attempt the AI begins several takes and finishes the one whose notes fit your song best. Each attempt is an audio track like any other.
+**Let the AI Play…** in the menu of the + button adds an instrument to your song. The AI listens to the tracks you hear at that moment, and plays a new part to them: drums, percussion, bass, guitar, keyboard, synth, strings, brass or woodwinds, for the loop or for the whole song. Say in your own words how it is to play, and let it try up to three times. For each attempt the AI begins several takes and finishes the one whose notes fit your song best. The attempts come as [takes](#recording) of one clip on a new audio track: ⌥↓ goes to the next, and if you split the clip, each piece can play another one.
 
 It can also sing: choose **Vocals** or **Backing Vocals** and write the lyrics, in any of 50 languages. Give it only as many lines as fit the passage. Sometimes it repeats a line or mumbles a word, so let it try more than once.
 
-If one passage is not good, put the loop over it, right-click the clip and choose **Let the AI Play It Again…** The AI then listens to the other tracks and to what this one plays before and after the passage, and plays something new that joins them. The rest of the track stays exactly as it is. This works with your own recordings too, and a loop that goes on after the end of a clip lets the AI continue it.
+If one passage is not good, put the loop over it, right-click the clip and choose **Let the AI Play It Again…** The AI then listens to the other tracks and to what this one plays before and after the passage, and plays something new that joins them. The rest of the track stays exactly as it is, and what was there before stays a take, one ⌥↑ away. This works with your own recordings too, and a loop that goes on after the end of a clip lets the AI continue it.
 
 ### A song from words
 
@@ -43,7 +43,7 @@ The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), whi
 
 Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track. macOS asks for access to the microphone the first time, and the input is only open while a track is armed. If the app quits unexpectedly while it records, the take can be recovered as well.
 
-To sing or play a passage until it is right, put the loop over it and record: the song goes round and round, and every round is a take of its own. The clip then says which one you hear, such as 2/5; click there to choose another, or press ⌥↑ and ⌥↓. Split the clip (⌘T), and each piece can play a different take, so that the best line of each round makes one track. Record in the same loop again, and the new takes join the old ones. This works with audio and with notes.
+To sing or play a passage until it is right, put the loop over it and record: the song goes round and round, and every round is a take of its own. The clip then says which one you hear, such as 2/5; click there to choose another, or press ⌥↑ and ⌥↓. Split the clip (⌘T), and each piece can play a different take, so that the best line of each round makes one track. Where two takes meet, one turns into the other without a click. Record in the same loop again, and the new takes join the old ones. This works with audio and with notes.
 
 ## Tempo and loops
 
@@ -140,6 +140,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.13 | Lyrics sung by the AI over your music | Released |
 | 0.14 | Plug-ins with their settings, and stretched loops, in DAWproject files | Released |
 | 0.15 | Recording round after round in a loop, and choosing the best take of each line | Released |
+| 0.16 | What the AI tried as takes, and seams without clicks | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

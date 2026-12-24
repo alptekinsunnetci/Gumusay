@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Lets the AI service write a part for a small song, as the app does. The
-# first time it downloads the model (6.7 GB) into the given folder.
+# Lets the AI service write a part for a small song, and a song from nothing
+# but words, as the app does. The first time it downloads the model (6.7 GB) into the given folder.
 #
 #   bash scripts/test-parts.sh <GumusayAI.app> <models folder>
 
@@ -78,6 +78,12 @@ largest = max(abs(old[i + 2] - old[i]) for i in range(0, len(old) - 2, 2))
 print(f"largest step between two samples: {max(steps):.3f}, before {largest:.3f}")
 assert max(steps) < 2 * largest + 0.02, "a click"
 END
+
+echo "==> a song from words"
+"$AI" song --description "upbeat funk, slap electric bass, clean guitar, tight drums" --length 8 --tempo 120 --beats 4 --key "A minor" --seed 1 \
+	--models "$MODELS" --output "$WORK/song.wav" | tail -n 1
+python3 scripts/check-part.py "$WORK/song.wav" 8 0
+if "$AI" song --description pop --length 8 --seed 1 --models "$MODELS" --output "$WORK/song.wav" "$SONG" >"$WORK/log"; then fail "a new song needs no other one"; fi
 
 echo "==> cancelling"
 "${PART[@]}" --models "$MODELS" --output "$WORK/cancelled/part.wav" "$SONG" >"$WORK/log" &

@@ -91,6 +91,8 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
+            Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.keyboardShortcut("y", modifiers: [.command, .option])
+                .disabled(splitter.work != nil || session.isRecording)
         }
         CommandMenu(L("Klip")) {
             Button(L("Çalma çizgisinde böl")) { session.splitAtPlayhead() }.keyboardShortcut("t")
@@ -197,6 +199,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } else {
                     StemSplitter.shared.askingNotes = request
                 }
+            }
+            if arguments.contains("--song") { StemSplitter.shared.askingSong = true }
+            if let words = CommandLineTool.value(of: "--song", arguments) {
+                StemSplitter.shared.writeSong(SongWish(description: words, length: 12, tempo: session.project.tempo, seed: 7), count: 1, download: false)
             }
             if let instrument = CommandLineTool.part(arguments), let question = session.partQuestion {
                 if let instrument, StemSplitter.shared.store.hasPartModel {

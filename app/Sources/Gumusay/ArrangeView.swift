@@ -72,6 +72,7 @@ struct ArrangeView: View {
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
+        .sheet(isPresented: $splitter.askingSong) { SongDialog() }
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }
         .sheet(item: $session.askingStretch) { StretchDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
@@ -107,6 +108,7 @@ struct ArrangeView: View {
                             Divider()
                             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }
                                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
+                            Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.disabled(splitter.work != nil || session.isRecording)
                         } label: { Image(systemName: "plus") }
                             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("Yeni kanal"))
                     }
@@ -167,6 +169,7 @@ private struct EmptyProjectView: View {
                 Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }
                 Button(L("Kayda başla")) { session.toggleRecording() }
                 Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
+                Button(L("Yapay zekâ şarkı yazsın…")) { StemSplitter.shared.askingSong = true }
             }
             .controlSize(.large)
         }

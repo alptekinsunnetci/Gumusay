@@ -206,6 +206,14 @@ public final class AudioEngine {
     private func setNotes(of clip: Project.Clip, on track: UUID, _ tempo: TempoMap) {
         let notes = clip.heardNotes(tempo).map { GMNote(start: $0.start, length: $0.length, pitch: Int32($0.pitch), velocity: Int32($0.velocity)) }
         _ = gm_notes_set(engine, clip.id.uuidString, track.uuidString, clip.start, clip.length, clip.mute, notes, Int32(notes.count))
+        // The playing can come from elsewhere, where a pedal was down. What is
+        // let go at the end comes before the next clip.
+        let heard = clip.heardControls(tempo), used = Set(heard.map(\.kind)).union([.sustain, .bend])
+        let first = used.filter { kind in !heard.contains { $0.kind == kind && $0.time <= 0 } }.map { Control($0, at: 0, $0.neutral) }
+        let controls = (first + heard).map {
+            GMControl(time: min($0.time, max(0, clip.length - 0.001)), kind: Int32($0.kind.rawValue), value: Int32($0.value))
+        }
+        _ = gm_controls_set(engine, clip.id.uuidString, controls, Int32(controls.count))
     }
 
     /// Plays a note right away; a velocity of 0 ends it.
@@ -445,8 +453,11 @@ public final class AudioEngine {
         public let take: Take
         public let length: Double
         public let notes: [Note]?
+        public let controls: [Control]
 
-        public init(take: Take, length: Double, notes: [Note]? = nil) { (self.take, self.length, self.notes) = (take, length, notes) }
+        public init(take: Take, length: Double, notes: [Note]? = nil, controls: [Control] = []) {
+            (self.take, self.length, self.notes, self.controls) = (take, length, notes, controls)
+        }
     }
 
     /// After the recording: its takes.
@@ -460,7 +471,11 @@ public final class AudioEngine {
                 let start = tempo.quarters(at: take.start + note.start), end = tempo.quarters(at: take.start + note.start + note.length)
                 return Note(start: start - first, length: max(end - start, Note.shortest), pitch: Int(note.pitch), velocity: Int(note.velocity))
             }
-            return Recording(take: take, length: gm_take_length(engine, index), notes: take.path.isEmpty ? notes : nil)
+            let controls = (0..<gm_take_controls(engine, index)).compactMap { place -> Control? in
+                let control = gm_take_control(engine, index, place), kind = Control.Kind(rawValue: Int(control.kind))
+                return kind.isKept ? Control(kind, at: tempo.quarters(at: take.start + control.time) - first, Int(control.value)) : nil
+            }
+            return Recording(take: take, length: gm_take_length(engine, index), notes: take.path.isEmpty ? notes : nil, controls: controls)
         }
     }
 

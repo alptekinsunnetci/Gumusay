@@ -396,6 +396,30 @@ sleep 1
 screencapture -x "$OUT/shape-en.png"
 ui key 53
 sleep 1
+# The lane below shows the pedal, and then the wheel.
+controls() { notes "$1" "[(c['kind'], round(c['time'], 1), c['value']) for c in clip['controls']] $2"; }
+ui click 775 391
+sleep 1
+ui type "Pedal"
+ui key 36
+sleep 1
+ui drag 64 680 118 0
+controls "press the pedal" "== [(64, 0, 127), (64, 2, 0)]"
+ui click 775 391
+sleep 1
+ui type "Pitch"
+ui key 36
+sleep 1
+ui drag 240 681 100 -20
+notes "turn the wheel" "sum(c['kind'] == 128 for c in clip['controls']) > 5 and max(c['value'] for c in clip['controls']) > 12000"
+screencapture -x "$OUT/pedal-en.png"
+ui doubleclick 300 681
+notes "let it go" "not any(c['kind'] == 128 for c in clip['controls'])"
+ui click 775 391
+sleep 1
+ui type "Velocity"
+ui key 36
+sleep 1
 ui drag 195 500 60 0
 notes "move a note" "n[2][:2] == (3, 1)"
 ui key 126
@@ -432,7 +456,7 @@ ui key 49
 sleep 1
 ui key 40 command
 notes "record from a keyboard" "[x[2:] for x in n] == [(60, 100), (64, 100)] and 0.5 < n[1][0] / 2 - n[0][0] / 2 < 2"
-for _ in 1 2 3 4 5 6 7 8 9 10; do undo; done
+for _ in $(seq 13); do undo; done
 expect "undo the instrument" "$EDITED"
 
 # A rhythm on a new drum track, and its grid of 16 points for each sixteenth

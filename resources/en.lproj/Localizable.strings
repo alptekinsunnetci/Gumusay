@@ -856,3 +856,11 @@
 "Mono uyumu" = "Mono Fit";
 "Kırmızıdayken sol ve sağ birbirini götürür: tek hoparlörlü bir telefonda sesler kaybolur." = "In the red, left and right take each other away: on a phone with one loudspeaker sounds disappear.";
 "Frekansların dağılımı, 20 Hz'den 20 kHz'e" = "Frequencies, from 20 Hz to 20 kHz";
+"Temizle" = "Clear";
+"Bu klipteki bütün hareketlerini sil" = "Remove all its movements in this clip";
+"Alttaki şerit" = "Lane at the bottom";
+"Alttaki şeritte ne görünsün: vuruş gücü, pedal veya tekerlekler" = "What the lane at the bottom shows: velocity, a pedal or a wheel";
+"Pedal" = "Pedal";
+"Pitch bend" = "Pitch Bend";
+"Modülasyon" = "Modulation";
+"Ekspresyon" = "Expression";

@@ -127,6 +127,8 @@ Drums open in a grid of their own, with a row for each drum and a cell for each 
 
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 
+The lane at the bottom can also show the sustain pedal, the pitch wheel or the modulation wheel: choose one above the notes. What you do with them on your keyboard is recorded along with the notes. To press the pedal afterwards, drag in the lane from where it goes down to where it goes up, and drag an end to move it; draw the wheels with the mouse. A double click lets go. They also go to other programs, and come from there, in MIDI and DAWproject files.
+
 **Shape…** above the notes changes how the selected ones are played, or all of them if none is selected: nearer to the grid or looser, with swing, louder or softer, with more or less difference between soft and hard, longer, shorter or legato, strummed like a guitar, or in a key. You hear every slider while the song plays, and one ⌘Z takes all of it back. **Notes > Turn Chords into Arpeggios** plays the notes of the selected chords one after the other.
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
@@ -249,6 +251,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.42 | A ducker: one track makes room for another | Released |
 | 0.43 | Practice speed: slower without a change of the pitch | Released |
 | 0.44 | A meter for loudness, frequencies and mono while the song plays | Released |
+| 0.45 | Sustain pedal, pitch bend and modulation: recorded, drawn, exchanged | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

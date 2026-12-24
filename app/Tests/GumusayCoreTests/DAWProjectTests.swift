@@ -85,6 +85,16 @@ final class DAWProjectTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(new.tracks[0].send(to: new.buses[0].id)), -12, accuracy: 1e-6)
     }
 
+    func testPedalsAndWheels() throws {
+        var song = Project()
+        let controls = [Control(.modulation, at: 0.5, 99), Control(.sustain, at: 1, 127), Control(.bend, at: 1.5, 5001), Control(.sustain, at: 3, 0), Control(.bend, at: 3.5, 8192)]
+        let track = song.addTrack(name: "Piano", instrument: Project.Effect(plugin: "Gumusay:electric-piano", name: "Piano"))
+        song.update(track: track) { $0.clips = [Project.Clip(notes: [Note(start: 0, length: 1, pitch: 60)], controls: controls, start: 2, length: 4)] }
+        let back = try read(xml(song)).project
+        XCTAssertEqual(back.clips.map(\.controls), [controls])
+        XCTAssertEqual(back.clips[0].notes.map(\.pitch), [60])
+    }
+
     func testAClipWithALevelHasItsOwnFile() {
         var project = Project()
         project.addTrack(name: "A", file: project.addFile("/a.wav", length: 8))

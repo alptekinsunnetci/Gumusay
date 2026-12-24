@@ -11,18 +11,31 @@ extension Project.Clip {
         let file: UUID?
         /// Those of the take that is heard are in the clip.
         var notes: [Note] = []
+        var controls: [Control] = []
         /// Where the passage begins in the file, in its own seconds.
         var origin = 0.0
+
+        init(file: UUID?, notes: [Note] = [], controls: [Control] = [], origin: Double = 0) {
+            (self.file, self.notes, self.controls, self.origin) = (file, notes, controls, origin)
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            file = try values.decodeIfPresent(UUID.self, forKey: .file)
+            notes = try values.decode([Note].self, forKey: .notes)
+            controls = try values.decodeIfPresent([Control].self, forKey: .controls) ?? [] // new in version 0.45
+            origin = try values.decode(Double.self, forKey: .origin)
+        }
     }
 
     /// Lets another take be heard at the same place, with the same fades.
     mutating func choose(take index: Int) {
         guard takes.indices.contains(index), index != take else { return }
-        takes[take].notes = notes // with what was changed in them
+        (takes[take].notes, takes[take].controls) = (notes, controls) // with what was changed in them
         let new = takes[index]
         offset += (new.origin - takes[take].origin) / speed
-        (file, notes, take) = (new.file, new.notes, index)
-        takes[index].notes = []
+        (file, notes, controls, take) = (new.file, new.notes, new.controls, index)
+        (takes[index].notes, takes[index].controls) = ([], [])
         // The clip can begin before the passage, where this take has nothing.
         if !hasNotes, offset < 0 {
             (start, length, offset) = (start - offset, length + offset, 0)
@@ -36,10 +49,13 @@ extension Project {
     public struct Recorded: Sendable {
         public let file: AudioFile?
         public let notes: [Note]
+        public let controls: [Control]
         public let start, length: Double
 
-        public init(file: AudioFile, start: Double) { (self.file, notes, self.start, length) = (file, [], start, file.length) }
-        public init(notes: [Note], start: Double, length: Double) { (file, self.notes, self.start, self.length) = (nil, notes, start, length) }
+        public init(file: AudioFile, start: Double) { (self.file, notes, controls, self.start, length) = (file, [], [], start, file.length) }
+        public init(notes: [Note], controls: [Control] = [], start: Double, length: Double) {
+            (file, self.notes, self.controls, self.start, self.length) = (nil, notes, ControlEditing.sorted(controls), start, length)
+        }
     }
 
     /// Puts what was recorded in a loop on a track: one clip that has a take
@@ -66,14 +82,16 @@ extension Project {
                         note.length = quarters(length, after: loop.lowerBound + max(0, start), map)
                         return note
                     }
-                    if !notes.isEmpty { new.append((Clip.Take(file: nil, notes: notes), isWhole ? span : round.length)) }
+                    let controls = ControlEditing.cut(part.controls.map { Control($0.kind, at: $0.time * tempo.quarter - round.origin, $0.value) }, from: 0, to: round.length)
+                        .map { Control($0.kind, at: quarters($0.time, after: loop.lowerBound, map), $0.value) }
+                    if !notes.isEmpty { new.append((Clip.Take(file: nil, notes: notes, controls: controls), isWhole ? span : round.length)) }
                 }
             }
         }
         guard !new.isEmpty else {
             // Less than half a round.
             guard let part = recorded.first else { return nil }
-            return part.file.map { addTake($0, on: track, start: part.start) } ?? addTake(part.notes, on: track, start: part.start, length: part.length)
+            return part.file.map { addTake($0, on: track, start: part.start) } ?? addTake(part.notes, controls: part.controls, on: track, start: part.start, length: part.length)
         }
 
         let isNotes = tracks[row].instrument != nil
@@ -81,18 +99,18 @@ extension Project {
             abs($0.start - loop.lowerBound) < 0.01 && abs($0.length - span) < 0.05 && $0.hasNotes == isNotes && !$0.isStretched
         }
         var takes = old?.takes ?? []
-        if let old, takes.isEmpty { takes = [Clip.Take(file: old.file, notes: old.notes, origin: old.offset)] }
+        if let old, takes.isEmpty { takes = [Clip.Take(file: old.file, notes: old.notes, controls: old.controls, origin: old.offset)] }
         // It was heard until now, so its notes are in the clip.
-        if let old, !old.takes.isEmpty { takes[old.take].notes = old.notes }
+        if let old, !old.takes.isEmpty { (takes[old.take].notes, takes[old.take].controls) = (old.notes, old.controls) }
         let chosen = new.lastIndex { $0.length == span } ?? new.count - 1
         let index = takes.count + chosen, take = new[chosen]
         takes += new.map(\.take)
         // Without another round the rest of the clip stays free.
         let length = takes.count > 1 ? span : take.length
         var clip = take.take.file.map { Clip(file: $0, start: loop.lowerBound, offset: take.take.origin, length: length) }
-            ?? Clip(notes: take.take.notes, start: loop.lowerBound, length: length)
+            ?? Clip(notes: take.take.notes, controls: take.take.controls, start: loop.lowerBound, length: length)
         if takes.count > 1 {
-            takes[index].notes = []
+            (takes[index].notes, takes[index].controls) = ([], [])
             (clip.takes, clip.take) = (takes, index)
         }
         place(clip, on: row)

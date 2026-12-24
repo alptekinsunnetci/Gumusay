@@ -213,12 +213,12 @@ done
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Forwards.wav" "$WORK/exported/Backwards.wav" 15 --reversed
 picture harmony-ask-tr tr 9 "--open=$WORK/song/Voice.wav" --harmony
 forget
+picture rhythm-tr tr 9 --rhythm=aksak
+forget
 picture harmony-en en "$WORK/exported/Voices/03*.wav" "--open=$WORK/song/Voice.wav" --harmony=now "--export-tracks=$WORK/exported/Voices"
 ls "$WORK/exported/Voices"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"02*.wav 2
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"03*.wav -2
-forget
-picture rhythm-tr tr 9 --rhythm=aksak
 forget
 picture timing-ask-en en 9 "--open=$WORK/song/Loose.wav" --timing
 forget
@@ -247,7 +247,6 @@ forget
 	--models "$DATA/Models" --download --output "$WORK/pad.pitch" "$WORK/song/Pad.wav" | tail -n 1
 picture heard-en en "$HOME/Library/Caches/Gumusay/Notes/*.pitch" "--open=$WORK/song/Pad.wav" --notes
 forget
-# The last one, because the window of the Finder stays open.
 picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
 forget
 python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"

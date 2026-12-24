@@ -822,6 +822,12 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Changes the pedals and wheels of the clip in the piano roll.
+    func changeControls(_ controls: [Control]) {
+        guard let id = editedClip else { return }
+        change { $0.setControls(controls, of: id) }
+    }
+
     /// The grid for notes, in quarter notes; nil without one.
     func noteStep(_ tempo: Tempo) -> Double? {
         // Not coarser when the arrangement is small on the screen.
@@ -1345,7 +1351,7 @@ final class Session: ObservableObject {
     private func finishRecording() {
         isRecording = false
         playback.takes = [:]
-        let finished = engine.finishTakes().map { AudioEngine.Recording(take: inLoop($0.take), length: $0.length, notes: $0.notes) }
+        let finished = engine.finishTakes().map { AudioEngine.Recording(take: inLoop($0.take), length: $0.length, notes: $0.notes, controls: $0.controls) }
         if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
         takes = []
         let clips = addTakes(finished)
@@ -1361,7 +1367,7 @@ final class Session: ObservableObject {
             for (track, recordings) in Dictionary(grouping: finished.filter { $0.take.loop != nil }, by: \.take.track) {
                 guard let loop = recordings[0].take.loop else { continue }
                 let parts = recordings.map { recording in
-                    recording.notes.map { Project.Recorded(notes: $0, start: recording.take.start, length: recording.length) }
+                    recording.notes.map { Project.Recorded(notes: $0, controls: recording.controls, start: recording.take.start, length: recording.length) }
                         ?? Project.Recorded(file: project.addFile(recording.take.path, length: recording.length), start: recording.take.start)
                 }
                 if let clip = project.addTakes(parts, on: track, loop: loop.start..<loop.end) { clips.insert(clip) }
@@ -1369,7 +1375,7 @@ final class Session: ObservableObject {
             for recording in finished where recording.take.loop == nil {
                 let take = recording.take
                 let clip = if let notes = recording.notes {
-                    project.addTake(notes, on: take.track, start: take.start, length: recording.length)
+                    project.addTake(notes, controls: recording.controls, on: take.track, start: take.start, length: recording.length)
                 } else {
                     project.addTake(project.addFile(take.path, length: recording.length), on: take.track, start: take.start)
                 }
@@ -2367,7 +2373,7 @@ extension Session {
         Task { await exportTracks(to: place, as: format, part: part) }
     }
 
-    func exportTracks(to folder: URL, as format: SoundFile.Format, part: Range<Double>? = nil) async {
+    func exportTracks(to folder: URL, as format: SoundFile.Format, part: Range<Double>? = nil, showing: Bool = true) async {
         exportProgress = 0
         defer { exportProgress = nil }
         let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
@@ -2384,7 +2390,7 @@ extension Session {
                 files.append(file)
                 exportProgress = Double(index + 1) / Double(tracks.count)
             }
-            NSWorkspace.shared.activateFileViewerSelecting(files)
+            if showing { NSWorkspace.shared.activateFileViewerSelecting(files) }
         } catch {
             errorMessage = L("%@ dışa aktarılamadı.", folder.lastPathComponent)
         }

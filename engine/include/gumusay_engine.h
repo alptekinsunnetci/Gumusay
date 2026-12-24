@@ -105,6 +105,17 @@ typedef struct GMNote {
 /// after a change of the tempo.
 bool gm_notes_set(GMEngine *, const char *clip, const char *track, double start, double length, bool mute,
                   const GMNote *notes, int count);
+/// What a pedal or a wheel does, at a time in seconds from the beginning of the
+/// clip: a controller of MIDI from 0 to 127 with a value up to 127, or the pitch
+/// wheel, GM_PITCH_WHEEL, with one up to 16383 and 8192 in the middle.
+#define GM_PITCH_WHEEL 128
+typedef struct GMControl {
+    double time;
+    int kind, value;
+} GMControl;
+
+/// Takes the place of those that the clip of notes has.
+bool gm_controls_set(GMEngine *, const char *clip, const GMControl *controls, int count);
 /// Plays a note on the instrument of a track right away; a velocity of 0
 /// ends it.
 void gm_note_play(GMEngine *, const char *track, int pitch, int velocity);
@@ -164,6 +175,8 @@ double gm_take_length(GMEngine *, int take);
 /// if nothing was played.
 int gm_take_notes(GMEngine *, int take);
 GMNote gm_take_note(GMEngine *, int take, int note);
+int gm_take_controls(GMEngine *, int take);
+GMControl gm_take_control(GMEngine *, int take, int control);
 
 /// Mixes everything into a stereo WAV file with 32 bits in floating point, so
 /// that it keeps what is louder than full scale.

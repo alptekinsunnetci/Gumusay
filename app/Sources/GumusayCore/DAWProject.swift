@@ -96,10 +96,19 @@ public enum DAWProject {
             var about = [("time", beats(clip.start)), ("duration", number(map.quarters(at: clip.end) - map.quarters(at: clip.start))), ("name", track.name), ("enable", String(!clip.mute))]
             guard let file = clip.file else {
                 about += [("contentTimeUnit", "beats"), ("playStart", number(map.quarters(at: clip.start) - map.quarters(at: clip.start - clip.offset)))]
-                return XML("Clip", about, [XML("Notes", [("id", id())], clip.notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }.map { note in
+                let notes = XML("Notes", [("id", id())], clip.notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }.map { note in
                     let velocity = number(Double(note.velocity) / 127)
                     return XML("Note", [("time", number(note.start)), ("duration", number(note.length)), ("channel", "0"), ("key", String(note.pitch)),
                                         ("vel", velocity), ("rel", velocity)])
+                })
+                let kinds = Set(clip.controls.map(\.kind)).sorted { $0.rawValue < $1.rawValue }
+                return XML("Clip", about, [kinds.isEmpty ? notes : XML("Lanes", [("id", id())], [notes] + kinds.map { kind in
+                    let isBend = kind == .bend
+                    return XML("Points", [("unit", "normalized"), ("id", id())], [
+                        XML("Target", [("expression", isBend ? "pitchBend" : "channelController"), ("channel", "0")] + (isBend ? [] : [("controller", String(kind.rawValue))])),
+                    ] + clip.controls.filter { $0.kind == kind }.map {
+                        XML("RealPoint", [("time", number($0.time)), ("value", number(Double($0.value) / Double(kind.highest))), ("interpolation", "hold")])
+                    })
                 })])
             }
             guard let audio = audio[Use(file: file, gain: clip.gain)] else { return nil }
@@ -554,12 +563,36 @@ private final class Reader {
         var follows = false
     }
 
+    private func controls(in element: Element, _ outer: Place) -> [Control] {
+        let kind: Control.Kind
+        switch element["Target"]?.attributes["expression"] {
+        case "pitchBend": kind = .bend
+        case "channelController":
+            guard let number = element["Target"]?.number("controller") else { return [] }
+            kind = Control.Kind(rawValue: Int(number))
+        default: return []
+        }
+        guard kind.isKept else { return [] }
+        let step = length(of: unit(of: element, else: outer.unit)) / quarter
+        return element.children.compactMap { point in
+            guard point.name == "RealPoint", let time = point.number("time"), let value = point.number("value") else { return nil }
+            return Control(kind, at: time * step, Int((value * Double(kind.highest)).rounded()))
+        }
+    }
+
     /// What of a timeline is heard between two times of the song.
     private func clips(in element: Element, _ outer: Place, from: Double, to: Double) -> [Project.Clip] {
         guard from < to else { return [] }
         let place = Place(zero: outer.zero, unit: unit(of: element, else: outer.unit), speed: outer.speed, follows: outer.follows), step = length(of: place.unit)
         switch element.name {
-        case "Lanes": return element.children.flatMap { clips(in: $0, place, from: from, to: to) }
+        case "Lanes":
+            var found = element.children.flatMap { clips(in: $0, place, from: from, to: to) }
+            // The pedals and wheels are beside the notes that they belong to.
+            if let index = found.firstIndex(where: \.hasNotes) {
+                let controls = element.children.filter { $0.name == "Points" }.flatMap { self.controls(in: $0, place) }
+                if !controls.isEmpty { found[index].controls = ControlEditing.sorted(controls) }
+            }
+            return found
         case "Clips": return element.children.filter { $0.name == "Clip" }.flatMap { clip($0, place, from: from, to: to) }
         case "Notes":
             let notes = element.children.compactMap { note -> Note? in

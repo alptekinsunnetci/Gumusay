@@ -83,10 +83,21 @@ public struct TempoMap: Equatable, Sendable {
         return time - a < b - time ? a : b
     }
 
+    /// How many bars a step is, if it is more than one.
+    private func bars(_ step: Double, _ tempo: Tempo) -> Int? {
+        let bars = (step / tempo.bar).rounded()
+        return bars > 1 && abs(bars * tempo.bar - step) < step * 0.001 ? Int(bars) : nil
+    }
+
     /// The nearest line of those that are so many seconds apart in the part
-    /// that a time is in, beginning where it begins.
+    /// that a time is in, beginning where it begins. Several bars are counted
+    /// from the beginning of the song, whatever the tempo does.
     public func line(near time: Double, step: (Tempo) -> Double) -> Double {
         let part = part(at: time), step = step(part.tempo)
+        if let bars = bars(step, part.tempo) {
+            let line = bar(at: max(0, time)) / bars * bars, (a, b) = (start(ofBar: line), start(ofBar: line + bars))
+            return time - a < b - time ? a : b
+        }
         let line = part.time + max(0, ((time - part.time) / step).rounded()) * step
         return min(line, end(of: part)?.time ?? .infinity)
     }
@@ -103,11 +114,58 @@ public struct TempoMap: Equatable, Sendable {
     /// All lines between two times that are so many seconds apart.
     public func lines(from: Double, to: Double, step: (Tempo) -> Double) -> [Double] {
         parts.flatMap { part -> [Double] in
-            let step = step(part.tempo), last = min(to, end(of: part).map { $0.time - step * 0.01 } ?? .infinity)
+            let step = step(part.tempo)
+            if let bars = bars(step, part.tempo) {
+                let end = end(of: part)?.bar ?? .max
+                var line = (max(part.bar, part.bar + Int(((from - part.time) / part.tempo.bar - 0.001).rounded(.up))) + bars - 1) / bars * bars
+                var lines: [Double] = []
+                while line < end, part.start(ofBar: line) <= to + step * 0.001 {
+                    lines.append(part.start(ofBar: line))
+                    line += bars
+                }
+                return lines
+            }
+            let last = min(to, end(of: part).map { $0.time - step * 0.01 } ?? .infinity)
             let first = max(0, ((from - part.time) / step - 0.001).rounded(.up))
             guard step > 0, part.time + first * step <= last else { return [] }
             return (Int(first)...Int(((last - part.time) / step + 0.001).rounded(.down))).map { part.time + Double($0) * step }
         }
+    }
+
+    /// A mark of the ruler: a line with a text, if there is room for it, and
+    /// the tempo that begins there, if there is room for that too.
+    public struct Mark: Equatable, Sendable {
+        public let time: Double
+        public let isChange: Bool
+        public let text: String?
+        public let tempo: Tempo?
+
+        public init(time: Double, isChange: Bool, text: String?, tempo: Tempo? = nil) {
+            (self.time, self.isChange, self.text, self.tempo) = (time, isChange, text, tempo)
+        }
+    }
+
+    /// `changeWidth` is the room that a mark with a tempo needs, `width` that
+    /// of one without.
+    public func marks(from: Double, to: Double, pointsPerSecond scale: Double, changeWidth: Double = 104, width: Double = 30) -> [Mark] {
+        let changes = parts.dropFirst()
+        /// How far the change after a time is.
+        func room(_ time: Double) -> Double { (changes.first { $0.time > time + 0.000_01 }.map { $0.time - time } ?? .infinity) * scale }
+        /// Those that are too near to the one before only have a line.
+        func isShown(_ part: Part) -> Bool { room(part.time) >= changeWidth }
+        let ends = to + changeWidth / scale
+        let marked = changes.filter { from <= $0.time && $0.time <= ends }.map { Mark(time: $0.time, isChange: true, text: isShown($0) ? rulerText($0.time) : nil,
+                                                                                     tempo: isShown($0) ? $0.tempo : nil) }
+        let lines = lines(from: from, to: to) { $0.rulerStep(pointsPerSecond: scale) }.compactMap { time -> Mark? in
+            let part = part(at: time), isStart = part.bar > 0 && abs(part.time - time) < 0.000_1
+            if isStart, isShown(part) { return nil }
+            // The new tempo needs the room of others.
+            let isCovered = part.bar > 0 && isShown(part) && (time - part.time) * scale < changeWidth
+            let next = changes.first { $0.time > time + 0.000_1 && isShown($0) }
+            let hasRoom = next.map { ($0.time - time) * scale >= width } ?? true
+            return Mark(time: time, isChange: isStart, text: isCovered || !hasRoom ? nil : rulerText(time))
+        }
+        return (marked.filter { $0.time <= to && !($0.text == nil && lines.map(\.time).contains($0.time)) } + lines).sorted { $0.time < $1.time }
     }
 
     /// Bar, beat and sixteenth, as Tempo.position.

@@ -34,30 +34,24 @@ extension Tempo {
 struct Ruler: View {
     @EnvironmentObject private var session: Session
     let width: Double
-    /// A mark with a new tempo.
-    private static let changeWidth = 104.0
 
     var body: some View {
         let scale = session.pointsPerSecond
-        let map = session.rulerMap
         VStack(spacing: 0) {
             if !session.project.sections.isEmpty { SectionStrip(width: width) }
             if !session.project.chords.isEmpty { ChordStrip(width: width) }
             LoopStrip(width: width)
             Tiles(width: width) { context, size, from in
                 // The text of a mark can reach into the next tile.
-                for time in map.lines(from: (from - Self.changeWidth) / scale, to: (from + size.width) / scale, step: session.rulerStep) {
-                    let x = time * scale - from, part = map.part(at: time), isChange = part.bar > 0 && time == part.time
-                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(isChange ? Theme.loop : Theme.line))
-                    // The new tempo needs the room of others.
-                    if part.bar > 0, !isChange, (time - part.time) * scale < Self.changeWidth { continue }
-                    if let next = map.end(of: part), (next.time - time) * scale < 30 { continue }
-                    let text = session.showsBars ? map.rulerText(time) : Timecode.rulerText(time, step: session.rulerStep(part.tempo))
-                    let mark = context.resolve(Text(text).font(.caption2).foregroundStyle(.secondary))
-                    context.draw(mark, at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
-                    if isChange {
-                        context.draw(Text(verbatim: part.tempo.text).font(.caption2).foregroundStyle(Theme.loop),
-                                     at: CGPoint(x: x + 9 + mark.measure(in: size).width, y: size.height / 2), anchor: .leading)
+                for mark in marks(from: (from - 104) / scale, to: (from + size.width) / scale) {
+                    let x = mark.time * scale - from
+                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(mark.isChange ? Theme.loop.opacity(0.6) : Theme.line))
+                    guard let text = mark.text else { continue }
+                    let shown = context.resolve(Text(text).font(.caption2).foregroundStyle(.secondary))
+                    context.draw(shown, at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
+                    if let tempo = mark.tempo {
+                        context.draw(Text(verbatim: tempo.text).font(.caption2).foregroundStyle(Theme.loop),
+                                     at: CGPoint(x: x + 9 + shown.measure(in: size).width, y: size.height / 2), anchor: .leading)
                     }
                 }
             }
@@ -66,6 +60,15 @@ struct Ruler: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { session.seekSnapping(to: $0.location.x / scale) })
         }
         .background(Theme.panel)
+    }
+
+    private func marks(from: Double, to: Double) -> [TempoMap.Mark] {
+        let scale = session.pointsPerSecond
+        if session.showsBars { return session.project.tempoMap.marks(from: from, to: to, pointsPerSecond: scale) }
+        let step = Timecode.rulerStep(pointsPerSecond: scale)
+        return TempoMap(Tempo()).lines(from: from, to: to) { _ in step }.map {
+            TempoMap.Mark(time: $0, isChange: false, text: Timecode.rulerText($0, step: step))
+        }
     }
 }
 

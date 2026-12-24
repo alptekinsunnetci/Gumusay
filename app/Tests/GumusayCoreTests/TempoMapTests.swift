@@ -48,8 +48,10 @@ final class TempoMapTests: XCTestCase {
     func testLines() {
         assertEqual([3.8, 4.4, 4.6, 9.6, 10.1].map(map.nearestBeat), [4, 4, 5, 10, 10])
         assertEqual(map.lines(from: 3, to: 11) { $0.beat }, [3, 3.5, 4, 5, 6, 7, 8, 9, 10, 10.25, 10.5, 10.75, 11])
-        // Four bars are longer than the first two parts.
-        assertEqual(map.lines(from: 0, to: 14) { $0.bar * 4 }, [0, 4, 10, 14])
+        // Several bars are counted from the beginning.
+        assertEqual(map.lines(from: 0, to: 14) { $0.bar * 4 }, [0, 10, 14])
+        assertEqual(map.lines(from: 1, to: 14) { $0.bar * 3 }, [7, 12])
+        assertEqual([1, 6, 11, 13].map { map.line(near: $0) { $0.bar * 4 } }, [0, 10, 10, 14])
         XCTAssertEqual(map.lines(from: 5.1, to: 5.9) { $0.beat }, [])
         assertEqual([map.line(nearQuarter: 7.8, step: 1), map.line(nearQuarter: 9.4, step: 3), map.line(nearQuarter: 13.9, step: 3), map.line(nearQuarter: 9.9, step: 1, .down)],
                     [8, 8, 14, 9])
@@ -57,6 +59,21 @@ final class TempoMapTests: XCTestCase {
         let one = TempoMap(Tempo(bpm: 90))
         assertEqual(one.lines(from: 0, to: 2) { $0.beat }, [0, 2 / 3.0, 4 / 3.0, 2])
         XCTAssertEqual(one.position(61.3), Tempo(bpm: 90).position(61.3))
+    }
+
+    func testMarksOfTheRuler() {
+        // 40 points for a second: beats do not have the room, and at the end
+        // only every other bar does.
+        let marks = map.marks(from: 0, to: 12, pointsPerSecond: 40)
+        XCTAssertEqual(marks.map(\.text), ["1", "2", "3", "4", "5", nil])
+        XCTAssertEqual(marks.compactMap(\.tempo?.bpm), [60, 240])
+        assertEqual(marks.map(\.time), [0, 2, 4, 7, 10, 12])
+        // A tempo in every bar has no room, but the bars are still counted.
+        let many = TempoMap(Tempo(), (1...20).map { TempoChange(bar: $0, tempo: Tempo(bpm: 120 + Double($0))) })
+        let crowded = many.marks(from: 0, to: 12, pointsPerSecond: 10)
+        XCTAssertEqual(crowded.compactMap(\.text), ["1", "5"])
+        XCTAssertEqual(crowded.compactMap(\.tempo), [])
+        XCTAssertEqual(crowded.filter(\.isChange).count, 6)
     }
 
     // MARK: Changing it

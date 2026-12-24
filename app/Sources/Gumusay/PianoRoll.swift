@@ -645,6 +645,8 @@ struct InstrumentList: View {
 struct InstrumentMenu: View {
     @EnvironmentObject private var session: Session
     let track: Project.Track
+    /// Shortens a long name instead of growing with it.
+    var isNarrow = false
 
     var body: some View {
         if let instrument = track.instrument {
@@ -659,7 +661,7 @@ struct InstrumentMenu: View {
                 Label(instrument.name, systemImage: "pianokeys").labelStyle(.titleAndIcon)
             }
             .menuStyle(.borderlessButton)
-            .fixedSize()
+            .fixedSize(horizontal: !isNarrow, vertical: true)
             .help(L("Enstrümanı değiştir"))
         }
     }

@@ -267,6 +267,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.46 | Colours for tracks, duplicating them, and moving them with the mouse | Released |
 | 0.47 | A tuner for guitar, bass, bağlama and other instruments | Released |
 | 0.48 | Makams: instruments, voices and the tuner with the notes of Turkish music | Released |
+| 0.49 | Big projects answer at once | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

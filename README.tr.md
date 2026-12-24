@@ -259,6 +259,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.46 | Kanallara renk, çoğaltma ve fareyle taşıma | Yayımlandı |
 | 0.47 | Gitar, bas, bağlama ve başka enstrümanlar için akort aleti | Yayımlandı |
 | 0.48 | Makamlar: enstrümanlarda, perde düzeltmede ve akort aletinde komalı perdeler | Yayımlandı |
+| 0.49 | Büyük projelerde takılmayan pencere | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

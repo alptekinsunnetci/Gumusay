@@ -1099,6 +1099,75 @@ static void testStretch (const fs::path& folder)
     check (! gm_stretch (source.string().c_str(), result.string().c_str(), 0, 0, nullptr, nullptr), "no speed at all");
 }
 
+/// The effect that follows another track.
+static void testDucker (const fs::path& folder)
+{
+    const auto music = folder / "duck music.wav", voice = folder / "duck voice.wav", out = folder / "duck.wav";
+    writeTone (music, 1000, 0.25, 6, 48000);
+    writeTone (voice, 300, 0.25, 1, 48000);
+    auto* e = gm_create ((folder / "duck settings").string().c_str(), false);
+    for (auto* track : { "music", "voice", "other" })
+        gm_track_add (e, track);
+    // The music from 0 to 6, the voice from 2 to 3.
+    gm_clip_set (e, "music", "music", music.string().c_str(), 0, 0, 6, false);
+    gm_clip_set (e, "voice", "voice", voice.string().c_str(), 2, 0, 1, false);
+    const auto mix = [&] {
+        if (! gm_export_wav (e, out.string().c_str()))
+            check (false, std::string ("export: ") + gm_last_error (e));
+        return readWav (out);
+    };
+    const auto db = [] (const Wav& w, double tone, double from, double to) { return 20 * std::log10 (std::max (w.tone (tone, 0, from, to) / 0.25, 1e-9)); };
+    const auto plain = mix();
+    const double before = db (plain, 1000, 1, 1.9), sung = db (plain, 300, 2.2, 2.8);
+
+    check (gm_effect_add (e, "duck", "music", 0, "Gumusay:ducker", "threshold=-36;range=-12;attack=20;hold=200;release=100"), "load the ducker");
+    checkNear (db (mix(), 1000, 2.2, 2.8) - before, 0, 0.05, "it follows nothing at first");
+    gm_effect_follow (e, "duck", "voice");
+    auto w = mix();
+    checkNear (db (w, 1000, 1, 1.9) - before, 0, 0.05, "the music before the voice");
+    checkNear (db (w, 1000, 2.2, 2.8) - before, -12, 0.1, "under it");
+    checkNear (db (w, 1000, 3.05, 3.15) - before, -12, 0.3, "just after it");
+    checkNear (db (w, 1000, 4.5, 5.5) - before, 0, 0.05, "and then again");
+    checkNear (db (w, 300, 2.2, 2.8) - sung, 0, 0.05, "the voice stays as it is");
+    checkNear (w.tone (300, 0, 4, 5), 0, 1e-4, "and comes only once");
+    checkNear (gm_effect_reduction (e, "duck"), 12, 0.1, "it says how much");
+
+    gm_track_set (e, "voice", -40, 0, false, false);
+    checkNear (db (mix(), 1000, 2.2, 2.8) - before, 0, 0.05, "a voice that is too quiet");
+    gm_track_set (e, "voice", 0, 0, true, false);
+    w = mix();
+    checkNear (db (w, 1000, 2.2, 2.8) - before, -12, 0.1, "a muted track is still followed");
+    check (w.tone (300, 0, 2.2, 2.8) < 1e-4, "but not heard");
+    gm_track_set (e, "voice", 0, 0, false, false);
+    gm_track_set (e, "music", 0, 0, false, true);
+    w = mix();
+    checkNear (db (w, 1000, 2.2, 2.8) - before, -12, 0.1, "the music alone sounds as in the song");
+    check (w.tone (300, 0, 2.2, 2.8) < 1e-4, "without the voice");
+    gm_track_set (e, "music", 0, 0, false, false);
+
+    // One after the other, and on a bus.
+    gm_clip_set (e, "other", "other", voice.string().c_str(), 2, 0, 1, false);
+    check (gm_effect_add (e, "second", "other", 0, "Gumusay:ducker", "threshold=-30;range=-6"), "load another one");
+    gm_effect_follow (e, "second", "music");
+    checkNear (db (mix(), 1000, 2.2, 2.8) - before, -12, 0.1, "one that is followed itself");
+    gm_track_remove (e, "other");
+    gm_effect_remove (e, "duck");
+    gm_bus_add (e, "bus");
+    gm_track_send (e, "music", "bus", 0);
+    check (gm_effect_add (e, "duck", "bus", 0, "Gumusay:ducker", "threshold=-36;range=-40;attack=20"), "load it on a bus");
+    gm_effect_follow (e, "duck", "voice");
+    w = mix();
+    checkNear (db (w, 1000, 1, 1.9) - before, 6.02, 0.1, "the bus before the voice");
+    checkNear (db (w, 1000, 2.4, 2.8) - before, 0.1, 0.1, "and under it");
+
+    gm_effect_follow (e, "duck", "");
+    checkNear (db (mix(), 1000, 2.4, 2.8) - before, 6.02, 0.1, "it follows nothing any more");
+    gm_effect_follow (e, "duck", "voice");
+    gm_track_remove (e, "voice");
+    checkNear (db (mix(), 1000, 2.4, 2.8) - before, 6.02, 0.1, "the track it follows has gone");
+    gm_destroy (e);
+}
+
 /// The effects that come with the engine.
 static void testEffects (const fs::path& folder)
 {
@@ -1265,7 +1334,7 @@ static void testEffects (const fs::path& folder)
                 check (false, std::string ("the value of ") + gm_setting_id (e, "effect", p));
         }
     }
-    check (count == 8, "all effects of the engine");
+    check (count == 9, "all effects of the engine");
 
     // Automation: the settings stay those that were set by hand.
     run ("eq", "secondFrequency=1000;secondGain=0", 1000, 0.25, 4);
@@ -1286,6 +1355,7 @@ static void testEffects (const fs::path& folder)
     check (gm_export_wav (e, out.string().c_str()), "export");
     checkNear (db (readWav (out).tone (1000, 0, 2, 3)) - plain, 0, 0.05, "an effect that is off");
     gm_destroy (e);
+    testDucker (folder);
 }
 
 /// The instrument that plays a recording.

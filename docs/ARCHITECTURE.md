@@ -47,9 +47,11 @@ A bus is a track of Tracktion Engine that begins with an aux return, and a send 
 
 ### The effects and instruments of the app
 
-`engine/src/effects.cpp` has eight effects. A `Kernel` calculates one of them, and `EffectOf` around it handles the settings: they glide to a new value within milliseconds, so that no slider clicks. For the engine every setting goes from 0 to 1, as automation is drawn. The project keeps them in their own units, as in `threshold=-20;ratio=4`, which stays readable and does not depend on the range of a slider; `EffectSettings` in the core reads the same text.
+`engine/src/effects.cpp` has nine effects. A `Kernel` calculates one of them, and `EffectOf` around it handles the settings: they glide to a new value within milliseconds, so that no slider clicks. For the engine every setting goes from 0 to 1, as automation is drawn. The project keeps them in their own units, as in `threshold=-20;ratio=4`, which stays readable and does not depend on the range of a slider; `EffectSettings` in the core reads the same text.
 
 The de-esser compares the highs of some milliseconds with the whole sound, not with a fixed loudness, so that it works the same on a quiet and on a loud voice. Where the highs are most of the sound, a high shelf takes them down; everywhere else the shelf is flat and the sound stays as it is. We measured when that happens on the 40 singers of the vocadito dataset, whose notes are marked. With the normal settings it works in 87 % of the moments that are loud in the highs and have no note, and turns them down by 6 dB on average. Of the moments with a note it changes 2.7 % by more than 1 dB, and 9 % with the worst singer; those are within 0.1 seconds of a moment without a note, because it takes a moment to let go.
+
+The ducker follows another track through the side-chain of Tracktion Engine: that track comes in on two more channels, behind its own effects and its fader. It is followed while it is muted too. That is what makes the files of the single tracks add up to the song, since all others are muted for each of them; `scripts/screenshots.sh` checks it. `Effect.key` in the project names the track, and `Project.canFollow` keeps two tracks from waiting for each other, also by way of a third. DAWproject has no place for it, so an exported project loses what a ducker follows.
 
 The instruments (`engine/src/instruments.cpp`) have settings of the same kind: both are `Adjustable`, which is all that the window and the project need to know. `SynthPlugin` is Tracktion's 4OSC with the fourteen settings of it that matter most. Its automation still uses Tracktion's parameters with their own ranges, so that curves from older versions sound the same. Up to version 0.20 a project had the state of an instrument as XML; `gm_effect_settings` reads that too.
 
@@ -210,7 +212,7 @@ The model cannot write anything else. `Assistant.forms` lists the forms that a c
 
 It is asked without its thinking aloud, which would take many times as long, and always gives the same answer to the same question. The service ends afterwards and gives back its memory.
 
-`AssistantExamTests` asks it 155 requests about six projects. 117 of them were there while the text for the model was written; 106 of these are right. Of the other 38, 35 are right: 15 of 16 in English and 20 of 22 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
+`AssistantExamTests` asks it 168 requests about six projects. 125 of them were there while the text for the model was written; 114 of these are right. Of the other 43, 40 are right: 17 of 18 in English and 23 of 25 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
 
 ## Exporting
 

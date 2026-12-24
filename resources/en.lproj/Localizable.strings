@@ -311,6 +311,16 @@
 "Şarkıyı dışa aktar" = "Export the Song";
 "Biçim" = "Format";
 "CD için WAV" = "WAV for CD";
+"Ducker (başka kanala yer aç)" = "Ducker (make room for another track)";
+"Şu kanal duyulunca kısılsın:" = "Gets quieter under:";
+"Kanal seçin" = "Choose a Track";
+"Örneğin vokal girince müzik, kick vurunca bas kısılır." = "For example music under a voice, or a bass under the kick.";
+"Vokale veya konuşmaya yer aç" = "Make Room for a Voice";
+"Kick'e yer aç" = "Make Room for the Kick";
+"Kick ile pompala" = "Pump with the Kick";
+"Radyo: konuşmacı müziği bastırsın" = "Radio: Speaker over Music";
+"Bu kanallardan biri zaten öbürüne yer açıyor." = "One of these tracks already makes room for the other.";
+"“%@” duyulunca kıs: %@" = "Quieter under “%@”: %@";
 "24 bit, projenin örnekleme hızında. Başka programlar ve yayın hizmetleri için." = "24 bit, at the sample rate of the project. For other programs and streaming services.";
 "16 bit, 44,1 kHz." = "16 bit, 44.1 kHz.";
 "24 bit, WAV ile aynı ses, daha küçük dosya." = "24 bit, the same sound as WAV in a smaller file.";

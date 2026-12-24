@@ -129,7 +129,7 @@ MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…
 
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
 
-Gümüşay sekiz efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus, drive ve vokaldeki sert “s” seslerini kısıp notalara dokunmayan bir de-esser. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
+Gümüşay dokuz efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus, drive, vokaldeki sert “s” seslerini kısıp notalara dokunmayan bir de-esser ve bir ducker. Ducker, başka bir kanal duyulurken kanalı kısar: vokal girince müzik geri çekilir veya bas her kick vuruşuna yer açar. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
 
 **Kanal > Kanalları dengele…** (⌥⌘L) ilk miksi yapar. Gümüşay duyduğunuz her kanalı dinler; vokali, davulu, bası ve eşliği adından, enstrümanından ve sesinden ayırt eder, faderleri nereye koyacağını gösterir. Bir kanalın ne çaldığını düzeltirseniz düzeyler ona uyar. İsterseniz eşlik kanalları sağa ve sola yayılır. Davul kanalları kendi aralarındaki dengeyi korur, düzey otomasyonu olan kanallar olduğu gibi kalır. Bu bir başlangıçtır; ⌘Z eski miksi geri getirir.
 
@@ -141,7 +141,7 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 ## Ne yapacağını söyleme
 
-**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır.
+**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, bir kanalı öbürüne yer açtırır (“vokal girince piyano geri çekilsin”), kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır.
 
 ![Asistan bir şeyi değiştirmeden önce ne anladığını gösteriyor](docs/images/assistant-tr.png)
 
@@ -232,6 +232,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.39 | Notaların çalınışını şekillendirme: ızgara, swing, dinamik, legato, tıngırdatma, arpej | Yayımlandı |
 | 0.40 | Projenin eski hâlleri | Yayımlandı |
 | 0.41 | FLAC, CD için WAV ve yalnızca döngüyü dışa aktarma | Yayımlandı |
+| 0.42 | Ducker: bir kanal öbürüne yer açar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -112,6 +112,11 @@ public struct MixBalance: Sendable {
     /// What a track plays: by its instrument, or its name, or else by its
     /// sound.
     public static func role(of track: Project.Track, sound: TrackSound) -> Role {
+        namedRole(of: track) ?? (sound.lows > 0.7 ? .bass : .other)
+    }
+
+    /// The same without its sound; nil if nothing says it.
+    static func namedRole(of track: Project.Track) -> Role? {
         if let instrument = track.instrument {
             if instrument.isDrums || instrument.sample?.pads != nil { return .drums }
             if instrument.plugin.hasPrefix("Gumusay:"), instrument.plugin.hasSuffix("bass") { return .bass }
@@ -125,7 +130,7 @@ public struct MixBalance: Sendable {
         if has("vocal", "vokal", "voice", "solist") || isOne(of: "vox", "san", "ses") { return .vocals }
         if has("drum", "davul", "perc", "perk", "snare", "trampet", "hihat", "cymbal", "zil", "vurus", "clap") || isOne(of: "kick", "beat", "hat", "hats", "tom", "toms", "loop") { return .drums }
         if has("bass") || isOne(of: "bas", "808", "sub") { return .bass }
-        return sound.lows > 0.7 ? .bass : .other
+        return nil
     }
 
     public var tracks: [Heard]

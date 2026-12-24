@@ -116,7 +116,7 @@ extension Project {
             track.sends = lead.sends
             track.effects = (effects ?? lead.effects).map { effect in
                 var copy = Effect(plugin: effect.plugin, name: effect.name)
-                (copy.state, copy.sample, copy.on) = (effect.state, effect.sample, effect.on)
+                (copy.state, copy.sample, copy.key, copy.on) = (effect.state, effect.sample, effect.key, effect.on)
                 return copy
             }
             track.clips = lead.clips.compactMap { clip in

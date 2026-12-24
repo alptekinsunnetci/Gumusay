@@ -296,6 +296,15 @@ ui key 49
 effect "add a de-esser" "e['plugin'] == 'Gumusay:de-esser' and s['frequency'] == 5000 and s['range'] == -8"
 undo
 effect "undo the de-esser" "not effects"
+ui click 28 206
+sleep 1
+ui type "Duck"
+ui key 36
+sleep 2
+screencapture -x "$OUT/ducker-en.png"
+effect "add a ducker" "e['plugin'] == 'Gumusay:ducker' and s['range'] == -8"
+undo
+effect "undo the ducker" "not effects"
 
 # An instrument from the sound of a clip: a new track below it that is armed,
 # and its window. An A on the keys of the computer plays it.

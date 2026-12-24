@@ -75,6 +75,9 @@ constexpr int stepLength = 32;
 ///   void clear();   forgets the sound
 ///   void process (float* left, float* right, int count);
 ///   double tail() const;
+/// One that follows another track has instead
+///   void process (float* left, float* right, const float* keyLeft, const float* keyRight, int count);
+/// where the keys are null while there is no such track.
 template <typename Kernel>
 struct EffectOf final : EffectPlugin
 {
@@ -160,7 +163,16 @@ struct EffectOf final : EffectPlugin
                 right = audio.getWritePointer (1, context.bufferStartSample + done);
             else
                 FloatVectorOperations::copy (right, left, count);
-            kernel.process (left, right, count);
+            if constexpr (requires { kernel.process (left, right, left, right, count); })
+            {
+                // What comes in through the side-chain is behind the two channels.
+                const auto key = [&] (int channel) {
+                    return channel < audio.getNumChannels() ? audio.getReadPointer (channel, context.bufferStartSample + done) : nullptr;
+                };
+                kernel.process (left, right, key (2), key (3), count);
+            }
+            else
+                kernel.process (left, right, count);
             done += count;
         }
         for (int channel = 2; channel < audio.getNumChannels(); ++channel)
@@ -556,6 +568,70 @@ struct DeEsser
     double rate = 48000, frequency = 5000, threshold = 0, range = 0, smooth = 0, attack = 0, release = 0;
     double all = 0, highs = 0, db = 0;
     Biquad filter, shelf;
+    Shared reduced;
+};
+
+//==============================================================================
+/// Gets quieter while another track is heard, such as music under a voice.
+struct Ducker
+{
+    static constexpr auto *id = "Gumusay:ducker", *name = "Ducker", *xml = "gumusay-ducker";
+
+    static std::vector<Setting> settings()
+    {
+        return {
+            { "threshold", "Threshold", -60, 0, -36, Scale::even, decibels },
+            { "range", "Range", -40, 0, -8, Scale::even, decibels },
+            { "attack", "Attack", 1, 500, 40, Scale::octaves, milliseconds },
+            { "hold", "Hold", 1, 2000, 250, Scale::octaves, milliseconds },
+            { "release", "Release", 10, 3000, 400, Scale::octaves, milliseconds },
+        };
+    }
+
+    void prepare (double sampleRate) { rate = sampleRate; }
+    void clear() { level = db = wanted = 0; left = 0; }
+
+    template <typename Values> void update (const Values& values, double)
+    {
+        threshold = values["threshold"];
+        range = values["range"];
+        attack = std::exp (-1000 / (values["attack"] * rate));
+        release = std::exp (-1000 / (values["release"] * rate));
+        hold = roundToInt (values["hold"] * rate / 1000);
+        // The lowest tones do not fall below the threshold between their waves.
+        fall = std::exp (-1000 / (20 * rate));
+    }
+
+    void process (float* leftSide, float* rightSide, const float* keyLeft, const float* keyRight, int count)
+    {
+        double most = 0;
+        for (int i = 0; i < count; ++i)
+        {
+            level = jmax (fall * level, keyLeft != nullptr ? (double) std::abs (keyLeft[i]) : 0.0, keyRight != nullptr ? (double) std::abs (keyRight[i]) : 0.0);
+            // All of it from 6 dB over the threshold on.
+            const double over = level > 1e-5 ? 20 * std::log10 (level) - threshold : -1;
+            const double now = range * jlimit (0.0, 1.0, over / 6);
+            if (now <= wanted)
+            {
+                wanted = now;
+                left = hold;
+            }
+            else if (--left <= 0)
+                wanted = now;
+            const double pace = wanted < db ? attack : release;
+            db = pace * db + (1 - pace) * wanted;
+            most = jmax (most, -db);
+            const auto factor = (float) toGain (db);
+            leftSide[i] *= factor;
+            rightSide[i] *= factor;
+        }
+        reduced.raise ((float) most);
+    }
+
+    double tail() const { return 0; }
+
+    double rate = 48000, threshold = 0, range = 0, attack = 0, release = 0, fall = 0, level = 0, wanted = 0, db = 0;
+    int hold = 1, left = 0;
     Shared reduced;
 };
 
@@ -963,7 +1039,7 @@ struct Family
         return found;
     }
 };
-using All = Family<Equalizer, Compressor, Reverb, Echo, Chorus, Drive, Gate, DeEsser>;
+using All = Family<Equalizer, Compressor, Reverb, Echo, Chorus, Drive, Gate, DeEsser, Ducker>;
 
 } // namespace
 
@@ -975,6 +1051,8 @@ const std::vector<BuiltInEffect>& builtInEffects()
 }
 
 void registerEffects (te::Engine& engine) { All::enlist (engine); }
+
+bool follows (te::Plugin& plugin) { return dynamic_cast<EffectOf<Ducker>*> (&plugin) != nullptr; }
 
 ValueTree createEffect (const std::string& id)
 {

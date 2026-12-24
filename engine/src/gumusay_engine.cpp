@@ -1583,6 +1583,23 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
     return true;
 }
 
+void gm_effect_follow (GMEngine* e, const char* id, const char* trackID)
+{
+    const auto found = e->plugins.find (id);
+    if (found == e->plugins.end() || found->second == nullptr || ! follows (*found->second))
+        return;
+    auto& plugin = *found->second;
+    auto* track = e->track (trackID);
+    const auto source = track != nullptr ? track->itemID : te::EditItemID();
+    if (plugin.getSidechainSourceID() == source)
+        return;
+    // Its own two channels, and then those of the other track.
+    if (track != nullptr && plugin.getNumWires() == 0)
+        for (int channel = 0; channel < 4; ++channel)
+            plugin.makeConnection (channel, channel, nullptr);
+    plugin.setSidechainSourceID (source);
+}
+
 void gm_effect_remove (GMEngine* e, const char* id)
 {
     if (auto found = e->plugins.find (id); found != e->plugins.end())

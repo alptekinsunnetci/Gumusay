@@ -33,6 +33,9 @@ void registerEffects (tracktion::Engine&);
 /// A plug-in for one of them; not valid for others.
 juce::ValueTree createEffect (const std::string& id);
 
+/// Whether it wants to hear another track.
+bool follows (tracktion::Plugin&);
+
 /// An effect or an instrument whose settings the app shows.
 struct Adjustable
 {

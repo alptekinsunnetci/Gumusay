@@ -1072,7 +1072,8 @@ final class Session: ObservableObject {
 
     func addEffect(_ plugin: Plugin, to id: UUID) {
         guard !isRecording else { return NSSound.beep() }
-        let effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
+        var effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
+        if plugin.identifier == Plugin.ducker { effect.key = project.likelyKey(for: id) }
         var new = project
         new.update(track: id) { $0.effects.append(effect) }
         guard engine.apply(stretcher.baked(new)).isEmpty else {
@@ -1095,6 +1096,8 @@ final class Session: ObservableObject {
             }
         }
     }
+
+    func setKey(_ track: UUID?, of effect: UUID) { change { $0.setKey(track, ofEffect: effect) } }
 
     func moveEffect(_ effect: UUID, by places: Int) { change { $0.moveEffect(effect, by: places) } }
 

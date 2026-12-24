@@ -135,7 +135,7 @@ MIDI files can be dropped into the window, and **File > Export as MIDI…** writ
 
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
-Gümüşay brings eight effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus, a drive and a de-esser, which turns sharp s sounds of a voice down and leaves the notes alone. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
+Gümüşay brings nine effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus, a drive, a de-esser, which turns sharp s sounds of a voice down and leaves the notes alone, and a ducker. That one makes a track quieter while another is heard: music under a voice, or a bass that makes room for every kick. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
 
 **Track > Balance the Tracks…** (⌥⌘L) makes a first mix. Gümüşay listens to every track you hear, tells vocals, drums, bass and accompaniment apart by their names, instruments and sound, and shows where it would put the faders. Correct what a track plays, and the levels follow. If you like, the accompaniment is spread to the left and right. Drum tracks keep their balance among each other, and tracks whose level you automated stay as they are. It is a place to start from, and one ⌘Z brings the old mix back.
 
@@ -147,7 +147,7 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 ## Telling it what to do
 
-**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
+**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
 
 ![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
 
@@ -240,6 +240,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.39 | Shaping how notes are played: grid, swing, dynamics, legato, strumming, arpeggios | Released |
 | 0.40 | Earlier versions of a project | Released |
 | 0.41 | Export as FLAC, for a CD, or only the loop | Released |
+| 0.42 | A ducker: one track makes room for another | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

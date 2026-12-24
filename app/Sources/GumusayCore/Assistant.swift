@@ -16,6 +16,7 @@ public enum ProjectCommand: Equatable, Sendable {
     case removeTracks([UUID])
     /// One of our effects.
     case addEffect([UUID], plugin: String)
+    case duck([UUID], under: UUID)
     case removeEffect([UUID], plugin: String)
     case tempo(Double)
     case repeatSection(UUID)
@@ -115,6 +116,12 @@ public enum Assistant {
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
                 #"{"do":"<=tune|add_harmony|to_audio>","track":"<=\#(tracks)>"}"#,
             ]
+            if project.tracks.count > 1 {
+                forms += [
+                    #"{"do":"duck","tracks":<+\#(tracks)>,"under":"<=\#(tracks)>"}"#,
+                    #"{"do":"duck","all_except":<+\#(tracks)>,"under":"<=\#(tracks)>"}"#,
+                ]
+            }
         }
         if !sections.isEmpty {
             forms += [
@@ -146,6 +153,7 @@ public enum Assistant {
         {"do":"delete","tracks":["A"]} deletes whole tracks
         {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser; an echo is delay, distortion is drive, a room or hall is reverb
         {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
+        {"do":"duck","tracks":["A"],"under":"B"} makes A quieter only while B is heard, such as music under a voice or a bass under the kick: A is to make room for B, or to step back when B comes in (ducking, sidechain). It is never pan, louder or quieter
         {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
         {"do":"repeat_section","section":"B"} plays a section twice
         {"do":"delete_section","section":"B"} removes a section with its music
@@ -165,7 +173,7 @@ public enum Assistant {
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -218,6 +226,15 @@ public enum Assistant {
          Tempo: 90
          Selected track: "Piyano"
          """, "3. ölçüden 6. ölçüye kadar döngüye al", #"[{"do":"loop_bars","from":3,"to":6}]"#),
+        ("""
+         Tracks:
+         "Vokal", 0 dB
+         "Gitar", -5 dB
+         "Piyano", -6 dB
+         Sections: none
+         Tempo: 90
+         Selected track: none
+         """, "vokal girince gitar ve piyano kısılsın", #"[{"do":"duck","tracks":["Gitar","Piyano"],"under":"Vokal"}]"#),
         ("""
          Tracks:
          "Piyano", 0 dB
@@ -299,10 +316,10 @@ public enum Assistant {
         /// Then the tracks are all the others.
         var except: [String]?
         var db, to, bpm, bars, from: Double?
-        var section, name, effect, instrument, style, direction: String?
+        var section, name, effect, instrument, style, direction, under: String?
 
         enum CodingKeys: String, CodingKey {
-            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction
+            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction, under
         }
 
         init(from decoder: any Decoder) throws {
@@ -319,6 +336,7 @@ public enum Assistant {
             section = one(String.self, .section)
             (db, to, bpm, bars, from) = (number(.db), number(.to), number(.bpm), number(.bars), number(.from))
             (name, effect, instrument, style, direction) = (one(String.self, .name), one(String.self, .effect), one(String.self, .instrument), one(String.self, .style), one(String.self, .direction))
+            under = one(String.self, .under)
         }
     }
 
@@ -423,6 +441,13 @@ public enum Assistant {
         case "soften_s":
             guard let all = strips() else { return nil }
             return .addEffect(all.map(\.id), plugin: "Gumusay:de-esser")
+        case "duck":
+            guard let under = answer.under, let key = names.tracks.first(where: { $0.name == under })?.id else { return unclear() }
+            guard let all = strips() else { return nil }
+            let quieter = all.map(\.id).filter { $0 != key }
+            guard !quieter.isEmpty else { return unclear() }
+            guard quieter.contains(where: { project.canFollow(key, from: $0) }) else { return fail(L("Bu kanallardan biri zaten öbürüne yer açıyor.")) }
+            return .duck(quieter.filter { project.canFollow(key, from: $0) }, under: key)
         case "tempo":
             guard let bpm = answer.bpm else { return unclear() }
             guard project.tempoChanges.isEmpty else { return fail(L("Bu şarkının içinde tempo değişiyor. Onu üstteki tempo penceresinden değiştirebilirsiniz.")) }
@@ -500,6 +525,7 @@ extension ProjectCommand {
         case .solo(let tracks, let on): return [on ? L("Yalnız bunları çal: %@", names(tracks)) : L("Soloyu kapat: %@", names(tracks))]
         case .rename(let track, let new): return [L("“%@” kanalının adı “%@” olsun", name(track), new)]
         case .removeTracks(let tracks): return [L("Kanalı sil: %@", names(tracks))]
+        case .duck(let tracks, let key): return [L("“%@” duyulunca kıs: %@", names([key]), names(tracks))]
         case .addEffect(let tracks, let plugin): return [L("%@ ekle: %@", Plugin.name(ofBuiltIn: plugin) ?? "", names(tracks))]
         case .removeEffect(let tracks, let plugin): return [L("%@ kaldır: %@", Plugin.name(ofBuiltIn: plugin) ?? "", names(tracks))]
         case .tempo(let bpm): return [L("Tempo: %@ → %@", String(format: "%g", project.tempo.bpm), String(format: "%g", bpm))]
@@ -539,6 +565,7 @@ extension Project {
         case .solo(let tracks, let on): each(tracks) { $0.solo = on }
         case .rename(let track, let name): each([track]) { $0.name = name }
         case .removeTracks(let removed): tracks.removeAll { removed.contains($0.id) }
+        case .duck(let ids, let key): duck(ids, under: key)
         case .addEffect(let tracks, let plugin): each(tracks) { $0.effects.append(Effect(plugin: plugin, name: Plugin.name(ofBuiltIn: plugin) ?? "")) }
         case .removeEffect(let tracks, let plugin):
             each(tracks) { track in

@@ -78,7 +78,7 @@ public struct ProjectPackage: Sendable {
     /// Another project that is here is replaced when the new one is complete.
     public func write(_ project: Project, current: ProjectPackage?) throws {
         let files = FileManager.default
-        if current?.url.standardizedFileURL == url.standardizedFileURL, files.fileExists(atPath: document.path) {
+        if current?.url.standardizedFileURL.path == url.standardizedFileURL.path, files.fileExists(atPath: document.path) {
             return try update(project, current: current)
         }
         let new = ProjectPackage(url: url.deletingLastPathComponent().appending(path: ".\(UUID().uuidString).\(Self.fileExtension)"))
@@ -118,6 +118,12 @@ public struct ProjectPackage: Sendable {
         // Without this the project can still be saved.
         try? keepOldVersion()
         try ProjectDocument(project: stored).encoded().write(to: document, options: .atomic)
+    }
+
+    /// The copy of a file here; nil if there is none.
+    public func stored(_ file: Project.AudioFile) -> URL? {
+        let copy = audio.appending(path: Self.storedName(of: file))
+        return FileManager.default.fileExists(atPath: copy.path) ? copy : nil
     }
 
     /// The name of the original and a part of the id, which keeps two files
@@ -163,6 +169,9 @@ public struct RecoveryStore: Sendable {
         let number = newest.next()
         queue.async { if newest.isStill(number) { try? write(project, package: package, takes: takes) } }
     }
+
+    /// Also if it cannot be read.
+    public var exists: Bool { FileManager.default.fileExists(atPath: file.path) }
 
     /// Until everything is written.
     func wait() { queue.sync {} }

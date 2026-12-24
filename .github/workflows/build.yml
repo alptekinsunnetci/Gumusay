@@ -203,6 +203,7 @@ jobs:
           name: Gumusay
           path: dist
       - run: bash scripts/screenshots.sh dist/Gumusay-*.dmg screenshots
+      - run: bash scripts/measure.sh dist/Gumusay-*.dmg
       - uses: actions/upload-artifact@v7
         with:
           name: screenshots

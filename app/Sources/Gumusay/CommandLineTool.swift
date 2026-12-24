@@ -41,6 +41,8 @@ import GumusayEngine
 ///   --makam=<name>             gives the project its notes (Makam.swift), and
 ///                              shows them with --shows-makam
 ///   --tuner=<Hz>               shows the tuner as if it heard that tone
+///   --measure=<audio file>     says how long the window does not answer while
+///                              it works with a big project
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

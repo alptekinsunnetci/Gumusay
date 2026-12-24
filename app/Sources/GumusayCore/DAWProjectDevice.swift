@@ -94,6 +94,6 @@ extension Project.Effect {
     public init(plugin: String, name: String, preset: Data?) {
         self.init(plugin: plugin, name: name)
         guard let preset else { return }
-        state = Plugin.isOwnEffect(plugin) ? String(decoding: preset, as: UTF8.self) : "preset:" + preset.base64EncodedString()
+        state = Plugin.isOwn(plugin) ? String(decoding: preset, as: UTF8.self) : "preset:" + preset.base64EncodedString()
     }
 }

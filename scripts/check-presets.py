@@ -25,10 +25,12 @@ for part in re.split(r"static constexpr auto \*id = ", engine)[1:]:
 problems = []
 if len(effects) != 7 or not all(effects.values()):
     problems.append(f"the settings in effects.cpp cannot be read: {effects}")
-if set(re.findall(r'"(Gumusay:\w+)"', re.search(r"ownEffects: .*", plugins)[0])) != set(effects):
-    problems.append("Plugin.swift does not know the same effects as effects.cpp")
+problems += [f"Plugin.swift has no name for {effect}" for effect in effects if f'case "{effect}": L(' not in plugins]
 names = set(re.findall(r'case "(\w+)": L\(', app))
-for effect, settings in effects.items():
+instruments = re.findall(r'\{ "(\w+)", "[^"]+", [^,]+, [^,]+, [^,]+, Scale::', (root / "engine/src/instruments.cpp").read_text(encoding="utf-8"))
+if len(instruments) != 23:
+    problems.append(f"the settings in instruments.cpp cannot be read: {instruments}")
+for effect, settings in [*effects.items(), ("instruments", instruments)]:
     problems += [f"{effect}: no name for {setting}" for setting in settings if setting not in names]
 
 count = 0

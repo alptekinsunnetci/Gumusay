@@ -20,10 +20,9 @@ public struct Plugin: Hashable, Sendable {
 
     var format: String { identifier.hasPrefix("VST3:") ? "VST3" : "AU" }
 
-    /// The effects that come with the app. The project knows their settings,
-    /// so that changing them can be undone.
-    public static func isOwnEffect(_ identifier: String) -> Bool { ownEffects.contains(identifier) }
-    private static let ownEffects: Set<String> = ["Gumusay:eq", "Gumusay:compressor", "Gumusay:reverb", "Gumusay:delay", "Gumusay:chorus", "Gumusay:drive", "Gumusay:gate"]
+    /// The effects and instruments that come with the app. The project knows
+    /// their settings, so that changing them can be undone.
+    public static func isOwn(_ identifier: String) -> Bool { identifier.hasPrefix("Gumusay:") }
 
     /// The names of what comes with the app.
     public static func name(ofBuiltIn identifier: String) -> String? {

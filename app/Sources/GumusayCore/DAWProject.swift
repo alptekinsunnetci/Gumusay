@@ -169,7 +169,7 @@ public enum DAWProject {
 
     /// Where the settings of a plug-in are in the package; nil without any.
     static func path(ofPreset effect: Project.Effect, _ presets: [UUID: Data]) -> String? {
-        guard let preset = presets[effect.id], let device = Device(plugin: effect.plugin, preset: preset), device.kind != .builtIn || Plugin.isOwnEffect(effect.plugin) else { return nil }
+        guard let preset = presets[effect.id], let device = Device(plugin: effect.plugin, preset: preset), device.kind != .builtIn || Plugin.isOwn(effect.plugin) else { return nil }
         return "plugins/\(effect.id.uuidString).\(device.kind.fileExtension)"
     }
 

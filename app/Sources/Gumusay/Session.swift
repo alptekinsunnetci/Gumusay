@@ -1005,10 +1005,11 @@ final class Session: ObservableObject {
 
     func showEffect(_ id: UUID) {
         guard let effect = project.effects.first(where: { $0.id == id }) else { return }
-        if Plugin.isOwnEffect(effect.plugin) { EffectWindows.show(effect, session: self) } else { engine.showEffect(id) }
+        if Plugin.isOwn(effect.plugin) { EffectWindows.show(effect, session: self) } else { engine.showEffect(id) }
     }
 
-    /// One setting of an effect that comes with the app, from 0 to 1.
+    /// One setting of an effect or an instrument that comes with the app, from
+    /// 0 to 1.
     func set(_ setting: AudioEngine.Setting, to value: Double, of effect: UUID) {
         engine.set(setting, to: value, of: effect)
         keepState(of: effect, gesture: setting.id)

@@ -6,7 +6,7 @@ import GumusayCore
 import GumusayEngine
 import SwiftUI
 
-/// The windows of the effects that come with the app. They float over the main
+/// The windows of the effects and instruments that come with the app. They float over the main
 /// window, which keeps the keyboard.
 @MainActor
 enum EffectWindows {
@@ -44,9 +44,9 @@ private struct EffectPanel: View {
     let id: UUID
 
     var body: some View {
-        let strip = session.project.strips.first { $0.effects.contains { $0.id == id } }
+        let strip = session.project.strips.first { $0.chain.contains { $0.id == id } }
         Group {
-            if let strip, let effect = strip.effects.first(where: { $0.id == id }) {
+            if let strip, let effect = strip.chain.first(where: { $0.id == id }) {
                 content(effect, strip)
             } else {
                 Color.clear
@@ -74,17 +74,22 @@ private struct EffectPanel: View {
 
     private func header(_ effect: Project.Effect, _ strip: Project.Track) -> some View {
         HStack {
-            Toggle(L("Açık"), isOn: Binding(get: { effect.on }, set: { _ in session.toggleEffect(id, of: strip.id) }))
+            if strip.instrument?.id != id { Toggle(L("Açık"), isOn: Binding(get: { effect.on }, set: { _ in session.toggleEffect(id, of: strip.id) })) }
             Text(strip.id == Project.masterID ? L("Ana çıkış") : strip.name).foregroundStyle(.secondary).lineLimit(1)
             Spacer(minLength: 20)
-            Menu(L("Hazır ayarlar")) {
-                ForEach(EffectSettings.presets(of: effect.plugin), id: \.self) { preset in
-                    Button(preset.name) { session.setState(preset.text, of: id) }
-                }
-                Divider()
+            let presets = EffectSettings.presets(of: effect.plugin)
+            if presets.isEmpty {
                 Button(L("Sıfırla")) { session.setState("", of: id) }
+            } else {
+                Menu(L("Hazır ayarlar")) {
+                    ForEach(presets, id: \.self) { preset in
+                        Button(preset.name) { session.setState(preset.text, of: id) }
+                    }
+                    Divider()
+                    Button(L("Sıfırla")) { session.setState("", of: id) }
+                }
+                .fixedSize()
             }
-            .fixedSize()
         }
     }
 }
@@ -154,8 +159,12 @@ private struct SettingControl: View {
     let width: Double
 
     var body: some View {
-        Automated(automation: strip.automation(of: .effect(effect, parameter: setting.id)), playback: session.playback) { automated in
-            control(automated ?? setting.value)
+        let automation = strip.automation(of: .effect(effect, parameter: setting.id))
+        if strip.instrument?.id == effect {
+            // The automation of a synthesizer goes through its range in another way.
+            control(setting.value).disabled(automation != nil)
+        } else {
+            Automated(automation: automation, playback: session.playback) { control($0 ?? setting.value) }
         }
     }
 

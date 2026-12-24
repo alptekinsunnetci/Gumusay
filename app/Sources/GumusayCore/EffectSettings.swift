@@ -3,8 +3,8 @@
 
 import Foundation
 
-/// The settings of an effect that comes with the app, by their names and in
-/// their own units. As a text, which a project keeps, it is
+/// The settings of an effect or an instrument that comes with the app, by
+/// their names and in their own units. As a text, which a project keeps, it is
 /// "threshold=-20;ratio=4"; what is missing is as in a new effect.
 public struct EffectSettings: Equatable, Sendable {
     public private(set) var values: [(name: String, value: Double)] = []
@@ -90,10 +90,34 @@ public struct EffectSettings: Equatable, Sendable {
         }
     }
 
-    /// What a setting is called; nil if the effect is not one of the app's.
+    /// What a setting is called; nil if the plug-in is not one of the app's, or
+    /// if it is none that its window shows.
     public static func name(of setting: String, in plugin: String) -> String? {
-        guard Plugin.isOwnEffect(plugin) else { return nil }
+        guard Plugin.isOwn(plugin) else { return nil }
         return switch setting {
+        case "filterFreq": L("Parlaklık")
+        case "filterResonance": L("Rezonans")
+        case "filterAmount": L("Filtre zarfı")
+        case "filterDecay": L("Filtre: sönme")
+        case "ampAttack": L("Atak")
+        case "ampDecay": L("Sönme")
+        case "ampSustain": L("Sürdürme")
+        case "ampRelease": L("Bırakma")
+        case "distortion": L("Şiddet")
+        case "chorusMix": L("Chorus")
+        case "delayMix": L("Delay")
+        case "reverbMix": L("Reverb")
+        case "reverbSize": L("Reverb: oda")
+        case "masterLevel": L("Çıkış düzeyi")
+        case "kick": L("Büyük davul")
+        case "snare": L("Trampet")
+        case "hats": L("Hi-hat")
+        case "toms": L("Tomlar")
+        case "cymbals": L("Ziller")
+        case "others": L("Perküsyon")
+        case "tune": L("Akort")
+        case "length": L("Uzunluk")
+        case "room": L("Oda")
         case "threshold": L("Eşik")
         case "ratio": L("Oran")
         case "attack": L("Atak")
@@ -126,16 +150,17 @@ public struct EffectSettings: Equatable, Sendable {
         case "secondWidth": L("Orta 2: darlık (Q)")
         case "highFrequency": L("Tiz: frekans")
         case "highGain": L("Tiz: düzey")
-        default: setting
+        default: nil
         }
     }
 }
 
 extension Project {
-    /// Of an effect that comes with the app.
+    /// Of an effect or an instrument that comes with the app.
     public mutating func setState(_ state: String, ofEffect id: UUID) {
-        guard let strip = strips.first(where: { $0.effects.contains { $0.id == id } }) else { return }
+        guard let strip = strips.first(where: { $0.chain.contains { $0.id == id } }) else { return }
         update(track: strip.id) { strip in
+            if strip.instrument?.id == id { strip.instrument?.state = state }
             for index in strip.effects.indices where strip.effects[index].id == id { strip.effects[index].state = state }
         }
     }

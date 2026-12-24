@@ -35,7 +35,9 @@ Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara 
 
 ## Kayıt
 
-Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
+Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken veya akort aleti açıkken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
+
+Çalma menüsündeki **Akort aleti** (⇧⌘A), çaldığınız telin hangi notada olduğunu ve ondan ne kadar uzak kaldığını gösterir. Kayda hazır kanalın giriş menüsünden de açılır. Gitar, bas, bağlama, keman ve aynı anda tek ses çalan her enstrüman içindir. La sesini 430 ile 450 Hz arasında seçebilirsiniz.
 
 Bir bölümü olana kadar söylemek veya çalmak için döngü aralığını üzerine getirip kayda başlayın: şarkı başa döne döne çalar, her tur ayrı bir kayıt olur. Klip hangisini duyduğunuzu gösterir (2/5 gibi); başka birini oradan veya ⌥↑ ve ⌥↓ ile seçersiniz. Klibi bölerseniz (⌘T) her parçasında başka bir kayıt duyulabilir, böylece her turun en iyi satırı tek kanalda birleşir. İki kaydın buluştuğu yerde ses çıtırtısız geçer. Aynı döngüde yeniden kaydederseniz yeni kayıtlar eskilerine eklenir. Seste de notalarda da çalışır.
 
@@ -249,6 +251,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.44 | Çalarken ses yüksekliği, frekans ve mono ölçeri | Yayımlandı |
 | 0.45 | Sustain pedalı, pitch bend ve modülasyon: kayıt, çizim, aktarım | Yayımlandı |
 | 0.46 | Kanallara renk, çoğaltma ve fareyle taşıma | Yayımlandı |
+| 0.47 | Gitar, bas, bağlama ve başka enstrümanlar için akort aleti | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

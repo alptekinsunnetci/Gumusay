@@ -51,6 +51,9 @@ cp -r "$DATA/Recovery" "$WORK/recovery"
 forget
 picture meter-tr tr 12 --meter --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
 picture meter-en en 12 --meter --play "--open=$WORK/song/Song.wav"
+# A D string that is a little too low.
+picture tuner-tr tr 6 --tuner=145.6 "--open=$WORK/song/Song.wav"
+picture tuner-en en 6 --tuner=110 "--open=$WORK/song/Song.wav"
 forget
 cp -r "$WORK/recovery" "$DATA/Recovery"
 picture recover-en en 6

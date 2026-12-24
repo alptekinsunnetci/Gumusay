@@ -126,6 +126,10 @@ A track keeps only a colour that somebody chose. Without one, `TrackColor.usual`
 
 `Listener` in `engine/src/listener.cpp` is the last plug-in of the master. While the meter is open it copies what is heard into a queue without locks, and `gm_master_heard` takes it out, about 30 times a second. An export passes by it. `MixAnalyzer` in the core does the measuring: the loudness and the true peak with the same `LoudnessMeter` that masters an export (ITU-R BS.1770), the spectrum with an FFT over 8192 samples in 60 bands of a sixth of an octave, in which noise with as much in every octave is flat, and the correlation of both sides over about 0.4 seconds.
 
+### Tuner
+
+While the tuner is open, `InputMeter` in the engine keeps the loudest channel of the input in a queue without locks, and `gm_input_heard` takes it out 20 times a second. It goes to another channel only if that one has twice the level. `Tuner` in the core looks for the period in the last 0.17 seconds with the same steps as `SungPitch`, but down to 29 Hz, and takes the shortest period that is about as good as the best one, so that it does not hear a string an octave too low. It shows the middle of the last six results. With synthetic plucked strings from B0 to E6, whose overtones are slightly too high as those of real strings are, it is off by 1.2 cents at most.
+
 ### Practice speed
 
 `Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.

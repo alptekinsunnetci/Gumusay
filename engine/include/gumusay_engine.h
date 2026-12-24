@@ -48,6 +48,11 @@ const char *gm_input_preferred(GMEngine *);
 int gm_input_channels(GMEngine *);
 /// The highest level of an input channel since the last call.
 float gm_input_level(GMEngine *, int channel);
+/// Keeps what comes in, for the tuner.
+void gm_input_listen(GMEngine *, bool on);
+/// Takes what was kept since the last call, not more than `frames`: only the
+/// loudest channel. Returns the number of frames. Call it a few times a second.
+int gm_input_heard(GMEngine *, float *samples, int frames, double *sample_rate);
 
 // Tracks.
 void gm_track_add(GMEngine *, const char *track);

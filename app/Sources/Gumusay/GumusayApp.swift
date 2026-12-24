@@ -212,7 +212,10 @@ private struct ProjectCommands: Commands {
                 Toggle(L("Metronom"), isOn: $session.metronome).keyboardShortcut("k", modifiers: [])
             }
             .disabled(session.isNaming)
-            Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
+            Group {
+                Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
+                Button(L("Akort aleti")) { TunerWindow.toggle(session: session) }.keyboardShortcut("a", modifiers: [.command, .shift])
+            }
             Button(L("Tempoyu ve tonu şarkıdan bul…")) { if let clip = session.clipToHear { session.listen(to: clip) } }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(session.clipToHear == nil || session.listening != nil || session.isRecording)
@@ -284,6 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
             if let speed = CommandLineTool.value(of: "--practice", arguments).flatMap(Double.init) { session.setPracticeSpeed(speed) }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
+            if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }

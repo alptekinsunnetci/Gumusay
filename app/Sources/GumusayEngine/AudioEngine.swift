@@ -52,6 +52,21 @@ public final class AudioEngine {
     /// The highest level of a channel in dB since the last call.
     public func inputLevel(_ channel: Int) -> Double { Double(gm_input_level(engine, Int32(channel))) }
 
+    /// Whether what comes in is kept for `heardInput`.
+    public var listensToInput = false {
+        didSet { gm_input_listen(engine, listensToInput) }
+    }
+
+    /// What has come in since the last call: its loudest channel.
+    public func heardInput() -> (samples: [Float], rate: Double) {
+        var rate = 0.0
+        let most = 65536
+        let samples = [Float](unsafeUninitializedCapacity: most) { buffer, count in
+            count = Int(gm_input_heard(engine, buffer.baseAddress, Int32(most), &rate))
+        }
+        return rate > 0 ? (samples, rate) : ([], rate)
+    }
+
     private var lastError: AudioEngineError { AudioEngineError(detail: String(cString: gm_last_error(engine))) }
 
     // MARK: Plug-ins

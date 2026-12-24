@@ -41,7 +41,9 @@ The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), whi
 
 ## Recording
 
-Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track. macOS asks for access to the microphone the first time, and the input is only open while a track is armed. If the app quits unexpectedly while it records, the take can be recovered as well.
+Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track. macOS asks for access to the microphone the first time, and the input is only open while a track is armed or the tuner is open. If the app quits unexpectedly while it records, the take can be recovered as well.
+
+**Tuner** in the Playback menu (⇧⌘A), and in the menu of the input on an armed track, shows which note your string plays and how far it is from it. It hears guitar, bass, bağlama, violin and any other instrument that plays one note at a time. Set the A to anything from 430 to 450 Hz.
 
 To sing or play a passage until it is right, put the loop over it and record: the song goes round and round, and every round is a take of its own. The clip then says which one you hear, such as 2/5; click there to choose another, or press ⌥↑ and ⌥↓. Split the clip (⌘T), and each piece can play a different take, so that the best line of each round makes one track. Where two takes meet, one turns into the other without a click. Record in the same loop again, and the new takes join the old ones. This works with audio and with notes.
 
@@ -257,6 +259,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.44 | A meter for loudness, frequencies and mono while the song plays | Released |
 | 0.45 | Sustain pedal, pitch bend and modulation: recorded, drawn, exchanged | Released |
 | 0.46 | Colours for tracks, duplicating them, and moving them with the mouse | Released |
+| 0.47 | A tuner for guitar, bass, bağlama and other instruments | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

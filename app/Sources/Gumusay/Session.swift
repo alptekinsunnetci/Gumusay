@@ -1211,7 +1211,7 @@ final class Session: ObservableObject {
             monitored.remove(id)
             applyInput(of: id)
             // The sign of macOS for an open microphone goes away with it.
-            if inputChannels > 0, !recordsSound, !engine.isPlaying { closeInput() }
+            if inputChannels > 0, !needsInput, !engine.isPlaying { closeInput() }
         } else if project.tracks.contains(where: { $0.id == id && $0.instrument != nil }) {
             findKeyboards()
             arm(id)
@@ -1228,6 +1228,7 @@ final class Session: ObservableObject {
     private var armedInstruments: [UUID] { project.tracks.filter { $0.instrument != nil && armed.contains($0.id) }.map(\.id) }
     /// Whether a track is armed that needs the input.
     private var recordsSound: Bool { project.tracks.contains { $0.instrument == nil && armed.contains($0.id) } }
+    private var needsInput: Bool { recordsSound || engine.listensToInput }
 
     /// The keyboards play this track and no other one.
     private func armOnly(_ id: UUID) {
@@ -1279,6 +1280,19 @@ final class Session: ObservableObject {
         return use(.input, "")
     }
 
+    /// Whether the tuner can hear.
+    func startTuner() async -> Bool {
+        guard await openInput() else { return false }
+        engine.listensToInput = true
+        return true
+    }
+
+    func stopTuner() {
+        guard engine.listensToInput else { return }
+        engine.listensToInput = false
+        if inputChannels > 0, !recordsSound, !isRecording, !engine.isPlaying { closeInput() }
+    }
+
     private func closeInput() {
         engine.closeInput()
         inputChannels = 0
@@ -1290,7 +1304,7 @@ final class Session: ObservableObject {
         if direction == .input {
             guard await Microphone.ask() else { return }
         }
-        if use(direction, name), direction == .input, !recordsSound { closeInput() }
+        if use(direction, name), direction == .input, !needsInput { closeInput() }
         objectWillChange.send()
     }
 
@@ -1417,7 +1431,7 @@ final class Session: ObservableObject {
         let wasArmed = armed
         armed = []
         for id in wasArmed { applyInput(of: id) }
-        if inputChannels > 0 { closeInput() }
+        if inputChannels > 0, !needsInput { closeInput() }
         history = History()
         selection = []
         edit(nil)

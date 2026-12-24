@@ -354,6 +354,8 @@ private struct TrackHeader: View {
                 ForEach(Project.Input.all(channels: session.inputChannels), id: \.self) { input in
                     Button(Self.name(of: input)) { session.setInput(input, of: track.id) }
                 }
+                Divider()
+                Button(L("Akort aleti")) { TunerWindow.toggle(session: session) }
             }
             .menuStyle(.borderlessButton)
             .fixedSize()

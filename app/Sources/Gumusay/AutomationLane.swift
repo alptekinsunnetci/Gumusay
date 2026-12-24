@@ -43,7 +43,7 @@ struct AutomationLane: View {
                 }
             }
         }
-        .frame(width: width, height: Theme.trackHeight - 1)
+        .frame(width: width, height: session.trackHeight.points - 1)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -62,7 +62,7 @@ struct AutomationLane: View {
     }
 
     private func drag(_ value: DragGesture.Value, _ automation: Automation, scale: Double) {
-        let height = Theme.trackHeight - 1 - 2 * Self.margin
+        let height = session.trackHeight.points - 1 - 2 * Self.margin
         func point(_ place: CGPoint) -> Automation.Point {
             Automation.Point(time: place.x / scale, value: 1 - (place.y - Self.margin) / height)
         }

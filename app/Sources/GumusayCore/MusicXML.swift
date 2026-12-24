@@ -58,8 +58,11 @@ extension Score {
         out += "<identification><encoding><software>Gümüşay</software></encoding></identification>\n<part-list>\n"
         for (index, part) in parts.enumerated() {
             let id = "P\(index + 1)", name = Self.escaped(part.name)
-            let kit = "<score-instrument id=\"\(id)-I1\"><instrument-name>\(name)</instrument-name></score-instrument><midi-instrument id=\"\(id)-I1\"><midi-channel>10</midi-channel></midi-instrument>"
-            out += "<score-part id=\"\(id)\"><part-name>\(name)</part-name>\(part.staves[0].clef == .drums ? kit : "")</score-part>\n"
+            // Channel 10 is for drums.
+            let channel = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][parts[..<index].count { $0.staves[0].clef != .drums } % 15]
+            let sound = part.staves[0].clef == .drums ? "<midi-channel>10</midi-channel>" : part.program.map { "<midi-channel>\(channel)</midi-channel><midi-program>\($0 + 1)</midi-program>" }
+            let player = sound.map { "<score-instrument id=\"\(id)-I1\"><instrument-name>\(name)</instrument-name></score-instrument><midi-instrument id=\"\(id)-I1\">\($0)</midi-instrument>" }
+            out += "<score-part id=\"\(id)\"><part-name>\(name)</part-name>\(player ?? "")</score-part>\n"
         }
         out += "</part-list>\n"
         for (index, part) in parts.enumerated() {

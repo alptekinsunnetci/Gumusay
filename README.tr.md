@@ -189,7 +189,7 @@ Notaların üstündeki **Şekillendir…** seçili notaların, seçim yoksa heps
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
 
-MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz. MuseScore, Sibelius, Dorico ve Finale'nin yazdığı MusicXML notalarını da (.musicxml, .mxl) pencereye bırakabilirsiniz: her parti bir kanal olur; proje boşsa tempo, ton, akorlar, sözler ve bölüm işaretleri de gelir. Tekrarlar yazıldığı gibi çalınır. Donanım bir makamınsa çalgılar o makama göre akortlanır.
+MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz. MuseScore, Sibelius, Dorico ve Finale'nin yazdığı MusicXML notalarını da (.musicxml, .mxl) pencereye bırakabilirsiniz: her parti bir kanal olur; proje boşsa tempo, ton, akorlar, sözler ve bölüm işaretleri de gelir. Tekrarlar yazıldığı gibi çalınır. Donanım bir makamınsa çalgılar o makama göre akortlanır. Gümüşay'ın yazdığı dosyalarda enstrümanlar da yazılıdır; org, öbür programda da org olarak açılır.
 
 ![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
@@ -232,6 +232,8 @@ Kanalın **Efekt** menüsü **Hazır zincirler** ile başlar: birlikte tek bir s
 ### Kanal klasörleri
 
 **Kanal > Klasöre koy…** (⇧⌘D) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
+
+**Görünüm > Kanalları yükselt** (⌃⌘+) ve **Görünüm > Kanalları alçalt** (⌃⌘−) bütün kanalların yüksekliğini değiştirir: alçakken bütün grubu bir arada görür, yüksekken bir kaydı tam yerinden kesersiniz. Alçak kanalda adı, düğmeleri ve faderi durur; efektleri mikserdedir (X).
 
 ## Ne yapacağını söyleme
 
@@ -368,6 +370,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.73 | Kanal klasörleri | Yayımlandı |
 | 0.74 | Hazır efekt zincirleri ve kendi zincirleriniz | Yayımlandı |
 | 0.75 | Tınıları, klasörleri, videoları ve yardımı bilen asistan | Yayımlandı |
+| 0.76 | Alçak ve yüksek kanallar; notalarda ve MIDI dosyalarında enstrümanlar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -349,7 +349,7 @@ final class AssistantExamTests: XCTestCase {
             save this version as rough mix | {"do":"save_version","name":"rough mix"}
             ~turn the synth down | {"do":"quieter","tracks":["Synth"],"db":4}
             """#),
-        Exam(name: "Turkish band, new", project: band(bpm: 76, bars: 24, [AssistantTests.track("Ayşe", -2), AssistantTests.track("Ud", -5)],
+        Exam(name: "Turkish band 2, seen", project: band(bpm: 76, bars: 24, [AssistantTests.track("Ayşe", -2), AssistantTests.track("Ud", -5)],
             [("Bendir", "Gumusay:hand-drums"), ("Kanun", "GM:15"), ("Org", "Gumusay:organ"), ("Kontrbas", "GM:32")], [("Giriş", 1), ("Söz", 5), ("Nakarat", 13)], key: Key(note: 2, minor: true)), selected: 1, requests: #"""
             bütün şarkıyı bir tam ses tizleştir | {"do":"transpose","tracks":["Master"],"semitones":2}
             Ayşe'nin sesine göre üç yarım ses indir şarkıyı | {"do":"transpose","tracks":["Master"],"semitones":-3}
@@ -370,7 +370,7 @@ final class AssistantExamTests: XCTestCase {
             ~udu biraz kıs | {"do":"quieter","tracks":["Ud"],"db":2}
             nakaratı döngüye al ve yarı hızda çal | {"do":"loop_section","section":"Nakarat"},{"do":"practice","percent":50}
             """#),
-        Exam(name: "English band, new", project: band(bpm: 100, bars: 24, [AssistantTests.track("Tom's Voice", -2), AssistantTests.track("Strat", -6)],
+        Exam(name: "English band 2, seen", project: band(bpm: 100, bars: 24, [AssistantTests.track("Tom's Voice", -2), AssistantTests.track("Strat", -6)],
             [("Kit", "Gumusay:drums"), ("Sub", "Gumusay:synth-bass"), ("Grand", "Gumusay:piano"), ("Pads", "GM:89")], [("Intro", 1), ("Verse", 5), ("Hook", 13)], key: Key(note: 4, minor: true)), requests: #"""
             transpose everything two semitones up | {"do":"transpose","tracks":["Master"],"semitones":2}
             can we do this song in A minor | {"do":"change_key","key":"A minor"}
@@ -388,6 +388,54 @@ final class AssistantExamTests: XCTestCase {
             keep this state as "before vocals" | {"do":"save_version","name":"before vocals"}
             ~set the song a little faster | {"do":"tempo","bpm":110}
             loop the hook at half speed | {"do":"loop_section","section":"Hook"},{"do":"practice","percent":50}
+            """#),
+        Exam(name: "Turkish mix, new", project: band(bpm: 110, bars: 40, [AssistantTests.track("Kerem", -3), AssistantTests.track("Bas Gitar", -5), AssistantTests.track("Keman", -8, pan: 0.5)],
+            [("Synth", "GM:81"), ("Ritim", "Gumusay:drums"), ("Klavye", "Gumusay:electric-piano")], [("Giriş", 1), ("Kıta 1", 5), ("Nakarat", 13), ("Kıta 2", 21), ("Final", 33)], key: Key(note: 0, minor: false)), selected: 5, requests: #"""
+            parça benim sesime alçak kalıyor, iki yarım ses yükselt | {"do":"transpose","tracks":["Master"],"semitones":2}
+            bunu La minörden söyleyelim | {"do":"change_key","key":"A minor"}
+            klavyeyi bir oktav indir | {"do":"transpose","tracks":["Klavye"],"semitones":-12}
+            kemanın sesi stereoda daha yayılsın | {"do":"add_effect","tracks":["Keman"],"effect":"width"}
+            bas gitara amfi tak | {"do":"add_effect","tracks":["Bas Gitar"],"effect":"amp"}
+            synth çok mekanik, biraz insansı olsun | {"do":"play_notes","tracks":["Synth"],"how":"human"}
+            klavye notaları birbirine bağlı çalınsın | {"do":"play_notes","tracks":["Klavye"],"how":"smooth"}
+            ritmi biraz swingli yap | {"do":"play_notes","tracks":["Ritim"],"how":"swing"}
+            klavyeye daha nazik basılsın | {"do":"play_notes","tracks":["Klavye"],"how":"softer"}
+            provada kullanacağım, yüzde 80 hızda çalsın | {"do":"practice","percent":80}
+            yavaş çalma bitsin, asıl hızına dönelim | {"do":"practice","percent":100}
+            metronomu sustur | {"do":"metronome_off"}
+            rast makamına göre ayarla | {"do":"makam","makam":"Rast","last_note":"as_written"}
+            synth kanalından bir tane daha yap | {"do":"duplicate","tracks":["Synth"]}
+            Kerem'in nefes aralarını temizle, sessizlik kalmasın | {"do":"remove_silence","tracks":["Kerem"]}
+            Kerem konuşurken klavye geriye çekilsin | {"do":"duck","tracks":["Klavye"],"under":"Kerem"}
+            finali iki kere çal | {"do":"repeat_section","section":"Final"}
+            ikinci kıtayı at | {"do":"delete_section","section":"Kıta 2"}
+            ~kemanı biraz öne al | {"do":"louder","tracks":["Keman"],"db":2}
+            kemanı tam ortaya koy ve reverb ver | {"do":"pan","tracks":["Keman"],"to":0},{"do":"add_effect","tracks":["Keman"],"effect":"reverb"}
+            Kerem dışında herkesi sustur | {"do":"mute","all_except":["Kerem"]}
+            şarkının bu hâlini "akşam" ismiyle sakla | {"do":"save_version","name":"akşam"}
+            araba fiyatları ne kadar | {"do":"none"}
+            şarkı 6 ölçüde sönerek bitsin | {"do":"fade_out","bars":6}
+            """#),
+        Exam(name: "English mix, new", project: band(bpm: 96, bars: 32, [AssistantTests.track("Maria", -3), AssistantTests.track("Banjo", -7, pan: -0.4)],
+            [("Organ", "Gumusay:organ"), ("Beat", "Gumusay:drums"), ("Low End", "Gumusay:synth-bass")], [("Intro", 1), ("Verse", 5), ("Refrain", 13), ("Outro", 29)], key: Key(note: 2, minor: false)), requests: #"""
+            Maria can't reach the high notes, lower the song by two semitones | {"do":"transpose","tracks":["Master"],"semitones":-2}
+            change the key to F major | {"do":"change_key","key":"F major"}
+            the organ should sound wider | {"do":"add_effect","tracks":["Organ"],"effect":"width"}
+            put the banjo through a guitar amp | {"do":"add_effect","tracks":["Banjo"],"effect":"amp"}
+            play the organ softer, I mean the touch | {"do":"play_notes","tracks":["Organ"],"how":"softer"}
+            make the low end notes short | {"do":"play_notes","tracks":["Low End"],"how":"short"}
+            the beat feels stiff, loosen it up | {"do":"play_notes","tracks":["Beat"],"how":"human"}
+            let me rehearse at 70 percent speed | {"do":"practice","percent":70}
+            normal speed again please | {"do":"practice","percent":100}
+            give me a click | {"do":"metronome_on"}
+            copy the banjo track | {"do":"duplicate","tracks":["Banjo"]}
+            cut out the pauses in Maria's track | {"do":"remove_silence","tracks":["Maria"]}
+            the organ should get out of the way when Maria sings | {"do":"duck","tracks":["Organ"],"under":"Maria"}
+            repeat the refrain | {"do":"repeat_section","section":"Refrain"}
+            ~bring the banjo down a little and pan it right | {"do":"quieter","tracks":["Banjo"],"db":2},{"do":"pan","tracks":["Banjo"],"to":50}
+            only the beat and the low end, please | {"do":"solo","tracks":["Beat","Low End"]}
+            who won the match yesterday | {"do":"none"}
+            keep a copy of the song as "take one" | {"do":"save_version","name":"take one"}
             """#),
     ]
 }

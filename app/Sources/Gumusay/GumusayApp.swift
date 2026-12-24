@@ -84,6 +84,11 @@ private struct ProjectCommands: Commands {
             Button(L("Yapıştır")) { edit(#selector(NSText.paste(_:))) { session.paste() } }.keyboardShortcut("v")
             Button(L("Tümünü seç")) { edit(#selector(NSResponder.selectAll(_:))) { session.selectAll() } }.keyboardShortcut("a")
         }
+        menus
+    }
+
+    /// Apart from the others, because SwiftUI takes ten at most.
+    @CommandsBuilder private var menus: some Commands {
         CommandMenu(L("Kanal")) {
             Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
             Menu(L("Yeni enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }

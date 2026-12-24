@@ -20,6 +20,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -645,6 +646,130 @@ static void testPlugins (const fs::path& folder, const fs::path& program)
     gm_destroy (e);
 }
 
+static void testInstruments (const fs::path& folder)
+{
+    const auto out = folder / "instruments.wav";
+    auto* e = gm_create ((folder / "instrument settings").string().c_str(), false);
+    gm_track_add (e, "a");
+    const auto render = [&] {
+        check (gm_export_wav (e, out.string().c_str()), std::string ("export notes: ") + gm_last_error (e));
+        return readWav (out);
+    };
+    const auto peak = [] (Wav& w, double from, double to) {
+        double highest = 0;
+        for (size_t i = (size_t) (from * w.rate) * 2; i < std::min (w.samples.size(), (size_t) (to * w.rate) * 2); ++i)
+            highest = std::max (highest, std::abs (w.samples[i]));
+        return highest;
+    };
+
+    // Two notes of 440 and 880 Hz, and one that the end of the clip cuts off.
+    const GMNote tones[] = { { 0.5, 0.5, 69, 127 }, { 1.5, 0.5, 81, 127 }, { 2.5, 5, 69, 127 }, { 5, 1, 69, 127 } };
+    check (gm_notes_set (e, "notes", "a", 1, 3, false, tones, 4), "a clip of notes");
+    check (gm_effect_add (e, "instrument", "a", 0, "Gumusay:sub-bass", ""), std::string ("an instrument: ") + gm_last_error (e));
+    auto w = render();
+    check (peak (w, 0, 1.45) < 1e-4, "silent before the first note");
+    check (w.tone (440, 0, 1.6, 1.9) > 0.1 && w.tone (880, 0, 1.6, 1.9) < 0.02, "the first note: " + std::to_string (w.tone (440, 0, 1.6, 1.9)));
+    check (w.tone (880, 0, 2.6, 2.9) > 0.1 && w.tone (440, 0, 2.6, 2.9) < 0.02, "the second note: " + std::to_string (w.tone (880, 0, 2.6, 2.9)));
+    check (peak (w, 2.3, 2.45) < 0.01, "silent between them");
+    check (w.tone (440, 0, 3.6, 3.9) > 0.1 && peak (w, 4.5, w.seconds()) < 1e-3, "the end of the clip ends the note");
+
+    gm_set_tempo (e, 90, 3, 4);
+    gm_notes_set (e, "notes", "a", 0, 3, false, tones, 4);
+    w = render();
+    check (peak (w, 0, 0.45) < 1e-4 && w.tone (440, 0, 0.6, 0.9) > 0.1 && peak (w, 1.3, 1.45) < 0.01 && w.tone (880, 0, 1.6, 1.9) > 0.1,
+           "the same after a change of the tempo");
+    gm_set_tempo (e, 120, 4, 4);
+    gm_notes_set (e, "notes", "a", 0, 3, true, tones, 4);
+    w = render();
+    check (peak (w, 0, w.seconds()) < 1e-4, "mute the clip");
+
+    // Live, without playing.
+    std::vector<float> left (512), right (512);
+    const auto live = [&] {
+        float highest = 0;
+        for (int i = 0; i < 40; ++i)
+        {
+            gm_test_process (e, left.data(), right.data(), 512);
+            for (auto s : left)
+                highest = std::max (highest, std::abs (s));
+        }
+        return highest;
+    };
+    gm_note_play (e, "a", 69, 0);
+    live();
+    check (live() < 1e-3, "nothing is played");
+    gm_note_play (e, "a", 69, 100);
+    const auto sound = live();
+    check (sound > 0.05, "a note from a keyboard: " + std::to_string (sound));
+    gm_note_play (e, "a", 69, 0);
+    live();
+    check (live() < 1e-3, "let it go");
+
+    // Loudness: a chord on every instrument, a bar of drums on every kit.
+    const GMNote chord[] = { { 0, 1.5, 48, 100 }, { 0, 1.5, 60, 100 }, { 0, 1.5, 64, 100 }, { 0, 1.5, 67, 100 } };
+    const GMNote bar[] = { { 0, 0.1, 36, 110 }, { 0, 0.1, 42, 90 }, { 0.25, 0.1, 42, 70 }, { 0.5, 0.1, 38, 110 }, { 0.5, 0.1, 42, 90 },
+                           { 0.75, 0.1, 46, 90 }, { 1, 0.1, 36, 110 }, { 1, 0.1, 49, 100 }, { 1.25, 0.1, 45, 100 }, { 1.5, 0.1, 39, 100 } };
+    int count = 0;
+    for (int i = 0; i < gm_plugin_count (e); ++i)
+    {
+        const std::string id = gm_plugin_identifier (e, i), name = gm_plugin_name (e, i);
+        if (! gm_plugin_is_instrument (e, i) || id.rfind ("Gumusay:", 0) != 0)
+            continue;
+        ++count;
+        gm_effect_remove (e, "instrument");
+        const bool drums = name.find ("Drum") != std::string::npos;
+        check (gm_effect_add (e, "instrument", "a", 0, id.c_str(), ""), "load " + name);
+        gm_notes_set (e, "notes", "a", 0, 2, false, drums ? bar : chord, drums ? 10 : 4);
+        w = render();
+        const double highest = peak (w, 0, w.seconds());
+        double energy = 0;
+        for (size_t s = 0; s < (size_t) w.rate * 2 * 2; ++s)
+            energy += w.samples[s] * w.samples[s];
+        const double rms = 10 * std::log10 (energy / (w.rate * 4.0));
+        check (highest > 0.1 && highest < 1, name + ": peak " + std::to_string (20 * std::log10 (highest)) + " dB, average " + std::to_string (rms) + " dB");
+        fs::copy_file (out, folder.parent_path() / ("instrument " + id.substr (8) + ".wav"), fs::copy_options::overwrite_existing);
+    }
+    check (count == 11, "all instruments of the engine");
+
+    // What was changed comes back with the project.
+    const std::string before = gm_effect_state (e, "instrument");
+    check (before.find ("ampAttack") != std::string::npos && before.find ('\n') == std::string::npos, "the state of an instrument");
+    const auto changed = std::string (before).replace (before.find ("ampAttack=\"") + 11, 3, "1.5");
+    gm_effect_remove (e, "instrument");
+    check (gm_effect_add (e, "instrument", "a", 0, "Gumusay:pad", changed.c_str()), "load it with another state");
+    check (std::string (gm_effect_state (e, "instrument")).find ("ampAttack=\"1.5") != std::string::npos, "it has it");
+    check (gm_parameter_count (e, "instrument") > 20, "its parameters: " + std::to_string (gm_parameter_count (e, "instrument")));
+
+    gm_clip_remove (e, "notes");
+    check (! gm_export_wav (e, out.string().c_str()), "remove the clip");
+#ifdef __APPLE__
+    std::string organ;
+    int instruments = 0;
+    for (int i = 0; i < gm_plugin_count (e); ++i)
+    {
+        instruments += std::strncmp (gm_plugin_identifier (e, i), "GM:", 3) == 0;
+        if (! std::strcmp (gm_plugin_identifier (e, i), "GM:19"))
+            organ = gm_plugin_name (e, i);
+    }
+    check (instruments == 129 && organ == "Church Organ", "General MIDI: " + std::to_string (instruments) + " sounds, the 20th is " + organ);
+    std::vector<double> levels;
+    for (auto* id : { "GM:0", "GM:19", "GM:drums" })
+    {
+        gm_effect_remove (e, "instrument");
+        const GMNote note[] = { { 0.5, 1.5, std::strcmp (id, "GM:drums") ? 69 : 38, 110 } };
+        check (gm_effect_add (e, "instrument", "a", 0, id, ""), std::string ("load ") + id + ": " + gm_last_error (e));
+        gm_notes_set (e, "notes", "a", 0, 2, false, note, 1);
+        w = render();
+        check (peak (w, 0, 0.45) < 0.01 && peak (w, 0.5, 2) > 0.02, std::string (id) + " sounds: " + std::to_string (peak (w, 0.5, 2)));
+        levels.push_back (w.tone (440, 0, 1.6, 1.9) / peak (w, 0.5, 1));
+    }
+    // An organ holds its note, a piano does not, and a snare is not a tone.
+    check (levels[1] > levels[0] * 1.5 && levels[2] < 0.05, "they are different: " + std::to_string (levels[0]) + ", "
+           + std::to_string (levels[1]) + ", " + std::to_string (levels[2]));
+#endif
+    gm_destroy (e);
+}
+
 int main (int argc, char** argv)
 {
     if (argc == 4 && ! std::strcmp (argv[1], "--scan-plugin"))
@@ -656,6 +781,22 @@ int main (int argc, char** argv)
         const int status = mixFiles (folder, argc - 2, argv + 2);
         fs::remove_all (folder);
         return status;
+    }
+
+    // The parts do not depend on each other; with a name only that one runs.
+    const std::pair<const char*, std::function<void()>> parts[] = {
+        { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
+        { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
+        { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
+    };
+    for (auto& [name, test] : parts)
+        if (argc == 1 || ! std::strcmp (argv[1], name))
+            test();
+    if (argc > 1 && std::strcmp (argv[1], "clips") && std::strcmp (argv[1], "--device"))
+    {
+        fs::remove_all (folder);
+        std::printf ("%s: %d failures\n", argv[1], failures);
+        return failures == 0 ? 0 : 1;
     }
 
     const auto low = folder / "low.wav", high = folder / "yüksek ses.wav", out = folder / "mix.wav";
@@ -804,11 +945,6 @@ int main (int argc, char** argv)
     gm_track_remove (e, "c");
     check (std::string (gm_effect_state (e, "again")).empty(), "the effects of a track go with it");
 #endif
-
-    testRecording (folder);
-    testTempo (folder);
-    testMixer (folder);
-    testPlugins (folder, fs::absolute (argv[0]));
 
     gm_track_remove (e, "a");
     gm_track_remove (e, "a");

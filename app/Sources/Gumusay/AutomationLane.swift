@@ -103,7 +103,7 @@ struct AutomationMenu: View {
             Menu(name(of: shown)) {
                 button(.volume)
                 button(.pan)
-                ForEach(track.effects) { effect in
+                ForEach(track.chain) { effect in
                     Menu(effect.name) {
                         ForEach(session.engine.parameters(of: effect.id), id: \.self) { parameter in
                             button(.effect(effect.id, parameter: parameter.id), parameter.name)
@@ -135,7 +135,7 @@ struct AutomationMenu: View {
         case .pan: return L("Sol / sağ")
         case .effect(let id, let parameter):
             let name = session.engine.parameters(of: id).first { $0.id == parameter }?.name ?? parameter
-            return "\(track.effects.first { $0.id == id }?.name ?? "") · \(name)"
+            return "\(track.chain.first { $0.id == id }?.name ?? "") · \(name)"
         }
     }
 }

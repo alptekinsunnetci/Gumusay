@@ -18,7 +18,7 @@ struct SettingsView: View {
                 devices(L("Giriş"), .input)
             }
             Section(L("Eklentiler")) {
-                LabeledContent(L("Bulunan efektler"), value: session.plugins.count.formatted())
+                LabeledContent(L("Bulunan efekt ve enstrümanlar"), value: session.plugins.count.formatted())
                 let failed = session.engine.failedPlugins
                 if session.pluginsLeft == 0, !failed.isEmpty {
                     LabeledContent(L("Açılamayanlar")) {

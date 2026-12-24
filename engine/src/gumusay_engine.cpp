@@ -3,6 +3,7 @@
 
 #include "audio_unit_maker.h"
 #include "gumusay_engine.h"
+#include "instruments.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <tracktion_engine/tracktion_engine.h>
@@ -294,6 +295,8 @@ struct PluginScan
 
 constexpr float silence = -100.0f;
 
+constexpr int drumChannel = 10;
+
 } // namespace
 
 struct GMEngine
@@ -349,6 +352,7 @@ struct GMEngine
         master.insertPlugin (*masterVolume, -1, nullptr);
         master.insertPlugin (*masterMeter, -1, nullptr);
 
+        registerInstruments (engine);
         listPlugins();
     }
 
@@ -363,12 +367,22 @@ struct GMEngine
     void listPlugins()
     {
         installed.clear();
+        for (auto& instrument : builtInInstruments())
+            installed.push_back ({ instrument.id, instrument.name, "Gumusay", true });
         if (auto* units = format ("AudioUnit"))
             for (auto& id : units->searchPathsForPlugins ({}, true, false))
-                if (id.startsWith ("AudioUnit:Effects/"))
+                if (id.startsWith ("AudioUnit:Synths/aumu,dls"))
+                {
+                    macSynth = id;
+                    installed.push_back ({ "GM:drums", "Standard Drums", "General MIDI/Drums", true });
+                    for (int i = 0; i < 128; ++i)
+                        installed.push_back ({ "GM:" + String (i), MidiMessage::getGMInstrumentName (i),
+                                               String ("General MIDI/") + MidiMessage::getGMInstrumentBankName (i / 8), true });
+                }
+                else if (const bool instrument = id.startsWith ("AudioUnit:Synths/"); instrument || id.startsWith ("AudioUnit:Effects/"))
                 {
                     installed.push_back ({ id, units->getNameOfPluginFromIdentifier (id),
-                                           String::fromUTF8 (audioUnitMaker (id.toStdString()).c_str()), {} });
+                                           String::fromUTF8 (audioUnitMaker (id.toStdString()).c_str()), instrument });
                 }
         for (auto& [path, entry] : pluginFiles.entries)
             if (entry.plugins && File (path).exists())
@@ -376,12 +390,14 @@ struct GMEngine
                 {
                     const auto id = "VST3:" + String::toHexString (plugin.uniqueId);
                     // The same one can be there for one user and for all.
-                    if (! plugin.isInstrument && std::none_of (installed.begin(), installed.end(), [&] (auto& other) { return other.id == id; }))
-                        installed.push_back ({ id, plugin.name, plugin.manufacturerName, plugin });
+                    if (std::none_of (installed.begin(), installed.end(), [&] (auto& other) { return other.id == id; }))
+                        installed.push_back ({ id, plugin.name, plugin.manufacturerName, plugin.isInstrument, plugin });
                 }
 
-        std::sort (installed.begin(), installed.end(),
-                   [] (auto& a, auto& b) { return a.name.compareNatural (b.name) < 0; });
+        // Those of General MIDI and of the engine keep their order.
+        const auto first = std::stable_partition (installed.begin(), installed.end(),
+                                                  [] (auto& p) { return p.id.startsWith ("GM:") || p.id.startsWith ("Gumusay:"); });
+        std::sort (first, installed.end(), [] (auto& a, auto& b) { return a.name.compareNatural (b.name) < 0; });
     }
 
     ~GMEngine()
@@ -392,6 +408,7 @@ struct GMEngine
         byHand.clear();
         plugins.clear();
         clips.clear();
+        noteClips.clear();
         tracks.clear();
         masterVolume = nullptr;
         masterMeter = nullptr;
@@ -437,10 +454,40 @@ struct GMEngine
             parameter.setParameter (value, sendNotification);
     }
 
-    te::ExternalPlugin* effect (const char* id) const
+    te::Plugin* effect (const char* id) const
     {
         auto found = plugins.find (id);
-        return found != plugins.end() ? dynamic_cast<te::ExternalPlugin*> (found->second.get()) : nullptr;
+        return found != plugins.end() ? found->second.get() : nullptr;
+    }
+
+    /// What the synthesizer of macOS plays on a track.
+    struct Program { std::string effect; int number = 0, channel = 1; };
+
+    Program program (const std::string& track) const
+    {
+        const auto found = programs.find (track);
+        return found != programs.end() ? found->second : Program();
+    }
+
+    void applyProgram (te::MidiClip& clip) const
+    {
+        for (auto& [id, track] : tracks)
+            if (track.get() == clip.getTrack())
+            {
+                const auto used = program (id);
+                clip.setMidiChannel (te::MidiChannel (used.channel));
+                auto& sequence = clip.getSequence();
+                sequence.removeAllControllers (nullptr);
+                if (! used.effect.empty())
+                    sequence.addControllerEvent ({}, te::MidiControllerEvent::programChangeType, used.number << 7, nullptr);
+            }
+    }
+
+    void applyPrograms (te::AudioTrack* track) const
+    {
+        for (auto& [id, clip] : noteClips)
+            if (clip->getTrack() == track)
+                applyProgram (*clip);
     }
 
     /// The news of a changed device goes from JUCE to Tracktion as a message,
@@ -590,7 +637,8 @@ struct GMEngine
     struct Installed
     {
         String id, name, maker;
-        std::optional<PluginDescription> description; // of an Audio Unit only once it is needed
+        bool isInstrument = false;
+        std::optional<PluginDescription> description = {}; // of an Audio Unit only once it is needed
     };
 
     ScopedJuceInitialiser_GUI juce;
@@ -604,6 +652,8 @@ struct GMEngine
     // By the names the app gave them.
     std::map<std::string, te::AudioTrack::Ptr> tracks;
     std::map<std::string, te::WaveAudioClip::Ptr> clips;
+    std::map<std::string, te::MidiClip::Ptr> noteClips;
+    std::map<std::string, Program> programs; // by track
     std::map<std::string, te::Plugin::Ptr> plugins;
     std::map<std::string, std::unique_ptr<Meter>> meters;
     std::map<std::string, Input> inputs;
@@ -611,6 +661,9 @@ struct GMEngine
     /// For tests: there is no device, and nothing runs by itself.
     const bool hosted;
     std::vector<Installed> installed;
+    /// The synthesizer of macOS with the 128 sounds and the drums of General
+    /// MIDI.
+    String macSynth;
     PluginFiles pluginFiles;
     std::unique_ptr<PluginScan> pluginScan;
     bool looping = false; // the transport's own flag is off while recording
@@ -762,6 +815,8 @@ void gm_track_remove (GMEngine* e, const char* id)
     if (track == nullptr)
         return;
     std::erase_if (e->clips, [track] (auto& entry) { return entry.second->getTrack() == track; });
+    std::erase_if (e->noteClips, [track] (auto& entry) { return entry.second->getTrack() == track; });
+    e->programs.erase (id);
     std::erase_if (e->plugins, [track] (auto& entry) { return entry.second->getOwnerTrack() == track; });
     std::erase_if (e->byHand, [track] (auto& entry) { return entry.first->getTrack() == track; });
     e->meters.erase (id);
@@ -905,6 +960,61 @@ void gm_clip_remove (GMEngine* e, const char* id)
     {
         found->second->removeFromParent();
         e->clips.erase (found);
+    }
+    if (auto found = e->noteClips.find (id); found != e->noteClips.end())
+    {
+        found->second->removeFromParent();
+        e->noteClips.erase (found);
+    }
+}
+
+bool gm_notes_set (GMEngine* e, const char* id, const char* trackID, double start, double length, bool mute, const GMNote* notes, int count)
+{
+    auto* track = e->track (trackID);
+    if (track == nullptr)
+        return e->fail ({});
+    const auto from = te::TimePosition::fromSeconds (jmax (0.0, start));
+    const te::TimeRange range (from, te::TimeDuration::fromSeconds (length));
+    auto& clip = e->noteClips[id];
+    if (clip == nullptr)
+        clip = track->insertMIDIClip (range, nullptr);
+    if (clip == nullptr)
+        return e->fail ({});
+    if (clip->getTrack() != track)
+        clip->moveTo (*track);
+    clip->setPosition ({ range, {} });
+    clip->setMuted (mute);
+    auto& sequence = clip->getSequence();
+    sequence.clear (nullptr);
+    e->applyProgram (*clip);
+    const auto& tempo = e->edit->tempoSequence;
+    const auto beat = [&] (double time) { return tempo.toBeats (from + te::TimeDuration::fromSeconds (time)) - tempo.toBeats (from); };
+    for (auto& note : Span (notes, (size_t) jmax (0, count)))
+    {
+        const double end = jmin (note.start + note.length, length);
+        if (note.start < 0 || end <= note.start || ! isPositiveAndBelow (note.pitch, 128))
+            continue;
+        sequence.addNote (note.pitch, te::BeatPosition() + beat (note.start), beat (end) - beat (note.start), jlimit (1, 127, note.velocity), 0, nullptr);
+    }
+    return true;
+}
+
+void gm_note_play (GMEngine* e, const char* id, int pitch, int velocity)
+{
+    auto* track = e->track (id);
+    if (track == nullptr || ! isPositiveAndBelow (pitch, 128))
+        return;
+    e->edit->getTransport().ensureContextAllocated();
+    const auto program = e->program (id);
+    if (velocity > 0)
+    {
+        if (! program.effect.empty())
+            track->injectLiveMidiMessage (MidiMessage::programChange (program.channel, program.number), {});
+        track->injectLiveMidiMessage (MidiMessage::noteOn (program.channel, pitch, (uint8) jmin (127, velocity)), {});
+    }
+    else
+    {
+        track->injectLiveMidiMessage (MidiMessage::noteOff (program.channel, pitch), {});
     }
 }
 
@@ -1127,6 +1237,11 @@ const char* gm_plugin_identifier (GMEngine* e, int index)
     return e->text (isPositiveAndBelow (index, gm_plugin_count (e)) ? e->installed[(size_t) index].id : String());
 }
 
+bool gm_plugin_is_instrument (GMEngine* e, int index)
+{
+    return isPositiveAndBelow (index, gm_plugin_count (e)) && e->installed[(size_t) index].isInstrument;
+}
+
 void gm_plugins_scan (GMEngine* e, const char* program, const char* folder, bool again)
 {
     auto* format = e->format ("VST3");
@@ -1200,35 +1315,52 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
     if (strip.plugins == nullptr || plugin == e->installed.end())
         return e->fail (String::fromUTF8 (identifier));
 
-    if (! plugin->description)
+    const auto settings = String::fromUTF8 (state != nullptr ? state : "");
+    const bool isGeneralMidi = plugin->id.startsWith ("GM:");
+    auto tree = createInstrument (plugin->id.toStdString());
+    if (tree.isValid())
     {
-        OwnedArray<PluginDescription> found;
-        e->format ("AudioUnit")->findAllTypesForFile (found, plugin->id);
-        if (found.isEmpty())
-            return e->fail (plugin->name);
-        plugin->description = *found[0];
+        // With the settings of the project, but the name of this plug-in.
+        if (const auto saved = ValueTree::fromXml (settings); saved.isValid() && saved[te::IDs::type] == tree[te::IDs::type])
+            tree = saved;
     }
-    // Tracktion loads only plug-ins from this list.
-    e->engine.getPluginManager().knownPluginList.addType (*plugin->description);
-    auto tree = te::ExternalPlugin::create (e->engine, *plugin->description);
-    if (state != nullptr && *state != 0)
-        tree.setProperty (te::IDs::state, String::fromUTF8 (state), nullptr);
+    else
+    {
+        if (! plugin->description)
+        {
+            OwnedArray<PluginDescription> found;
+            e->format ("AudioUnit")->findAllTypesForFile (found, isGeneralMidi ? e->macSynth : plugin->id);
+            if (found.isEmpty())
+                return e->fail (plugin->name);
+            plugin->description = *found[0];
+        }
+        // Tracktion loads only plug-ins from this list.
+        e->engine.getPluginManager().knownPluginList.addType (*plugin->description);
+        tree = te::ExternalPlugin::create (e->engine, *plugin->description);
+        if (settings.isNotEmpty())
+            tree.setProperty (te::IDs::state, settings, nullptr);
+    }
     auto loaded = e->edit->getPluginCache().createNewPlugin (tree);
-    auto* external = dynamic_cast<te::ExternalPlugin*> (loaded.get());
-    if (external == nullptr)
+    if (loaded == nullptr)
         return e->fail (plugin->name);
 
     // Never behind the volume, so that the fader works on the processed sound,
     // nor before what comes into a bus.
     const int first = strip.plugins->findFirstPluginOfType<te::AuxReturnPlugin>() != nullptr ? 1 : 0;
     strip.plugins->insertPlugin (loaded, jlimit (first, strip.plugins->indexOf (strip.volume), first + index), nullptr);
-    if (external->getAudioPluginInstance() == nullptr)
+    if (auto* external = dynamic_cast<te::ExternalPlugin*> (loaded.get()); external != nullptr && external->getAudioPluginInstance() == nullptr)
     {
         const auto message = external->getLoadError();
         loaded->deleteFromParent();
         return e->fail (plugin->name + ": " + message);
     }
     e->plugins[id] = loaded;
+    if (isGeneralMidi)
+    {
+        const bool drums = plugin->id == "GM:drums";
+        e->programs[trackID] = { id, drums ? 0 : plugin->id.getTrailingIntValue(), drums ? drumChannel : 1 };
+        e->applyPrograms (e->track (trackID));
+    }
     return true;
 }
 
@@ -1237,8 +1369,11 @@ void gm_effect_remove (GMEngine* e, const char* id)
     if (auto found = e->plugins.find (id); found != e->plugins.end())
     {
         std::erase_if (e->byHand, [&found] (auto& entry) { return entry.first->getPlugin() == found->second.get(); });
+        auto* track = dynamic_cast<te::AudioTrack*> (found->second->getOwnerTrack());
         found->second->deleteFromParent();
         e->plugins.erase (found);
+        if (std::erase_if (e->programs, [id] (auto& entry) { return entry.second.effect == id; }) > 0)
+            e->applyPrograms (track);
     }
 }
 
@@ -1254,7 +1389,11 @@ const char* gm_effect_state (GMEngine* e, const char* id)
     if (plugin == nullptr)
         return e->text ({});
     plugin->flushPluginStateToValueTree();
-    return e->text (plugin->state[te::IDs::state].toString());
+    if (dynamic_cast<te::ExternalPlugin*> (plugin) != nullptr)
+        return e->text (plugin->state[te::IDs::state].toString());
+    auto settings = plugin->state.createCopy();
+    settings.removeProperty (te::IDs::id, nullptr); // only for this session
+    return e->text (settings.toXmlString (XmlElement::TextFormat().singleLine().withoutHeader()));
 }
 
 static te::AutomatableParameter* parameterAt (GMEngine* e, const char* effect, int index)
@@ -1313,8 +1452,10 @@ bool gm_automation_set (GMEngine* e, const char* track, const char* effect, cons
     return true;
 }
 
-void gm_effect_show (GMEngine* e, const char* id)
+bool gm_effect_show (GMEngine* e, const char* id)
 {
-    if (auto* plugin = e->effect (id))
+    auto* plugin = dynamic_cast<te::ExternalPlugin*> (e->effect (id));
+    if (plugin != nullptr)
         plugin->showWindowExplicitly();
+    return plugin != nullptr;
 }

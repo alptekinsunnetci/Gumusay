@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, with a mixer, buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, saves projects, and exports the mix.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -32,6 +32,14 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 ## Tempo and loops
 
 Click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
+
+## Instruments and notes
+
+**Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds and two drum kits of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
+
+Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
+
+![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
 ## Mixer
 
@@ -71,7 +79,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.0.5 | Multitrack recording with monitoring, choice of audio devices | Released |
 | 0.1 | Tempo, metronome, count-in, loops and a grid | Released |
 | 0.2 | Mixer with buses, sends and a master; fades; automation; VST3 effects | Released |
-| 0.3 | Piano roll, basic instruments, audio to MIDI | Next |
+| 0.3 | Piano roll and instruments | Released |
+| 0.3.1 | Recording from a MIDI keyboard, MIDI files, audio to MIDI | Next |
 | 0.4 | Generated parts in the key and tempo of the project | Planned |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
 

@@ -122,7 +122,7 @@ final class MixerTests: XCTestCase {
         let clip = try JSONDecoder().decode(Project.Clip.self, from: Data(#"""
             {"id": "\#(id)", "file": "\#(id)", "start": 1, "offset": 2, "length": 3, "mute": true}
             """#.utf8))
-        XCTAssertEqual(clip, Project.Clip(id: clip.id, file: clip.file, start: 1, offset: 2, length: 3, mute: true))
+        XCTAssertEqual(clip, Project.Clip(id: clip.id, file: clip.file!, start: 1, offset: 2, length: 3, mute: true))
     }
 
     func testFader() {

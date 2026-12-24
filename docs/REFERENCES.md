@@ -30,13 +30,13 @@ Ideas:
 | 0.0.5 | Meters and a growing take from the audio callback without locks; a journal of running takes, so that a crash loses none | OpenStudio's `AudioRecorder` |
 | 0.0.4 | A project carries its audio with it | openDAW |
 | 0.0.4 | A copy for recovery next to the saved project, offered after a crash | Majiks Music Studio |
+| 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |
 
 ## Planned
 
 | Version | Work | Start with |
 | --- | --- | --- |
-| 0.2 | VST3 plug-ins in a process of their own | OpenStudio |
-| 0.3 | Piano roll, audio to MIDI | Majiks' `StudioPianoRollMath`; OpenStudio's Basic Pitch |
+| 0.3 | Audio to MIDI | OpenStudio's Basic Pitch |
 | 0.4 | Generated parts | Majiks' `gen_protocol.py`, Remiqora's engine switching, ACE-Step-DAW |
 | 1.0 | DAWproject exchange | openDAW's `dawproject` |

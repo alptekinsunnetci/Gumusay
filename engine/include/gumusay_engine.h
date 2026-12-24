@@ -82,6 +82,22 @@ bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *au
 void gm_clip_shape(GMEngine *, const char *clip, float db, double fade_in, double fade_out);
 void gm_clip_remove(GMEngine *, const char *clip);
 
+/// A note with its start in seconds from the beginning of the clip. Pitch and
+/// velocity are those of MIDI; the pitch 60 is the C in the middle.
+typedef struct GMNote {
+    double start, length;
+    int pitch, velocity;
+} GMNote;
+
+/// Adds a clip of notes, or replaces what the one with this name has. The
+/// instrument at the beginning of the track's effects plays it. Call it again
+/// after a change of the tempo.
+bool gm_notes_set(GMEngine *, const char *clip, const char *track, double start, double length, bool mute,
+                  const GMNote *notes, int count);
+/// Plays a note on the instrument of a track right away; a velocity of 0
+/// ends it.
+void gm_note_play(GMEngine *, const char *track, int pitch, int velocity);
+
 /// Quarter notes per minute, and bars of `beats` notes of the length 1/`unit`.
 /// Only the metronome and the count-in use it: clips stay where they are.
 void gm_set_tempo(GMEngine *, double bpm, int beats, int unit);
@@ -119,14 +135,16 @@ double gm_take_length(GMEngine *, int take);
 /// Mixes everything into a 24-bit stereo WAV file.
 bool gm_export_wav(GMEngine *, const char *file);
 
-// The effects installed on this Mac: the Audio Units, and the VST3 plug-ins
-// that gm_plugins_scan has found, now or earlier. The identifier is the same
-// on every Mac.
+// The effects and instruments of this Mac: the ones that come with the engine,
+// the Audio Units, and the VST3 plug-ins that gm_plugins_scan has found, now
+// or earlier. The identifier is the same on every Mac.
 int gm_plugin_count(GMEngine *);
 const char *gm_plugin_name(GMEngine *, int plugin);
 const char *gm_plugin_maker(GMEngine *, int plugin);
-/// Starts with "AudioUnit:" or "VST3:".
+/// Starts with "AudioUnit:", "VST3:", "Gumusay:" for the instruments of the
+/// engine or "GM:" for those of macOS, which are General MIDI.
 const char *gm_plugin_identifier(GMEngine *, int plugin);
+bool gm_plugin_is_instrument(GMEngine *, int plugin);
 
 /// Looks for new and changed VST3 plug-ins in the background. To know what is
 /// in a file it has to be loaded, and a broken one could take the app with it.
@@ -144,7 +162,8 @@ const char *gm_plugin_failed(GMEngine *, int file);
 bool gm_plugin_scan_file(const char *file, const char *result);
 
 /// Loads an effect at the given place in the track's chain, with the state
-/// that gm_effect_state returned earlier or an empty string.
+/// that gm_effect_state returned earlier or an empty string. An instrument is
+/// loaded in the same way; its place is the first.
 bool gm_effect_add(GMEngine *, const char *effect, const char *track, int index, const char *plugin_identifier,
                    const char *state);
 void gm_effect_remove(GMEngine *, const char *effect);
@@ -165,8 +184,8 @@ const char *gm_parameter_name(GMEngine *, const char *effect, int parameter);
 bool gm_automation_set(GMEngine *, const char *track, const char *effect, const char *parameter, const double *times,
                        const float *values, int count);
 
-/// Opens the effect's own window.
-void gm_effect_show(GMEngine *, const char *effect);
+/// Opens the effect's own window; false if it has none.
+bool gm_effect_show(GMEngine *, const char *effect);
 
 #ifdef __cplusplus
 }

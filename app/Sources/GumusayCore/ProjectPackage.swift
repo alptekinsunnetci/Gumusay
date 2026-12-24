@@ -20,9 +20,15 @@ public enum ProjectError: LocalizedError, Equatable {
 /// What is written to disk. The number goes up when older versions could not
 /// read it any more.
 private struct ProjectDocument: Codable {
-    static let currentFormat = 1
-    var format = currentFormat
+    /// 2 since version 0.3, for projects with instruments and notes.
+    static let currentFormat = 2
+    var format: Int
     var project: Project
+
+    init(project: Project) {
+        format = project.hasNotes ? 2 : 1
+        self.project = project
+    }
 
     static func decode(_ data: Data) throws -> ProjectDocument {
         struct Format: Decodable { let format: Int }

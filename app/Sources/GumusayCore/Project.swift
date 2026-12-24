@@ -20,10 +20,13 @@ public struct Project: Codable, Equatable, Sendable {
         public var url: URL { URL(filePath: path) }
     }
 
-    /// A piece of an audio file on a track: `length` seconds from `offset` on.
+    /// A piece of an audio file or of a melody on a track: `length` seconds
+    /// from `offset` on.
     public struct Clip: Codable, Equatable, Identifiable, Sendable {
         public let id: UUID
-        public let file: UUID
+        /// nil if the clip has notes.
+        public let file: UUID?
+        public var notes: [Note] = []
         public var start: Double
         public var offset: Double
         public var length: Double
@@ -40,12 +43,21 @@ public struct Project: Codable, Equatable, Sendable {
             (self.offset, self.length, self.mute) = (offset, length, mute)
         }
 
+        public init(id: UUID = UUID(), notes: [Note], start: Double, offset: Double = 0, length: Double) {
+            (self.id, self.notes, self.start, self.offset, self.length) = (id, notes, start, offset, length)
+            file = nil
+        }
+
         public init(from decoder: any Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
-            self.init(
-                id: try values.decode(UUID.self, forKey: .id), file: try values.decode(UUID.self, forKey: .file),
-                start: try values.decode(Double.self, forKey: .start), offset: try values.decode(Double.self, forKey: .offset),
-                length: try values.decode(Double.self, forKey: .length), mute: try values.decode(Bool.self, forKey: .mute))
+            id = try values.decode(UUID.self, forKey: .id)
+            // Notes are new in version 0.3; until then every clip had a file.
+            file = try values.decodeIfPresent(UUID.self, forKey: .file)
+            notes = try values.decodeIfPresent([Note].self, forKey: .notes) ?? []
+            start = try values.decode(Double.self, forKey: .start)
+            offset = try values.decode(Double.self, forKey: .offset)
+            length = try values.decode(Double.self, forKey: .length)
+            mute = try values.decode(Bool.self, forKey: .mute)
             // New in version 0.2.1.
             gain = try values.decodeIfPresent(Double.self, forKey: .gain) ?? 0
             fadeIn = try values.decodeIfPresent(Double.self, forKey: .fadeIn) ?? 0
@@ -53,12 +65,26 @@ public struct Project: Codable, Equatable, Sendable {
         }
 
         public var end: Double { start + length }
+        public var hasNotes: Bool { file == nil }
 
         /// The same part of another file, or a copy for elsewhere.
         func copy(of other: UUID? = nil) -> Clip {
-            var copy = Clip(file: other ?? file, start: start, offset: offset, length: length, mute: mute)
-            (copy.gain, copy.fadeIn, copy.fadeOut) = (gain, fadeIn, fadeOut)
+            let id = UUID()
+            var copy = (other ?? file).map { Clip(id: id, file: $0, start: start, offset: offset, length: length) }
+                ?? Clip(id: id, notes: notes, start: start, offset: offset, length: length)
+            (copy.mute, copy.gain, copy.fadeIn, copy.fadeOut) = (mute, gain, fadeIn, fadeOut)
             return copy
+        }
+
+        /// The notes that are heard, in seconds from the beginning of the
+        /// clip. One that begins before it is not.
+        public func heardNotes(_ tempo: Tempo) -> [(start: Double, length: Double, pitch: Int, velocity: Int)] {
+            notes.compactMap { note in
+                let start = note.start * tempo.quarter - offset
+                let length = min(note.length * tempo.quarter, self.length - start)
+                // What is a hair before it because of rounding belongs to it.
+                return start > -0.000_1 && length > 0.000_1 ? (max(0, start), length, note.pitch, note.velocity) : nil
+            }
         }
 
         /// With a fade from one of its ends to a time.
@@ -133,6 +159,9 @@ public struct Project: Codable, Equatable, Sendable {
         public var solo = false
         public var clips: [Clip] = []
         public var effects: [Effect] = []
+        /// What plays the notes; nil for a track with audio. A track keeps
+        /// its kind.
+        public var instrument: Effect?
         /// nil: the first channel.
         public var input: Input?
         public var sends: [Send] = []
@@ -155,8 +184,12 @@ public struct Project: Codable, Equatable, Sendable {
             effects = try values.decode([Effect].self, forKey: .effects)
             input = try values.decodeIfPresent(Input.self, forKey: .input)
             sends = try values.decodeIfPresent([Send].self, forKey: .sends) ?? [] // new in version 0.2
+            instrument = try values.decodeIfPresent(Effect.self, forKey: .instrument) // new in version 0.3
             automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.1
         }
+
+        /// Everything the sound goes through.
+        public var chain: [Effect] { (instrument.map { [$0] } ?? []) + effects }
 
         public func automation(of target: Automation.Target) -> Automation? { automation.first { $0.target == target } }
 
@@ -175,7 +208,15 @@ public struct Project: Codable, Equatable, Sendable {
         /// With its automation.
         public mutating func removeEffect(_ id: UUID) {
             effects.removeAll { $0.id == id }
-            automation.removeAll { if case .effect(id, _) = $0.target { true } else { false } }
+            removeAutomation(of: id)
+        }
+
+        mutating func removeAutomation(of effect: UUID) {
+            automation.removeAll { if case .effect(effect, _) = $0.target { true } else { false } }
+        }
+
+        mutating func stretchAutomation(by ratio: Double) {
+            for index in automation.indices { automation[index].stretch(by: ratio) }
         }
 
         /// In dB; nil if nothing goes to the bus.
@@ -216,7 +257,10 @@ public struct Project: Codable, Equatable, Sendable {
     public var clips: [Clip] { tracks.flatMap(\.clips) }
     /// Everything with a fader.
     public var strips: [Track] { tracks + buses + [master] }
-    public var effects: [Effect] { strips.flatMap(\.effects) }
+    /// With the instruments.
+    public var effects: [Effect] { strips.flatMap(\.chain) }
+    /// Whether versions before 0.3 can read it.
+    var hasNotes: Bool { tracks.contains { $0.instrument != nil } }
 
     /// Whether it sounds the same. Without the loop, and the files that were
     /// recorded or added meanwhile but are not used.
@@ -230,7 +274,7 @@ public struct Project: Codable, Equatable, Sendable {
 
     /// The files that clips use.
     public var usedFiles: [AudioFile] {
-        let used = Set(clips.map(\.file))
+        let used = Set(clips.compactMap(\.file))
         return files.filter { used.contains($0.id) }
     }
 
@@ -255,6 +299,72 @@ public struct Project: Codable, Equatable, Sendable {
     /// A new track that plays a whole file.
     public mutating func addTrack(name: String, file: AudioFile, start: Double = 0) {
         tracks.append(Track(name: name, clips: [Clip(file: file.id, start: start, length: file.length)]))
+    }
+
+    /// A new track for notes. Returns it.
+    @discardableResult
+    public mutating func addTrack(name: String, instrument: Effect) -> UUID {
+        var track = Track(name: name)
+        track.instrument = instrument
+        tracks.append(track)
+        return track.id
+    }
+
+    /// Another instrument plays the notes of a track.
+    public mutating func setInstrument(_ instrument: Effect, of track: UUID) {
+        update(track: track) { track in
+            guard let old = track.instrument else { return }
+            track.removeAutomation(of: old.id)
+            track.instrument = instrument
+        }
+    }
+
+    /// An empty clip for notes. Returns it.
+    public mutating func addClip(on track: UUID, start: Double, length: Double) -> UUID? {
+        guard let row = tracks.firstIndex(where: { $0.id == track }), tracks[row].instrument != nil else { return nil }
+        let clip = Clip(notes: [], start: max(0, start), length: max(Self.shortestClip, length))
+        place(clip, on: row)
+        return clip.id
+    }
+
+    public mutating func setNotes(_ notes: [Note], of clip: UUID) {
+        updateClips([clip]) { if $0.hasNotes { $0.notes = notes } }
+    }
+
+    /// Makes a clip longer, so that all its notes are heard: to the end of a
+    /// bar, but not into the next clip.
+    public mutating func extend(clip id: UUID) {
+        guard let row = trackIndex(ofClip: id), let clip = clip(id), let last = clip.notes.map(\.end).max() else { return }
+        let end = clip.start - clip.offset + last * tempo.quarter
+        guard end > clip.end + 0.000_1 else { return }
+        let bar = (end / tempo.bar - 0.000_1).rounded(.up) * tempo.bar
+        let next = tracks[row].clips.map(\.start).filter { $0 >= clip.end - 0.000_1 }.min() ?? .infinity
+        updateClips([id]) { $0.length = max($0.length, min(bar, next) - $0.start) }
+    }
+
+    /// Where a new clip goes that is wanted at a time: from the beginning of
+    /// the bar on, but between the other clips. nil if there is one already.
+    public func freePlace(on track: UUID, at time: Double, length: Double) -> (start: Double, length: Double)? {
+        guard let clips = tracks.first(where: { $0.id == track })?.clips, !clips.contains(where: { $0.start <= time && time < $0.end }) else { return nil }
+        let bar = (time / tempo.bar + 0.000_1).rounded(.down) * tempo.bar
+        let start = max(bar, clips.map(\.end).filter { $0 <= time }.max() ?? 0)
+        let next = clips.map(\.start).filter { $0 > time }.min() ?? .infinity
+        return (start, min(length, next - start))
+    }
+
+    /// Notes stay in their bars; audio stays where it is.
+    public mutating func setTempo(_ new: Tempo) {
+        let ratio = tempo.bpm / new.bpm
+        tempo = new
+        guard ratio != 1 else { return }
+        for row in tracks.indices where tracks[row].instrument != nil {
+            for index in tracks[row].clips.indices {
+                tracks[row].clips[index].start *= ratio
+                tracks[row].clips[index].offset *= ratio
+                tracks[row].clips[index].length *= ratio
+            }
+            tracks[row].stretchAutomation(by: ratio)
+        }
     }
 
     /// Puts a recording on a track. Returns the clip.
@@ -351,7 +461,12 @@ public struct Project: Codable, Equatable, Sendable {
         let rows = tracks.indices.filter { row in tracks[row].clips.contains { ids.contains($0.id) } }
         guard let top = rows.first, let bottom = rows.last else { return (0, 0) }
         let first = clips.filter { ids.contains($0.id) }.map(\.start).min() ?? 0
-        return (max(seconds, -first), min(max(places, -top), tracks.count - 1 - bottom))
+        // Notes only go to tracks with an instrument, and audio to others.
+        var places = min(max(places, -top), tracks.count - 1 - bottom)
+        while places != 0, !rows.allSatisfy({ (tracks[$0].instrument == nil) == (tracks[$0 + places].instrument == nil) }) {
+            places -= places.signum()
+        }
+        return (max(seconds, -first), places)
     }
 
     /// Moves clips in time and to other tracks, all by the same distance.
@@ -383,7 +498,7 @@ public struct Project: Codable, Equatable, Sendable {
 
     /// Sets the level of clips.
     public mutating func setGain(_ gain: (Clip) -> Double, clips ids: Set<UUID>) {
-        updateClips(ids) { $0.gain = min(max(Clip.gainRange.lowerBound, gain($0)), Clip.gainRange.upperBound) }
+        updateClips(ids) { if !$0.hasNotes { $0.gain = min(max(Clip.gainRange.lowerBound, gain($0)), Clip.gainRange.upperBound) } }
     }
 
     private mutating func updateClips(_ ids: Set<UUID>, _ change: (inout Clip) -> Void) {
@@ -393,9 +508,14 @@ public struct Project: Codable, Equatable, Sendable {
     }
 
     public func trimmed(_ clip: Clip, _ edge: TimelineMath.TrimEdge, to time: Double) -> (start: Double, offset: Double, length: Double) {
-        TimelineMath.trimmed(
-            start: clip.start, offset: clip.offset, length: clip.length,
-            fileLength: file(clip.file)?.length ?? clip.offset + clip.length, edge: edge, to: time, minLength: Self.shortestClip)
+        // Notes have room before and behind them, so that both edges of
+        // their clip can go outwards.
+        let room = clip.hasNotes ? 100_000.0 : 0
+        let length = clip.file.map { file($0)?.length ?? clip.offset + clip.length } ?? 2 * room
+        let (start, offset, new) = TimelineMath.trimmed(
+            start: clip.start, offset: clip.offset + room, length: clip.length, fileLength: length, edge: edge, to: time,
+            minLength: Self.shortestClip)
+        return (start, offset - room, new)
     }
 
     /// Cuts the given clips, or all if there are none, where they are at a time.

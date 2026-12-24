@@ -40,7 +40,7 @@ final class Session: ObservableObject {
     @Published private(set) var recentProjects: [URL] = NSDocumentController.shared.recentDocumentURLs
     @Published private(set) var waveforms: [UUID: Waveform] = [:]
     /// The selected clips.
-    @Published var selection: Set<UUID> = []
+    @Published var selection: Set<UUID> = [] { didSet { if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] } } }
     /// The track whose name is being edited.
     @Published var renaming: UUID?
     /// The tracks that will be recorded.
@@ -77,6 +77,10 @@ final class Session: ObservableObject {
     @Published var showsMixer = UserDefaults.standard.bool(forKey: "mixer") {
         didSet { UserDefaults.standard.set(showsMixer, forKey: "mixer") }
     }
+    /// The clip in the piano roll, and the notes selected there. Either notes
+    /// or clips are selected.
+    @Published var editedClip: UUID?
+    @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The effects of this Mac, and how many files are still to be looked into.
     @Published private(set) var plugins: [Plugin] = []
@@ -209,6 +213,9 @@ final class Session: ObservableObject {
         let inputs = Dictionary(uniqueKeysWithValues: project.tracks.map { ($0.id, $0.input) })
         project = new
         selection.formIntersection(new.clips.map(\.id))
+        if let id = editedClip {
+            if let clip = new.clip(id) { selectedNotes.formIntersection(clip.notes.map(\.id)) } else { edit(nil) }
+        }
         let failed = engine.apply(new)
         if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
         armed.formIntersection(new.tracks.map(\.id))
@@ -262,7 +269,7 @@ final class Session: ObservableObject {
     /// The song on a track: the file of its selected clip, or of its first.
     func stemRequest(for track: Project.Track) -> StemRequest? {
         guard let clip = track.clips.first(where: { selection.contains($0.id) }) ?? track.clips.first,
-              let file = project.file(clip.file) else { return nil }
+              let file = clip.file.flatMap(project.file) else { return nil }
         return StemRequest(track: track.id, name: track.name, file: file)
     }
 
@@ -313,7 +320,7 @@ final class Session: ObservableObject {
 
     func automationTarget(of track: Project.Track) -> Automation.Target {
         guard let target = automationTargets[track.id] else { return .volume }
-        if case .effect(let id, _) = target, !track.effects.contains(where: { $0.id == id }) { return .volume }
+        if case .effect(let id, _) = target, !track.chain.contains(where: { $0.id == id }) { return .volume }
         return target
     }
 
@@ -328,7 +335,9 @@ final class Session: ObservableObject {
     func moveSelection(by seconds: Double, tracks: Int) { change { $0.moveClips(selection, by: seconds, tracks: tracks) } }
     func trim(_ clip: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) { change { $0.trimClip(clip, edge, to: time) } }
     func splitAtPlayhead() { change { $0.splitClips(selection, at: playback.position) } }
-    func deleteSelection() { change { $0.removeClips(selection) } }
+    func deleteSelection() {
+        if selectedNotes.isEmpty { change { $0.removeClips(selection) } } else { changeNotes { notes in notes.filter { !selectedNotes.contains($0.id) } } }
+    }
     func toggleMuteOfSelection() { change { $0.toggleMute(clips: selection) } }
     func fade(_ clip: UUID, _ edge: TimelineMath.TrimEdge, to time: Double) { change { $0.fadeClip(clip, edge, to: time) } }
     func changeGainOfSelection(by db: Double) { change { $0.setGain({ $0.gain + db }, clips: selection) } }
@@ -338,15 +347,28 @@ final class Session: ObservableObject {
     func normalizeSelection() {
         change {
             $0.setGain({ [waveforms] clip in
-                guard let peak = waveforms[clip.file]?.peak(from: clip.offset, to: clip.offset + clip.length), peak > 0 else { return clip.gain }
+                guard let peak = clip.file.flatMap({ waveforms[$0] })?.peak(from: clip.offset, to: clip.offset + clip.length), peak > 0 else { return clip.gain }
                 return -1 - 20 * log10(Double(peak))
             }, clips: selection)
         }
     }
 
-    func selectAll() { selection = Set(project.clips.map(\.id)) }
+    func selectAll() {
+        selectedNotes = []
+        selection = Set(project.clips.map(\.id))
+    }
 
     func duplicateSelection() {
+        if !selectedNotes.isEmpty {
+            var copies: Set<UUID> = []
+            changeNotes { notes in
+                let (all, new) = NoteEditing.duplicated(notes, selectedNotes, step: noteStep ?? project.tempo.beat / project.tempo.quarter)
+                copies = new
+                return all
+            }
+            selectedNotes = copies
+            return
+        }
         var copies: Set<UUID> = []
         change { copies = $0.duplicateClips(selection) }
         selection = copies
@@ -365,9 +387,74 @@ final class Session: ObservableObject {
     var snapGrid: Double? { Self.isFree ? nil : gridStep }
     var gridStep: Double? { grid.step(project.tempo, pointsPerSecond: pointsPerSecond) }
 
+    // MARK: - Notes
+
+    var instruments: [Plugin] { plugins.filter(\.isInstrument) }
+
+    func addInstrumentTrack(_ plugin: Plugin) {
+        let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
+        let names = Set(project.tracks.map(\.name))
+        let name = (1...).lazy.map { $0 == 1 ? plugin.name : "\(plugin.name) \($0)" }.first { !names.contains($0) }!
+        change { $0.addTrack(name: name, instrument: instrument) }
+        if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
+    }
+
+    func setInstrument(_ plugin: Plugin, of id: UUID) {
+        let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
+        change { project in
+            // A name that was not chosen by the user goes with the instrument.
+            project.update(track: id) { if $0.name == $0.instrument?.name { $0.name = plugin.name } }
+            project.setInstrument(instrument, of: id)
+        }
+        if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
+    }
+
+    /// Makes an empty clip of up to four bars and opens it.
+    func addNotesClip(on track: UUID, at time: Double) {
+        guard let place = project.freePlace(on: track, at: time, length: 4 * project.tempo.bar) else { return }
+        var clip: UUID?
+        change { clip = $0.addClip(on: track, start: place.start, length: place.length) }
+        edit(clip)
+    }
+
+    /// Opens a clip in the piano roll, or closes it.
+    func edit(_ clip: UUID?) {
+        selectedNotes = []
+        editedClip = clip
+    }
+
+    /// Changes the notes of the clip in the piano roll.
+    func changeNotes(gesture: String? = nil, _ body: ([Note]) -> [Note]) {
+        guard let id = editedClip, let clip = project.clip(id) else { return }
+        let notes = body(clip.notes)
+        change(gesture: gesture) {
+            $0.setNotes(notes, of: id)
+            $0.extend(clip: id)
+        }
+    }
+
+    /// The grid for notes, in quarter notes; nil without one.
+    var noteStep: Double? {
+        // Not coarser when the arrangement is small on the screen.
+        grid.step(project.tempo, pointsPerSecond: 10_000).map { $0 / project.tempo.quarter }
+    }
+
+    /// Where a line of the grid is, in the time of the notes of a clip.
+    func gridOrigin(of clip: Project.Clip) -> Double { (clip.offset - clip.start) / project.tempo.quarter }
+
+    func quantizeNotes() {
+        guard let clip = editedClip.flatMap(project.clip) else { return }
+        let step = noteStep ?? 0.25
+        changeNotes { NoteEditing.quantized($0, selectedNotes, step: step, origin: gridOrigin(of: clip)) }
+    }
+
+    func transposeNotes(by semitones: Int) {
+        changeNotes { NoteEditing.moved($0, selectedNotes, by: 0, semitones: semitones, first: -.infinity) }
+    }
+
     // MARK: - Tempo and loop
 
-    func setTempo(_ tempo: Tempo) { change(gesture: "tempo") { $0.tempo = tempo } }
+    func setTempo(_ tempo: Tempo) { change(gesture: "tempo") { $0.setTempo(tempo) } }
 
     private func applyMetronome() { engine.setMetronome(metronome, countIn: countsIn ? 1 : 0) }
 
@@ -627,6 +714,7 @@ final class Session: ObservableObject {
         if inputChannels > 0 { closeInput() }
         history = History()
         selection = []
+        edit(nil)
         waveforms = [:]
         self.package = package
         self.saved = saved

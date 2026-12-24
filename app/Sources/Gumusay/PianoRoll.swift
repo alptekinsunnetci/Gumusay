@@ -1,0 +1,521 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import AppKit
+import Combine
+import GumusayCore
+import SwiftUI
+
+/// The notes of one clip, below the arrangement.
+struct PianoRollPanel: View {
+    @EnvironmentObject private var session: Session
+    let clip: Project.Clip
+    let track: Project.Track
+    static let height = 330.0
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Text(track.name).fontWeight(.medium).lineLimit(1)
+                InstrumentMenu(track: track)
+                Spacer()
+                Button(L("Izgaraya oturt")) { session.quantizeNotes() }
+                    .disabled(session.selectedNotes.isEmpty)
+                    .help(L("Seçili notaların başını en yakın çizgiye taşı (Q)"))
+                Button { session.edit(nil) } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .help(L("Piano roll'u kapat"))
+            }
+            .controlSize(.small)
+            .padding(.horizontal, 10)
+            .frame(height: 30)
+            .background(Theme.panel)
+            PianoRoll(session: session, clip: clip, track: track, tempo: session.project.tempo, step: session.noteStep, selected: session.selectedNotes)
+        }
+        .frame(height: Self.height)
+    }
+}
+
+private struct PianoRoll: NSViewRepresentable {
+    let session: Session
+    let clip: Project.Clip
+    let track: Project.Track
+    let tempo: Tempo
+    let step: Double?
+    let selected: Set<UUID>
+
+    func makeNSView(context: Context) -> PianoRollView { PianoRollView(session: session) }
+    func updateNSView(_ view: PianoRollView, context: Context) {
+        view.show(clip, on: track.id, tempo: tempo, step: step, selected: selected)
+    }
+}
+
+/// Double-click in the grid for a new note, drag notes and their ends, and
+/// drag in the lane at the bottom for how hard they are played. Everything is
+/// drawn where PianoRollLayout says, which also finds the note under the
+/// mouse. Until the mouse is released, only the picture changes.
+final class PianoRollView: NSView {
+    private static let keysWidth = 58.0, rulerHeight = 18.0, velocityHeight = 54.0
+
+    private let session: Session
+    private var clip = Project.Clip(notes: [], start: 0, length: 1)
+    private var track = UUID()
+    private var tempo = Tempo()
+    private var step: Double?
+    private var selected: Set<UUID> = []
+    /// The notes while something is dragged.
+    private var preview: [Note]?
+    private var drag: Drag?
+    private var layout = PianoRollLayout(pointsPerQuarter: 60, rowHeight: 13, first: 0)
+    private var top = 0.0 // how far it is scrolled down
+    private var sounding: Int?
+    /// How long the next new note is.
+    private var newLength = 1.0
+    private var shownOnce = false
+    private let playhead = CALayer()
+    private var following: AnyCancellable?
+
+    private enum Drag {
+        case select(from: CGPoint, before: Set<UUID>, to: CGPoint)
+        case move(Note, from: CGPoint)
+        case lengthen(Note, from: CGPoint)
+        case add(Note)
+        case velocity(Set<UUID>, from: CGPoint)
+        case keys
+    }
+
+    init(session: Session) {
+        self.session = session
+        super.init(frame: .zero)
+        wantsLayer = true
+        layer?.masksToBounds = true
+        playhead.backgroundColor = NSColor.white.cgColor
+        playhead.zPosition = 1
+        layer?.addSublayer(playhead)
+        following = session.playback.$position.sink { [weak self] in self?.movePlayhead(to: $0) }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(L("Piano roll"))
+    }
+
+    @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
+
+    override var isFlipped: Bool { true }
+    override var acceptsFirstResponder: Bool { true }
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    // MARK: What is shown
+
+    private var notes: [Note] { preview ?? clip.notes }
+    private var quarter: Double { tempo.quarter }
+    /// The beginning and the end of the clip in the time of its notes.
+    private var first: Double { clip.offset / quarter }
+    private var last: Double { (clip.offset + clip.length) / quarter }
+    private var origin: Double { session.gridOrigin(of: clip) }
+    private var grid: CGRect {
+        CGRect(x: Self.keysWidth, y: Self.rulerHeight, width: max(1, bounds.width - Self.keysWidth),
+               height: max(1, bounds.height - Self.rulerHeight - Self.velocityHeight))
+    }
+
+    func show(_ clip: Project.Clip, on track: UUID, tempo: Tempo, step: Double?, selected: Set<UUID>) {
+        let other = clip.id != self.clip.id
+        (self.clip, self.track, self.tempo, self.step, self.selected) = (clip, track, tempo, step, selected)
+        if other {
+            (preview, drag, shownOnce) = (nil, nil, false)
+            stopSound()
+        }
+        if !shownOnce, bounds.width > Self.keysWidth { showAll() }
+        needsDisplay = true
+        movePlayhead(to: session.playback.position)
+    }
+
+    override func setFrameSize(_ size: NSSize) {
+        super.setFrameSize(size)
+        if !shownOnce, size.width > Self.keysWidth, size.height > 0 { showAll() }
+        scroll(x: 0, y: 0)
+    }
+
+    /// The whole clip, with its notes in the middle.
+    private func showAll() {
+        shownOnce = true
+        layout.pointsPerQuarter = min(max(24, (grid.width - 20) / max(1, last - first)), 160)
+        layout.first = first
+        let pitches = clip.notes.map(\.pitch)
+        let middle = ((pitches.min() ?? 54) + (pitches.max() ?? 66)) / 2
+        top = layout.y(middle) - grid.height / 2
+        newLength = step.map { max($0, 0.25) } ?? 1
+        scroll(x: 0, y: 0)
+    }
+
+    private func scroll(x: Double, y: Double) {
+        let room = 8 * tempo.bar / quarter
+        layout.first = min(max(first - 1, layout.first + x / layout.pointsPerQuarter), max(first, last + room - grid.width / layout.pointsPerQuarter))
+        top = min(max(0, top + y), max(0, layout.height - grid.height))
+        needsDisplay = true
+        movePlayhead(to: session.playback.position)
+    }
+
+    private func zoom(by factor: Double, at x: Double) {
+        let time = layout.time(x - grid.minX)
+        layout.pointsPerQuarter = min(max(8, layout.pointsPerQuarter * factor), 600)
+        layout.first = time - (x - grid.minX) / layout.pointsPerQuarter
+        scroll(x: 0, y: 0)
+    }
+
+    private func movePlayhead(to position: Double) {
+        let x = grid.minX + layout.x((position - clip.start + clip.offset) / quarter)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        playhead.isHidden = x < grid.minX || x > bounds.width
+        playhead.frame = CGRect(x: x, y: 0, width: 1, height: bounds.height)
+        CATransaction.commit()
+    }
+
+    /// From the view to the layout and back.
+    private func inGrid(_ point: CGPoint) -> CGPoint { CGPoint(x: point.x - grid.minX, y: point.y - grid.minY + top) }
+    private func frame(_ note: Note) -> CGRect { layout.frame(note).offsetBy(dx: grid.minX, dy: grid.minY - top) }
+
+    // MARK: Drawing
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor(Theme.background).setFill()
+        bounds.fill()
+        NSGraphicsContext.saveGraphicsState()
+        grid.union(CGRect(x: grid.minX, y: 0, width: grid.width, height: bounds.height)).clip()
+        drawRows()
+        drawLines()
+        drawVelocities()
+        NSGraphicsContext.saveGraphicsState()
+        grid.clip()
+        for note in notes { draw(note) }
+        if case .select(let from, _, let to) = drag {
+            let area = CGRect(x: min(from.x, to.x), y: min(from.y, to.y), width: abs(from.x - to.x), height: abs(from.y - to.y))
+                .offsetBy(dx: grid.minX, dy: grid.minY - top)
+            NSColor(Theme.silver).withAlphaComponent(0.15).setFill()
+            area.fill()
+            NSColor(Theme.silver).setStroke()
+            NSBezierPath(rect: area.insetBy(dx: 0.5, dy: 0.5)).stroke()
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        // What is outside of the clip is not heard.
+        NSColor.black.withAlphaComponent(0.45).setFill()
+        let (from, to) = (grid.minX + layout.x(first), grid.minX + layout.x(last))
+        if from > grid.minX { CGRect(x: grid.minX, y: 0, width: from - grid.minX, height: bounds.height).fill(using: .sourceOver) }
+        if to < bounds.maxX { CGRect(x: to, y: 0, width: bounds.maxX - to, height: bounds.height).fill(using: .sourceOver) }
+        NSGraphicsContext.restoreGraphicsState()
+        drawKeys()
+    }
+
+    private var visiblePitches: ClosedRange<Int> { layout.pitch(top + grid.height)...layout.pitch(top) }
+
+    private func drawRows() {
+        for pitch in visiblePitches {
+            let row = CGRect(x: grid.minX, y: grid.minY + layout.y(pitch) - top, width: grid.width, height: layout.rowHeight).intersection(grid)
+            if !Note.isBlack(pitch) {
+                NSColor.white.withAlphaComponent(0.045).setFill()
+                row.fill(using: .sourceOver)
+            }
+            if pitch % 12 == 0 {
+                NSColor.white.withAlphaComponent(0.12).setFill()
+                CGRect(x: row.minX, y: row.maxY - 1, width: row.width, height: 1).fill(using: .sourceOver)
+            }
+        }
+    }
+
+    private func drawLines() {
+        let bar = tempo.bar / quarter, beat = tempo.beat / quarter
+        var step = step ?? beat
+        while step * layout.pointsPerQuarter < 7 { step = step < beat ? beat : step < bar ? bar : step * 2 }
+        var line = ((layout.first - origin) / step).rounded(.up)
+        let end = layout.time(grid.width)
+        while origin + line * step <= end {
+            // From the beginning of the song.
+            let time = line * step
+            let x = grid.minX + layout.x(origin + time)
+            let isBar = abs((time / bar).rounded() * bar - time) < 1e-6, isBeat = abs((time / beat).rounded() * beat - time) < 1e-6
+            NSColor.white.withAlphaComponent(isBar ? 0.28 : isBeat ? 0.13 : 0.06).setFill()
+            CGRect(x: x, y: isBar ? 0 : grid.minY, width: 1, height: bounds.height).fill(using: .sourceOver)
+            if isBar, time >= -1e-6 {
+                text(String(Int((time / bar).rounded()) + 1), at: CGPoint(x: x + 4, y: 3), size: 9.5, color: .secondaryLabelColor)
+            }
+            line += 1
+        }
+        NSColor.white.withAlphaComponent(0.15).setFill()
+        CGRect(x: grid.minX, y: grid.maxY, width: grid.width, height: 1).fill(using: .sourceOver)
+        CGRect(x: grid.minX, y: grid.minY, width: grid.width, height: 1).fill(using: .sourceOver)
+    }
+
+    private func draw(_ note: Note) {
+        let frame = frame(note)
+        guard frame.intersects(grid) else { return }
+        let chosen = selected.contains(note.id)
+        let shape = NSBezierPath(roundedRect: frame.insetBy(dx: 0.5, dy: 0.5), xRadius: 2.5, yRadius: 2.5)
+        let strength = 0.45 + 0.55 * Double(note.velocity) / 127
+        (chosen ? NSColor(Theme.loop) : NSColor(Theme.silver)).withAlphaComponent(strength).setFill()
+        shape.fill()
+        (chosen ? NSColor.white : NSColor.black.withAlphaComponent(0.5)).setStroke()
+        shape.stroke()
+        if frame.width > 30, layout.rowHeight >= 12 {
+            text(Note.name(of: note.pitch), at: CGPoint(x: frame.minX + 4, y: frame.minY), size: 9, color: .black)
+        }
+    }
+
+    private func drawVelocities() {
+        for note in notes {
+            let x = frame(note).minX
+            guard x >= grid.minX - 4, x <= grid.maxX else { continue }
+            let height = (Self.velocityHeight - 8) * Double(note.velocity) / 127
+            (selected.contains(note.id) ? NSColor(Theme.loop) : NSColor(Theme.silver)).withAlphaComponent(0.8).setFill()
+            CGRect(x: x, y: bounds.maxY - height, width: 2, height: height).fill()
+            NSBezierPath(ovalIn: CGRect(x: x - 2, y: bounds.maxY - height - 3, width: 6, height: 6)).fill()
+        }
+    }
+
+    private func drawKeys() {
+        NSColor(Theme.panel).setFill()
+        CGRect(x: 0, y: 0, width: Self.keysWidth, height: bounds.height).fill()
+        text(L("Vuruş gücü"), at: CGPoint(x: 6, y: grid.maxY + 6), size: 9.5, color: .secondaryLabelColor)
+        NSGraphicsContext.saveGraphicsState()
+        CGRect(x: 0, y: grid.minY, width: Self.keysWidth, height: grid.height).clip()
+        for pitch in visiblePitches {
+            let key = CGRect(x: 0, y: grid.minY + layout.y(pitch) - top, width: Self.keysWidth - 1, height: layout.rowHeight)
+            let black = Note.isBlack(pitch)
+            (sounding == pitch ? NSColor(Theme.loop) : black ? NSColor(white: 0.12, alpha: 1) : NSColor(white: 0.86, alpha: 1)).setFill()
+            key.insetBy(dx: 0, dy: 0.5).fill()
+            if pitch % 12 == 0 { text(Note.name(of: pitch), at: CGPoint(x: Self.keysWidth - 24, y: key.minY), size: 9, color: .darkGray) }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+    }
+
+    private func text(_ string: String, at point: CGPoint, size: Double, color: NSColor) {
+        (string as NSString).draw(at: point, withAttributes: [.font: NSFont.systemFont(ofSize: size), .foregroundColor: color])
+    }
+
+    // MARK: Mouse
+
+    override func mouseDown(with event: NSEvent) {
+        window?.makeFirstResponder(self)
+        let place = convert(event.locationInWindow, from: nil), point = inGrid(place)
+        let adding = !event.modifierFlags.isDisjoint(with: [.shift, .command])
+        if place.x < grid.minX {
+            drag = .keys
+            if grid.minY <= place.y, place.y < grid.maxY { play(layout.pitch(point.y)) }
+        } else if place.y < grid.minY {
+            session.seekSnapping(to: clip.start - clip.offset + layout.time(point.x) * quarter)
+        } else if place.y >= grid.maxY {
+            guard let near = notes.min(by: { abs(layout.x($0.start) - point.x) < abs(layout.x($1.start) - point.x) }),
+                  abs(layout.x(near.start) - point.x) < 12 else { return }
+            if !selected.contains(near.id) { select([near.id]) }
+            drag = .velocity(selected, from: place)
+        } else if let (note, part) = layout.hit(notes, point) {
+            if event.clickCount == 2, !adding { return remove(note) }
+            if adding, selected.contains(note.id) {
+                return select(selected.subtracting([note.id]))
+            }
+            if !selected.contains(note.id) { select(adding ? selected.union([note.id]) : [note.id]) }
+            play(note.pitch, velocity: note.velocity)
+            drag = part == .end ? .lengthen(note, from: point) : .move(note, from: point)
+        } else if event.clickCount == 2 {
+            add(at: point)
+        } else {
+            if !adding { select([]) }
+            drag = .select(from: point, before: adding ? selected : [], to: point)
+        }
+    }
+
+    private func add(at point: CGPoint) {
+        let time = layout.time(point.x)
+        let start = max(first, step.map { origin + ((time - origin) / $0 + 1e-6).rounded(.down) * $0 } ?? time)
+        let note = Note(start: start, length: newLength, pitch: layout.pitch(point.y))
+        preview = clip.notes + [note]
+        select([note.id])
+        play(note.pitch, velocity: note.velocity)
+        drag = .add(note)
+        needsDisplay = true
+    }
+
+    private func remove(_ note: Note) {
+        (preview, drag) = (nil, nil)
+        select([])
+        session.changeNotes { notes in notes.filter { $0.id != note.id } }
+    }
+
+    /// The nearest line, or the time itself while ⌘ is held.
+    private func snapped(_ time: Double, _ event: NSEvent) -> Double {
+        guard let step, !event.modifierFlags.contains(.command) else { return time }
+        return origin + ((time - origin) / step).rounded() * step
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        let place = convert(event.locationInWindow, from: nil), point = inGrid(place)
+        switch drag {
+        case .keys:
+            if grid.minY <= place.y, place.y < grid.maxY, layout.pitch(point.y) != sounding { play(layout.pitch(point.y)) }
+        case .select(let from, let before, _):
+            drag = .select(from: from, before: before, to: point)
+            let area = CGRect(x: min(from.x, point.x), y: min(from.y, point.y), width: max(1, abs(from.x - point.x)), height: max(1, abs(from.y - point.y)))
+            select(before.union(layout.notes(clip.notes, in: area)))
+        case .move(let note, let from):
+            guard preview != nil || hypot(point.x - from.x, point.y - from.y) > 3 else { return }
+            let sideways = (point.x - from.x) / layout.pointsPerQuarter
+            // Not a hair to the side when it only goes up or down.
+            let quarters = abs(point.x - from.x) < 4 ? 0 : snapped(note.start + sideways, event) - note.start
+            preview = NoteEditing.moved(clip.notes, selected, by: quarters, semitones: layout.pitch(point.y) - note.pitch, first: first)
+            if let now = preview?.first(where: { $0.id == note.id }), now.pitch != sounding { play(now.pitch, velocity: note.velocity) }
+        case .lengthen(let note, let from):
+            let end = snapped(note.end + (point.x - from.x) / layout.pointsPerQuarter, event)
+            preview = NoteEditing.lengthened(clip.notes, selected, by: max(end, note.start + (step ?? Note.shortest)) - note.end)
+        case .add(let note):
+            let end = snapped(layout.time(point.x), event)
+            // Only a clear drag makes it longer or shorter than the last one.
+            if abs(layout.x(end) - layout.x(note.start)) > 4, point.x > layout.x(note.start) + 4 {
+                var note = note
+                note.length = max(end - note.start, step ?? Note.shortest)
+                preview = clip.notes + [note]
+            }
+        case .velocity(let ids, let from):
+            preview = NoteEditing.louder(clip.notes, ids, by: Int((from.y - place.y) / (Self.velocityHeight - 8) * 127))
+        case nil: return
+        }
+        needsDisplay = true
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        stopSound()
+        if let preview {
+            if case .lengthen(let note, _) = drag { newLength = preview.first { $0.id == note.id }?.length ?? newLength }
+            if case .add(let note) = drag { newLength = preview.first { $0.id == note.id }?.length ?? newLength }
+            if preview != clip.notes {
+                clip.notes = preview // until the project comes back with it
+                session.changeNotes { _ in preview }
+            }
+        }
+        (preview, drag) = (nil, nil)
+        needsDisplay = true
+    }
+
+    private func select(_ ids: Set<UUID>) {
+        selected = ids
+        if session.selectedNotes != ids {
+            if !session.selection.isEmpty { session.selection = [] }
+            session.selectedNotes = ids
+        }
+        needsDisplay = true
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseMoved, .cursorUpdate, .activeInKeyWindow, .inVisibleRect], owner: self))
+    }
+
+    override func cursorUpdate(with event: NSEvent) { mouseMoved(with: event) }
+
+    override func mouseMoved(with event: NSEvent) {
+        let place = convert(event.locationInWindow, from: nil)
+        let atEnd = grid.contains(place) && layout.hit(notes, inGrid(place))?.part == .end
+        (atEnd ? NSCursor.resizeLeftRight : place.y >= grid.maxY && place.x >= grid.minX ? .resizeUpDown : .arrow).set()
+    }
+
+    override func scrollWheel(with event: NSEvent) {
+        let factor = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
+        if event.modifierFlags.contains(.command) {
+            zoom(by: exp(event.scrollingDeltaY * factor / 200), at: convert(event.locationInWindow, from: nil).x)
+        } else {
+            scroll(x: -event.scrollingDeltaX * factor, y: -event.scrollingDeltaY * factor)
+        }
+    }
+
+    override func magnify(with event: NSEvent) {
+        zoom(by: 1 + event.magnification, at: convert(event.locationInWindow, from: nil).x)
+    }
+
+    // MARK: Keys
+
+    override func selectAll(_ sender: Any?) { select(Set(clip.notes.map(\.id))) }
+
+    override func keyDown(with event: NSEvent) {
+        guard !selected.isEmpty, let key = event.specialKey else {
+            if event.keyCode == 53 { session.edit(nil) } else { super.keyDown(with: event) }
+            return
+        }
+        let octave = event.modifierFlags.contains(.shift) ? 12 : 1
+        let step = step ?? 0.25
+        switch key {
+        case .upArrow: session.transposeNotes(by: octave)
+        case .downArrow: session.transposeNotes(by: -octave)
+        case .leftArrow, .rightArrow:
+            let distance = key == .leftArrow ? -step : step
+            session.changeNotes { NoteEditing.moved($0, selected, by: distance, semitones: 0, first: first) }
+        default: super.keyDown(with: event)
+        }
+    }
+
+    // MARK: Sound
+
+    private func play(_ pitch: Int, velocity: Int = 100) {
+        stopSound()
+        sounding = pitch
+        session.engine.playNote(pitch, velocity: velocity, on: track)
+        needsDisplay = true
+    }
+
+    private func stopSound() {
+        guard let pitch = sounding else { return }
+        sounding = nil
+        session.engine.playNote(pitch, velocity: 0, on: track)
+        needsDisplay = true
+    }
+}
+
+// MARK: - Instruments
+
+/// The instruments, by maker; those of General MIDI in a menu of their own.
+struct InstrumentList: View {
+    let instruments: [Plugin]
+    let choose: (Plugin) -> Void
+    private static let general = "General MIDI/"
+
+    var body: some View {
+        let groups = Plugin.groups(instruments)
+        ForEach(groups.first { $0.maker == "Gümüşay" }?.plugins ?? [], id: \.plugin, content: button)
+        Divider()
+        let general = groups.filter { $0.maker.hasPrefix(Self.general) }
+        if !general.isEmpty {
+            Menu("General MIDI") {
+                ForEach(general, id: \.maker) { group in
+                    Menu(String(group.maker.dropFirst(Self.general.count))) { ForEach(group.plugins, id: \.plugin, content: button) }
+                }
+            }
+        }
+        ForEach(groups.filter { $0.maker != "Gümüşay" && !$0.maker.hasPrefix(Self.general) }, id: \.maker) { group in
+            Menu(group.maker.isEmpty ? L("Diğer") : group.maker) { ForEach(group.plugins, id: \.plugin, content: button) }
+        }
+    }
+
+    private func button(_ entry: Plugin.Entry) -> some View { Button(entry.title) { choose(entry.plugin) } }
+}
+
+/// Shows the instrument of a track; a menu to choose another one or to open
+/// its window.
+struct InstrumentMenu: View {
+    @EnvironmentObject private var session: Session
+    let track: Project.Track
+
+    var body: some View {
+        if let instrument = track.instrument {
+            Menu {
+                if !Plugin(identifier: instrument.plugin, name: "", maker: "").isBuiltIn {
+                    Button(L("Penceresini aç")) { session.showEffect(instrument.id) }
+                    Divider()
+                }
+                InstrumentList(instruments: session.instruments) { session.setInstrument($0, of: track.id) }
+            } label: {
+                Label(instrument.name, systemImage: "pianokeys").labelStyle(.titleAndIcon)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .help(L("Enstrümanı değiştir"))
+        }
+    }
+}

@@ -26,7 +26,7 @@ FetchContent_Declare(tracktion
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(juce tracktion)
 
-add_library(GumusayEngine STATIC src/gumusay_engine.cpp src/audio_unit_maker.cpp)
+add_library(GumusayEngine STATIC src/gumusay_engine.cpp src/instruments.cpp src/audio_unit_maker.cpp)
 target_include_directories(GumusayEngine PUBLIC include)
 target_compile_features(GumusayEngine PUBLIC cxx_std_20)
 set_target_properties(GumusayEngine PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)

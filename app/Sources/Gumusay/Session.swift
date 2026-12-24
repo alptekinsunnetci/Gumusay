@@ -672,6 +672,19 @@ final class Session: ObservableObject {
         if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
     }
 
+    /// A new track whose instrument plays the sound of a clip.
+    func makeInstrument(from id: UUID) {
+        guard let clip = project.clip(id), let file = clip.file.flatMap(project.file) else { return }
+        let part = clip.heardPart
+        let pitch = engine.pitch(of: file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound)
+        let name = "\(file.url.deletingPathExtension().lastPathComponent) · \(L("Örnekleyici"))"
+        var track: UUID?
+        change { track = $0.addSampler(from: id, name: name, instrument: L("Örnekleyici"), pitch: pitch) }
+        guard let track, let instrument = project.tracks.first(where: { $0.id == track })?.instrument else { return }
+        armOnly(track) // to play it right away
+        showEffect(instrument.id)
+    }
+
     func setInstrument(_ plugin: Plugin, of id: UUID) {
         let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         change { project in

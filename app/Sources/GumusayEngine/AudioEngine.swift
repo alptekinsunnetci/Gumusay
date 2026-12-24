@@ -226,18 +226,30 @@ public final class AudioEngine {
                 let place = chain.prefix(index).filter { !missing.contains($0) }.count
                 if gm_effect_add(engine, id, Self.name(strip.id), Int32(place), effect.plugin, state) {
                     missing.remove(effect.id)
+                    if let name = loadSample(of: effect) { failed.append(name) }
                 } else {
                     missing.insert(effect.id)
                     failed.append(effect.name)
                 }
                 gm_effect_enable(engine, id, effect.on)
             } else {
+                if loaded[effect.id]?.sample != effect.sample, let name = loadSample(of: effect) { failed.append(name) }
                 if loaded[effect.id]?.on != effect.on { gm_effect_enable(engine, id, effect.on) }
                 if loaded[effect.id]?.state != effect.state, Plugin.isOwn(effect.plugin) { gm_effect_settings(engine, id, effect.state) }
             }
         }
         return failed
     }
+
+    /// Gives the sampler its sound. Returns the name of a file that cannot be
+    /// read.
+    private func loadSample(of effect: Project.Effect) -> String? {
+        guard let sample = effect.sample, let file = project.file(sample.file) else { return nil }
+        return gm_effect_sample(engine, effect.id.uuidString, file.path, sample.offset, sample.length) ? nil : file.url.lastPathComponent
+    }
+
+    /// The note that is heard in a part of a file; 0 if there is none.
+    public func pitch(of file: URL, from start: Double, length: Double) -> Double { gm_file_pitch(engine, file.path, start, length) }
 
     /// What the engine follows now.
     private var automation: [Automated: [Automation.Point]] = [:]

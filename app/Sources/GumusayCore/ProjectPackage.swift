@@ -21,13 +21,14 @@ public enum ProjectError: LocalizedError, Equatable {
 /// read it any more.
 private struct ProjectDocument: Codable {
     /// 2 since version 0.3, for projects with instruments and notes; 3 since
-    /// version 0.8, for those with clips that play faster or higher.
-    static let currentFormat = 3
+    /// version 0.8, for those with clips that play faster or higher; 4 since
+    /// version 0.22, for those with a sampler.
+    static let currentFormat = 4
     var format: Int
     var project: Project
 
     init(project: Project) {
-        format = project.hasStretchedClips ? 3 : project.hasNotes ? 2 : 1
+        format = project.hasSamples ? 4 : project.hasStretchedClips ? 3 : project.hasNotes ? 2 : 1
         self.project = project
     }
 

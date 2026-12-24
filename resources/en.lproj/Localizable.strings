@@ -546,3 +546,10 @@
 "Tomlar" = "Toms";
 "Ziller" = "Cymbals";
 "Akort" = "Tuning";
+
+/* The sampler */
+"Örnekleyici" = "Sampler";
+"Bu sesten enstrüman yap" = "Make an Instrument from This Sound";
+"Kök nota" = "Root Note";
+"İnce akort" = "Fine Tuning";
+"Sonuna kadar çal" = "Play to the End";

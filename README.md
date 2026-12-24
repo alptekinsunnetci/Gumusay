@@ -81,6 +81,8 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 **Shape the Sound…** in the menu of the instrument opens its settings. A synthesizer can get brighter or darker, softer or longer, with more or less chorus, delay and reverb. A drum kit has a level each for the kick, the snare, the hi-hats, the toms, the cymbals and the percussion, and a tuning, a length and a room for all of them.
 
+**Make an Instrument from This Sound** in the menu of an audio clip puts the clip on the keys: a sung note, a glass, one hit of a drum. Gümüşay hears which note it is, so that the instrument is in tune, and you can correct that and choose whether a note stops when you let go. Trim the clip to what you want to hear first. Only the first minute is used.
+
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
@@ -158,6 +160,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.19 | A grid that follows songs played without a click | Released |
 | 0.20 | Effects of its own: equalizer, compressor, gate, reverb, delay, chorus and drive | Released |
 | 0.21 | Shaping the sound of the instruments, and drums with a level for each group | Released |
+| 0.22 | An instrument from any sound | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

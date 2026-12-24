@@ -5,6 +5,7 @@
 #include "effects.h"
 #include "gumusay_engine.h"
 #include "instruments.h"
+#include "sampler.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <tracktion_engine/tracktion_engine.h>
@@ -357,6 +358,7 @@ struct GMEngine
 
         registerInstruments (engine);
         registerEffects (engine);
+        registerSampler (engine);
         listPlugins();
     }
 
@@ -1514,16 +1516,19 @@ static const String presetPrefix = "preset:";
 bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index, const char* identifier, const char* state)
 {
     const auto strip = e->strip (trackID);
-    const auto plugin = std::find_if (e->installed.begin(), e->installed.end(),
-                                      [&] (auto& p) { return p.id == String::fromUTF8 (identifier); });
-    if (strip.plugins == nullptr || plugin == e->installed.end())
+    // Without a sound it is of no use, so it is not in the list.
+    static GMEngine::Installed sampler { samplerID, "Sampler", "Gumusay", true };
+    const auto found = std::find_if (e->installed.begin(), e->installed.end(),
+                                     [&] (auto& p) { return p.id == String::fromUTF8 (identifier); });
+    auto* plugin = found != e->installed.end() ? &*found : std::strcmp (identifier, samplerID) == 0 ? &sampler : nullptr;
+    if (strip.plugins == nullptr || plugin == nullptr)
         return e->fail (String::fromUTF8 (identifier));
 
     const auto settings = String::fromUTF8 (state != nullptr ? state : "");
     const bool isGeneralMidi = plugin->id.startsWith ("GM:");
     auto tree = createEffect (plugin->id.toStdString());
     if (! tree.isValid())
-        tree = createInstrument (plugin->id.toStdString());
+        tree = plugin == &sampler ? createSampler() : createInstrument (plugin->id.toStdString());
     if (! tree.isValid()) // The others get their settings when they are there.
     {
         if (! plugin->description)
@@ -1637,6 +1642,43 @@ const char* gm_effect_state (GMEngine* e, const char* id)
     auto settings = plugin->state.createCopy();
     settings.removeProperty (te::IDs::id, nullptr); // only for this session
     return e->text (settings.toXmlString (XmlElement::TextFormat().singleLine().withoutHeader()));
+}
+
+/// A part of a file, with short fades at its ends; empty if it cannot be read.
+static std::pair<AudioBuffer<float>, double> readPart (GMEngine* e, const char* path, double start, double length)
+{
+    const File file (String::fromUTF8 (path));
+    std::unique_ptr<AudioFormatReader> reader (e->engine.getAudioFileFormatManager().readFormatManager.createReaderFor (file));
+    if (reader == nullptr || reader->sampleRate <= 0)
+        return {};
+    const auto first = jlimit ((int64) 0, reader->lengthInSamples, (int64) (start * reader->sampleRate));
+    const auto count = (int) jlimit ((int64) 0, reader->lengthInSamples - first, (int64) (jmin (length, 60.0) * reader->sampleRate));
+    if (count < 8)
+        return {};
+    AudioBuffer<float> part (jmin (2, (int) reader->numChannels), count);
+    if (! reader->read (&part, 0, count, first, true, true))
+        return {};
+    const int fade = jmin (count / 4, (int) (0.003 * reader->sampleRate));
+    if (start > 0)
+        part.applyGainRamp (0, fade, 0.0f, 1.0f);
+    part.applyGainRamp (count - fade, fade, 1.0f, 0.0f);
+    return { std::move (part), reader->sampleRate };
+}
+
+bool gm_effect_sample (GMEngine* e, const char* effect, const char* file, double start, double length)
+{
+    auto* instrument = dynamic_cast<Sampler*> (e->effect (effect));
+    auto [part, rate] = readPart (e, file, start, length);
+    if (instrument == nullptr || part.getNumSamples() == 0)
+        return e->fail (String::fromUTF8 (file));
+    instrument->setSound (std::move (part), rate);
+    return true;
+}
+
+double gm_file_pitch (GMEngine* e, const char* file, double start, double length)
+{
+    const auto [part, rate] = readPart (e, file, start, length);
+    return part.getNumSamples() > 0 ? pitchOf (part, rate) : 0.0;
 }
 
 void gm_effect_settings (GMEngine* e, const char* id, const char* state)

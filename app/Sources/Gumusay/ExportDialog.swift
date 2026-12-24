@@ -52,6 +52,7 @@ struct ExportDialog: View {
     @AppStorage("exportTarget") private var target = ""
     @State private var separate = false
     @State private var loopOnly = false
+    @State private var slowed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -69,6 +70,9 @@ struct ExportDialog: View {
             if session.loopToExport != nil {
                 Toggle(L("Yalnızca döngü"), isOn: $loopOnly)
                     .help(L("Dosya tam döngünün başında başlar ve sonunda biter."))
+            }
+            if session.practiceSpeed != 1, !separate {
+                Toggle(L("Çalışma hızında (%@)", session.practiceSpeed.formatted(.percent)), isOn: $slowed)
             }
             if separate {
                 Text(L("Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi aynı yerden başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz."))
@@ -95,7 +99,7 @@ struct ExportDialog: View {
                         if separate {
                             session.exportTracks(as: format, part: part)
                         } else {
-                            session.export(as: format, target: Mastering.Target(rawValue: target), part: part)
+                            session.export(as: format, target: Mastering.Target(rawValue: target), part: part, slowed: slowed)
                         }
                     }
                 }

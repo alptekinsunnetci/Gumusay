@@ -27,6 +27,11 @@ public struct Tempo: Codable, Hashable, Sendable {
                   unit: try values.decode(Int.self, forKey: .unit))
     }
 
+    /// The same music faster or slower, also beyond what can be set.
+    func played(at speed: Double) -> Tempo { Tempo(unchecked: bpm * speed, beats: beats, unit: unit) }
+
+    private init(unchecked bpm: Double, beats: Int, unit: Int) { (self.bpm, self.beats, self.unit) = (bpm, beats, unit) }
+
     private static func valid(_ bpm: Double) -> Double { min(max(range.lowerBound, bpm), range.upperBound) }
 
     /// In seconds.

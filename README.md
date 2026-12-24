@@ -89,6 +89,10 @@ A clip can play faster or slower without getting higher or lower, and the other 
 
 To fit a song or a loop to the project you have, choose **Find Tempo and Key…** in the menu of its clip and then **Fit the song to the project**: it takes the tempo of the project, its bars go to the grid, and if both keys are known it can move to the key of the project as well. The original file is never changed.
 
+### Practising
+
+The tortoise beside the play button plays the whole song slower, down to half its speed, and as high as before; faster works too. ⌥⌘− and ⌥⌘+ go one step. The metronome, the notes and the loop follow, so you can go through a hard passage again and again: split a song into stems, mute your own instrument, let Gümüşay find the chords, loop four bars and play along at 70 %. Your project does not change. Recordings and exports go back to the speed of the song; in the export window you can choose the practice speed instead, for a file to take along.
+
 ### Copying
 
 ⌘C, ⌘X and ⌘V work on clips and, in the piano roll, on notes. What you paste begins at the playhead, on the track of the selected clip or else where it came from, and the playhead goes on to its end, so ⌘V again puts the next copy right behind it. Clips can also go to another project: they bring their audio and their instrument along. Audio files copied in the Finder can be pasted too.
@@ -241,6 +245,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.40 | Earlier versions of a project | Released |
 | 0.41 | Export as FLAC, for a CD, or only the loop | Released |
 | 0.42 | A ducker: one track makes room for another | Released |
+| 0.43 | Practice speed: slower without a change of the pitch | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -311,6 +311,11 @@
 "Şarkıyı dışa aktar" = "Export the Song";
 "Biçim" = "Format";
 "CD için WAV" = "WAV for CD";
+"Çalışma hızı" = "Practice Speed";
+"Çalışma hızı: perdesi değişmeden yavaş çalar" = "Practice speed: plays slower without changing the pitch";
+"Çalışma hızında (%@)" = "At practice speed (%@)";
+"Daha yavaş çal" = "Play Slower";
+"Daha hızlı çal" = "Play Faster";
 "Ducker (başka kanala yer aç)" = "Ducker (make room for another track)";
 "Şu kanal duyulunca kısılsın:" = "Gets quieter under:";
 "Kanal seçin" = "Choose a Track";

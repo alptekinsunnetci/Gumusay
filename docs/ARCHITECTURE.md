@@ -116,6 +116,10 @@ A clip has a speed, a pitch and, if it follows the project, a tempo of its own; 
 
 `Stretcher` makes the files in the background, up to four at once, and stops when they are not needed any more. A clip is silent until its file is there, and an export waits for it. The files are in `~/Library/Caches/Gumusay/Stretched`, under a checksum of the original with the speed and the pitch, for a month after their last use. They are not saved with the project, since they can be made again.
 
+### Practice speed
+
+`Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.
+
 ### Recording
 
 Tracktion Engine offers every input channel and every pair as a device of its own, writes the files, and makes up for the latency. When a recording ends, `gm_takes_finish` takes the new clips out of the engine again and hands over their files, starts and lengths; the project adds them like any other change, so undo works. The files are written to `Recordings` in `~/Library/Application Support/Gumusay` and copied into the package when the project is saved.

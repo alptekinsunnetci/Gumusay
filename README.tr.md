@@ -83,6 +83,10 @@ Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de
 
 Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsünden **Tempoyu ve tonu bul…** komutunu, sonra **Şarkı projeye uysun** seçeneğini seçin: klip projenin temposunu alır, ölçüleri ızgaraya oturur; iki ton da biliniyorsa projenin tonuna da geçebilir. Özgün dosya hiç değişmez.
 
+### Yavaş çalışma
+
+Çal düğmesinin yanındaki kaplumbağa bütün şarkıyı yavaşlatır: yarı hıza kadar iner, perde aynı kalır; daha hızlı çalmak da olur. ⌥⌘− ve ⌥⌘+ bir adım değiştirir. Metronom, notalar ve döngü de uyar, böylece zor bir yeri tekrar tekrar çalışabilirsiniz: şarkıyı stem'lere ayırın, kendi enstrümanınızı susturun, akorları buldurun, dört ölçüyü döngüye alın ve %70 hızda birlikte çalın. Projeniz değişmez. Kayıt ve dışa aktarma şarkının kendi hızına döner; yanınıza alacağınız bir dosya için dışa aktarma penceresinde çalışma hızını seçebilirsiniz.
+
 ### Kopyalama
 
 ⌘C, ⌘X ve ⌘V kliplerde, piano roll'da da notalarda çalışır. Yapıştırılan, çalma çizgisinden başlar; seçili klibin kanalına, yoksa geldiği kanala gider. Çizgi sonuna ilerlediği için yeniden ⌘V bir sonraki kopyayı hemen arkasına koyar. Klipler başka bir projeye de gidebilir: seslerini ve enstrümanlarını yanlarında götürür. Finder'da kopyaladığınız ses dosyaları da yapıştırılabilir.
@@ -233,6 +237,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.40 | Projenin eski hâlleri | Yayımlandı |
 | 0.41 | FLAC, CD için WAV ve yalnızca döngüyü dışa aktarma | Yayımlandı |
 | 0.42 | Ducker: bir kanal öbürüne yer açar | Yayımlandı |
+| 0.43 | Çalışma hızı: perdesi değişmeden yavaş çalma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

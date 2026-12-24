@@ -107,6 +107,8 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 **Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix or a new part, for which you then see the usual window.
 
+![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
+
 First it shows what it understood, one line for each change. Nothing happens before you agree, and one ⌘Z takes all of it back. It does misunderstand things, so read the lines: see [how often](docs/ARCHITECTURE.md#assistant).
 
 The model is [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay downloads it once if you agree (2.3 GB) and runs it on your Mac; your request is not sent anywhere.

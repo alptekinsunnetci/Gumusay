@@ -310,10 +310,12 @@ public enum Assistant {
               let answers = try? JSONDecoder().decode([Answer].self, from: Data(text[first...last].utf8)) else { return Plan(problems: [unknown]) }
         var plan = Plan()
         let names = Names(project), levels = answers.filter { ["louder", "quieter", "set_volume"].contains($0.action) }.flatMap(\.tracks)
+        let mutes = answers.contains { ["mute", "solo"].contains($0.action) }
         for answer in answers.prefix(20) {
-            // "Open it by 3 dB" is one thing.
+            // "Open it by 3 dB" is one thing. And where others are muted, what
+            // is not muted should only stay so.
             if answer.action == "unmute", !answer.tracks.isEmpty, answer.tracks.allSatisfy({ name in
-                levels.contains(name) && !(project.tracks.first { $0.id == names.tracks.first { $0.name == name }?.id }?.mute ?? true)
+                (mutes || levels.contains(name)) && !(project.tracks.first { $0.id == names.tracks.first { $0.name == name }?.id }?.mute ?? true)
             }) { continue }
             guard let command = command(answer, project, names, &plan.problems) else { continue }
             // "Swap A and B" is one exchange, also if both are said to move.

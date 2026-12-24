@@ -61,6 +61,8 @@ final class AssistantTests: XCTestCase {
         // What is not muted gets louder, but only once.
         XCTAssertEqual(done(#"[{"do":"unmute","tracks":["Bas"]}]"#).plan.commands, [.changeLevel([ids[1]], by: 4)])
         XCTAssertEqual(done(#"[{"do":"unmute","tracks":["Bas"]},{"do":"louder","tracks":["Bas"],"db":2}]"#).plan.commands, [.changeLevel([ids[1]], by: 2)])
+        // "Mute all but the vocals" does not make them louder.
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Bas"]},{"do":"unmute","tracks":["Vokal"]}]"#).plan.commands, [.mute([ids[1]], true)])
     }
 
     func testEffects() {

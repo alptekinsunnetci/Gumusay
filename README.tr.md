@@ -101,6 +101,8 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 **Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi veya yeni bir partiyi de başlatır; onlar için alıştığınız pencere açılır.
 
+![Asistan bir şeyi değiştirmeden önce ne anladığını gösteriyor](docs/images/assistant-tr.png)
+
 Önce ne anladığını satır satır gösterir. Siz onaylamadan bir şey değişmez, tek ⌘Z hepsini geri alır. Yanlış anladığı olur, o yüzden satırları okuyun: [ne sıklıkta olduğu](docs/ARCHITECTURE.md#assistant) ölçüldü.
 
 Model [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay onu onayınızla bir kez indirir (2,3 GB) ve Mac'inizde çalıştırır; isteğiniz hiçbir yere gönderilmez.

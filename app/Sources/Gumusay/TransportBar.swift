@@ -140,13 +140,18 @@ private struct TempoField: View {
             .focused($isFocused)
             .onAppear { text = shown }
             .onChange(of: text) {
-                if isFocused, let typed, Tempo.range.contains(typed), text != shown { set(typed) }
+                guard isFocused else {
+                    if text != shown { text = shown }
+                    return
+                }
+                if let typed, Tempo.range.contains(typed), text != shown { set(typed) }
             }
             .onChange(of: bpm) { if typed != bpm { text = shown } }
             .onChange(of: isFocused) { if !isFocused { text = shown } }
             .onSubmit {
                 if let typed, text != shown { set(typed) }
-                text = shown
+                // Or Escape would bring back what it was before Return.
+                isFocused = false
             }
     }
 }

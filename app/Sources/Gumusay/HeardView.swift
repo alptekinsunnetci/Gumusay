@@ -29,6 +29,7 @@ struct HeardDialog: View {
     @State private var aligning: Bool
     @State private var fits = false
     @State private var transposes = true
+    @State private var withChords = true
 
     init(heard: Session.Heard) {
         self.heard = heard
@@ -65,6 +66,9 @@ struct HeardDialog: View {
                 if heard.song.tempo != nil {
                     Toggle(L("Sesi kaydır, ölçüleri ızgaraya otursun"), isOn: $aligning)
                 }
+                if !heard.song.chords.isEmpty {
+                    Toggle(L("Duyulan akorları cetvelin üstüne yaz"), isOn: $withChords)
+                }
             }
             Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
@@ -73,9 +77,9 @@ struct HeardDialog: View {
                 Button(fits ? L("Şarkıyı uydur") : L("Projede kullan")) {
                     dismiss()
                     if fits {
-                        session.fit(heard, bpm: bpm, semitones: transposes ? semitones ?? 0 : 0, aligning: aligning)
+                        session.fit(heard, bpm: bpm, semitones: transposes ? semitones ?? 0 : 0, aligning: aligning, withChords: withChords)
                     } else {
-                        session.use(heard, bpm: bpm, key: key, aligning: aligning)
+                        session.use(heard, bpm: bpm, key: key, aligning: aligning, withChords: withChords)
                     }
                 }
                 .keyboardShortcut(.defaultAction)

@@ -126,6 +126,12 @@ extension Project {
         moveClips(ids, by: shift, tracks: 0)
     }
 
+    /// Those that were heard in a clip when it had another speed.
+    public mutating func setChords(_ heard: HeardSong, ofClip id: UUID, atSpeed speed: Double, semitones: Double) {
+        guard let clip = clip(id), speed > 0 else { return }
+        setChords(heard.stretched(Stretch(speed: clip.speed / speed, pitch: semitones)).chords, ofClip: id)
+    }
+
     /// A clip as it is when its end is pulled to a time without cutting
     /// anything: the same sound in more or less time.
     public func stretched(_ clip: Clip, toEnd time: Double) -> Clip {
@@ -152,6 +158,7 @@ extension HeardSong {
         song.tempo?.bpm *= stretch.speed
         song.tempo?.firstBar /= stretch.speed
         song.key = key?.transposed(by: Int(stretch.pitch.rounded()))
+        song.chords = chords.map { HeardChord(time: $0.time / stretch.speed, chord: $0.chord?.transposed(by: Int(stretch.pitch.rounded()))) }
         return song
     }
 }

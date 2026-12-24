@@ -313,6 +313,23 @@ undo
 undo
 expect "undo the sections" "$EDITED"
 
+# The chords of the pad, which has no thirds: the key says which they are.
+chords() { soon "$1" has_chords "$2"; }
+has_chords() { same "$1" "$(chords_in "$PROJECT/project.json")"; }
+chords_in() {
+	python3 - "$1" <<'END'
+import json, sys
+print(" ".join(f"{c.get('chord', '-')} {round(c['start'], 1):g}" for c in json.load(open(sys.argv[1]))["project"]["chords"]))
+END
+}
+ui click 450 390
+ui key 40 command shift
+chords "find the chords" "Am 0 F 2 C 4.7 G 6 Am 8 F 10 C 12.7 G 14"
+screencapture -x "$OUT/chords-en.png"
+undo
+chords "undo the chords" ""
+expect "the song is as it was" "$EDITED"
+
 ui key 7
 ui key 11 command option
 sleep 1

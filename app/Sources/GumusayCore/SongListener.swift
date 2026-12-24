@@ -20,11 +20,13 @@ public struct HeardTempo: Equatable, Sendable {
 public struct HeardSong: Equatable, Sendable {
     public var tempo: HeardTempo?
     public var key: Key?
+    /// In order; empty if none is heard.
+    public var chords: [HeardChord]
 
-    public init(tempo: HeardTempo?, key: Key?) { (self.tempo, self.key) = (tempo, key) }
+    public init(tempo: HeardTempo?, key: Key?, chords: [HeardChord] = []) { (self.tempo, self.key, self.chords) = (tempo, key, chords) }
 }
 
-/// Listens to a song for its tempo and its key.
+/// Listens to a song for its tempo, its key and its chords.
 ///
 /// The tempo comes from how suddenly the sound changes: how well these changes
 /// repeat after a beat, and after several, says how long a beat is, and the
@@ -175,14 +177,17 @@ public struct SongListener {
 
     // MARK: - The result
 
-    /// `beats` is how many of them a bar has.
-    public mutating func result(beats: Int = 4) -> HeardSong {
+    /// `beats` is how many of them a bar has. With a `grid` that is known the
+    /// chords change on its beats, and not on those that are heard.
+    public mutating func result(beats: Int = 4, grid: HeardTempo? = nil) -> HeardSong {
         // What the windows need after the end.
         let seconds = Double(length) / (rate * Double(factor))
         input.append(contentsOf: [Float](repeating: 0, count: (Self.toneSize + Self.toneStep) * factor))
         reduce()
         moments = min(moments, Int(seconds * Self.pace) + 1)
-        return HeardSong(tempo: tempo(beats: max(1, beats), seconds: seconds), key: key())
+        let tempo = tempo(beats: max(1, beats), seconds: seconds)
+        let key = key()
+        return HeardSong(tempo: tempo, key: key, chords: chords(grid ?? tempo, key, beats: max(1, beats), seconds: seconds))
     }
 
     struct Rhythm {
@@ -413,6 +418,10 @@ public struct SongListener {
 
     /// The twelve notes of the whole song.
     func notes() -> [Double]? {
+        bins().map { bins in Self.twelve(bins.map(Float.init), tuning: Self.tuning(bins)) }
+    }
+
+    private func bins() -> [Double]? {
         let size = 12 * Self.fine, frames = chroma.count / size
         var sum = [Double](repeating: 0, count: size)
         for frame in 0..<frames {
@@ -424,16 +433,52 @@ public struct SongListener {
             }
         }
         guard sum.contains(where: { $0 > 0 }) else { return nil }
-        // The tuning is where most of the tones are.
-        let tuning = (-1...1).max { a, b in
-            func inTune(_ shift: Int) -> Double { stride(from: 0, to: size, by: Self.fine).reduce(0) { $0 + sum[($1 + shift + size) % size] } }
+        return sum
+    }
+
+    /// Where between the bins most of the tones are.
+    private static func tuning(_ bins: [Double]) -> Int {
+        (-1...1).max { a, b in
+            func inTune(_ shift: Int) -> Double { stride(from: 0, to: bins.count, by: fine).reduce(0) { $0 + bins[($1 + shift + bins.count) % bins.count] } }
             return inTune(a) < inTune(b)
         }!
+    }
+
+    private static func twelve(_ bins: some RandomAccessCollection<Float>, tuning: Int) -> [Double] {
+        let bins = Array(bins), size = bins.count
         return (0..<12).map { (note: Int) -> Double in
-            let middle = note * Self.fine + tuning + size
-            return sum[(middle - 1) % size] + sum[middle % size] + sum[(middle + 1) % size]
+            let middle = note * fine + tuning + size
+            return Double(bins[(middle - 1) % size]) + Double(bins[middle % size]) + Double(bins[(middle + 1) % size])
         }
     }
+
+    // MARK: - Chords
+
+    /// One for each beat, or for each half a second in a song without a beat.
+    private func chords(_ tempo: HeardTempo?, _ key: Key?, beats: Int, seconds: Double) -> [HeardChord] {
+        guard let bins = bins() else { return [] }
+        let tuning = Self.tuning(bins), size = 12 * Self.fine, step = Double(Self.toneStep) / rate
+        let frames = min(chroma.count / size, Int(seconds / step) + 1)
+        // Loud tones count more, but not as much as they are louder.
+        func notes(_ values: [Float]) -> [[Double]] {
+            (0..<frames).map { Self.twelve(values[$0 * size..<($0 + 1) * size], tuning: tuning).map { $0.squareRoot() } }
+        }
+        let (all, low) = (notes(chroma), notes(bass))
+        let beat = tempo.map { 60 / $0.bpm } ?? 0.5, first = tempo?.firstBar ?? 0
+        let numbers = Int((-first / beat).rounded(.up))...max(0, Int(((seconds - first) / beat - 0.1).rounded(.down)))
+        // What is before the first beat belongs to it.
+        let times = numbers.map { $0 == numbers.lowerBound ? 0 : first + Double($0) * beat }
+        let parts = zip(numbers, times).map { number, time -> ChordFinder.Beat in
+            let end = first + Double(number + 1) * beat
+            let from = Int(((time + 0.03) / step).rounded(.up)), to = min(frames, Int((end / step).rounded(.up)))
+            let own = from < to ? from..<to : { $0..<$0 + 1 }(min(frames - 1, Int(((time + end) / 2 / step).rounded())))
+            func sum(_ values: [[Double]]) -> [Double] { (0..<12).map { note in own.reduce(0) { $0 + values[$1][note] } / Double(own.count) } }
+            return .init(all: sum(all), bass: sum(low), beginsBar: tempo != nil && number % beats == 0)
+        }
+        return ChordFinder.changes(ChordFinder.chords(of: parts, key: key), at: times)
+    }
+
+    // MARK: - The key from the notes
 
     private func key() -> Key? {
         guard let notes = notes() else { return nil }

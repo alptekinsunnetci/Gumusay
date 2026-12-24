@@ -18,6 +18,7 @@ enum Theme {
     static let rulerHeight = 40.0
     static let loopHeight = 14.0
     static let sectionHeight = 18.0
+    static let chordHeight = 18.0
     /// Of the sections of a song; those with the same name have the same one.
     static let sections = [(0.58, 0.45), (0.09, 0.6), (0.78, 0.4), (0.42, 0.4), (0.97, 0.45), (0.5, 0.15)].map { Color(hue: $0, saturation: $1, brightness: 0.62) }
 }
@@ -94,6 +95,7 @@ struct ArrangeView: View {
             if let track = session.project.strips.first(where: { $0.id == id }) { newName = track.name }
         }
         .modifier(SectionNaming())
+        .modifier(ChordNaming())
         .navigationTitle(session.name)
         .navigationSubtitle(session.isEdited ? L("Kaydedilmedi") : "")
     }

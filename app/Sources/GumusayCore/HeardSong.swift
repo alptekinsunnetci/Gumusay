@@ -6,7 +6,7 @@ import AVFoundation
 extension HeardSong {
     /// Listens to a part of an audio file; times are from its beginning on.
     /// Takes a moment, so not on the main thread.
-    public init(file: URL, from start: Double = 0, length: Double = .infinity, beats: Int = 4) throws {
+    public init(file: URL, from start: Double = 0, length: Double = .infinity, beats: Int = 4, grid: HeardTempo? = nil) throws {
         let audio = try AVAudioFile(forReading: file)
         let format = audio.processingFormat, rate = format.sampleRate
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 1 << 16) else { throw CocoaError(.fileReadCorruptFile) }
@@ -24,6 +24,6 @@ extension HeardSong {
                 return sum / Float(count)
             })
         }
-        self = listener.result(beats: beats)
+        self = listener.result(beats: beats, grid: grid)
     }
 }

@@ -102,7 +102,7 @@ private final class Download: NSObject, URLSessionDataDelegate, @unchecked Senda
                 // Only a connection that brought nothing counts.
                 attempts = written > before ? 0 : attempts + 1
                 if attempts == 5 { throw error }
-                try await Task.sleep(for: .seconds(2))
+                try await Task.sleep(for: .seconds(1 << max(1, attempts)))
             }
         }
     }
@@ -131,7 +131,7 @@ private final class Download: NSObject, URLSessionDataDelegate, @unchecked Senda
 
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse) async -> URLSession.ResponseDisposition {
         do {
-            switch (response as? HTTPURLResponse)?.statusCode {
+            switch try status(of: response) {
             case 206: break
             case 200: try handle?.truncate(atOffset: 0); written = 0
             default: throw Problem("the server does not have the model")
@@ -163,4 +163,25 @@ private final class Download: NSObject, URLSessionDataDelegate, @unchecked Senda
             waiting?.resume(with: written == size ? .success(()) : .failure(URLError(.networkConnectionLost)))
         }
     }
+}
+
+/// What a server answers. One that is busy counts as one that cannot be
+/// reached now, so that it is asked again.
+func status(of response: URLResponse) throws -> Int? {
+    let status = (response as? HTTPURLResponse)?.statusCode
+    if let status, status == 429 || status >= 500 { throw URLError(.resourceUnavailable) }
+    return status
+}
+
+/// Tries something again if the network or the server fails, up to five times
+/// and after longer and longer waits.
+func patiently<Result>(_ body: () async throws -> Result) async throws -> Result {
+    for attempt in 1..<5 {
+        do {
+            return try await body()
+        } catch let error as URLError where error.code != .cancelled {
+            try await Task.sleep(for: .seconds(1 << attempt))
+        }
+    }
+    return try await body()
 }

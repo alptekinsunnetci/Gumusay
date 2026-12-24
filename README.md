@@ -61,6 +61,10 @@ To fit a song or a loop to the project you have, choose **Find Tempo and Key…*
 
 ⌘C, ⌘X and ⌘V work on clips and, in the piano roll, on notes. What you paste begins at the playhead, on the track of the selected clip or else where it came from, and the playhead goes on to its end, so ⌘V again puts the next copy right behind it. Clips can also go to another project: they bring their audio and their instrument along. Audio files copied in the Finder can be pasted too.
 
+### Chords
+
+**Chord > Find the Chords** (⇧⌘K) listens to a song, or reads the notes you selected, and writes the chords over the ruler. It is right most of the time, not always: double-click a chord to type another one, or drag it to where it begins. **Add a Track That Plays the Chords** then lets an instrument of your choice play them.
+
 ### Sections
 
 Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a section at the playhead, and its name is a double click away. From then on you can work with whole sections. Repeat the chorus (⇧⌘D), let two sections change places, or delete one, always with the clips, notes and automation of all tracks. A click on a section goes there, and **Loop the Section** also makes it the passage that the AI writes its next part for. Sections go to other programs in DAWproject and MIDI files, and come from there.
@@ -141,6 +145,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.14 | Plug-ins with their settings, and stretched loops, in DAWproject files | Released |
 | 0.15 | Recording round after round in a loop, and choosing the best take of each line | Released |
 | 0.16 | What the AI tried as takes, and seams without clicks | Released |
+| 0.17 | The chords of a song, found, corrected and played | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

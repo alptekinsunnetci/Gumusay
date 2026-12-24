@@ -143,7 +143,7 @@ If the project has a makam, its notes get the signs that scores of Turkish music
 
 ### Lyric videos
 
-**File > Lyric Video…** (⇧⌘E) makes an MP4 file for YouTube, Instagram or an evening of karaoke: the lyrics line by line, and each word fills with colour while it is sung. After a pause three dots count until the voice comes in. Choose 16:9, square or 9:16, colours or a picture of your own behind the words, and whether the chords are shown. If the voice has a track of its own, after **Separate into Stems…** for example, the video can go without it, so that others sing. Mind the rights of a song that is not yours.
+**File > Lyric Video…** (⇧⌘E) makes an MP4 file for YouTube, Instagram or an evening of karaoke: the lyrics line by line, and each word fills with colour while it is sung. After a pause three dots count until the voice comes in. Choose 16:9, square or 9:16, colours or a picture of your own behind the words, and whether the chords are shown. If the voice has a track of its own, after **Split into Stems…** for example, the video can go without it, so that others sing. Mind the rights of a song that is not yours.
 
 ![A lyric video](docs/images/video-en.png)
 

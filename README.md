@@ -61,6 +61,12 @@ The corrected voice keeps its color, its length and its breaths. It becomes one 
 
 Select the clips of several microphones or instruments that were played together, and they are moved together, so that the microphones stay in phase. The recording has to be in the tempo of the project: if you played without a click, let the grid follow the song first. Soft sounds without clear hits, such as strings, are not what this is for.
 
+### Less noise
+
+**Reduce Noise…** in the menu of a clip (⌥⌘G) makes hiss, a fan or the hum of the mains quieter that is all through a recording. Gümüşay learns the noise from the quietest moments, says how loud it is, and you choose by how much it goes down, from 6 to 30 dB. If a second of silence was recorded before the first note, the noise is learned best. The original stays in the clip as a take.
+
+It is for noise that stays the same. A door, a cough, the neighbor's dog and the echo of the room stay. The more you take away, the more the sound itself can change, so listen to both takes.
+
 ## Tempo and loops
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
@@ -199,6 +205,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.28 | Drums and guitars in time | Released |
 | 0.29 | Harmony voices from your own voice | Released |
 | 0.30 | The assistant corrects pitch and timing, and adds harmony voices | Released |
+| 0.31 | Less noise in recordings | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

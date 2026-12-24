@@ -128,6 +128,8 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
+            Button(L("Gürültüyü azalt…")) { if let clip = session.selectedAudioClip { session.askNoise(for: clip) } }.keyboardShortcut("g", modifiers: [.command, .option])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Perdeyi düzelt…")) { if let clip = session.selectedAudioClip { session.askTuning(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("İkinci ses ekle…")) { if let clip = session.selectedAudioClip { session.askHarmony(for: clip) } }.keyboardShortcut("h", modifiers: [.command, .shift])
@@ -244,6 +246,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let option = arguments.first(where: { $0.hasPrefix("--harmony") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askHarmony(for: song.id, asking: option != "--harmony=now")
+            }
+            if let option = arguments.first(where: { $0.hasPrefix("--noise") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askNoise(for: song.id, asking: option != "--noise=now")
             }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }

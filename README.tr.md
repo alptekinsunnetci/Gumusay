@@ -55,6 +55,12 @@ Klip menüsündeki **Zamanlamayı düzelt…** (⇧⌥⌘U) davulun, gitarın ve
 
 Birlikte çalınmış birkaç mikrofonun veya enstrümanın kliplerini seçerseniz hepsi birlikte kayar, mikrofonların fazı bozulmaz. Kayıt projenin temposunda olmalıdır; metronomsuz çaldıysanız önce ızgaranın şarkıyı izlemesini sağlayın. Yaylılar gibi belirgin vuruşu olmayan sesler için değildir.
 
+### Daha az gürültü
+
+Klip menüsündeki **Gürültüyü azalt…** (⌥⌘G) kaydın tamamında süren hışırtıyı, fan sesini veya şebeke uğultusunu azaltır. Gümüşay gürültüyü en sessiz anlardan öğrenir, ne kadar yüksek olduğunu söyler; ne kadar azalacağını 6 ile 30 dB arasında siz seçersiniz. İlk notadan önce bir saniye sessizlik kaydedildiyse gürültü en iyi öyle öğrenilir. Özgün kayıt klipte bir kayıt olarak durur.
+
+Hep aynı kalan gürültü içindir. Kapı sesi, öksürük, komşunun köpeği ve odanın yankısı kalır. Ne kadar çok azaltırsanız sesin kendisi de o kadar değişebilir; iki kaydı da dinleyip karşılaştırın.
+
 ## Tempo ve döngü
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
@@ -191,6 +197,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.28 | Davullar ve gitarlar zamanında | Yayımlandı |
 | 0.29 | Kendi sesinizden ikinci sesler | Yayımlandı |
 | 0.30 | Asistan perdeyi ve zamanlamayı düzeltir, ikinci ses ekler | Yayımlandı |
+| 0.31 | Kayıtlarda daha az gürültü | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -550,6 +550,34 @@ struct FFT {
         }
     }
 
+    /// Of values that are already in the order of `order`.
+    private func turn(_ re: UnsafeMutableBufferPointer<Float>, _ im: UnsafeMutableBufferPointer<Float>) {
+        var half = 1
+        while half < size {
+            let step = size / (2 * half)
+            for start in stride(from: 0, to: size, by: 2 * half) {
+                for index in 0..<half {
+                    let (i, j) = (start + index, start + index + half)
+                    let (c, s) = (cosines[index * step], sines[index * step])
+                    let (x, y) = (re[j] * c - im[j] * s, re[j] * s + im[j] * c)
+                    (re[j], im[j]) = (re[i] - x, im[i] - y)
+                    (re[i], im[i]) = (re[i] + x, im[i] + y)
+                }
+            }
+            half *= 2
+        }
+    }
+
+    /// The transform of complex numbers, as it is and without a window. With
+    /// `im` and `re` exchanged it is the way back, `size` times as large.
+    func transform(_ re: inout [Float], _ im: inout [Float]) {
+        for index in 0..<size where index < order[index] {
+            re.swapAt(index, order[index])
+            im.swapAt(index, order[index])
+        }
+        re.withUnsafeMutableBufferPointer { re in im.withUnsafeMutableBufferPointer { im in turn(re, im) } }
+    }
+
     /// The strength of each frequency in the windows that begin at `a` and `b`.
     func magnitudes(_ sound: UnsafeBufferPointer<Float>, _ a: Int, _ b: Int) -> ([Float], [Float]) {
         var re = [Float](repeating: 0, count: size), im = re
@@ -560,20 +588,7 @@ struct FFT {
                     re[place] = sound[a + index] * window[index]
                     im[place] = sound[b + index] * window[index]
                 }
-                var half = 1
-                while half < size {
-                    let step = size / (2 * half)
-                    for start in stride(from: 0, to: size, by: 2 * half) {
-                        for index in 0..<half {
-                            let (i, j) = (start + index, start + index + half)
-                            let (c, s) = (cosines[index * step], sines[index * step])
-                            let (x, y) = (re[j] * c - im[j] * s, re[j] * s + im[j] * c)
-                            (re[j], im[j]) = (re[i] - x, im[i] - y)
-                            (re[i], im[i]) = (re[i] + x, im[i] + y)
-                        }
-                    }
-                    half *= 2
-                }
+                turn(re, im)
             }
         }
         var first = [Float](repeating: 0, count: size / 2), second = first

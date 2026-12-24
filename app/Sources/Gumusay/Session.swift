@@ -119,6 +119,7 @@ final class Session: ObservableObject {
     @Published var askingTuning: TuningQuestion?
     @Published var askingTiming: TimingQuestion?
     @Published var askingHarmony: HarmonyQuestion?
+    @Published var askingNoise: NoiseQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
@@ -1832,6 +1833,102 @@ extension Session {
                 change { _ = $0.addVoices(sung, below: question.track, effects: effects) }
             } catch {
                 errorMessage = L("“%@” için ikinci ses yapılamadı.", question.name)
+            }
+        }
+    }
+
+    /// The noise in one or more recordings, each with its own.
+    struct NoiseQuestion: Identifiable {
+        struct Part {
+            let clip: UUID
+            let sound: LoadedSound
+            /// Where the sound begins in the file of the clip.
+            let start: Double
+            let noise: NoiseReduction
+        }
+
+        let id = UUID()
+        let name: String
+        let parts: [Part]
+        /// In dB.
+        var amount: Double
+
+        /// That of the loudest one, in dB.
+        var level: Double { parts.compactMap(\.noise.level).max() ?? 0 }
+    }
+
+    /// Listens for the noise that is all through a clip, and through those that
+    /// are selected with it.
+    func askNoise(for id: UUID, asking: Bool = true) {
+        let clips = project.clips.filter { !$0.hasNotes && ($0.id == id || selection.contains(id) && selection.contains($0.id)) }
+        guard tuning == nil, !isRecording, let row = project.trackIndex(ofClip: id) else { return NSSound.beep() }
+        let name = clips.count == 1 ? project.tracks[row].name : L("%ld klip", clips.count)
+        guard clips.reduce(0, { $0 + ($1.length + 2) * $1.speed }) <= LoadedSound.longest else {
+            errorMessage = L("Gürültü en çok 10 dakikalık kayıtta azaltılabilir. Klipleri önce bölün veya daha azını seçin.")
+            return
+        }
+        let files = clips.compactMap { clip -> (clip: UUID, url: URL, start: Double, length: Double)? in
+            guard let file = clip.file.flatMap(project.file) else { return nil }
+            let start = max(0, clip.heardPart.lowerBound - 1)
+            return (clip.id, file.url, start, min(file.length, clip.heardPart.upperBound + 1) - start)
+        }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task {
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> [NoiseQuestion.Part] in
+                try files.enumerated().map { index, file in
+                    let sound = try LoadedSound(file.url, from: file.start, length: file.length)
+                    let noise = try sound.noise { report((Double(index) + $0) / Double(files.count)) }
+                    return .init(clip: file.clip, sound: sound, start: file.start, noise: noise)
+                }
+            }.value
+            tuning = nil
+            guard let heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            // Less than this no one hears, not even in a mastered song.
+            let question = NoiseQuestion(name: name, parts: heard.filter { ($0.noise.level ?? -200) > -85 }, amount: 15)
+            guard !question.parts.isEmpty else {
+                errorMessage = L("“%@” içinde sürekli bir gürültü duyulmadı.", name)
+                return
+            }
+            if asking { askingNoise = question } else { reduceNoise(question) }
+        }
+    }
+
+    /// Puts the quieter recordings into their clips, each as a take beside the
+    /// one that was recorded.
+    func reduceNoise(_ question: NoiseQuestion) {
+        guard tuning == nil else { return }
+        tuning = (L("“%@” gürültüden arındırılıyor…", question.name), 0)
+        let folder = StemSplitter.shared.store.corrected
+        let files = question.parts.map { part -> URL in
+            let source = project.clip(part.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
+            return folder.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
+        }
+        Task {
+            defer { tuning = nil }
+            let report = tuningReport
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    for (index, part) in question.parts.enumerated() {
+                        var sound = part.sound, noise = part.noise
+                        noise.amount = question.amount
+                        try sound.reduce(noise) { report((Double(index) + $0) / Double(question.parts.count)) }
+                        try sound.write(to: files[index])
+                    }
+                }.value
+                let lengths = files.map { engine.length(of: $0) }
+                guard !lengths.contains(nil) else { throw CocoaError(.fileReadCorruptFile) }
+                change { project in
+                    for (index, part) in question.parts.enumerated() {
+                        project.addTake(Project.AudioFile(path: files[index].path, length: lengths[index] ?? 0), to: part.clip, startingAt: part.start)
+                    }
+                }
+                selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
+            } catch {
+                errorMessage = L("“%@” düzeltilemedi.", question.name)
             }
         }
     }

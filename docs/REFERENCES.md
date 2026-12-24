@@ -50,4 +50,5 @@ Ideas:
 | 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.26 | The assistant answers with commands of the app, which checks them, and not with a changed project | MAGDA |
 | 0.27 | The pitch of a voice from how soon the sound repeats, the likeliest path through it, and moving it by its pulses | The papers on YIN, pYIN and PSOLA; no code was taken |
+| 0.31 | Each frequency as quiet as it is likely to be noise, with a second step for attacks | The papers of Ephraim and Malah (1985) and of Plapous, Marro and Scalart (2006); no code was taken |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |

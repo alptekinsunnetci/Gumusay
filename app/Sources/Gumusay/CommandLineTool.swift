@@ -28,6 +28,8 @@ import GumusayEngine
 ///                              clip, or adds a third above and below
 ///   --timing[=now]             shows how the hits of the first clip would go
 ///                              to the grid, or moves them there
+///   --noise[=now]              asks how much quieter the noise of the first
+///                              clip is to be, or makes it 15 dB quieter
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

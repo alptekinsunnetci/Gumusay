@@ -125,6 +125,15 @@ python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported
 afconvert -f WAVE -d LEI24 "$WORK/exported/Loop.flac" "$WORK/exported/Unpacked.wav"
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Loop.wav" "$WORK/exported/Unpacked.wav" 100
 
+# Slower to practise: exports have the speed of the song, unless they are to
+# have the other one.
+picture practice-en en "$WORK/exported/Normal.wav" "--open=$WORK/Looped.gumusay" --practice=0.75 "--export=$WORK/exported/Normal.wav"
+forget
+python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Normal.wav" 100
+picture practice-slow-tr tr "$WORK/exported/Slow.wav" "--open=$WORK/song/Pad.wav" --practice=0.75 --slowed "--export=$WORK/exported/Slow.wav"
+forget
+python3 "$(dirname "$0")/check-stretch.py" "$WORK/exported/Slow.wav" 0.75 0
+
 # The pad makes room for the drums, also in the files of the single tracks.
 python3 - "$WORK/Looped.gumusay/project.json" <<'END'
 import json, sys, uuid

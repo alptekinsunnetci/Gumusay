@@ -213,6 +213,12 @@ private struct ProjectCommands: Commands {
             Button(L("Tempoyu ve tonu şarkıdan bul…")) { if let clip = session.clipToHear { session.listen(to: clip) } }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(session.clipToHear == nil || session.listening != nil || session.isRecording)
+            PracticeSpeedPicker(session: session).pickerStyle(.menu)
+            Button(L("Daha yavaş çal")) { session.setPracticeSpeed(PracticeSpeed.next(to: session.practiceSpeed, faster: false)) }
+                .keyboardShortcut("-", modifiers: [.command, .option]).disabled(session.isRecording)
+            Button(L("Daha hızlı çal")) { session.setPracticeSpeed(PracticeSpeed.next(to: session.practiceSpeed, faster: true)) }
+                .keyboardShortcut("+", modifiers: [.command, .option]).disabled(session.isRecording)
+            Divider()
             Button(L("Tempo ve ölçü…")) { session.showsTempo = true }.keyboardShortcut("t", modifiers: [.command, .option])
             Button(L("Buradan sonra başka tempo…")) {
                 session.addTempoChange()
@@ -273,6 +279,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
+            if let speed = CommandLineTool.value(of: "--practice", arguments).flatMap(Double.init) { session.setPracticeSpeed(speed) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }
@@ -287,7 +294,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 Task {
                     while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
                     let format = CommandLineTool.value(of: "--format", arguments).flatMap(SoundFile.Format.init(rawValue:)) ?? .init(fileExtension: file.pathExtension)
-                    await session.export(to: file, as: format ?? .wav, target: target, part: arguments.contains("--loop-only") ? session.loopToExport : nil)
+                    await session.export(to: file, as: format ?? .wav, target: target, part: arguments.contains("--loop-only") ? session.loopToExport : nil,
+                                         slowed: arguments.contains("--slowed"))
                 }
             }
             if let track = session.project.tracks.first, let song = session.stemRequest(for: track),

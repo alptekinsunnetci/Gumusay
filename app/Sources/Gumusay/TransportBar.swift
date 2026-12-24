@@ -24,6 +24,7 @@ struct TransportBar: View {
             toggle("repeat", on: session.project.loop?.on ?? false, color: Theme.loop, help: L("Döngü")) { session.toggleLoop() }
             toggle("metronome", on: session.metronome, color: Theme.loop, help: L("Metronom")) { session.metronome.toggle() }
             toggle("pianokeys", on: session.isTyping, color: Theme.loop, help: L("Bilgisayarın klavyesiyle çal")) { session.isTyping.toggle() }
+            practice
             position
             Button { session.showsTempo.toggle() } label: {
                 let tempo = session.project.tempo(at: playback.position)
@@ -87,6 +88,26 @@ struct TransportBar: View {
         .help(L("Ölçü veya dakika göster"))
     }
 
+    /// Slower to practise.
+    private var practice: some View {
+        let speed = session.practiceSpeed
+        return Menu {
+            PracticeSpeedPicker(session: session).pickerStyle(.inline)
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: speed == 1 ? "tortoise" : "tortoise.fill")
+                if speed != 1 { Text(speed.formatted(.percent)).font(.callout.monospacedDigit()) }
+                if speed != 1, !session.stretching.isEmpty { ProgressView().controlSize(.mini) }
+            }
+            .foregroundStyle(speed == 1 ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.loop))
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .fixedSize()
+        .help(L("Çalışma hızı: perdesi değişmeden yavaş çalar"))
+        .accessibilityLabel(L("Çalışma hızı"))
+        .accessibilityValue(speed.formatted(.percent))
+    }
+
     private func toggle(_ image: String, on: Bool, color: Color, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: image).frame(width: 24, height: 22)
@@ -97,6 +118,21 @@ struct TransportBar: View {
         .help(help)
         .accessibilityLabel(help)
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// With the tempo that each speed gives.
+struct PracticeSpeedPicker: View {
+    @ObservedObject var session: Session
+
+    var body: some View {
+        Picker(L("Çalışma hızı"), selection: Binding(get: { session.practiceSpeed }, set: { session.setPracticeSpeed($0) })) {
+            ForEach(PracticeSpeed.all, id: \.self) { speed in
+                let bpm = (session.project.tempo.bpm * speed).formatted(.number.precision(.fractionLength(0)))
+                Text(verbatim: "\(speed.formatted(.percent))  ·  \(bpm) bpm").tag(speed)
+            }
+        }
+        .disabled(session.isRecording)
     }
 }
 

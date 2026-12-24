@@ -52,6 +52,10 @@ final class Session: ObservableObject {
     @Published private(set) var waveforms: [UUID: Waveform] = [:]
     /// The files that are being stretched. Their clips are not heard yet.
     @Published private(set) var stretching: Set<StretchedFile> = []
+    /// 1 is as fast as the song is.
+    @Published private(set) var practiceSpeed = 1.0
+    /// Goes on playing after another speed was chosen.
+    private var resuming: Task<Void, Never>?
     /// The selected clips.
     @Published var selection: Set<UUID> = [] { didSet { if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] } } }
     /// The track whose name is being edited.
@@ -288,7 +292,7 @@ final class Session: ObservableObject {
         if let id = editedClip {
             if let clip = new.clip(id) { selectedNotes.formIntersection(clip.notes.map(\.id)) } else { edit(nil) }
         }
-        stretcher.prepare(new)
+        stretcher.prepare(played(new))
         playStretched()
         armed.formIntersection(new.tracks.map(\.id))
         monitored.formIntersection(armed)
@@ -299,15 +303,51 @@ final class Session: ObservableObject {
 
     /// Gives the engine the project, with the clips whose files are made.
     private func playStretched() {
-        let failed = engine.apply(stretcher.baked(project))
+        let failed = engine.apply(stretcher.baked(played(project)))
         if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
         let now = stretcher.waiting
         if stretching != now { stretching = now }
     }
 
-    /// Before the song is mixed: waits until all of it can be heard.
-    func finishStretching() async throws {
-        if await !stretcher.finish() { throw CocoaError(.fileReadUnknown) }
+    /// Before the song is mixed: waits until all of it can be heard, at its
+    /// own speed unless the one for practising is wanted.
+    func finishStretching(slowed: Bool = false) async throws {
+        repeat {
+            if !slowed { setPracticeSpeed(1) }
+            if await !stretcher.finish() { throw CocoaError(.fileReadUnknown) }
+        } while !slowed && practiceSpeed != 1
+        resuming?.cancel()
+        resuming = nil
+    }
+
+    // MARK: - Practising
+
+    /// The song as the engine plays it.
+    private func played(_ project: Project) -> Project { project.slowed(to: practiceSpeed) }
+
+    /// Plays the song slower or faster, as high as before. Recordings, the AI
+    /// and exports go back to its own speed.
+    func setPracticeSpeed(_ speed: Double) {
+        guard speed != practiceSpeed else { return }
+        guard !isRecording else { return NSSound.beep() }
+        let position = engine.position, plays = engine.isPlaying
+        if plays { engine.stop() }
+        practiceSpeed = speed
+        engine.speed = speed
+        stretcher.prepare(played(project))
+        playStretched()
+        engine.position = position
+        let waited = resuming != nil
+        resuming?.cancel()
+        resuming = nil
+        guard plays || waited else { return }
+        // It goes on when all of it can be heard.
+        resuming = Task {
+            _ = await stretcher.finish()
+            if Task.isCancelled { return }
+            resuming = nil
+            if !engine.isPlaying { engine.play() }
+        }
     }
 
     private func loadWaveform(of file: Project.AudioFile) {
@@ -514,7 +554,7 @@ final class Session: ObservableObject {
     /// Mixes the project as it would be with a change that is only for this.
     func mix(_ other: Project, to file: URL) throws {
         engine.apply(stretcher.baked(other))
-        defer { engine.apply(stretcher.baked(project)) }
+        defer { engine.apply(stretcher.baked(played(project))) }
         try engine.exportWAV(to: file)
     }
 
@@ -1076,8 +1116,8 @@ final class Session: ObservableObject {
         if plugin.identifier == Plugin.ducker { effect.key = project.likelyKey(for: id) }
         var new = project
         new.update(track: id) { $0.effects.append(effect) }
-        guard engine.apply(stretcher.baked(new)).isEmpty else {
-            engine.apply(stretcher.baked(project)) // without it again
+        guard engine.apply(stretcher.baked(played(new))).isEmpty else {
+            engine.apply(stretcher.baked(played(project))) // without it again
             errorMessage = L("%@ eklentisi açılamadı.", plugin.name)
             return
         }
@@ -1127,6 +1167,10 @@ final class Session: ObservableObject {
     // MARK: - Playback
 
     func togglePlay() {
+        if let waiting = resuming { // it was about to go on
+            waiting.cancel()
+            return resuming = nil
+        }
         if engine.isPlaying {
             stop()
         } else if engine.device(.output) == nil {
@@ -1271,6 +1315,10 @@ final class Session: ObservableObject {
         if armed.isEmpty {
             addTrack()
             if let track = project.tracks.last { arm(track.id) }
+        }
+        if practiceSpeed != 1 {
+            do { try await finishStretching() } catch { return errorMessage = L("Kayıt başlatılamadı.") }
+            guard !isRecording else { return }
         }
         recordedLoop = project.loop.flatMap { $0.on && $0.end - $0.start >= Loop.shortestRecorded ? $0 : nil }
         do {
@@ -1588,16 +1636,16 @@ final class Session: ObservableObject {
 
     /// Asks where to, and writes the song or a part of it there: as it is, or as
     /// loud as the target wants it.
-    func export(as format: SoundFile.Format, target: Mastering.Target?, part: Range<Double>? = nil) {
+    func export(as format: SoundFile.Format, target: Mastering.Target?, part: Range<Double>? = nil, slowed: Bool = false) {
         guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: format.fileExtension) ?? .audio]
         panel.nameFieldStringValue = "\(package?.name ?? L("Miks")).\(format.fileExtension)"
         guard panel.runModal() == .OK, let file = panel.url else { return }
-        Task { await export(to: file, as: format, target: target, part: part) }
+        Task { await export(to: file, as: format, target: target, part: part, slowed: slowed) }
     }
 
-    func export(to file: URL, as format: SoundFile.Format, target: Mastering.Target?, part: Range<Double>? = nil) async {
+    func export(to file: URL, as format: SoundFile.Format, target: Mastering.Target?, part: Range<Double>? = nil, slowed: Bool = false) async {
         exportProgress = 0
         defer { exportProgress = nil }
         let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
@@ -1605,7 +1653,8 @@ final class Session: ObservableObject {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let mix = folder.appending(path: "mix.wav")
-            try await finishStretching()
+            try await finishStretching(slowed: slowed)
+            let part = part.map { $0.lowerBound / practiceSpeed..<$0.upperBound / practiceSpeed }
             try engine.exportWAV(to: mix)
             exported = try await Task.detached {
                 let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target) { done in

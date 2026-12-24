@@ -468,10 +468,13 @@ public final class AudioEngine {
     public func play() { gm_play(engine) }
     public func stop() { gm_stop(engine) }
     public var isPlaying: Bool { gm_is_playing(engine) }
+    /// In seconds of the song, also while it is played at another speed.
     public var position: Double {
-        get { gm_position(engine) }
-        set { gm_set_position(engine, newValue) }
+        get { gm_position(engine) * speed }
+        set { gm_set_position(engine, newValue / speed) }
     }
+    /// How fast the project is that `apply` got, if it was slowed down.
+    public var speed = 1.0
 
     /// Mixes everything into a WAV file.
     /// In floating point, so nothing is cut off.

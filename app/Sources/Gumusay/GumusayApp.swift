@@ -116,7 +116,7 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
-            Button(L("Klasöre koy…")) { session.addFolder(of: session.tracksForFolder) }.keyboardShortcut("d", modifiers: [.command, .shift])
+            Button(L("Klasöre koy…")) { session.addFolder(of: session.tracksForFolder) }.keyboardShortcut("g", modifiers: [.command, .shift])
                 .disabled(session.tracksForFolder.isEmpty || session.isRecording)
             Button(session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }?.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) {
                 if let track = session.trackInHand { session.toggleFrozen(track) }
@@ -419,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
                 Task {
-                    while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    while session.tuning != nil || arguments.contains("--cut") && session.chosenWords != nil { try? await Task.sleep(for: .seconds(0.1)) }
                     let format = CommandLineTool.value(of: "--format", arguments).flatMap(SoundFile.Format.init(rawValue:)) ?? .init(fileExtension: file.pathExtension)
                     await session.export(to: file, as: format ?? .wav, target: target, part: arguments.contains("--loop-only") ? session.loopToExport : nil,
                                          slowed: arguments.contains("--slowed"))

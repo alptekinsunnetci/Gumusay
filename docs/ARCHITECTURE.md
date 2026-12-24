@@ -124,7 +124,7 @@ The recovery copy also names the takes that are being recorded. A WAV file that 
 
 | Folder in `~/Library/Application Support/Gumusay` | Contents |
 | --- | --- |
-| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift, `PitchModel.swift` and `MusicModel.swift`, and checked. |
+| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift, `PitchModel.swift` and `ModelFolder.swift`, and checked. |
 | `Parts` | What the AI wrote, 32-bit float WAV. |
 | `Stems` | Finished stems, 32-bit float WAV. The name of each folder contains a checksum of the song and the model, so nothing is computed twice. |
 

@@ -43,7 +43,7 @@ public final class ServiceJob: @unchecked Sendable {
             guard let fields = try? JSONDecoder().decode(Fields.self, from: Data(line.utf8)) else { return nil }
             switch fields.event {
             case "downloading": self = .progress(.downloading(fields.fraction ?? 0))
-            case "separating", "listening", "playing": self = .progress(.working(fields.fraction ?? 0))
+            case "separating", "listening", "playing", "thinking": self = .progress(.working(fields.fraction ?? 0))
             case "finished": self = .finished
             case "failed": self = .failed(.failed(fields.message ?? ""))
             case "unreadable": self = .failed(.unreadable)
@@ -84,6 +84,12 @@ public final class ServiceJob: @unchecked Sendable {
     /// Writes a new song into the WAV file `output`.
     public convenience init(song wish: SongWish, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
         self.init(wish.arguments, store: store, output: output, download: download, nil, service: service)
+    }
+
+    /// Lets the language model answer the question in a file, as the file
+    /// `output` says for `Assistant.answers(in:)`.
+    public convenience init(question: URL, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
+        self.init(["answer"], store: store, output: output, download: download, question, service: service)
     }
 
     /// Returns when the output is there. Cancelling the task

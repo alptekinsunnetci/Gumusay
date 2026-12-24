@@ -80,6 +80,20 @@ struct SettingsView: View {
                     Text(L("Parti yazma (ACE-Step 1.5)"))
                     Text(PartModel.downloadSize.formatted(.byteCount(style: .file)))
                 }
+                LabeledContent {
+                    if splitter.store.hasSomeOfAssistantModel {
+                        Button(L("Sil")) {
+                            do { try splitter.store.deleteAssistantModel() } catch { NSAlert(error: error).runModal() }
+                            refresh()
+                        }
+                        .disabled(splitter.work != nil)
+                    } else {
+                        Text(L("İndirilmedi"))
+                    }
+                } label: {
+                    Text(L("Asistan (Qwen3 4B)"))
+                    Text(AssistantModel.downloadSize.formatted(.byteCount(style: .file)))
+                }
                 Button(L("Ayrılmış stem'leri Finder'da göster")) { showStems() }
             }
         }

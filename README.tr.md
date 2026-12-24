@@ -97,6 +97,14 @@ Gümüşay yedi efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, g
 
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
+## Ne yapacağını söyleme
+
+**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi veya yeni bir partiyi de başlatır; onlar için alıştığınız pencere açılır.
+
+Önce ne anladığını satır satır gösterir. Siz onaylamadan bir şey değişmez, tek ⌘Z hepsini geri alır. Yanlış anladığı olur, o yüzden satırları okuyun: [ne sıklıkta olduğu](docs/ARCHITECTURE.md#assistant) ölçüldü.
+
+Model [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay onu onayınızla bir kez indirir (2,3 GB) ve Mac'inizde çalıştırır; isteğiniz hiçbir yere gönderilmez.
+
 ## Dışa aktarma ve mastering
 
 **Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
@@ -160,6 +168,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.23 | DAWproject dosyalarında ekolayzer, kompresör ve gate | Yayımlandı |
 | 0.24 | Davul döngüsünün vuruşlarını tuşlara dağıtma | Yayımlandı |
 | 0.25 | İlk miks: kanalların çaldığına göre düzey ve yön | Yayımlandı |
+| 0.26 | Söylediğinizi projede yapan asistan | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -3,7 +3,8 @@
 //
 // From mlx-ace-step-swift, commit fc9e4be2b144ca101b4e013adb9c7a2a918b283a,
 // Text/BPETokenizer.swift; see LICENSES/mlx-ace-step-swift.txt. Changed for Gümüşay:
-// only what adding a part to a song needs is left.
+// only what adding a part to a song needs is left,
+// and the bytes of a token were added.
 
 import Foundation
 
@@ -141,6 +142,19 @@ final class BPETokenizer: @unchecked Sendable {
         lock.lock(); cache[piece] = ids; lock.unlock()
         return ids
     }
+
+    // MARK: decode
+
+    /// The bytes that each token stands for; nil for those that are not text.
+    private(set) lazy var bytes: [[UInt8]?] = {
+        let known = Dictionary(uniqueKeysWithValues: Self.byteToUnicode.map { ($1.unicodeScalars.first!, $0) })
+        var all = [[UInt8]?](repeating: nil, count: (vocabulary.values.max() ?? -1) + 1)
+        for (word, id) in vocabulary {
+            let letters = word.unicodeScalars.map { known[$0] }
+            if !letters.contains(nil) { all[id] = letters.map { $0! } }
+        }
+        return all
+    }()
 
     private static func makeByteToUnicode() -> [UInt8: Character] {
         var bs: [Int] = Array(33 ... 126) + Array(161 ... 172) + Array(174 ... 255)

@@ -84,7 +84,7 @@ public struct Accompaniment {
     /// Gets how well each take fits, from -1 to 1.
     public var heardTakes: (([Double]) -> Void)?
 
-    /// The models are in `folder`, as MusicModel puts them there. With `bits`
+    /// The models are in `folder`, as ModelFolder puts them there. With `bits`
     /// (4 or 8) the largest one needs less memory.
     public init(folder: URL, bits: Int?) {
         self.folder = folder

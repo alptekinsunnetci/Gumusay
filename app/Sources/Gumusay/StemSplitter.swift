@@ -28,6 +28,8 @@ struct PartQuestion: Identifiable {
     let song: Range<Double>
     /// The track that is to play something new in the loop, instead of one more.
     var rewriting: (track: UUID, name: String)?
+    /// What the dialog begins with.
+    var wish: (instrument: PartInstrument, style: String)?
 }
 
 /// Splits songs into stems, hears notes and writes parts, one at a time: the work needs
@@ -46,6 +48,9 @@ final class StemSplitter: ObservableObject {
     @Published var askingNotes: NoteRequest?
     @Published var askingPart: PartQuestion?
     @Published var askingSong = false
+    @Published var askingAssistant: AssistantQuestion?
+    /// What the assistant understood.
+    @Published private(set) var plan: Assistant.Plan?
     @Published private(set) var work: Work?
     let store = StemStore()
     private var task: Task<Void, Never>?
@@ -128,6 +133,30 @@ final class StemSplitter: ObservableObject {
             session.rewrite(request, on: track, with: file)
         }
     }
+
+    /// Asks the assistant what a request means in the open project. It changes
+    /// nothing: the dialog shows `plan`.
+    func ask(_ request: String, download: Bool) {
+        plan = nil
+        let project = Session.shared.project, selected = Session.shared.trackInHand
+        start(L("Asistan düşünüyor…")) {
+            let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let question = folder.appending(path: "question.json"), output = folder.appending(path: "answer.json")
+                try Assistant.question(request, project: project, selected: selected).write(to: question)
+                try await self.run(ServiceJob(question: question, store: self.store, output: output, download: download))
+                try Task.checkCancellation()
+                self.plan = Assistant.plan(try Assistant.answers(in: Data(contentsOf: output)).first ?? "", for: project)
+            } catch {
+                // The dialog is open and covers any other message.
+                if !Task.isCancelled { self.plan = Assistant.Plan(problems: [error.localizedDescription]) }
+            }
+        }
+    }
+
+    func forgetPlan() { plan = nil }
 
     private func start(_ title: String, _ job: @escaping () async throws -> Void) {
         guard work == nil else { return }
@@ -354,6 +383,7 @@ struct PartDialog: View {
         .frame(width: 520)
         .onAppear {
             key = Session.shared.project.key
+            if let wish = question.wish { (instrument, description) = (wish.instrument, wish.style) }
             // The tracks that the AI has made are named like this.
             guard let name = question.rewriting?.name else { return }
             instrument = PartInstrument.allCases.first { name.hasPrefix($0.name) } ?? instrument

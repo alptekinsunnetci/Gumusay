@@ -103,6 +103,14 @@ Gümüşay brings seven effects of its own: an equalizer whose curve you can dra
 
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
+## Telling it what to do
+
+**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix or a new part, for which you then see the usual window.
+
+First it shows what it understood, one line for each change. Nothing happens before you agree, and one ⌘Z takes all of it back. It does misunderstand things, so read the lines: see [how often](docs/ARCHITECTURE.md#assistant).
+
+The model is [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay downloads it once if you agree (2.3 GB) and runs it on your Mac; your request is not sent anywhere.
+
 ## Exporting and mastering
 
 **File > Export…** (⌘E) writes the song as WAV with 24 bits or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
@@ -168,6 +176,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.23 | Equalizer, compressor and gate in DAWproject files | Released |
 | 0.24 | The hits of a drum loop on the keys | Released |
 | 0.25 | A first mix: levels and pan by what the tracks play | Released |
+| 0.26 | An assistant that changes the project as you tell it | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

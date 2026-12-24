@@ -117,6 +117,7 @@ final class Session: ObservableObject {
     /// How far a voice has been listened to or corrected, from 0 to 1.
     @Published private(set) var tuning: (title: String, progress: Double)?
     @Published var askingTuning: TuningQuestion?
+    @Published var askingTiming: TimingQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
@@ -1536,7 +1537,7 @@ extension Session {
         let id = UUID()
         let clip: UUID
         let name: String
-        let recording: VoiceRecording
+        let recording: LoadedSound
         /// Where the recording begins in the file of the clip.
         let start: Double
         var correction: PitchCorrection
@@ -1546,7 +1547,7 @@ extension Session {
     func askTuning(for id: UUID, asking: Bool = true) {
         guard tuning == nil, !isRecording, let clip = project.clip(id), let file = clip.file.flatMap(project.file), let row = project.trackIndex(ofClip: id) else { return NSSound.beep() }
         let name = project.tracks[row].name, part = clip.heardPart
-        guard part.upperBound - part.lowerBound <= VoiceRecording.longest - 2 else {
+        guard part.upperBound - part.lowerBound <= LoadedSound.longest - 2 else {
             errorMessage = L("Perde en çok 10 dakikalık bir klipte düzeltilebilir. Klibi önce bölün.")
             return
         }
@@ -1556,7 +1557,7 @@ extension Session {
         Task {
             let report = tuningReport
             guard let (recording, pitch) = try? await Task.detached(priority: .userInitiated, operation: {
-                let recording = try VoiceRecording(file.url, from: start, length: length)
+                let recording = try LoadedSound(file.url, from: start, length: length)
                 return (recording, try recording.pitch { report($0) })
             }).value else {
                 tuning = nil
@@ -1592,6 +1593,127 @@ extension Session {
                 guard let length = engine.length(of: file) else { throw CocoaError(.fileReadCorruptFile) }
                 change { $0.addTake(Project.AudioFile(path: file.path, length: length), to: question.clip, startingAt: question.start) }
                 selection = [question.clip] // so that the keys choose between both
+            } catch {
+                errorMessage = L("“%@” düzeltilemedi.", question.name)
+            }
+        }
+    }
+
+    /// Recordings whose hits are moved together: one, or several microphones
+    /// or instruments that were played together.
+    struct TimingQuestion: Identifiable {
+        struct Part {
+            let clip: UUID
+            var sound: LoadedSound
+            /// Where the sound begins in the file of the clip; before the file
+            /// if it is negative.
+            let start: Double
+        }
+
+        let id = UUID()
+        let name: String
+        var parts: [Part]
+        /// Where the sounds begin in the project, and how fast they are played.
+        let start: Double
+        let speed: Double
+        var correction: TimingCorrection
+        /// For the picture, 100 in a second.
+        let peaks: [Float]
+    }
+
+    /// Finds the hits in a clip, or in all that are selected with it, and shows
+    /// how they lie on the grid.
+    func askTiming(for id: UUID, asking: Bool = true) {
+        let clips = project.clips.filter { !$0.hasNotes && ($0.id == id || selection.contains(id) && selection.contains($0.id)) }
+        guard tuning == nil, !isRecording, let first = clips.first(where: { $0.id == id }), let row = project.trackIndex(ofClip: id),
+              let from = clips.map(\.start).min(), let to = clips.map(\.end).max() else { return NSSound.beep() }
+        let name = clips.count == 1 ? project.tracks[row].name : L("%ld klip", clips.count), speed = first.speed
+        guard clips.allSatisfy({ $0.speed == speed }) else {
+            errorMessage = L("Birlikte düzeltilecek kliplerin hızı aynı olmalı.")
+            return
+        }
+        guard (to - from + 2) * speed * Double(clips.count) <= LoadedSound.longest else {
+            errorMessage = L("Zamanlama en çok 10 dakikalık kayıtta düzeltilebilir; birlikte düzeltilen kliplerde süreler toplanır. Klipleri önce bölün.")
+            return
+        }
+        // A little more on both sides, so that the clips can still be made longer.
+        let start = from - 1, end = to + 1, map = project.tempoMap
+        let files = clips.compactMap { clip in
+            clip.file.flatMap(project.file).map { file -> (clip: Project.Clip, url: URL, span: Range<Double>) in
+                let begin = clip.heardPart.lowerBound + (start - clip.start) * speed
+                return (clip, file.url, begin..<begin + (end - start) * speed)
+            }
+        }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task {
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> ([TimingQuestion.Part], [PlayedHit], [Float]) in
+                var parts: [TimingQuestion.Part] = [], hits: [[PlayedHit]] = []
+                for (index, file) in files.enumerated() {
+                    let sound = try LoadedSound(file.url, padded: file.span)
+                    parts.append(.init(clip: file.clip.id, sound: sound, start: file.span.lowerBound))
+                    let all = try sound.hits { report((Double(index) + $0) / Double(files.count)) }
+                    hits.append(all.map { PlayedHit(time: start + $0.time / speed, strength: $0.strength) }
+                        .filter { $0.time > file.clip.start - 0.01 && $0.time < file.clip.end })
+                }
+                var peaks: [Float] = []
+                for part in parts {
+                    let own = part.sound.peaks(Int((end - start) * 100))
+                    peaks = peaks.isEmpty ? own : zip(peaks, own).map(max)
+                }
+                return (parts, TimingCorrection.together(hits), peaks)
+            }.value
+            tuning = nil
+            guard let (parts, hits, peaks) = heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            guard Set(parts.map(\.sound.rate)).count == 1 else {
+                errorMessage = L("Birlikte düzeltilecek dosyaların örnekleme hızı aynı olmalı.")
+                return
+            }
+            let question = TimingQuestion(name: name, parts: parts, start: start, speed: speed,
+                                          correction: TimingCorrection(hits, map: map, heard: from - 0.01..<to), peaks: peaks)
+            guard question.correction.count > 1 else {
+                errorMessage = L("“%@” içinde vuruş duyulmadı. Bu komut davul, gitar veya piyano gibi belirgin vuruşu olan kayıtlar içindir.", name)
+                return
+            }
+            if asking { askingTiming = question } else { correctTiming(question) }
+        }
+    }
+
+    /// Puts the evened recordings into their clips, each as a take beside the
+    /// one that was played.
+    func correctTiming(_ question: TimingQuestion) {
+        guard tuning == nil else { return }
+        tuning = (L("“%@” ızgaraya oturtuluyor…", question.name), 0)
+        let folder = StemSplitter.shared.store.corrected
+        let files = question.parts.map { part -> URL in
+            let source = project.clip(part.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
+            return folder.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
+        }
+        let hits = question.correction.hits.map(\.time), targets = question.correction.targets
+        Task {
+            defer { tuning = nil }
+            let report = tuningReport
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    var sounds = question.parts.map(\.sound)
+                    let moves = zip(hits, targets).map { (from: ($0 - question.start) * question.speed, to: ($1 - question.start) * question.speed) }
+                    try LoadedSound.move(&sounds, hits: moves) { report(0.8 * $0) }
+                    for (sound, file) in zip(sounds, files) { try sound.write(to: file) }
+                }.value
+                let lengths = files.map { engine.length(of: $0) }
+                guard !lengths.contains(nil) else { throw CocoaError(.fileReadCorruptFile) }
+                change { project in
+                    for (index, part) in question.parts.enumerated() {
+                        project.addTake(Project.AudioFile(path: files[index].path, length: lengths[index] ?? 0), to: part.clip, startingAt: part.start)
+                        // The hit that the clip begins with.
+                        guard let start = project.clip(part.clip)?.start, let first = hits.firstIndex(where: { abs($0 - start) < 0.02 }) else { continue }
+                        project.openStart(of: part.clip, to: targets[first] - 0.006)
+                    }
+                }
+                selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
             } catch {
                 errorMessage = L("“%@” düzeltilemedi.", question.name)
             }

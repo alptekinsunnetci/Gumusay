@@ -6,7 +6,8 @@ things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 
 --mix also writes Song.wav, all three together. --live also writes Live.wav,
 three times that song by people who get faster and slower. --voice also writes
-Voice.wav, a voice that sings out of tune. --project also writes
+Voice.wav, a voice that sings out of tune. --loose also writes Loose.wav, drums
+that are played beside the beat. --project also writes
 Demo.gumusay, a project with the three files in several clips."""
 import json
 import math
@@ -78,6 +79,21 @@ if "--voice" in sys.argv:
         return 0.25 * sound * min(1, at * 20, (0.94 - at) * 20 if at < 0.94 else 0)
 
     save("Voice.wav", voice)
+if "--loose" in sys.argv:
+    # Eighth notes that are up to 24 ms too early or too late.
+    LATE = [0.012, -0.02, 0.024, 0.0, -0.015, 0.018, -0.022, 0.009, -0.01, 0.02, 0.005, -0.018]
+    times = [index * BEAT / 2 + LATE[index % 12] for index in range(2 * BEATS)]
+
+    def loose(t):
+        index = min(len(times) - 1, int(t / (BEAT / 2) + 0.5))
+        index -= t < times[index]
+        if index < 0:
+            return 0.0
+        at = t - times[index]
+        skin = math.sin(2 * math.pi * (190 if index % 4 == 2 else 80) * at) * math.exp(-at * 14)
+        return 0.5 * skin + 0.35 * noise.uniform(-1, 1) * math.exp(-at * (22 if index % 4 == 2 else 60))
+
+    save("Loose.wav", loose)
 if "--live" in sys.argv:
     with wave.open(str(folder / "Song.wav")) as part:
         song = struct.unpack(f"<{part.getnframes()}h", part.readframes(part.getnframes())) * 3

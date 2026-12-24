@@ -146,6 +146,14 @@ extension Project {
         }
     }
 
+    /// A clip that begins with a hit goes along when that hit gets earlier, as
+    /// far as the track is free there.
+    public mutating func openStart(of id: UUID, to time: Double) {
+        guard let clip = clip(id), let row = trackIndex(ofClip: id), time < clip.start else { return }
+        let free = tracks[row].clips.filter { $0.id != id && $0.start < clip.start }.map(\.end).max() ?? 0
+        trimClip(id, .leading, to: min(clip.start, max(0, free, time)))
+    }
+
     /// Forgets the takes that are not heard.
     public mutating func keepTakes(clips ids: Set<UUID>) { updateClips(ids) { ($0.takes, $0.take) = ([], 0) } }
 }

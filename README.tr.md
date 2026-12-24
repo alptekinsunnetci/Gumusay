@@ -45,6 +45,12 @@ Klip menüsündeki **Perdeyi düzelt…** (⌥⌘U) ne söylendiğini ve her not
 
 Düzeltilen sesin rengi, süresi ve nefesleri değişmez. Sonuç klibin yeni bir kaydı olur; ⌥↑ ve ⌥↓ onunla söylenen arasında geçer. Bir kayıttaki iki ses veya akorlar düzeltilemez, birkaç yarım tondan fazla taşınan nota da belli olur.
 
+### Zamanında çalmak
+
+Klip menüsündeki **Zamanlamayı düzelt…** (⇧⌥⌘U) davulun, gitarın veya piyanonun vuruşlarını ızgaraya oturtur. Gümüşay her vuruşun yerini duyar ve onlara uyan ızgarayı önerir (dörtlükten onaltılık üçlemeye kadar); ne kadar yaklaşacaklarına siz karar verirsiniz. Güçlü bir vuruşun hemen önündeki hafif vuruşlar ve iki çizgi arasında kalanlar yanlarındakilerle birlikte kayar. Her vuruşun başı kaydedildiği gibi kalır; özgün kayıt burada da klipte bir kayıt olarak durur.
+
+Birlikte çalınmış birkaç mikrofonun veya enstrümanın kliplerini seçerseniz hepsi birlikte kayar, mikrofonların fazı bozulmaz. Kayıt projenin temposunda olmalıdır; metronomsuz çaldıysanız önce ızgaranın şarkıyı izlemesini sağlayın. Yaylılar gibi belirgin vuruşu olmayan sesler için değildir.
+
 ## Tempo ve döngü
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
@@ -178,6 +184,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.25 | İlk miks: kanalların çaldığına göre düzey ve yön | Yayımlandı |
 | 0.26 | Söylediğinizi projede yapan asistan | Yayımlandı |
 | 0.27 | Vokaller doğru perdede | Yayımlandı |
+| 0.28 | Davullar ve gitarlar zamanında | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

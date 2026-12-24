@@ -629,3 +629,14 @@
 "“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir." = "No melody of single notes was heard in “%@”. Pitch correction is for vocals and for instruments that play one note at a time.";
 "“%@” okunamadı." = "“%@” could not be read.";
 "%ld notanın %ld tanesi yerinden belirgin biçimde uzak. Gri çizgi söylenen, parlak çizgi sonuçtur. Bir notayı yukarı veya aşağı sürükleyerek başka yere koyabilirsiniz. Özgün kayıt klipte kalır; ⌥↑ onu, ⌥↓ düzeltilmişini çalar." = "Of %ld notes, %ld are clearly off. The gray line is what was sung, the bright one the result. Drag a note up or down to put it somewhere else. The original stays in the clip; ⌥↑ plays it, ⌥↓ the corrected one.";
+"%ld klip" = "%ld clips";
+"%ld vuruş duyuldu; çizgilerinden ortalama %ld ms uzaktalar. Sarı olanlar çizgiye gider, gri olanlar yanlarındakilerle birlikte kayar. Özgün kayıt klipte kalır; ⌥↑ onu, ⌥↓ düzeltilmişini çalar." = "%ld hits were heard; on average they are %ld ms from their lines. The yellow ones go to their line, the gray ones move along with those around them. The original stays in the clip; ⌥↑ plays it, ⌥↓ the corrected one.";
+"1/16 üçleme" = "1/16 triplet";
+"Birlikte düzeltilecek dosyaların örnekleme hızı aynı olmalı." = "Files that are corrected together need the same sample rate.";
+"Birlikte düzeltilecek kliplerin hızı aynı olmalı." = "Clips that are corrected together need the same speed.";
+"Vuruşların çoğu bu çizgilere yakın değil. Projenin temposunu ve klibin başladığı yeri denetleyin veya başka bir ızgara seçin." = "Most hits are not near these lines. Check the tempo of the project and where the clip begins, or choose another grid.";
+"Zamanlama en çok 10 dakikalık kayıtta düzeltilebilir; birlikte düzeltilen kliplerde süreler toplanır. Klipleri önce bölün." = "Timing can be corrected in up to 10 minutes of sound; the lengths of clips that are corrected together add up. Split the clips first.";
+"Zamanlamayı düzelt…" = "Correct Timing…";
+"“%@” içinde vuruş duyulmadı. Bu komut davul, gitar veya piyano gibi belirgin vuruşu olan kayıtlar içindir." = "No hits were heard in “%@”. This command is for recordings with clear attacks, such as drums, guitar or piano.";
+"“%@” ızgaraya oturtuluyor…" = "Moving “%@” to the grid…";
+"“%@” ızgaraya otursun mu?" = "Move “%@” to the grid?";

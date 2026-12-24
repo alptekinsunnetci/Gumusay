@@ -125,9 +125,17 @@ This needs no model; all of it is in `GumusayCore` and runs in the app.
 - `SungPitch` finds the pitch every 10 ms. It follows YIN (de Cheveigné and Kawahara, 2002): it looks for the time after which the sound repeats itself. As in pYIN (Mauch and Dixon, 2014) it keeps several answers for each moment and then takes the path through all of them that jumps the least. Around 11 kHz are enough for that; the result is then refined with all samples.
 - `PitchCorrection` divides what was sung into notes, where that explains the pitch better than one longer note would, and chooses the note of the key that is nearest. In minor keys the raised seventh is allowed as well. From that comes a shift for every 10 ms. Without flattening, a whole note moves by the same amount, which keeps its vibrato.
 - `VoiceShifter` cuts the sound at the pulses of the voice and puts the pieces closer together or further apart (TD-PSOLA, Moulines and Charpentier, 1990). The pieces themselves do not change, so the vowels do not either. Where nothing has to move, the samples stay as they are.
-- `VoiceRecording` reads and writes the files. `Project.addTake` adds the result as a take, with one second more on both sides than the clip plays, so that its edges can still be moved.
+- `LoadedSound` reads and writes the files. `Project.addTake` adds the result as a take, with one second more on both sides than the clip plays, so that its edges can still be moved.
 
 It was measured with the 40 solo vocals of [Vocadito](https://zenodo.org/records/5578807) (CC BY 4.0), which two people annotated and which are not part of this repository. Where Gümüşay heard a pitch, 99 % of the moments were within half a semitone of the annotation and less than 0.4 % an octave away; it found 96 % of what was sung. Of 1987 notes, 47 % were more than a quarter of a semitone beside their note before the correction and 0.7 % after it. These numbers say that the notes are in tune, not how natural it sounds.
+
+### Correcting timing
+
+`PlayedHit.all` finds the hits with the method of `gm_file_hits`, for recordings of any length. `TimingCorrection` chooses the grid that makes the hits most likely (a finer one explains more, but has more lines to choose from), gives each line its strongest hit, and lets all others move along. Hits outside the clip stay where they are, and none goes over its end.
+
+`HitMover` leaves nearly all samples alone. Every hit is copied with the 45 ms after it, and in the rest of the time up to the next hit it leaves out or repeats pieces of at most 30 ms. Each cut is a fade of 12 ms at the place where the sound before and after it differs least, which is also where it is quiet. Clips that were selected together are cut at the same places.
+
+It was measured with 35 recordings of nine drummers who played to a click, from the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (CC BY 4.0), which is not part of this repository. The hits were 18 ms beside their line on average and 0.5 ms afterwards, more than 99 % of the attacks were the same sample by sample, and the level stayed within 0.3 dB. Of the hits that the drum kit had noted, Gümüşay heard 94 % of the louder ones (a MIDI velocity of 40 or more) and 84 % of all; those it does not hear move along with their neighbors. 9 of the 35 were played so freely that the window says that the grid may not fit.
 
 ## AI service
 

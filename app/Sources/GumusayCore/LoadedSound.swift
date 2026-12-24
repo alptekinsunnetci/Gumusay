@@ -3,9 +3,10 @@
 
 import AVFoundation
 
-/// A part of an audio file in memory, to find its pitch and to correct it.
+/// A part of an audio file in memory, to find out how it was sung or played
+/// and to correct that.
 /// Everything here takes a moment, so not on the main thread.
-public struct VoiceRecording: Sendable {
+public struct LoadedSound: Sendable {
     /// In seconds; ten minutes are 230 MB.
     public static let longest = 600.0
 
@@ -28,10 +29,47 @@ public struct VoiceRecording: Sendable {
         }
     }
 
-    public func pitch(progress: (Double) throws -> Void) throws -> SungPitch {
+    /// What is before the beginning and behind the end of the file is silent.
+    public init(_ file: URL, padded span: Range<Double>) throws {
+        let sound = try LoadedSound(file, from: max(0, span.lowerBound), length: span.upperBound - max(0, span.lowerBound))
+        rate = sound.rate
+        let before = Int((max(0, -span.lowerBound) * rate).rounded()), count = Int(((span.upperBound - span.lowerBound) * rate).rounded())
+        channels = sound.channels.map { samples in
+            let known = [Float](repeating: 0, count: min(before, count)) + samples.prefix(count - min(before, count))
+            return known + [Float](repeating: 0, count: count - known.count)
+        }
+    }
+
+    private var mono: [Float] {
         let count = channels.first?.count ?? 0, all = channels
-        let mono = all.count == 1 ? all[0] : (0..<count).map { index in all.reduce(0) { $0 + $1[index] } / Float(all.count) }
-        return try SungPitch(mono, rate: rate, progress: progress)
+        return all.count == 1 ? all[0] : (0..<count).map { index in all.reduce(0) { $0 + $1[index] } / Float(all.count) }
+    }
+
+    public func hits(progress: (Double) throws -> Void) throws -> [PlayedHit] { try PlayedHit.all(in: mono, rate: rate, progress: progress) }
+
+    /// Moves the hits of recordings that belong together, all of them alike.
+    /// They have to be as long and of the same rate.
+    public static func move(_ sounds: inout [LoadedSound], hits: [(from: Double, to: Double)], progress: (Double) throws -> Void) throws {
+        guard let rate = sounds.first?.rate else { return }
+        var moved = try HitMover.moved(sounds.flatMap(\.channels), rate: rate, hits: hits, progress: progress)[...]
+        for index in sounds.indices {
+            let count = sounds[index].channels.count
+            sounds[index].channels = Array(moved.prefix(count))
+            moved = moved.dropFirst(count)
+        }
+    }
+
+    /// The loudest sample of every piece of the sound, to draw it.
+    public func peaks(_ pieces: Int) -> [Float] {
+        guard let all = channels.first, !all.isEmpty, pieces > 0 else { return [] }
+        return (0..<pieces).map { piece in
+            let from = piece * all.count / pieces, to = max(from + 1, (piece + 1) * all.count / pieces)
+            return all[from..<min(to, all.count)].reduce(0) { max($0, abs($1)) }
+        }
+    }
+
+    public func pitch(progress: (Double) throws -> Void) throws -> SungPitch {
+        try SungPitch(mono, rate: rate, progress: progress)
     }
 
     public mutating func correct(_ correction: PitchCorrection, progress: (Double) throws -> Void) throws {

@@ -24,6 +24,8 @@ import GumusayEngine
 ///                              higher, or asks how
 ///   --tune[=now]               shows how the pitch of the first clip would be
 ///                              corrected, or does it
+///   --timing[=now]             shows how the hits of the first clip would go
+///                              to the grid, or moves them there
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

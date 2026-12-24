@@ -28,6 +28,7 @@ forget() { rm -rf "$DATA/Recovery"; }
 
 # picture <name> <language> <seconds to wait, or a file to wait for> <option>...
 picture() {
+	[[ "$1" = recover-* ]] || forget
 	"$APP" -AppleLanguages "($2)" "${@:4}" &
 	local pid=$! name="$1"
 	if [[ "$3" = */* ]]; then
@@ -48,7 +49,6 @@ picture main-en en 8 --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bas
 
 [ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: no copy for recovery"; exit 1; }
 cp -r "$DATA/Recovery" "$WORK/recovery"
-forget
 picture meter-tr tr 12 --meter --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
 picture meter-en en 12 --meter --play "--open=$WORK/song/Song.wav"
 forget
@@ -87,7 +87,6 @@ document["project"]["sections"] = [{"id": str(uuid.uuid4()).upper(), "name": nam
 json.dump(document, open(sys.argv[1], "w"))
 END
 picture sections-en en 6 "--open=$WORK/Saved.gumusay"
-forget
 
 # A track that is turned into audio sounds as before, with its effects, its
 # volume and its pan.
@@ -104,7 +103,6 @@ END
 for name in Before After; do
 	option=(); [ $name = Before ] || option=(--bounce)
 	picture "bounce-$name-tr" tr "$WORK/exported/$name.wav" "--open=$WORK/Echo.gumusay" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name.wav"
-	forget
 done
 compgen -G "$DATA/Corrected/Drums *.wav" || { echo "FAIL: the track was not turned into audio"; exit 1; }
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Before.wav" "$WORK/exported/After.wav" 60
@@ -118,12 +116,10 @@ document["project"]["loop"] = {"start": 2, "end": 6, "on": True}
 json.dump(document, open(sys.argv[1], "w"))
 END
 picture export-ask-en en 6 "--open=$WORK/Looped.gumusay" --export
-forget
 for name in All.wav Loop.wav Loop.cd.wav Loop.flac; do
 	option=(); [ $name = All.wav ] || option=(--loop-only)
 	[ $name != Loop.cd.wav ] || option+=(--format=cd)
 	picture "exported-$name-tr" tr "$WORK/exported/$name" "--open=$WORK/Looped.gumusay" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name"
-	forget
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration"
 done
 afinfo "$WORK/exported/Loop.cd.wav" | grep -E "Data format.*44100 Hz.*(16-bit|Int16)" || { echo "FAIL: this is not for a CD"; exit 1; }
@@ -134,10 +130,8 @@ python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Loop.wav" "$WORK/exporte
 # Slower to practise: exports have the speed of the song, unless they are to
 # have the other one.
 picture practice-en en "$WORK/exported/Normal.wav" "--open=$WORK/Looped.gumusay" --practice=0.75 "--export=$WORK/exported/Normal.wav"
-forget
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Normal.wav" 100
 picture practice-slow-tr tr "$WORK/exported/Slow.wav" "--open=$WORK/song/Pad.wav" --practice=0.75 --slowed "--export=$WORK/exported/Slow.wav"
-forget
 python3 "$(dirname "$0")/check-stretch.py" "$WORK/exported/Slow.wav" 0.75 0
 
 # The pad makes room for the drums, also in the files of the single tracks.
@@ -149,14 +143,11 @@ pad["effects"] = [{"id": str(uuid.uuid4()).upper(), "plugin": "Gumusay:ducker", 
 json.dump(document, open(sys.argv[1], "w"))
 END
 picture ducked-tr tr "$WORK/exported/Ducked.wav" "--open=$WORK/Looped.gumusay" "--export=$WORK/exported/Ducked.wav"
-forget
 picture ducked-tracks-tr tr "$WORK/exported/DuckedTracks/03*.wav" "--open=$WORK/Looped.gumusay" "--export-tracks=$WORK/exported/DuckedTracks"
-forget
 python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Ducked.wav" "$WORK/exported/DuckedTracks"
 if python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Ducked.wav" 30 2>/dev/null; then echo "FAIL: nothing got quieter"; exit 1; fi
 for name in Song.wav Song.m4a; do
 	picture "exported-${name#*.}-en" en "$WORK/exported/$name" "--open=$WORK/song/Song.wav" "--export=$WORK/exported/$name" --target=loud
-	forget
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration|bit rate"
 done
 SONG=("--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav")
@@ -164,91 +155,58 @@ SONG=("--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/s
 for _ in $(seq 60); do [ -e "$WORK/exported/Mix.wav" ] && break; sleep 1; done
 sleep 2
 kill $! && wait $! || true
-forget
 picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
-forget
 picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen
-forget
 picture chords-en en 9 "--open=$WORK/song/Song.wav" --chords
-forget
 picture follow-ask-en en 9 "--open=$WORK/song/Live.wav" --listen
-forget
 picture followed-en en 9 "--open=$WORK/song/Live.wav" --follow
-forget
 picture stretch-ask-en en 6 "--open=$WORK/song/Song.wav" --stretch
-forget
 picture stretched-tr tr "$WORK/exported/Stretched.wav" "--open=$WORK/song/Pad.wav" --stretch=1.25,2 "--export=$WORK/exported/Stretched.wav"
 python3 "$(dirname "$0")/check-stretch.py" "$WORK/exported/Stretched.wav" 1.25 2
 # Saved with the original sound only, and in a format of its own.
-forget
 picture stretched-en en "$WORK/Stretched.gumusay/project.json" "--open=$WORK/song/Song.wav" --stretch=0.8,-3 "--save=$WORK/Stretched.gumusay"
 grep -q '"format" : 3' "$WORK/Stretched.gumusay/project.json" || { echo "FAIL: the format of a project with a stretched clip"; exit 1; }
 [ "$(ls "$WORK/Stretched.gumusay/Audio" | wc -l)" -eq 1 ] || { echo "FAIL: more than the original was saved"; exit 1; }
-forget
 picture tune-ask-en en 9 "--open=$WORK/song/Voice.wav" --tune
-forget
 picture tuned-tr tr "$WORK/exported/Tuned.wav" "--open=$WORK/song/Voice.wav" --tune=now "--export=$WORK/exported/Tuned.wav"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Tuned.wav"
-forget
 picture noise-ask-en en 8 "--open=$WORK/song/Noisy.wav" --noise
-forget
 picture noise-tr tr "$WORK/exported/Quiet.wav" "--open=$WORK/song/Noisy.wav" --noise=now "--export=$WORK/exported/Quiet.wav"
 python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Quiet.wav"
-forget
 picture tone-ask-en en 9 "--open=$WORK/song/Song.wav" "--tone=$WORK/song/Voice.wav"
-forget
 picture tone-tr tr "$WORK/exported/Tone.wav" "--open=$WORK/song/Song.wav" "--tone-now=$WORK/song/Voice.wav" "--export=$WORK/exported/Tone.wav"
 python3 "$(dirname "$0")/check-tone.py" "$WORK/song/Song.wav" "$WORK/exported/Tone.wav" "$WORK/song/Voice.wav"
-forget
 picture silence-ask-en en 8 "--open=$WORK/song/Noisy.wav" --silence
-forget
 picture silence-tr tr "$WORK/exported/Cut.wav" "--open=$WORK/song/Noisy.wav" --silence=now "--export=$WORK/exported/Cut.wav"
 python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Cut.wav"
-forget
 for name in Forwards Backwards; do
 	option=(); [ $name = Forwards ] || option=(--reverse)
 	picture "$name-tr" tr "$WORK/exported/$name.wav" "--open=$WORK/song/Pad.wav" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name.wav"
-	forget
 done
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Forwards.wav" "$WORK/exported/Backwards.wav" 15 --reversed
 picture harmony-ask-tr tr 9 "--open=$WORK/song/Voice.wav" --harmony
-forget
 picture harmony-en en "$WORK/exported/Voices/03*.wav" "--open=$WORK/song/Voice.wav" --harmony=now "--export-tracks=$WORK/exported/Voices"
 ls "$WORK/exported/Voices"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"02*.wav 2
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"03*.wav -2
-forget
 picture rhythm-tr tr 9 --rhythm=aksak
-forget
 picture timing-ask-en en 9 "--open=$WORK/song/Loose.wav" --timing
-forget
 picture timed-tr tr "$WORK/exported/Timed.wav" "--open=$WORK/song/Loose.wav" --timing=now "--export=$WORK/exported/Timed.wav"
 python3 "$(dirname "$0")/check-timing.py" "$WORK/exported/Timed.wav"
-forget
 picture split-tr tr 6 "--open=$WORK/song/Song.wav" --split
-forget
 picture split-en en 6 "--open=$WORK/song/Song.wav" --split
-forget
 "$WORK/Gumusay.app/Contents/Helpers/GumusayAI.app/Contents/MacOS/gumusay-ai" separate --model htdemucs_6s \
 	--models "$DATA/Models" --download --output "$WORK/out" "$WORK/song/Song.wav" | tail -n 1
 picture stems-en en "$DATA/Stems/Song */vocals.wav" "--open=$WORK/song/Song.wav" --split=htdemucs_6s
-forget
 picture part-ask-en en 6 "--open=$WORK/song/Pad.wav" --part
-forget
 picture song-ask-en en 6 --song
-forget
 picture assistant-ask-tr tr 6 "--open=$WORK/song/Pad.wav" --ask
-forget
 picture part-again-en en 6 "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav" --again
-forget
 picture notes-ask-en en 6 "--open=$WORK/song/Pad.wav" --notes
-forget
 "$WORK/Gumusay.app/Contents/Helpers/GumusayAI.app/Contents/MacOS/gumusay-ai" notes \
 	--models "$DATA/Models" --download --output "$WORK/pad.pitch" "$WORK/song/Pad.wav" | tail -n 1
 picture heard-en en "$HOME/Library/Caches/Gumusay/Notes/*.pitch" "--open=$WORK/song/Pad.wav" --notes
-forget
 # The last one, because the window of the Finder stays open.
 picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
-forget
 python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"
 rm -rf "$WORK"

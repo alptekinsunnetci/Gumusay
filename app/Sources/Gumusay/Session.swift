@@ -118,6 +118,7 @@ final class Session: ObservableObject {
     @Published private(set) var tuning: (title: String, progress: Double)?
     @Published var askingTuning: TuningQuestion?
     @Published var askingTiming: TimingQuestion?
+    @Published var askingHarmony: HarmonyQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
@@ -1716,6 +1717,121 @@ extension Session {
                 selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
             } catch {
                 errorMessage = L("“%@” düzeltilemedi.", question.name)
+            }
+        }
+    }
+
+    /// What was sung in one or more clips of a track, for second voices.
+    struct HarmonyQuestion: Identifiable {
+        struct Part {
+            let clip: Project.Clip
+            let sound: LoadedSound
+            /// Where the sound begins in the file of the clip.
+            let start: Double
+            let melody: PitchCorrection
+
+            /// The time in the project of a place in the pitch.
+            func time(of place: Int) -> Double {
+                clip.start + (start + Double(place) * SungPitch.step - clip.heardPart.lowerBound) / clip.speed
+            }
+        }
+
+        let id = UUID()
+        let track: UUID
+        let name: String
+        let parts: [Part]
+        var key: Key
+        var voices: Set<HarmonyVoice> = [.thirdAbove]
+    }
+
+    /// Finds the melody in a clip, and in those of its track that are selected
+    /// with it, and asks which voices are to sing along.
+    func askHarmony(for id: UUID, asking: Bool = true) {
+        guard tuning == nil, !isRecording, let row = project.trackIndex(ofClip: id) else { return NSSound.beep() }
+        let track = project.tracks[row], name = track.name, clips = track.clips.filter { !$0.hasNotes && ($0.id == id || selection.contains(id) && selection.contains($0.id)) }
+        guard clips.reduce(0, { $0 + ($1.length + 2) * $1.speed }) <= LoadedSound.longest else {
+            errorMessage = L("İkinci ses en çok 10 dakikalık kayıt için yapılabilir. Klipleri önce bölün veya daha azını seçin.")
+            return
+        }
+        let files = clips.compactMap { clip -> (clip: Project.Clip, url: URL, start: Double, length: Double)? in
+            guard let file = clip.file.flatMap(project.file) else { return nil }
+            let start = max(0, clip.heardPart.lowerBound - 1)
+            return (clip, file.url, start, min(file.length, clip.heardPart.upperBound + 1) - start)
+        }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task {
+            let report = tuningReport, key = project.key
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> [HarmonyQuestion.Part] in
+                try files.enumerated().map { index, file in
+                    let sound = try LoadedSound(file.url, from: file.start, length: file.length)
+                    let pitch = try sound.pitch { report((Double(index) + $0) / Double(files.count)) }
+                    return .init(clip: file.clip, sound: sound, start: file.start, melody: PitchCorrection(pitch, scale: key, transposed: file.clip.pitch))
+                }
+            }.value
+            tuning = nil
+            guard let heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            let parts = heard.filter { !$0.melody.notes.isEmpty }
+            guard let longest = parts.max(by: { $0.melody.notes.count < $1.melody.notes.count }), let likely = key ?? longest.melody.likelyKey else {
+                errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir.", name)
+                return
+            }
+            var question = HarmonyQuestion(track: track.id, name: name, parts: parts, key: likely)
+            if asking {
+                askingHarmony = question
+            } else {
+                question.voices = [.thirdAbove, .thirdBelow]
+                addHarmony(question)
+            }
+        }
+    }
+
+    /// Lets the voices sing, each on a track of its own.
+    func addHarmony(_ question: HarmonyQuestion) {
+        guard tuning == nil else { return }
+        let voices = HarmonyVoice.allCases.filter(question.voices.contains), folder = StemSplitter.shared.store.corrected, spans = project.chordSpans
+        guard !voices.isEmpty else { return }
+        tuning = (L("“%@” için ikinci ses söyleniyor…", question.name), 0)
+        Task {
+            defer { tuning = nil }
+            let report = tuningReport
+            do {
+                let files = try await Task.detached(priority: .userInitiated) { () -> [[UUID: URL]] in
+                    var done = 0.0
+                    let all = Double(voices.count * question.parts.count)
+                    return try voices.enumerated().map { number, voice in
+                        var files: [UUID: URL] = [:]
+                        for part in question.parts {
+                            var melody = part.melody, sound = part.sound
+                            melody.scale = question.key
+                            let own = voice.part(of: melody, in: question.key) { place in
+                                let time = part.time(of: place)
+                                return spans.last { $0.start <= time && time < $0.end }?.chord
+                            }
+                            let before = done
+                            try sound.sing(own, number: number) { report((before + $0) / all) }
+                            let file = folder.appending(path: "\(question.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(voice.rawValue) \(UUID().uuidString.prefix(8)).wav")
+                            try sound.write(to: file)
+                            files[part.clip.id] = file
+                            done += 1
+                        }
+                        return files
+                    }
+                }.value
+                let sung = try zip(voices, files).map { voice, files in
+                    var own: [UUID: (file: Project.AudioFile, start: Double)] = [:]
+                    for part in question.parts {
+                        guard let url = files[part.clip.id], let length = engine.length(of: url) else { throw CocoaError(.fileReadCorruptFile) }
+                        own[part.clip.id] = (Project.AudioFile(path: url.path, length: length), part.start)
+                    }
+                    return (name: "\(question.name) · \(voice.name)", files: own)
+                }
+                let effects = engine.withEffectStates(project).tracks.first { $0.id == question.track }?.effects
+                change { _ = $0.addVoices(sung, below: question.track, effects: effects) }
+            } catch {
+                errorMessage = L("“%@” için ikinci ses yapılamadı.", question.name)
             }
         }
     }

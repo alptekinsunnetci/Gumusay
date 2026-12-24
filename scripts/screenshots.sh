@@ -121,6 +121,13 @@ forget
 picture tuned-tr tr "$WORK/exported/Tuned.wav" "--open=$WORK/song/Voice.wav" --tune=now "--export=$WORK/exported/Tuned.wav"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Tuned.wav"
 forget
+picture harmony-ask-tr tr 9 "--open=$WORK/song/Voice.wav" --harmony
+forget
+picture harmony-en en "$WORK/exported/Voices/03*.wav" "--open=$WORK/song/Voice.wav" --harmony=now "--export-tracks=$WORK/exported/Voices"
+ls "$WORK/exported/Voices"
+python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"02*.wav 2
+python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"03*.wav -2
+forget
 picture timing-ask-en en 9 "--open=$WORK/song/Loose.wav" --timing
 forget
 picture timed-tr tr "$WORK/exported/Timed.wav" "--open=$WORK/song/Loose.wav" --timing=now "--export=$WORK/exported/Timed.wav"

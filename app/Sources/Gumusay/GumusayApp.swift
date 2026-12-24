@@ -130,6 +130,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Perdeyi düzelt…")) { if let clip = session.selectedAudioClip { session.askTuning(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
+            Button(L("İkinci ses ekle…")) { if let clip = session.selectedAudioClip { session.askHarmony(for: clip) } }.keyboardShortcut("h", modifiers: [.command, .shift])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Zamanlamayı düzelt…")) { if let clip = session.selectedAudioClip { session.askTiming(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option, .shift])
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { if let clip = session.selectedAudioClip { session.makeInstrument(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option])
@@ -240,12 +242,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let option = arguments.first(where: { $0.hasPrefix("--timing") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askTiming(for: song.id, asking: option != "--timing=now")
             }
+            if let option = arguments.first(where: { $0.hasPrefix("--harmony") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askHarmony(for: song.id, asking: option != "--harmony=now")
+            }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }
             if let folder = CommandLineTool.value(of: "--export-tracks", arguments) {
-                Task { await session.exportTracks(to: URL(filePath: folder), as: .wav) }
+                Task {
+                    while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    await session.exportTracks(to: URL(filePath: folder), as: .wav)
+                }
             }
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)

@@ -502,8 +502,12 @@ public struct SongListener {
 
     // MARK: - The key from the notes
 
-    private func key() -> Key? {
-        guard let notes = notes() else { return nil }
+    private func key() -> Key? { notes().map { Key.likely(for: $0) } }
+}
+
+extension Key {
+    /// The key that these amounts of the twelve notes, from C on, fit best.
+    static func likely(for notes: [Double]) -> Key {
         func alike(_ profile: [Double], _ tonic: Int) -> Double {
             let own = (0..<12).map { notes[($0 + tonic) % 12] }
             let (a, b) = (own.reduce(0, +) / 12, profile.reduce(0, +) / 12)
@@ -515,11 +519,11 @@ public struct SongListener {
             }
             return both / (one * other).squareRoot()
         }
-        return Key.all.max { a, b in
+        return all.max { a, b in
             // Of two keys that fit alike the minor one is more often right.
-            func score(_ key: Key) -> Double { key.minor ? alike(Self.minor, key.note) + 0.08 : alike(Self.major, key.note) }
+            func score(_ key: Key) -> Double { key.minor ? alike(SongListener.minor, key.note) + 0.08 : alike(SongListener.major, key.note) }
             return score(a) < score(b)
-        }
+        } ?? Key(note: 0, minor: false)
     }
 }
 

@@ -2,16 +2,21 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 """Checks that the voice of make-demo.py is in tune after it was corrected:
-python3 scripts/check-tune.py <file.wav>
+python3 scripts/check-tune.py <file.wav> [<steps of the scale>]
 
 The middle of every note has to be closer than a tenth of a semitone to the
-note that was meant; it was sung 0.2 to 0.4 beside it."""
+note that was meant; it was sung 0.2 to 0.4 beside it. With a second voice that
+is so many steps of C major higher it may be 0.15, because that wanders."""
 import math
 import statistics
 import struct
 import sys
 
 SUNG = [57, 60, 64, 62, 60, 57, 59, 60, 62, 64, 65, 64, 62, 60, 59, 57]
+
+if len(sys.argv) > 2:
+    SCALE = [note for note in range(24, 108) if note % 12 in (0, 2, 4, 5, 7, 9, 11)]
+    SUNG = [SCALE[SCALE.index(note) + int(sys.argv[2])] for note in SUNG]
 
 
 def period(x, near):
@@ -54,5 +59,5 @@ for note, key in enumerate(SUNG):
     worst = max(worst, abs(off))
     print(f"{key}: {off:+.3f}")
 print("Furthest from its note:", round(worst, 3), "semitones")
-if worst > 0.1:
+if worst > (0.15 if len(sys.argv) > 2 else 0.1):
     sys.exit("FAIL: a note is out of tune")

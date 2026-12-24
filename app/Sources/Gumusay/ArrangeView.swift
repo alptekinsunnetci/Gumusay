@@ -83,6 +83,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingBalance) { BalanceDialog(question: $0) }
         .sheet(item: $session.askingTuning) { TuningDialog(question: $0) }
         .sheet(item: $session.askingTiming) { TimingDialog(question: $0) }
+        .sheet(item: $session.askingHarmony) { HarmonyDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
@@ -586,6 +587,7 @@ private struct ClipView: View {
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(session.isRecording)
             Button(L("Perdeyi düzelt…")) { session.askTuning(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
+            Button(L("İkinci ses ekle…")) { session.askHarmony(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
             Button(L("Zamanlamayı düzelt…")) { session.askTiming(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(session.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { session.makePads(from: clip.id) }.disabled(session.isRecording)

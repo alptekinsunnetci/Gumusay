@@ -105,7 +105,7 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 **Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin with the song, so they line up.
 
-**File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. Your VST3 and Audio Unit plug-ins go along with their settings, if the other program can load them. **File > Open…** opens DAWproject files from other programs in the same way: loops that were stretched to the tempo stay in time, and plug-ins you have come with their settings. Gümüşay names the ones it does not find.
+**File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. Your VST3 and Audio Unit plug-ins go along with their settings, if the other program can load them. The equalizer, the compressor and the gate of Gümüşay are written so that another program can use its own with the same settings, and the other way round. **File > Open…** opens DAWproject files from other programs in the same way: loops that were stretched to the tempo stay in time, and plug-ins you have come with their settings. Gümüşay names the ones it does not find.
 
 ## Projects
 
@@ -161,6 +161,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.20 | Effects of its own: equalizer, compressor, gate, reverb, delay, chorus and drive | Released |
 | 0.21 | Shaping the sound of the instruments, and drums with a level for each group | Released |
 | 0.22 | An instrument from any sound | Released |
+| 0.23 | Equalizer, compressor and gate in DAWproject files | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

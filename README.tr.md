@@ -99,7 +99,7 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi şarkının başından başlar, böylece üst üste oturur.
 
-**Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. Öbür program yükleyebiliyorsa VST3 ve Audio Unit eklentileriniz de ayarlarıyla birlikte gider. **Dosya > Aç…** başka programlardan gelen DAWproject dosyalarını aynı biçimde açar: tempoya uydurulmuş döngüler tempoda kalır, sizde olan eklentiler ayarlarıyla gelir. Gümüşay bulamadıklarını adıyla söyler.
+**Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. Öbür program yükleyebiliyorsa VST3 ve Audio Unit eklentileriniz de ayarlarıyla birlikte gider. Gümüşay'ın ekolayzeri, kompresörü ve gate'i, öbür programın kendi efektini aynı ayarlarla kullanabileceği biçimde yazılır; tersi de geçerlidir. **Dosya > Aç…** başka programlardan gelen DAWproject dosyalarını aynı biçimde açar: tempoya uydurulmuş döngüler tempoda kalır, sizde olan eklentiler ayarlarıyla gelir. Gümüşay bulamadıklarını adıyla söyler.
 
 ## Projeler
 
@@ -153,6 +153,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.20 | Kendi efektleri: ekolayzer, kompresör, gate, reverb, delay, chorus ve drive | Yayımlandı |
 | 0.21 | Enstrümanların sesini ayarlama; davul setinde her grup için ayrı düzey | Yayımlandı |
 | 0.22 | Her sesten enstrüman yapma | Yayımlandı |
+| 0.23 | DAWproject dosyalarında ekolayzer, kompresör ve gate | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

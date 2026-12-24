@@ -238,6 +238,58 @@ final class DAWProjectTests: XCTestCase {
         XCTAssertEqual(result.project.master.effects.map(\.state), ["note=5;mix=0.4"])
     }
 
+    func testStandardEffects() throws {
+        let own = ["Gumusay:eq", "Gumusay:compressor", "Gumusay:gate"].map { Plugin(identifier: $0, name: $0, maker: "") }
+        func effects(_ xml: String, preset: String? = nil) throws -> (states: [String], result: DAWProject.Imported) {
+            let result = try DAWProject.read(Data(xml.utf8), plugins: own + [Plugin(identifier: "piano", name: "Piano", maker: "", isInstrument: true)],
+                                             instrument: { .init(plugin: $0, name: "") },
+                                             preset: { _ in preset.map { Data($0.utf8) } }, audio: { path, _ in ("/in/" + path, 60) })
+            return (result.project.master.effects.map(\.state), result)
+        }
+        var project = project()
+        let states = ["lowCut=90.0;lowFrequency=200.0;lowGain=-3.0;secondFrequency=3500.0;secondGain=2.5;secondWidth=0.8",
+                      "attack=6.0;gain=5.0;ratio=3.5;release=90.0;threshold=-24.0", "attack=1.0;range=-30.0;release=150.0;threshold=-50.0"]
+        project.update(track: Project.masterID) { master in
+            master.effects = zip(own, states).map { plugin, state in
+                var effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
+                effect.state = state
+                return effect
+            }
+        }
+        // Without the files with our own settings, as another program sees it.
+        let text = xml(project)
+        if let folder = ProcessInfo.processInfo.environment["DAWPROJECT_OUT"] {
+            try text.write(toFile: folder + "/effects.xml", atomically: true, encoding: .utf8)
+        }
+        let back = try effects(text)
+        XCTAssertEqual(back.states, states)
+        XCTAssertEqual(back.result.losses, [])
+        // Another program: other units, bands that we do not have, a state that says us nothing.
+        func master(_ devices: String) -> String {
+            text.replacingOccurrences(of: #"(?s)<Devices>.*?</Devices>"#, with: "<Devices>\(devices)</Devices>", options: .regularExpression)
+        }
+        let other = try effects(master("""
+            <Equalizer deviceID="x" deviceName="EQ" deviceRole="audioFX"><State path="x"/>
+              <Band type="bell"><Freq unit="semitones" value="93"/><Gain unit="linear" value="2"/><Q unit="linear" value="50"/></Band>
+              <Band type="bell"><Freq unit="hertz" value="300"/><Gain unit="decibel" value="0"/></Band>
+              <Band type="notch"><Freq unit="hertz" value="50"/><Enabled value="false"/></Band></Equalizer>
+            <Compressor deviceName="C" deviceRole="audioFX"><Attack unit="seconds" value="0.02"/><Ratio unit="percent" value="75"/><Threshold unit="decibel" value="-90"/></Compressor>
+            <NoiseGate deviceName="G" deviceRole="audioFX"><Range unit="decibel" value="20"/></NoiseGate>
+            """), preset: "lowCut=500")
+        XCTAssertEqual(other.result.losses, [])
+        XCTAssertEqual(other.result.project.master.effects.map(\.plugin), own.map(\.identifier))
+        let values = other.states.map(EffectSettings.init)
+        guard values.count == 3 else { return }
+        XCTAssertEqual(try XCTUnwrap(values[0]["secondFrequency"]), 1760, accuracy: 0.01)
+        XCTAssertEqual(try XCTUnwrap(values[0]["secondGain"]), 6.02, accuracy: 0.01)
+        XCTAssertEqual(values[0]["secondWidth"], 10)
+        XCTAssertEqual(values[0].values.count, 3)
+        XCTAssertEqual(other.states[1], "attack=20.0;ratio=4.0;threshold=-60.0")
+        XCTAssertEqual(other.states[2], "range=-20.0")
+        let three = [100, 1000, 5000].map { "<Band type=\"bell\"><Freq unit=\"hertz\" value=\"\($0)\"/><Gain unit=\"decibel\" value=\"3\"/></Band>" }.joined()
+        XCTAssertEqual(try effects(master("<Equalizer deviceName=\"EQ\" deviceRole=\"audioFX\">\(three)</Equalizer>")).result.losses, [.effects])
+    }
+
     func testLoops() throws {
         let audio = "<Audio channels=\"2\" duration=\"60\" sampleRate=\"48000\"><File path=\"a.wav\"/></Audio>"
         let clips = try read(arrangement("""

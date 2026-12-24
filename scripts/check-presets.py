@@ -14,12 +14,16 @@ app = (root / "app/Sources/GumusayCore/EffectSettings.swift").read_text(encoding
 plugins = (root / "app/Sources/GumusayCore/Plugin.swift").read_text(encoding="utf-8")
 
 numbers = {"lowest": 20.0, "highest": 20000.0, "notes.size() - 1.0": 10.0}
-effects = {}
+effects, usuals = {}, {}
 for part in re.split(r"static constexpr auto \*id = ", engine)[1:]:
     name = re.match(r'"([^"]+)"', part)[1]
     effects[name] = {
         setting: [numbers.get(value) if value in numbers else float(value) for value in (low, high)]
         for setting, low, high in re.findall(r'\{ "(\w+)", "[^"]+", ([^,]+), ([^,]+), [^,]+, Scale::', part)
+    }
+    usuals[name] = {
+        setting: numbers[value] if value in numbers else float(value)
+        for setting, value in re.findall(r'\{ "(\w+)", "[^"]+", [^,]+, [^,]+, ([^,]+), Scale::', part)
     }
 
 problems = []
@@ -32,6 +36,17 @@ if len(instruments) != 30:
     problems.append(f"the settings in instruments.cpp and sampler.cpp cannot be read: {instruments}")
 for effect, settings in [*effects.items(), ("instruments", instruments)]:
     problems += [f"{effect}: no name for {setting}" for setting in settings if setting not in names]
+
+# The same numbers once more, for other programs.
+standard = (root / "app/Sources/GumusayCore/DAWProjectEffects.swift").read_text(encoding="utf-8")
+for list_name, effect in ("compressor = [", "Gumusay:compressor"), ("gate = [", "Gumusay:gate"), ("equalizer: [", "Gumusay:eq"):
+    part = standard[standard.index("static let " + list_name) :]
+    rows = re.findall(r'Setting\("\w+", "(\w+)", "\w+", ([-.\d]+)\.\.\.([-.\d]+), ([-.\d]+)\)', part[: part.index("\n        ]")])
+    if not rows:
+        problems.append(f"the settings of {effect} in DAWProjectEffects.swift cannot be read")
+    for setting, low, high, usual in rows:
+        if effects[effect].get(setting) != [float(low), float(high)] or usuals[effect][setting] != float(usual):
+            problems.append(f"DAWProjectEffects.swift: {effect} has another {setting}")
 
 count = 0
 presets = app[app.index("static func presets") : app.index("/// What a setting is called")]

@@ -11,12 +11,24 @@ extension DAWProject {
             case vst3 = "Vst3Plugin", audioUnit = "AuPlugin"
             /// It comes with the program that wrote the file.
             case builtIn = "BuiltinDevice"
+            /// These the format knows with their settings.
+            case equalizer = "Equalizer", compressor = "Compressor", gate = "NoiseGate"
+
+            /// Our effect of this kind.
+            var own: String? {
+                switch self {
+                case .equalizer: "Gumusay:eq"
+                case .compressor: "Gumusay:compressor"
+                case .gate: "Gumusay:gate"
+                default: nil
+                }
+            }
 
             var fileExtension: String {
                 switch self {
                 case .vst3: "vstpreset"
                 case .audioUnit: "aupreset"
-                case .builtIn: "txt"
+                default: "txt"
                 }
             }
         }
@@ -35,7 +47,7 @@ extension DAWProject {
             } else if plugin.hasPrefix("AudioUnit:") {
                 (kind, id) = (.audioUnit, String(plugin.split(separator: "/").last ?? ""))
             } else {
-                (kind, id) = (.builtIn, plugin)
+                (kind, id) = ([.equalizer, .compressor, .gate].first { $0.own == plugin } ?? .builtIn, plugin)
             }
         }
 
@@ -47,7 +59,7 @@ extension DAWProject {
             // Some programs write the ID with dashes or braces.
             case .vst3: self.id = preset.flatMap(Self.classID) ?? written.filter(\.isHexDigit).uppercased()
             case .audioUnit: self.id = preset.flatMap(Self.unit) ?? written
-            case .builtIn: self.id = written
+            default: self.id = written
             }
         }
 
@@ -66,6 +78,7 @@ extension DAWProject {
                 return plugin == "VST3:" + String(sum, radix: 16)
             case .audioUnit: return plugin.hasPrefix("AudioUnit:") && plugin.hasSuffix("/" + id)
             case .builtIn: return plugin == id
+            default: return plugin == kind.own
             }
         }
 

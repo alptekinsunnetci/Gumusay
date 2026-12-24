@@ -127,7 +127,7 @@ public extension Project {
         var project = self
         for id in project.strips.map(\.id) {
             project.update(track: id) { strip in
-                strip.clips = []
+                (strip.clips, strip.frozen) = ([], nil)
                 strip.removeAllAutomation()
                 strip.solo = false
             }

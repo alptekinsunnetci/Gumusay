@@ -208,14 +208,17 @@ extension Session {
         let name = url.deletingPathExtension().lastPathComponent
         let file = StemSplitter.shared.store.corrected.appending(path: "\(name) \(UUID().uuidString.prefix(8)).wav")
         tuning = (L("“%@” açılıyor…", name), 0)
-        Task {
-            defer { tuning = nil }
+        filmTask = Task {
+            defer { (tuning, filmTask) = (nil, nil) }
             do {
                 let length = try await VideoFile.length(of: url)
                 let hasSound = try await VideoFile.writeSound(of: url, to: file) { done in
                     Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = done } }
                 }
                 guard length != nil || hasSound else { throw VideoFile.Failed() }
+                // A recording that was begun meanwhile goes first.
+                while isRecording { try await Task.sleep(for: .seconds(0.2)) }
+                try Task.checkCancellation() // another project was opened
                 let sound = hasSound ? engine.length(of: file) : nil
                 change { project in
                     if let length { project.setVideo(path: url.path, length: length) }
@@ -223,6 +226,10 @@ extension Session {
                 }
                 if length != nil { VideoWindow.show(session: self) }
             } catch {
+                guard !Task.isCancelled else {
+                    try? FileManager.default.removeItem(at: file)
+                    return
+                }
                 NSLog("Video: \(error)")
                 errorMessage = L("%@ açılamadı.", url.lastPathComponent)
             }
@@ -240,6 +247,7 @@ extension Session {
 
     func writeFilm(to file: URL, showing: Bool = true) {
         guard !isRecording, exportProgress == nil, balanceProgress == nil, let video = project.video, let film = project.file(video.file)?.url else { return NSSound.beep() }
+        guard project.length > 0 else { return errorMessage = L("Şarkı henüz boş.") }
         exportProgress = 0
         videoTask = Task {
             let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")

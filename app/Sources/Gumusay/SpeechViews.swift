@@ -267,9 +267,10 @@ extension Session {
         let clips = song.tracks.filter { only?.contains($0.id) ?? heard.contains($0.id) }.flatMap(\.clips).filter { !$0.mute }
         let files = clips.reduce(into: [UUID: URL]()) { files, clip in clip.file.flatMap(song.file).map { files[$0.id] = $0.url } }
         let new = Set(files.values).filter { fileLevels[$0] == nil }
+        // Until it is all done, so that nothing else begins in between.
+        tuning = (L("Konuşma dinleniyor…"), 0)
+        defer { tuning = nil }
         if !new.isEmpty {
-            tuning = (L("Konuşma dinleniyor…"), 0)
-            defer { tuning = nil }
             for (index, url) in new.enumerated() {
                 guard let levels = try? await Task.detached(priority: .userInitiated, operation: { try SoundFile.levels(of: url) }).value else {
                     errorMessage = L("“%@” okunamadı.", url.lastPathComponent)

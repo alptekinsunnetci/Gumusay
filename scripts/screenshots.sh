@@ -107,6 +107,15 @@ END
 picture lyrics-tr tr 12 "--open=$WORK/Saved.gumusay" "--lyrics=$WORK/words.json" --play
 picture lyrics-ask-en en 6 "--open=$WORK/song/Song.wav" --lyrics
 
+# Three words cut out of the song with their sound: from 2.6 to 3.5 seconds.
+picture words-en en 7 "--open=$WORK/song/Song.wav" "--lyrics=$WORK/words.json" --words=0.2-0.4
+picture words-whole-en en "$WORK/exported/Words.wav" "--open=$WORK/song/Song.wav" "--lyrics=$WORK/words.json" --words=0.2-0.4 "--export=$WORK/exported/Words.wav"
+picture words-cut-en en "$WORK/exported/Cut words.wav" "--open=$WORK/song/Song.wav" "--lyrics=$WORK/words.json" --words=0.2-0.4 --cut "--export=$WORK/exported/Cut words.wav"
+python3 "$(dirname "$0")/check-cut.py" "$WORK/exported/Words.wav" "$WORK/exported/Cut words.wav" 2.6 0.6 1.2
+sed -e 's/" were"/" umm"/; s/" on"/" uh"/' "$WORK/words.json" > "$WORK/talk.json"
+picture speech-en en 9 "--open=$WORK/song/Song.wav" "--lyrics=$WORK/talk.json" --speech
+picture speech-tr tr 9 "--open=$WORK/song/Voice.wav" --speech
+
 # The same words with chords, on paper.
 cp -R "$WORK/Saved.gumusay" "$WORK/Sheet.gumusay"
 python3 - "$WORK/Sheet.gumusay/project.json" "$WORK/words.json" <<'END'

@@ -123,6 +123,12 @@ Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar tu
 
 Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve yaklaşık 100 dil bilir. Gümüşay onu onayınızla bir kez indirir (1,6 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez. Şarkıyı anlamak konuşmayı anlamaktan zordur: temiz bir seste hemen her kelime doğrudur, bağırılan veya gürültülü bir grupla söylenen şarkıda çoğu yanlış olabilir. [Ne kadarı doğru](docs/ARCHITECTURE.md#lyrics) ölçüldü. Kullanmadan önce satırları okuyun.
 
+### Konuşmayı sözcüklerinden düzenleme
+
+Podcast, röportaj veya seslendirmede sesi değil metni kesin. Sözler penceresindeki **Sözcük kes** her sözcüğü gösterir: birine tıklayın veya ⇧ ile birkaçını seçin ve ⌫ tuşuna basın. O sırada duyulan ses de çıkar, gerisi öne kayar. Gümüşay kesimi iki sözcüğün arasındaki sessiz ana koyar ve iki ucu çıtırtısız birleştirir.
+
+**Kanal > Konuşmayı temizle…** bunu bütün konuşma için yapar: “ııı” gibi sesleri ve iki kez söylenen sözcükleri, her birini dinleyebileceğiniz bir düğmeyle listeler, uzun sessizlikleri de seçtiğiniz süreye indirir. Başka kanaldaki müzik olduğu gibi sürebilir. Whisper sözleri yazarken birçok “ııı”yı atlar; Gümüşay yalnızca metinde olanları bulabilir.
+
 ### Şarkı kâğıdı
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.
@@ -333,6 +339,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.66 | Miksi bir referans şarkıyla karşılaştırma | Yayımlandı |
 | 0.67 | Kanal dondurma | Yayımlandı |
 | 0.68 | Orkestra ekleyen, kanal donduran ve pencere açan asistan | Yayımlandı |
+| 0.69 | Konuşmayı sözcüklerinden düzenleme, “ııı”sız ve uzun sessizliksiz | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

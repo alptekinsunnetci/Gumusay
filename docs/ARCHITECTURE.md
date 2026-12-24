@@ -124,7 +124,9 @@ The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bur
 
 `DAWProject` turns a `Project` into the XML of [DAWproject 1.0](https://github.com/bitwig/dawproject) and back; `DAWProjectFile` packs it with the audio as WAV files. Times in the arrangement are in beats, those within an audio clip in seconds. The format has no level for clips, so a clip with one gets a copy of its audio. Automation of the volume is a curve in the format's linear scale and gets points in between.
 
-Other programs nest more than Gümüşay does, so reading flattens: clips within clips show only their part, loops become clips one after the other, and the level of a group goes to its tracks. There is no time stretching yet, so audio that follows a tempo plays at its own speed. `Imported.losses` says what could not be taken over, and the app shows it. The files that are written are valid by the XSD of the format.
+Other programs nest more than Gümüşay does, so reading flattens: clips within clips show only their part, loops become clips one after the other, and the level of a group goes to its tracks. A clip that was stretched evenly becomes one with a speed, and follows the tempo if it did so before; of one whose speed changes on the way only the average is left. `Imported.losses` says what could not be taken over, and the app shows it. The files that are written are valid by the XSD of the format.
+
+Plug-ins are exchanged with a file of their settings: `.vstpreset` for VST3, which begins with the ID of the plug-in, and `.aupreset` for Audio Units. The engine asks the plug-in for it (`gm_effect_preset`). The other way, an effect gets the state `preset:` with the contents of the file; the plug-in reads it when it is loaded, and from then on has a state like any other. `DAWProject.Device` finds the plug-in on this Mac by its ID and not by its name.
 
 ## Updates
 

@@ -81,7 +81,7 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi şarkının başından başlar, böylece üst üste oturur.
 
-**Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. **Dosya > Aç…** onlardan gelen DAWproject dosyalarını da açar. Efektler ve enstrümanlar henüz aktarılmıyor.
+**Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. Öbür program yükleyebiliyorsa VST3 ve Audio Unit eklentileriniz de ayarlarıyla birlikte gider. **Dosya > Aç…** başka programlardan gelen DAWproject dosyalarını aynı biçimde açar: tempoya uydurulmuş döngüler tempoda kalır, sizde olan eklentiler ayarlarıyla gelir. Gümüşay bulamadıklarını adıyla söyler.
 
 ## Projeler
 
@@ -125,6 +125,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.10 | Yapay zekânın tariften ve sözlerden yazdığı şarkılar | Yayımlandı |
 | 0.11 | Yapay zekâ birkaç deneme başlatır, şarkıya en uygun olanı sürdürür | Yayımlandı |
 | 0.12 | Çoğaltılabilen, taşınabilen ve silinebilen şarkı bölümleri | Yayımlandı |
+| 0.13 | Müziğinizin üstüne yapay zekânın söylediği sözler | Yayımlandı |
+| 0.14 | DAWproject dosyalarında ayarlarıyla eklentiler ve tempoya uydurulmuş döngüler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

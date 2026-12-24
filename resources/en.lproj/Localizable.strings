@@ -319,7 +319,7 @@
 "Proje açıldı, ama şunlar aktarılamadı: %@" = "The project is open, but this could not be taken over: %@";
 "efektler ve enstrümanlar" = "effects and instruments";
 "tempo değişiklikleri" = "tempo changes";
-"tempoya uydurulmuş ses (kendi hızında çalar)" = "audio stretched to the tempo (it plays at its own speed)";
+"içinde hızı değişen ses" = "audio whose speed changes within a clip";
 "bulunamayan ses dosyaları" = "missing audio files";
 "Tempo, ölçü ve ton" = "Tempo, signature and key";
 "%@ vuruş/dk" = "%@ BPM";

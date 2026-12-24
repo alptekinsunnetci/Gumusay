@@ -6,7 +6,8 @@ import XCTest
 
 final class DAWProjectTests: XCTestCase {
     private func read(_ xml: String, length: Double = 60) throws -> DAWProject.Imported {
-        try DAWProject.read(Data(xml.utf8), instrument: { _ in Project.Effect(plugin: "piano", name: "Piano") }) { path, _ in
+        try DAWProject.read(Data(xml.utf8), plugins: [Plugin(identifier: "piano", name: "Piano", maker: "", isInstrument: true)],
+                            instrument: { _ in Project.Effect(plugin: "piano", name: "Piano") }) { path, _ in
             path.contains("missing") ? nil : ("/in/" + path, length)
         }
     }
@@ -119,14 +120,19 @@ final class DAWProjectTests: XCTestCase {
                 <Lanes track="id14" id="id29"><Clips id="id30"/></Lanes>
               </Lanes></Arrangement><Scenes/></Project>
             """, length: 2.8235)
-        XCTAssertEqual(result.losses, [.effects, .stretchedClips])
+        XCTAssertEqual(result.losses, [.effects])
+        XCTAssertEqual(result.missing, ["Surge XT"])
         let tracks = result.project.tracks
         XCTAssertEqual(tracks.map(\.name), ["Bass", "Drumloop"])
         XCTAssertEqual(tracks[0].volume, -3.62, accuracy: 0.01)
         XCTAssertEqual(tracks[0].clips.map(\.length), [480.0 / 149])
         XCTAssertEqual(tracks[0].clips[0].notes.map(\.pitch), [65, 53])
         XCTAssertEqual(tracks[0].clips[0].notes.map(\.velocity), [100, 100])
-        XCTAssertEqual(tracks[1].clips.map(\.length), [2.8235], "it plays at its own speed")
+        let loop = tracks[1].clips[0]
+        XCTAssertEqual(loop.length, 480.0 / 149, accuracy: 0.001, "it is stretched to the tempo")
+        XCTAssertEqual(try XCTUnwrap(loop.tempo), 170, accuracy: 0.01)
+        XCTAssertEqual(loop.speed, 149.0 / 170, accuracy: 0.0001)
+        XCTAssertEqual(loop.pitch, 0)
     }
 
     private func arrangement(_ lanes: String, structure: String = "<Track id=\"t\" name=\"T\" contentType=\"audio\"/>") -> String {
@@ -134,6 +140,88 @@ final class DAWProjectTests: XCTestCase {
         <Project version="1.0"><Application name="x" version="1"/><Transport><Tempo unit="bpm" value="60"/></Transport>
         <Structure>\(structure)</Structure><Arrangement><Lanes timeUnit="beats"><Lanes track="t">\(lanes)</Lanes></Lanes></Arrangement></Project>
         """
+    }
+
+    func testStretches() throws {
+        let audio = "<Audio channels=\"2\" duration=\"60\" sampleRate=\"48000\"><File path=\"a.wav\"/></Audio>"
+        // From 4 seconds of the file on, twice as fast.
+        var result = try read(arrangement("""
+            <Clips><Clip time="10" duration="5" contentTimeUnit="beats" playStart="2"><Warps timeUnit="beats" contentTimeUnit="seconds">\(audio)
+              <Warp time="0" contentTime="0"/><Warp time="8" contentTime="16"/><Warp time="30" contentTime="60"/></Warps></Clip></Clips>
+            """))
+        XCTAssertEqual(result.losses, [])
+        var clip = try XCTUnwrap(result.project.clips.first)
+        XCTAssertEqual([clip.start, clip.length, clip.offset, clip.speed, clip.tempo], [10, 5, 2, 2, 30])
+        // In seconds it does not follow the tempo, and a speed that changes is lost.
+        result = try read(arrangement("""
+            <Clips><Clip time="0" duration="40" contentTimeUnit="seconds"><Warps timeUnit="seconds" contentTimeUnit="seconds">\(audio)
+              <Warp time="0" contentTime="0"/><Warp time="10" contentTime="30"/><Warp time="40" contentTime="60"/></Warps></Clip></Clips>
+            """))
+        XCTAssertEqual(result.losses, [.stretchedClips])
+        clip = try XCTUnwrap(result.project.clips.first)
+        XCTAssertEqual([clip.speed, clip.length], [1.5, 40])
+        XCTAssertNil(clip.tempo)
+    }
+
+    private let preset = Data("VST3".utf8) + Data([1, 0, 0, 0]) + Data("ABCDEF019182FAEB476D73794761696E".utf8) + Data([0x70, 0, 0])
+
+    func testDevices() throws {
+        typealias Device = DAWProject.Device
+        // A plug-in as the engine names it, and what it wrote.
+        let gain = try XCTUnwrap(Device(plugin: "VST3:3c0a769f", preset: preset))
+        XCTAssertEqual(gain.id, "ABCDEF019182FAEB476D73794761696E")
+        XCTAssertTrue(gain.matches("VST3:3c0a769f"))
+        XCTAssertFalse(gain.matches("VST3:3c0a769e"))
+        XCTAssertNil(Device(plugin: "VST3:3c0a769f", preset: nil), "nobody could know which one it is")
+        let dashes = try XCTUnwrap(Device(element: "Vst3Plugin", id: "{abcdef01-9182-faeb-476d-73794761696e}", preset: nil))
+        XCTAssertTrue(dashes.matches("VST3:3c0a769f"))
+        XCTAssertFalse(try XCTUnwrap(Device(element: "Vst3Plugin", id: "", preset: nil)).matches("VST3:0"))
+        let delay = "AudioUnit:Effects/aufx,dely,appl"
+        XCTAssertEqual(Device(plugin: delay, preset: nil)?.id, "aufx,dely,appl")
+        let list = try PropertyListSerialization.data(fromPropertyList: ["type": 0x61756678, "subtype": 0x64656c79, "manufacturer": 0x6170706c, "name": "x"], format: .xml, options: 0)
+        XCTAssertTrue(try XCTUnwrap(Device(element: "AuPlugin", id: "something else", preset: list)).matches(delay))
+        XCTAssertNil(Device(element: "ClapPlugin", id: "org.x", preset: nil))
+    }
+
+    func testPlugInsThereAndBack() throws {
+        var project = project()
+        let effects = [Project.Effect(plugin: "VST3:3c0a769f", name: "Gain"), Project.Effect(plugin: "AudioUnit:Effects/aufx,dely,appl", name: "AUDelay"),
+                       Project.Effect(plugin: "VST3:1", name: "Not here")]
+        project.update(track: project.tracks[0].id) { $0.effects = effects }
+        project.update(track: Project.masterID) { $0.effects = [Project.Effect(plugin: "VST3:3c0a769f", name: "Gain")] }
+        project.update(track: project.tracks[0].id) { $0.effects[1].on = false }
+        let piano = project.tracks[1].instrument!
+        project.setInstrument(Project.Effect(plugin: "Gumusay:organ", name: "Organ"), of: project.tracks[1].id)
+        let presets = [effects[0].id: preset, effects[1].id: Data([1, 2]), project.master.effects[0].id: preset]
+        let text = DAWProject.xml(project, version: "1", audio: Dictionary(uniqueKeysWithValues: DAWProject.uses(of: project).map {
+            ($0, DAWProject.Audio(path: "audio/a.wav", channels: 2, rate: 48000, length: 60))
+        }), presets: presets)
+        if let folder = ProcessInfo.processInfo.environment["DAWPROJECT_OUT"] {
+            try text.write(toFile: folder + "/devices.xml", atomically: true, encoding: .utf8)
+        }
+        let plugins = [Plugin(identifier: "VST3:3c0a769f", name: "Gain", maker: "G"), Plugin(identifier: "AudioUnit:Effects/aufx,dely,appl", name: "AUDelay", maker: "Apple"),
+                       Plugin(identifier: "Gumusay:organ", name: "Organ", maker: "", isInstrument: true)]
+        func read(_ plugins: [Plugin]) throws -> DAWProject.Imported {
+            try DAWProject.read(Data(text.utf8), plugins: plugins, instrument: { _ in piano }, preset: { path in
+                presets.first { path == "plugins/\($0.key.uuidString).vstpreset" || path == "plugins/\($0.key.uuidString).aupreset" }?.value
+            }, audio: { path, _ in ("/in/" + path, 60) })
+        }
+        var result = try read(plugins), new = result.project
+        XCTAssertEqual(result.losses, [])
+        XCTAssertEqual(new.tracks[0].effects.map(\.plugin), effects.prefix(2).map(\.plugin))
+        XCTAssertEqual(new.tracks[0].effects.map(\.on), [true, false])
+        XCTAssertEqual(new.tracks[0].effects[0].state, "preset:" + preset.base64EncodedString())
+        XCTAssertEqual(new.master.effects.map(\.plugin), ["VST3:3c0a769f"])
+        XCTAssertEqual(new.tracks[1].instrument?.plugin, "Gumusay:organ")
+        XCTAssertEqual(new.tracks[1].effects, [])
+        XCTAssertNotEqual(new.tracks[0].effects[0].id, new.master.effects[0].id)
+        // On a Mac without them the rest still comes.
+        result = try read([])
+        new = result.project
+        XCTAssertEqual(result.losses, [.effects])
+        XCTAssertEqual(result.missing, ["Gain", "AUDelay", "Organ"])
+        XCTAssertEqual(new.tracks[1].instrument, piano)
+        XCTAssertEqual(new.effects.count, 1)
     }
 
     func testLoops() throws {

@@ -1128,11 +1128,13 @@ final class Session: ObservableObject {
             let effect = name.range(of: "drum|davul|kit|beat", options: [.regularExpression, .caseInsensitive]) == nil ? piano : drums
             return Project.Effect(plugin: effect.plugin, name: effect.name) // each has its own identity
         }
-        Task {
+        Task { [plugins] in
             do {
-                let result = try await Task.detached { try DAWProjectFile.read(url, into: folder, instrument: instrument) }.value
+                let result = try await Task.detached { try DAWProjectFile.read(url, into: folder, plugins: plugins, instrument: instrument) }.value
                 replace(with: result.project, saved: Project(), package: nil)
-                let losses = DAWProject.Loss.allCases.filter(result.losses.contains).map(\.text)
+                let losses = DAWProject.Loss.allCases.filter(result.losses.contains).map { loss in
+                    loss == .effects && !result.missing.isEmpty ? "\(loss.text) (\(result.missing.joined(separator: ", ")))" : loss.text
+                }
                 if !losses.isEmpty { errorMessage = L("Proje açıldı, ama şunlar aktarılamadı: %@", losses.joined(separator: ", ")) }
             } catch {
                 errorMessage = L("Şu dosyalar açılamadı: %@", url.lastPathComponent)
@@ -1153,8 +1155,8 @@ final class Session: ObservableObject {
         Task {
             do {
                 try await finishStretching()
-                let project = stretcher.baked(project)
-                try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, to: file) }.value
+                let project = stretcher.baked(project), presets = engine.presets(of: project)
+                try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, presets: presets, to: file) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } catch {
                 errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
@@ -1364,7 +1366,7 @@ extension DAWProject.Loss {
         switch self {
         case .effects: L("efektler ve enstrümanlar")
         case .tempoChanges: L("tempo değişiklikleri")
-        case .stretchedClips: L("tempoya uydurulmuş ses (kendi hızında çalar)")
+        case .stretchedClips: L("içinde hızı değişen ses")
         case .files: L("bulunamayan ses dosyaları")
         }
     }

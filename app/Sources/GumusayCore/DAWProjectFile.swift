@@ -7,8 +7,9 @@ import AVFoundation
 public enum DAWProjectFile {
     public static let fileExtension = "dawproject"
 
-    /// Audio goes in as WAV files, which every program reads.
-    public static func write(_ project: Project, title: String, version: String, to file: URL) throws {
+    /// Audio goes in as WAV files, which every program reads. `presets` has
+    /// the settings of the plug-ins, by effect.
+    public static func write(_ project: Project, title: String, version: String, presets: [UUID: Data] = [:], to file: URL) throws {
         let files = FileManager.default
         let folder = try files.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: file, create: true)
         defer { try? files.removeItem(at: folder) }
@@ -31,11 +32,15 @@ public enum DAWProjectFile {
             written[use] = DAWProject.Audio(path: "audio/\(name)", channels: Int(format.fileFormat.channelCount), rate: Int(format.fileFormat.sampleRate),
                                             length: Double(format.length) / format.fileFormat.sampleRate)
         }
-        try DAWProject.xml(project, version: version, audio: written).write(to: folder.appending(path: "project.xml"), atomically: false, encoding: .utf8)
+        try files.createDirectory(at: folder.appending(path: "plugins"), withIntermediateDirectories: true)
+        for effect in project.effects {
+            if let path = DAWProject.path(ofPreset: effect, presets) { try presets[effect.id]?.write(to: folder.appending(path: path)) }
+        }
+        try DAWProject.xml(project, version: version, audio: written, presets: presets).write(to: folder.appending(path: "project.xml"), atomically: false, encoding: .utf8)
         try DAWProject.metadata(title: title).write(to: folder.appending(path: "metadata.xml"), atomically: false, encoding: .utf8)
 
         let new = folder.appending(path: "new.zip")
-        try run("/usr/bin/zip", ["-q", "-r", "-X", "-1", "new.zip", "project.xml", "metadata.xml", "audio"], in: folder)
+        try run("/usr/bin/zip", ["-q", "-r", "-X", "-1", "new.zip", "project.xml", "metadata.xml", "audio", "plugins"], in: folder)
         if files.fileExists(atPath: file.path) {
             _ = try files.replaceItemAt(file, withItemAt: new)
         } else {
@@ -43,16 +48,20 @@ public enum DAWProjectFile {
         }
     }
 
-    /// `folder` is made for the audio of the project. `instrument` plays its
-    /// notes.
-    public static func read(_ file: URL, into folder: URL, instrument: @escaping (String) -> Project.Effect) throws -> DAWProject.Imported {
+    /// `folder` is made for the audio of the project. `plugins` are those of
+    /// this Mac, and `instrument` plays the notes of one that is not there.
+    public static func read(_ file: URL, into folder: URL, plugins: [Plugin] = [],
+                            instrument: @escaping (String) -> Project.Effect) throws -> DAWProject.Imported {
         let files = FileManager.default
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
         do {
             // Its paths cannot lead out of the folder.
             try run("/usr/bin/unzip", ["-q", "-o", file.path, "-d", folder.path], in: folder, allowed: 0...1)
             let inside = folder.resolvingSymlinksInPath().path + "/"
-            return try DAWProject.read(Data(contentsOf: folder.appending(path: "project.xml")), instrument: instrument) { path, external in
+            return try DAWProject.read(Data(contentsOf: folder.appending(path: "project.xml")), plugins: plugins, instrument: instrument, preset: { path in
+                let url = folder.appending(path: path)
+                return url.resolvingSymlinksInPath().path.hasPrefix(inside) ? try? Data(contentsOf: url) : nil
+            }) { path, external in
                 let url = external ? URL(filePath: path, relativeTo: file.deletingLastPathComponent()) : folder.appending(path: path)
                 guard external || url.resolvingSymlinksInPath().path.hasPrefix(inside), let sound = try? AVAudioFile(forReading: url), sound.length > 0 else { return nil }
                 return (url.standardizedFileURL.path, Double(sound.length) / sound.fileFormat.sampleRate)

@@ -85,6 +85,8 @@ Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de
 
 Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsünden **Tempoyu ve tonu bul…** komutunu, sonra **Şarkı projeye uysun** seçeneğini seçin: klip projenin temposunu alır, ölçüleri ızgaraya oturur; iki ton da biliniyorsa projenin tonuna da geçebilir. Özgün dosya hiç değişmez.
 
+**Çalma > Tonu değiştir…** (⌥⇧⌘K) bütün şarkıyı başka tona taşır; söyleyenin sesine ya da her tonda çalamayan bir enstrümana göre. Kayıtlar esnetilir, notalar taşınır; akorlar, ton ve [makam](#makamlar) da uyar. Davullar ve hız aynı kalır. Yalnız bazı kanalları da taşıyabilirsiniz, örneğin yaylıları bir oktav yukarı.
+
 ### Yavaş çalışma
 
 Çal düğmesinin yanındaki kaplumbağa bütün şarkıyı yavaşlatır: yarı hıza kadar iner, perde aynı kalır; daha hızlı çalmak da olur. ⌥⌘− ve ⌥⌘+ bir adım değiştirir. Metronom, notalar ve döngü de uyar, böylece zor bir yeri tekrar tekrar çalışabilirsiniz: şarkıyı stem'lere ayırın, kendi enstrümanınızı susturun, akorları buldurun, dört ölçüyü döngüye alın ve %70 hızda birlikte çalın. Projeniz değişmez. Kayıt ve dışa aktarma şarkının kendi hızına döner; yanınıza alacağınız bir dosya için dışa aktarma penceresinde çalışma hızını seçebilirsiniz.
@@ -161,7 +163,7 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 ## Ne yapacağını söyleme
 
-**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, bir kanalı öbürüne yer açtırır (“vokal girince piyano geri çekilsin”), kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır.
+**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, bir kanalı öbürüne yer açtırır (“vokal girince piyano geri çekilsin”), kanalların adını değiştirir, kanalı çoğaltır veya siler, tempoyu ve tonu değiştirir (“üç yarım ses indir”), bölümleri tekrarlar, taşır ve siler, döngüyü kurar. Notaların nasıl çalındığını değiştirir (“piyano robot gibi, insan çalmış gibi olsun”), enstrümanları bir makama göre akortlar, çalışmanız için şarkıyı yavaş çalar, projenin o anki hâlini adıyla saklar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır.
 
 ![Asistan bir şeyi değiştirmeden önce ne anladığını gösteriyor](docs/images/assistant-tr.png)
 
@@ -261,6 +263,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.48 | Makamlar: enstrümanlarda, perde düzeltmede ve akort aletinde komalı perdeler | Yayımlandı |
 | 0.49 | Büyük projelerde takılmayan pencere | Yayımlandı |
 | 0.50 | Gitar amfisi, limiter, tremolo, phaser ve stereo genişliği | Yayımlandı |
+| 0.51 | Başka tonda şarkılar ve daha çok şey bilen asistan | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

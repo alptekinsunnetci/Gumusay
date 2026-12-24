@@ -138,6 +138,10 @@ While the tuner is open, `InputMeter` in the engine keeps the loudest channel of
 
 `gm_note_cents` gives the differences to the engine. The sampler plays its sound that much faster. The synthesizers know nothing about it, so `NoteChannels` sends each of the twelve notes to a channel of its own, whose pitch wheel holds it in place; movements of the wheel are added. Without a makam the notes go to them unchanged.
 
+### Transposing
+
+`Project.transpose` changes the pitch of audio clips, which `Stretcher` then writes as for any stretched clip, and the keys of notes, in takes that are not heard too. It does all of the chosen tracks or nothing: if one of them would leave the range of 24 semitones or of the 128 keys, the song would no longer be in tune with itself. Drums are left out, whether they are a kit or a recording that is called one (`MixBalance.namedRole`). The key, the chord marks and the makam only follow when no track with a pitch stays behind. A makam keeps its cents: they move to the new notes with their tonic.
+
 ### Practice speed
 
 `Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.
@@ -232,7 +236,7 @@ One model after the other is in memory, and the VAE works on windows of ten seco
 
 ### Assistant
 
-The assistant never touches the project. [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), with weights of 4 bits, gets a request and a short description of the project (names, levels, effects, sections and the tempo, but no audio), and answers with a list of commands in JSON. `Assistant` in `GumusayCore` checks each one, the window shows in words what it would do, and `Project.apply` does it when the user agrees, all as one step to undo. What needs a decision, such as a new part or the correction of a voice, only opens its usual window.
+The assistant never touches the project. [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), with weights of 4 bits, gets a request and a short description of the project (names, levels, effects, sections and the tempo, but no audio), and answers with a list of commands in JSON. `Assistant` in `GumusayCore` checks each one, the window shows in words what it would do, and `Project.apply` does it when the user agrees, all as one step to undo. What needs a decision, such as a new part or the correction of a voice, only opens its usual window. `NoteFeel` has the few ways to play notes that can be said in a word, each one a setting of `NoteShape`. Practice speed and metronome are no part of the project, so the session sets them.
 
 The model cannot write anything else. `Assistant.forms` lists the forms that a command can have in this project, with the names of its tracks and sections in them. For every token the service (`LanguageModel`) takes the best one that these forms allow (`Forms`), so there is no broken JSON, no command that does not exist, and no track that is not there. The model writes names and not numbers because it mixed the numbers up.
 

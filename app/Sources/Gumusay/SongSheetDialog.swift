@@ -35,7 +35,7 @@ struct SongSheetDialog: View {
                     }
                     Picker(L("Yazı boyu"), selection: $size) {
                         Text(L("Küçük")).tag(10.0)
-                        Text(L("Orta")).tag(12.0)
+                        Text(L("Orta boy")).tag(12.0)
                         Text(L("Büyük")).tag(15.0)
                     }
                     .pickerStyle(.segmented)

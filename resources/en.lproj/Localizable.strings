@@ -402,3 +402,25 @@
 "Şarkı bu Mac'te yazılır; yazdıklarınız hiçbir yere gönderilmez." = "The song is written on this Mac; what you type is not sent anywhere.";
 "Şarkı yazılıyor…" = "Writing the song…";
 "Şarkı yazılıyor… (%ld/%ld)" = "Writing the song… (%ld/%ld)";
+
+/* Sections */
+"Açılış" = "Intro";
+"Kıta" = "Verse";
+"Nakarat" = "Chorus";
+"Köprü" = "Bridge";
+"Solo" = "Solo";
+"Bitiş" = "Outro";
+"Bölüm" = "Section";
+"Bölüm %ld" = "Section %ld";
+"Bölümün adı" = "Name of the Section";
+"Başka…" = "Other…";
+"Bölümü döngüye al" = "Loop the Section";
+"Bölümü çoğalt" = "Repeat the Section";
+"Bölümü öne al" = "Move the Section Forward";
+"Bölümü arkaya al" = "Move the Section Back";
+"Bölümü müziğiyle sil" = "Delete the Section with Its Music";
+"Yalnız işareti kaldır" = "Remove Only the Mark";
+"Çalma çizgisinden yeni bölüm" = "New Section from the Playhead On";
+"Önceki bölüme git" = "Go to Previous Section";
+"Sonraki bölüme git" = "Go to Next Section";
+"Bölümler: gitmek için tıklayın, başlangıcını değiştirmek için sürükleyin, adı için çift tıklayın" = "Sections: click to go there, drag to change the beginning, double-click for the name";

@@ -53,6 +53,9 @@ final class Session: ObservableObject {
     @Published var selection: Set<UUID> = [] { didSet { if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] } } }
     /// The track whose name is being edited.
     @Published var renaming: UUID?
+    @Published var renamingSection: UUID?
+    /// While a name is typed, the keys belong to it.
+    var isNaming: Bool { renaming != nil || renamingSection != nil }
     /// The tracks that will be recorded.
     @Published private(set) var armed: Set<UUID> = []
     /// Those whose input is heard. Never saved: it could howl.
@@ -795,6 +798,36 @@ final class Session: ObservableObject {
 
     func snapped(_ time: Double) -> Double { TimelineMath.snap(time, to: [], grid: snapGrid, pointsPerSecond: pointsPerSecond) }
     func seekSnapping(to time: Double) { seek(snapped(time)) }
+
+    // MARK: - Sections
+
+    /// They are there only once the song has some.
+    var rulerHeight: Double { Theme.rulerHeight + (project.sections.isEmpty ? 0 : Theme.sectionHeight) }
+    var sectionAtPlayhead: UUID? { project.section(at: playback.position)?.id }
+
+    func addSection() { change { $0.addSection(at: snapped(playback.position)) } }
+
+    func rename(section id: UUID, to name: String) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { change { $0.rename(section: id, to: name) } }
+    }
+
+    func moveSection(_ id: UUID, to time: Double) { change { $0.moveSection(id, to: time) } }
+    func moveSection(_ id: UUID, later: Bool) { change { $0.moveSection(id, later: later) } }
+    func duplicateSection(_ id: UUID) { change { $0.duplicateSection(id) } }
+    func cutSection(_ id: UUID) { change { $0.cutSection(id) } }
+    func removeSection(_ id: UUID) { change { $0.removeSection(id) } }
+
+    func loop(section id: UUID) {
+        if let span = project.span(ofSection: id) { setLoop(Loop(start: span.lowerBound, end: span.upperBound)) }
+    }
+
+    /// To the beginning of the one before or after the playhead. Just after a
+    /// beginning, back means to the one before that.
+    func goToSection(later: Bool) {
+        let starts = project.sections.map(\.start), position = playback.position
+        if let start = later ? starts.first(where: { $0 > position + 0.01 }) : starts.last(where: { $0 < position - 0.5 }) { seek(start) }
+    }
 
     // MARK: - View
 

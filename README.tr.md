@@ -51,6 +51,12 @@ Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsü
 
 ⌘C, ⌘X ve ⌘V kliplerde, piano roll'da da notalarda çalışır. Yapıştırılan, çalma çizgisinden başlar; seçili klibin kanalına, yoksa geldiği kanala gider. Çizgi sonuna ilerlediği için yeniden ⌘V bir sonraki kopyayı hemen arkasına koyar. Klipler başka bir projeye de gidebilir: seslerini ve enstrümanlarını yanlarında götürür. Finder'da kopyaladığınız ses dosyaları da yapıştırılabilir.
 
+### Bölümler
+
+Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyin: ⇧⌘M çalma çizgisinde yeni bir bölüm açar, adını çift tıklayarak verirsiniz. Artık bölümlerle bir bütün olarak çalışabilirsiniz: nakaratı çoğaltın (⇧⌘D), iki bölümün yerini değiştirin veya birini silin; bütün kanalların klipleri, notaları ve otomasyonu birlikte gider. Bölüme tıklamak sizi oraya götürür. **Bölümü döngüye al** ise yapay zekânın bir sonraki partiyi yazacağı aralığı da seçmiş olur. Bölümler DAWproject ve MIDI dosyalarıyla başka programlara gider, onlardan gelir.
+
+![Bölümleri olan bir şarkı](docs/images/sections-en.png)
+
 ## Enstrümanlar ve notalar
 
 **+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
@@ -118,6 +124,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.9 | Kes, kopyala, yapıştır; her kanal için ayrı dosya | Yayımlandı |
 | 0.10 | Yapay zekânın tariften ve sözlerden yazdığı şarkılar | Yayımlandı |
 | 0.11 | Yapay zekâ birkaç deneme başlatır, şarkıya en uygun olanı sürdürür | Yayımlandı |
+| 0.12 | Çoğaltılabilen, taşınabilen ve silinebilen şarkı bölümleri | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

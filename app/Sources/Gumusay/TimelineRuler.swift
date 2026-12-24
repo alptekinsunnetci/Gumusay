@@ -25,7 +25,7 @@ struct Tiles: View {
     }
 }
 
-/// The loop, and bars or minutes. A click puts the playhead there.
+/// The sections, the loop, and bars or minutes. A click puts the playhead there.
 struct Ruler: View {
     @EnvironmentObject private var session: Session
     let width: Double
@@ -34,6 +34,7 @@ struct Ruler: View {
         let scale = session.pointsPerSecond
         let step = session.rulerStep
         VStack(spacing: 0) {
+            if !session.project.sections.isEmpty { SectionStrip(width: width) }
             LoopStrip(width: width)
             Tiles(width: width) { context, size, from in
                 // The text of a mark can reach into the next tile.

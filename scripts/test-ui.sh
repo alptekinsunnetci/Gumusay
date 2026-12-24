@@ -5,9 +5,9 @@
 # Edits a project in the window with the mouse and the keyboard, and looks at
 # what is saved: move a clip to another track, undo and redo, trim, split,
 # delete, rename, loop, change the tempo, fade, automate, add a VST3 plug-in,
-# record, and recover after a crash. It takes over the mouse, and the positions
-# fit the 1024 x 768 screen of a GitHub runner, so it is not for the Mac you
-# work on.
+# repeat a section, record, and recover after a crash. It takes over the mouse,
+# and the positions fit the 1024 x 768 screen of a GitHub runner, so it is not
+# for the Mac you work on.
 #
 #   bash scripts/test-ui.sh <disk image of the app> <folder for pictures> <folder with the test plug-ins>
 
@@ -293,6 +293,25 @@ ui key 40 command
 notes "record from a keyboard" "[x[2:] for x in n] == [(60, 100), (64, 100)] and 0.5 < n[1][0] / 2 - n[0][0] / 2 < 2"
 for _ in 1 2 3 4 5 6 7 8 9 10; do undo; done
 expect "undo the instrument" "$EDITED"
+
+# A section from 8 seconds on, which is then played twice.
+sections() { soon "$1" has_sections "$2" "$3"; }
+has_sections() { same "$1; $2" "$(marks "$PROJECT/project.json"); $(clips "$PROJECT/project.json")"; }
+marks() {
+	python3 - "$1" <<'END'
+import json, sys
+print(" ".join(f"{s['name']} {round(s['start'], 1):g}" for s in json.load(open(sys.argv[1]))["project"]["sections"]))
+END
+}
+ui click 570 129
+ui key 46 command shift
+sections "a new section" "Section 1 8" "$EDITED"
+ui key 2 command shift
+sections "repeat it" "Section 1 8 Section 1 16" "My Beat 0+0:4 4+0:4 12+10:2 20+10:2; $BASS 16+8:2 18+10:6; $PAD 16+8:8"
+screencapture -x "$OUT/sections-en.png"
+undo
+undo
+expect "undo the sections" "$EDITED"
 
 ui key 7
 ui key 11 command option

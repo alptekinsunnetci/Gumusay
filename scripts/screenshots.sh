@@ -72,6 +72,17 @@ pkill -x Gumusay || { echo "FAIL: the app has quit"; exit 1; }
 sleep 1
 [ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: opening changed the project"; exit 1; }
 
+# With sections.
+python3 - "$WORK/Saved.gumusay/project.json" <<'END'
+import json, sys, uuid
+document = json.load(open(sys.argv[1]))
+document["project"]["sections"] = [{"id": str(uuid.uuid4()).upper(), "name": name, "start": start}
+                                   for name, start in (("Intro", 0), ("Verse", 2), ("Chorus", 6), ("Verse", 10), ("Outro", 14))]
+json.dump(document, open(sys.argv[1], "w"))
+END
+picture sections-en en 6 "--open=$WORK/Saved.gumusay"
+forget
+
 picture export-ask-en en 6 "--open=$WORK/song/Song.wav" --export
 forget
 for name in Song.wav Song.m4a; do

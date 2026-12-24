@@ -63,48 +63,10 @@ struct SettingsView: View {
                         Text(model.downloadSize.formatted(.byteCount(style: .file)))
                     }
                 }
-                LabeledContent {
-                    if splitter.store.hasNoteModel {
-                        Button(L("Sil")) {
-                            do { try splitter.store.deleteNoteModel() } catch { NSAlert(error: error).runModal() }
-                            refresh()
-                        }
-                        .disabled(splitter.work != nil)
-                    } else {
-                        Text(L("İndirilmedi"))
-                    }
-                } label: {
-                    Text(L("Sesten notaya (Basic Pitch)"))
-                    Text(NoteModel.downloadSize.formatted(.byteCount(style: .file)))
-                }
-                LabeledContent {
-                    if splitter.store.hasSomeOfPartModel {
-                        Button(L("Sil")) {
-                            do { try splitter.store.deletePartModel() } catch { NSAlert(error: error).runModal() }
-                            refresh()
-                        }
-                        .disabled(splitter.work != nil)
-                    } else {
-                        Text(L("İndirilmedi"))
-                    }
-                } label: {
-                    Text(L("Parti yazma (ACE-Step 1.5)"))
-                    Text(PartModel.downloadSize.formatted(.byteCount(style: .file)))
-                }
-                LabeledContent {
-                    if splitter.store.hasSomeOfAssistantModel {
-                        Button(L("Sil")) {
-                            do { try splitter.store.deleteAssistantModel() } catch { NSAlert(error: error).runModal() }
-                            refresh()
-                        }
-                        .disabled(splitter.work != nil)
-                    } else {
-                        Text(L("İndirilmedi"))
-                    }
-                } label: {
-                    Text(L("Asistan (Qwen3 4B)"))
-                    Text(AssistantModel.downloadSize.formatted(.byteCount(style: .file)))
-                }
+                row(L("Sesten notaya (Basic Pitch)"), NoteModel.downloadSize, splitter.store.hasNoteModel, splitter.store.deleteNoteModel)
+                row(L("Söz yazma (Whisper)"), LyricsModel.downloadSize, splitter.store.hasSomeOfLyricsModel, splitter.store.deleteLyricsModel)
+                row(L("Parti yazma (ACE-Step 1.5)"), PartModel.downloadSize, splitter.store.hasSomeOfPartModel, splitter.store.deletePartModel)
+                row(L("Asistan (Qwen3 4B)"), AssistantModel.downloadSize, splitter.store.hasSomeOfAssistantModel, splitter.store.deleteAssistantModel)
                 Button(L("Ayrılmış stem'leri Finder'da göster")) { showStems() }
             }
         }
@@ -112,6 +74,24 @@ struct SettingsView: View {
         .frame(width: 460, height: 600)
         .onAppear(perform: refresh)
         .onReceive(splitter.$work) { _ in refresh() }
+    }
+
+    /// A model and the button that deletes it.
+    private func row(_ title: String, _ size: Int64, _ isThere: Bool, _ delete: @escaping () throws -> Void) -> some View {
+        LabeledContent {
+            if isThere {
+                Button(L("Sil")) {
+                    do { try delete() } catch { NSAlert(error: error).runModal() }
+                    refresh()
+                }
+                .disabled(splitter.work != nil)
+            } else {
+                Text(L("İndirilmedi"))
+            }
+        } label: {
+            Text(title)
+            Text(size.formatted(.byteCount(style: .file)))
+        }
     }
 
     private func devices(_ title: String, _ direction: AudioEngine.Direction) -> some View {

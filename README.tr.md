@@ -165,6 +165,10 @@ Ana çıkışın altındaki **Ölç** (⇧⌘L), şarkıyı çalarken ölçen bi
 
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
+### Düğmeler ve kaydırıcılar
+
+MIDI klavyeniz veya denetleyiciniz varsa ellerinizle miks yapabilirsiniz. Mikserde bir kanala veya efekt penceresinde bir ayara sağ tıklayın, **MIDI düğmesine bağla…** deyin ve düğmeyi çevirin. **Çalma > MIDI denetleyici…** bir sıra kaydırıcıyı her projenin kanallarına, düğmeleri de çalmaya, kayda ve döngüye verir. Başka bir yerde duran düğme sesi sıçratmaz: ayarın değerine gelene kadar bekler.
+
 ## Ne yapacağını söyleme
 
 **Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, bir kanalı öbürüne yer açtırır (“vokal girince piyano geri çekilsin”), kanalların adını değiştirir, kanalı çoğaltır veya siler, tempoyu ve tonu değiştirir (“üç yarım ses indir”), bölümleri tekrarlar, taşır ve siler, döngüyü kurar. Notaların nasıl çalındığını değiştirir (“piyano robot gibi, insan çalmış gibi olsun”), enstrümanları bir makama göre akortlar, çalışmanız için şarkıyı yavaş çalar, projenin o anki hâlini adıyla saklar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır.
@@ -270,6 +274,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.51 | Başka tonda şarkılar ve daha çok şey bilen asistan | Yayımlandı |
 | 0.52 | Şarkı sözleri: sesten yazılır, kelime kelime gösterilir | Yayımlandı |
 | 0.53 | Şarkı kâğıdı: sözler, akorlar ve kapo kâğıtta | Yayımlandı |
+| 0.54 | MIDI denetleyicilerin düğme ve kaydırıcıları | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

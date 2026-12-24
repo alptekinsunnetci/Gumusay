@@ -173,6 +173,10 @@ Gümüşay brings fourteen effects of its own: an equalizer whose curve you can 
 
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
+### Knobs and faders
+
+With a MIDI keyboard or controller you can mix with your hands. Right-click a track in the mixer, or a setting in the window of an effect, choose **Link to a MIDI Knob…** and turn the knob. **Playback > MIDI Controller…** gives a row of faders to the tracks of every project, and buttons to play, record and loop. A knob that stands somewhere else does not make the sound jump: it waits until it comes past the value that the setting has.
+
 ## Telling it what to do
 
 **Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename, duplicate and delete tracks, change the tempo and the key (“take it down three semitones”), repeat, move and delete sections, and set the loop. It changes how notes are played (“the piano sounds like a machine, make it more human”), tunes the instruments to a makam, slows the song down for practice, and keeps a version of the project under a name. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
@@ -280,6 +284,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.51 | Songs in another key, and an assistant that knows more | Released |
 | 0.52 | Lyrics: heard from a voice, shown word by word | Released |
 | 0.53 | Song sheets: words, chords and the capo on paper | Released |
+| 0.54 | Knobs and faders of MIDI controllers | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

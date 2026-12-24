@@ -98,6 +98,10 @@ Pedals and wheels are in `Clip.controls`: a controller of MIDI, or the pitch whe
 
 `MidiFile` reads and writes Standard MIDI Files. It takes damaged files as far as they go. A track of a file gets the General MIDI sound it asks for.
 
+### Knobs of a controller
+
+The engine listens to every MIDI device besides Tracktion and keeps the control changes until the app asks, 30 times a second: of a turn only the newest value, but of a button every press. `KnobDesk` then looks for the knob in the project (`Project.knobs`: a level, a pan, a send, mute, solo, or a setting of an effect by its id) and after that in `KnobMap`, which belongs to the Mac and not to the project. Controllers 64 to 69 are pedals and cannot be linked. `KnobPickup` decides whether a knob already holds a setting: it is there, it was there the last time, or it has just come past.
+
 ### Tempo and key of a song
 
 `SongListener` hears a song once from beginning to end, in Swift and without a model. It measures 100 times a second how suddenly 36 bands of the spectrum get louder. How well these changes repeat after one to six beats says how long a beat is; their phase over the whole song then makes the tempo exact to a few hundredths, and says whether the song keeps it. The bars begin on the beat where the chords and the lows change the most. The key is the one whose typical share of the twelve notes ([Albrecht and Shanahan, 2013](https://doi.org/10.1525/mp.2013.31.1.59)) is most like that of the song.

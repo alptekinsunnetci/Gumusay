@@ -304,6 +304,8 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var tempoChanges: [TempoChange] = []
     /// nil if nobody has said it.
     public var key: Key?
+    /// nil for the notes of a piano.
+    public var intonation: Intonation?
     public var loop: Loop?
     /// In order.
     public internal(set) var sections: [Section] = []
@@ -322,6 +324,8 @@ public struct Project: Codable, Equatable, Sendable {
         master = try values.decodeIfPresent(Track.self, forKey: .master) ?? master
         tempo = try values.decodeIfPresent(Tempo.self, forKey: .tempo) ?? Tempo()
         key = try values.decodeIfPresent(Key.self, forKey: .key)
+        // New in version 0.48.
+        intonation = try values.decodeIfPresent(Intonation.self, forKey: .intonation)
         loop = try values.decodeIfPresent(Loop.self, forKey: .loop).flatMap { $0.isValid ? $0 : nil }
         // New in version 0.12.
         sections = try values.decodeIfPresent([Section].self, forKey: .sections)?.filter { $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
@@ -351,7 +355,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// recorded or added meanwhile but are not used.
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
-            && tempoChanges == other.tempoChanges
+            && tempoChanges == other.tempoChanges && intonation == other.intonation
             && sections == other.sections && chords == other.chords
     }
 

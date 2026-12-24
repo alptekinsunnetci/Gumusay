@@ -157,6 +157,7 @@ public final class AudioEngine {
         project = new
         let tempo = new.tempoMap, sameTempo = tempo == old.tempoMap
         if !sameTempo { applyTempo() }
+        if new.intonation != old.intonation { gm_note_cents(engine, new.intonation?.cents ?? [Double](repeating: 0, count: 12)) }
         if new.loop != old.loop { gm_set_loop(engine, new.loop?.on ?? false, new.loop?.start ?? 0, new.loop?.end ?? 0) }
 
         let oldStrips = Dictionary(uniqueKeysWithValues: old.strips.map { ($0.id, $0) })

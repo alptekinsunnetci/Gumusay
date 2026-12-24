@@ -54,6 +54,10 @@ picture meter-en en 12 --meter --play "--open=$WORK/song/Song.wav"
 # A D string that is a little too low.
 picture tuner-tr tr 6 --tuner=145.6 "--open=$WORK/song/Song.wav"
 picture tuner-en en 6 --tuner=110 "--open=$WORK/song/Song.wav"
+picture makam-tr tr 6 --makam=hicaz --shows-makam "--open=$WORK/song/Song.wav"
+picture makam-en en 6 --makam=ussak --shows-makam "--open=$WORK/song/Song.wav"
+# Segâh, as a bağlama plays it.
+picture tuner-makam-tr tr 6 --makam=ussak --tuner=241.0 "--open=$WORK/song/Song.wav"
 forget
 cp -r "$WORK/recovery" "$DATA/Recovery"
 picture recover-en en 6

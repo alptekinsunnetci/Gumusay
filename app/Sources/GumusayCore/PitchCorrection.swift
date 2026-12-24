@@ -19,6 +19,8 @@ public struct PitchCorrection: Equatable, Sendable {
     public var notes: [SungNote]
     /// The notes it may be; nil for all twelve.
     public var scale: Key?
+    /// If the project has one, it goes to the notes of its makam instead.
+    public var intonation: Intonation?
     /// How much of the way to the right note, from 0 to 1.
     public var strength = 1.0
     /// How much of the vibrato and the glides within a note goes, from 0 to 1.
@@ -26,8 +28,8 @@ public struct PitchCorrection: Equatable, Sendable {
     /// How many semitones higher the clip is heard than its file is.
     public let transposed: Double
 
-    public init(_ pitch: SungPitch, scale: Key?, transposed: Double = 0) {
-        (self.pitch, self.scale, self.transposed) = (pitch, scale, transposed)
+    public init(_ pitch: SungPitch, scale: Key?, intonation: Intonation? = nil, transposed: Double = 0) {
+        (self.pitch, self.scale, self.intonation, self.transposed) = (pitch, scale, intonation, transposed)
         notes = pitch.stretches.flatMap { Self.notes(in: $0, of: pitch.keys) }
     }
 
@@ -67,10 +69,18 @@ public struct PitchCorrection: Equatable, Sendable {
         return (scale.minor ? [0, 2, 3, 5, 7, 8, 10, 11] : [0, 2, 4, 5, 7, 9, 11]).contains(((note - scale.note) % 12 + 12) % 12)
     }
 
+    /// The same for what this one goes to.
+    public func isAllowed(_ note: Int) -> Bool { intonation?.contains(note) ?? Self.isAllowed(note, in: scale) }
+
+    /// Where a note sounds: with a makam it is not always where a piano has it.
+    public func place(of note: Int) -> Double { intonation?.place(of: note) ?? Double(note) }
+
     /// The note that it is to be, as it is heard.
     public func target(of note: SungNote) -> Int {
         if let chosen = note.chosen { return chosen }
-        let heard = note.key + transposed, near = Int(heard.rounded())
+        let heard = note.key + transposed
+        if let intonation { return intonation.nearest(to: heard, onlyMakam: true).key }
+        let near = Int(heard.rounded())
         return (near - 3...near + 3).filter { Self.isAllowed($0, in: scale) }.min { abs(Double($0) - heard) < abs(Double($1) - heard) } ?? near
     }
 
@@ -79,7 +89,7 @@ public struct PitchCorrection: Equatable, Sendable {
         var shifts = [Double?](repeating: nil, count: pitch.keys.count)
         for note in notes {
             // One that the user has chosen goes all the way.
-            let way = note.chosen == nil ? strength : 1, middle = Double(target(of: note)) - transposed - note.key
+            let way = note.chosen == nil ? strength : 1, middle = place(of: target(of: note)) - transposed - note.key
             for index in note.span {
                 let around = max(note.span.lowerBound, index - 2)..<min(note.span.upperBound, index + 3)
                 let sung = around.reduce(0) { $0 + (pitch.keys[$1] ?? note.key) } / Double(around.count)

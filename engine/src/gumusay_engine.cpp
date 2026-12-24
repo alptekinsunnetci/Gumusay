@@ -6,6 +6,7 @@
 #include "listener.h"
 #include "gumusay_engine.h"
 #include "instruments.h"
+#include "note_tuning.h"
 #include "sampler.h"
 
 #include <juce_audio_utils/juce_audio_utils.h>
@@ -347,6 +348,8 @@ struct GMEngine
           hosted (! openDevice),
           pluginFiles (folder.getChildFile ("VST3.xml"))
     {
+        for (auto& cents : noteCents)
+            cents = 0;
         auto& devices = engine.getDeviceManager();
         if (openDevice)
         {
@@ -1219,6 +1222,12 @@ void gm_set_loop (GMEngine* e, bool on, double start, double end)
 
 //==============================================================================
 void gm_play (GMEngine* e) { e->edit->getTransport().play (false); }
+
+void gm_note_cents (GMEngine*, const double cents[12])
+{
+    for (size_t i = 0; i < 12; ++i)
+        noteCents[i] = (float) jlimit (-100.0, 100.0, cents[i]);
+}
 
 /// A pedal that was down when the playing ended would keep every note that is
 /// played afterwards.

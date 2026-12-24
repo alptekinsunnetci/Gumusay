@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "sampler.h"
+#include "note_tuning.h"
 
 #include <algorithm>
 #include <array>
@@ -136,7 +137,7 @@ struct SamplerPlugin final : Sampler
         for (auto& voice : voices)
             if (voice.note >= 0)
             {
-                const double higher = pads.empty() ? voice.note - pitch : -now (fine) / 100;
+                const double higher = pads.empty() ? voice.note - pitch + noteCents[(size_t) (voice.note % 12)] / 100.0 : -now (fine) / 100;
                 const auto speed = [&] (double bent) { return std::pow (2.0, (higher + bent) / 12) * soundRate / rate; };
                 play (voice, audio, context.bufferStartSample, context.bufferNumSamples, speed (bentBefore), speed (bend), gain, rise, fall, pace);
             }

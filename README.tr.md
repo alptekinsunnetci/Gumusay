@@ -137,6 +137,12 @@ MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…
 
 ![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
+### Makamlar
+
+**Çalma > Makam ve perdeler…** (⌥⇧⌘M) projeye bir makamın, piyanonun tuşları arasında kalan perdelerini verir: rast, uşşak, hüseyni, hicaz, hicazkâr, kürdi, nihavent, segâh, hüzzam, saba, karcığar, nikriz veya mahur; karar sesini siz seçersiniz. Synthesizer'lar, bir sesten yapılan enstrümanlar ve macOS'un General MIDI sesleri o perdelerle çalar, **Perdeyi düzelt…** sesi piyanonun değil makamın perdelerine taşır, akort aleti de telin onlardan ne kadar uzak olduğunu gösterir. İcra nazariyattan, icracılar da birbirinden ayrılır: bir perdeyi nerede basıyorsanız çubuğunu oraya sürükleyin.
+
+Eklentiler bu perdeleri bilmez; MIDI ve DAWproject dosyalarına da yazılmaz.
+
 ## Mikser
 
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
@@ -252,6 +258,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.45 | Sustain pedalı, pitch bend ve modülasyon: kayıt, çizim, aktarım | Yayımlandı |
 | 0.46 | Kanallara renk, çoğaltma ve fareyle taşıma | Yayımlandı |
 | 0.47 | Gitar, bas, bağlama ve başka enstrümanlar için akort aleti | Yayımlandı |
+| 0.48 | Makamlar: enstrümanlarda, perde düzeltmede ve akort aletinde komalı perdeler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

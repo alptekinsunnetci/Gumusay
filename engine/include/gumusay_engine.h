@@ -121,6 +121,11 @@ typedef struct GMControl {
 
 /// Takes the place of those that the clip of notes has.
 bool gm_controls_set(GMEngine *, const char *clip, const GMControl *controls, int count);
+
+/// How many cents each of the twelve notes is higher than on a piano,
+/// beginning with C: for the instruments of the engine and of macOS, but not
+/// for drums. It is heard at once and stays until the next call.
+void gm_note_cents(GMEngine *, const double cents[12]);
 /// Plays a note on the instrument of a track right away; a velocity of 0
 /// ends it.
 void gm_note_play(GMEngine *, const char *track, int pitch, int velocity);

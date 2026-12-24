@@ -53,7 +53,7 @@ final class AssistantTests: XCTestCase {
                 track.effects = effects.map { Project.Effect(plugin: "Gumusay:" + $0, name: $0) }
                 return track
             }, sections.enumerated().map { ($1, 1 + 8 * $0) }, all: true)
-            project.key = Key(note: 9, minor: true)
+            project.key = Key(note: 8, minor: true)
             if says("play_notes") {
                 for row in project.tracks.indices {
                     project.tracks[row].instrument = Project.Effect(plugin: "Gumusay:piano", name: "Piano")

@@ -16,11 +16,13 @@ enum AssistantExamples {
     static let most = 8
 
     /// The ones to show for a request. Each of its clauses gets its own, so
-    /// that "loop the verse and slow it down" finds both.
-    static func like(_ request: String) -> [Example] {
+    /// that "loop the verse and slow it down" finds both. What is done counts,
+    /// and not with which instrument: so the names in the project do not.
+    static func like(_ request: String, names: [String] = []) -> [Example] {
+        let names = instruments + names.flatMap(words(of:))
         let clauses = clauses(of: request)
         let lists = clauses.prefix(4).map { clause -> [Example] in
-            let wanted = weighted(parts(of: clause))
+            let wanted = weighted(parts(of: clause, without: names))
             return all.map { ($0, similarity(wanted, $0.parts)) }.filter { $0.1 > 0.08 }.sorted { $0.1 > $1.1 }.prefix(most).map(\.0)
         }
         var found: [Example] = []
@@ -44,17 +46,28 @@ enum AssistantExamples {
         return common == 0 ? 0 : common / (length(a) * length(b))
     }
 
-    /// Letters without their marks, and " la", "las", "ast", "st " for "last":
-    /// the many endings of Turkish words then matter little.
-    private static func parts(of text: String) -> [String: Double] {
-        let plain = text.lowercased().replacingOccurrences(of: "ı", with: "i").folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+    /// Lower case and without the marks of the letters.
+    private static func words(of text: String) -> [String] {
+        text.lowercased().replacingOccurrences(of: "ı", with: "i").folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+            .split { !$0.isLetter && !$0.isNumber }.map { $0.contains(where: \.isNumber) ? "0" : String($0) }
+    }
+
+    /// " la", "las", "ast", "st " for "last": the many endings of Turkish words
+    /// then matter little.
+    private static func parts(of text: String, without names: [String]) -> [String: Double] {
         var parts: [String: Double] = [:]
-        for word in plain.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
-            let letters = Array(" \(word.contains(where: \.isNumber) ? "0" : String(word)) ")
+        for word in words(of: text) where !names.contains(where: { word.hasPrefix($0) && word.count <= $0.count + ($0.count > 4 ? 6 : 3) }) {
+            let letters = Array(" \(word) ")
             for start in 0..<max(1, letters.count - 2) { parts[String(letters[start..<min(letters.count, start + 3)]), default: 0] += 1 }
         }
         return parts
     }
+
+    /// With which the names in the examples begin, and other words for them.
+    private static let instruments = [
+        "gitar", "guitar", "flut", "piyano", "piano", "zil", "vokal", "vocal", "keman", "violin", "davul", "drum", "trampet", "snare", "kick", "bas", "bass", "singer", "sarkici", "solist",
+        "choir", "koro", "hat", "hats", "trumpet", "tambourine", "telecaster", "toms", "klavye", "keyboard", "keys", "synth", "org", "organ", "lead", "ritim",
+    ]
 
     /// What is in many requests says little.
     private static func weighted(_ parts: [String: Double]) -> [String: Double] {
@@ -67,10 +80,10 @@ enum AssistantExamples {
     }
 
     private static let frequencies: [String: Int] = texts.reduce(into: [:]) { counts, text in
-        for part in parts(of: text.request).keys { counts[part, default: 0] += 1 }
+        for part in parts(of: text.request, without: instruments).keys { counts[part, default: 0] += 1 }
     }
 
-    static let all: [Example] = texts.map { Example(request: $0.request, answer: $0.answer, parts: weighted(parts(of: $0.request))) }
+    static let all: [Example] = texts.map { Example(request: $0.request, answer: $0.answer, parts: weighted(parts(of: $0.request, without: instruments))) }
 
     private static let lines = #"""
         gitarı biraz kıs | {"do":"quieter","tracks":["Gitar"],"db":2}

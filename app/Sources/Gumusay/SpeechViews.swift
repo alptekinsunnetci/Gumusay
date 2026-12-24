@@ -153,7 +153,7 @@ struct SpeechDialog: View {
             HStack {
                 Spacer()
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(L("Temizle")) {
+                Button(L("Ayıkla")) {
                     dismiss()
                     session.cleanSpeech(words, pauses: shortens ? pauses : [], levels: question.voices)
                 }

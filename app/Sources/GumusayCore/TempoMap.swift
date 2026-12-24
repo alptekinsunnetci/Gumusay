@@ -244,7 +244,7 @@ extension Project {
     }
 
     /// Changes the tempo so that what is in beats stays in its beats: notes,
-    /// clips that follow the tempo and, with these, the sections and chords.
+    /// clips that follow the tempo and, with these, the sections, chords and lyrics.
     /// Other audio stays where it is, except with `movingAudio`: then it
     /// begins and ends at the same beats, but plays as fast as before.
     mutating func keepingBars(movingAudio: Bool = false, _ change: (inout Project) -> Void) {
@@ -260,6 +260,7 @@ extension Project {
         if movingAudio || hasNotes || clips.contains(where: { $0.tempo != nil }) {
             for index in sections.indices { sections[index].start = moved(sections[index].start) }
             for index in chords.indices { chords[index].start = moved(chords[index].start) }
+            mapLyrics(moved)
         }
         for row in tracks.indices where tracks[row].instrument != nil {
             for index in tracks[row].clips.indices {

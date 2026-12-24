@@ -311,6 +311,8 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var sections: [Section] = []
     /// In order.
     public internal(set) var chords: [ChordMark] = []
+    /// In order.
+    public internal(set) var lyrics: [LyricLine] = []
 
     public init() {}
 
@@ -333,6 +335,8 @@ public struct Project: Codable, Equatable, Sendable {
         tempoChanges = try values.decodeIfPresent([TempoChange].self, forKey: .tempoChanges)?.filter { $0.bar > 0 }.sorted { $0.bar < $1.bar } ?? []
         // New in version 0.17.
         chords = try values.decodeIfPresent([ChordMark].self, forKey: .chords)?.filter { $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
+        // New in version 0.52.
+        lyrics = try values.decodeIfPresent([LyricLine].self, forKey: .lyrics)?.filter { !$0.words.isEmpty && $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
     }
 
     public static let shortestClip = 0.01
@@ -356,7 +360,7 @@ public struct Project: Codable, Equatable, Sendable {
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation
-            && sections == other.sections && chords == other.chords
+            && sections == other.sections && chords == other.chords && lyrics == other.lyrics
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
@@ -507,7 +511,7 @@ public struct Project: Codable, Equatable, Sendable {
     }
 
     /// Another tempo at the beginning. Notes stay in their bars, and so do
-    /// clips that follow the tempo and, with these, the sections and chords.
+    /// clips that follow the tempo and, with these, the sections, chords and lyrics.
     /// Other audio stays where it is.
     public mutating func setTempo(_ new: Tempo) { keepingBars { $0.tempo = new } }
 
@@ -547,6 +551,7 @@ public struct Project: Codable, Equatable, Sendable {
         if !hasNotes {
             for index in sections.indices { sections[index].start = max(0, sections[index].start + seconds) }
             moveChords(by: seconds)
+            mapLyrics { max(0, $0 + seconds) }
         }
     }
 

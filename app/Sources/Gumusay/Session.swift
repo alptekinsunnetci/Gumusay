@@ -2642,16 +2642,19 @@ extension Session {
         let folder = StemSplitter.shared.store.corrected
         let file = folder.appending(path: "\(track.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(UUID().uuidString.prefix(8)).wav")
         tuning = (L("“%@” donduruluyor…", track.name), 0)
+        let number = opened
         defer { tuning = nil }
         do {
             try await finishStretching()
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
+            try await recordingEnds(in: number)
             // Plug-ins may write their settings only when they are asked.
             project = engine.withEffectStates(project)
             try mix(project.soundOnly(of: id), to: file)
             guard let length = engine.length(of: file) else { throw CocoaError(.fileReadUnknown) }
             change { $0.freeze(id, into: Project.AudioFile(path: file.path, length: length)) }
+        } catch is CancellationError {
         } catch {
             errorMessage = L("“%@” dondurulamadı.", track.name)
         }

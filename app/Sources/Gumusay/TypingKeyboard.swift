@@ -79,9 +79,9 @@ struct TypingBar: View {
                 }
                 Text(L("A'dan başlayan sıra beyaz, üstündeki sıra siyah tuşlar")).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
-                Button { session.moveTypingOctave(by: -1) } label: { Image(systemName: "minus") }.help(L("Bir oktav aşağı (Z)"))
+                Button { session.moveTypingOctave(by: -1) } label: { Image(systemName: "minus") }.named(L("Bir oktav aşağı (Z)"))
                 Text(L("Oktav %ld", session.typingOctave)).monospacedDigit()
-                Button { session.moveTypingOctave(by: 1) } label: { Image(systemName: "plus") }.help(L("Bir oktav yukarı (X)"))
+                Button { session.moveTypingOctave(by: 1) } label: { Image(systemName: "plus") }.named(L("Bir oktav yukarı (X)"))
             }
             .font(.callout)
             .buttonStyle(.borderless)

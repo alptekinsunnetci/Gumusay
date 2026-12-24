@@ -269,6 +269,8 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
 
+Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Denetimlerin ve kliplerin adlarını VoiceOver da okur.
+
 ## Kurulum
 
 Apple silicon işlemcili bir Mac ve macOS 15 Sequoia veya üstü gerekir.
@@ -371,6 +373,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.74 | Hazır efekt zincirleri ve kendi zincirleriniz | Yayımlandı |
 | 0.75 | Tınıları, klasörleri, videoları ve yardımı bilen asistan | Yayımlandı |
 | 0.76 | Alçak ve yüksek kanallar; notalarda ve MIDI dosyalarında enstrümanlar | Yayımlandı |
+| 0.77 | Ok tuşlarıyla klipten klibe, M ve S tuşları, VoiceOver için adlar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

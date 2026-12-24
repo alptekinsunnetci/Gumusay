@@ -177,6 +177,37 @@ ui key 27 command control
 undo
 expect "drag a low track and undo it" "$EDITED"
 
+# The arrows go from clip to clip: to the next one, down, and to the next one.
+ui click 330 200
+ui key 124
+ui key 125
+ui key 124
+ui key 51
+expect "delete the clip that the arrows found" "${EDITED/ 8+8:2/}"
+undo
+ui click 330 200
+ui key 125 shift
+ui key 46
+# muted <what was done> <tracks>
+muted() { soon "$1" has_muted "$2"; }
+has_muted() { same "$1" "$(python3 -c 'import json, sys; print(", ".join(t["name"] for t in json.load(open(sys.argv[1]))["project"]["tracks"] if t["mute"]))' "$PROJECT/project.json")"; }
+muted "mute the tracks of two clips" "My Beat, Bass"
+ui key 46
+muted "and not any more" ""
+
+# What is typed is text, also where a letter alone is a command.
+mixer="$(defaults read net.sunnetci.Gumusay mixer 2>/dev/null || true)"
+ui key 44 command shift
+sleep 2
+ui click 230 122
+ui type "mixer rack"
+sleep 1
+screencapture -x "$OUT/typed-en.png"
+[ "$(defaults read net.sunnetci.Gumusay mixer 2>/dev/null || true)" = "$mixer" ] || { echo "FAIL: typing opened the mixer"; exit 1; }
+ui key 44 command shift
+sleep 1
+expect "type in the help" "$EDITED"
+
 # The state of now gets a name, which is kept in the package.
 ui key 1 command option
 sleep 2

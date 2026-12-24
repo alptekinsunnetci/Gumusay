@@ -11,16 +11,16 @@ struct TransportBar: View {
     var body: some View {
         HStack(spacing: 14) {
             Button { session.seek(0) } label: { Image(systemName: "backward.end.fill") }
-                .help(L("Başa dön"))
+                .named(L("Başa dön"))
             Button { session.togglePlay() } label: {
                 Image(systemName: playback.isPlaying ? "stop.fill" : "play.fill").font(.title2).frame(width: 24)
             }
-            .help(playback.isPlaying ? L("Durdur") : L("Çal"))
+            .named(playback.isPlaying ? L("Durdur") : L("Çal"))
             Button { session.toggleRecording() } label: {
                 Image(systemName: session.isRecording ? "record.circle.fill" : "record.circle").font(.title2)
                     .foregroundStyle(.red)
             }
-            .help(session.isRecording ? L("Kaydı bitir") : session.recordsInside ? L("Döngünün içini kaydet") : L("Kayda başla"))
+            .named(session.isRecording ? L("Kaydı bitir") : session.recordsInside ? L("Döngünün içini kaydet") : L("Kayda başla"))
             .overlay(alignment: .bottomTrailing) {
                 if session.recordsInside {
                     Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.loop).offset(x: 5, y: 4)
@@ -71,11 +71,11 @@ struct TransportBar: View {
             toggle("slider.vertical.3", on: session.showsMixer, color: Theme.silver, help: L("Mikser")) { session.showsMixer.toggle() }
             Slider(value: $session.pointsPerSecond, in: Session.zoomRange) { Image(systemName: "plus.magnifyingglass") }
                 .frame(width: 140)
-                .help(L("Yakınlaştır"))
+                .named(L("Yakınlaştır"))
             Button { session.chooseFiles() } label: { Image(systemName: "square.and.arrow.down") }
-                .help(L("Ses, MIDI veya nota ekle…"))
+                .named(L("Ses, MIDI veya nota ekle…"))
             Button { session.exporting = true } label: { Image(systemName: "square.and.arrow.up") }
-                .help(L("Dışa aktar…"))
+                .named(L("Dışa aktar…"))
                 .disabled(session.project.tracks.isEmpty)
         }
         .buttonStyle(.borderless)
@@ -381,9 +381,9 @@ private struct TempoView: View {
                     .disabled(session.listening != nil)
                     .help(L("Tempoyu ve tonu şarkıdan bul…"))
                     Button { session.moveAudio(beats: -1) } label: { Image(systemName: "arrow.left.to.line") }
-                        .help(L("Sesi bir vuruş geri kaydır"))
+                        .named(L("Sesi bir vuruş geri kaydır"))
                     Button { session.moveAudio(beats: 1) } label: { Image(systemName: "arrow.right.to.line") }
-                        .help(L("Sesi bir vuruş ileri kaydır"))
+                        .named(L("Sesi bir vuruş ileri kaydır"))
                 }
             }
         }
@@ -411,7 +411,7 @@ private struct TempoView: View {
                         if part.bar > 0 {
                             Button { session.removeTempoChange(bar: part.bar) } label: { Image(systemName: "trash") }
                                 .buttonStyle(.borderless)
-                                .help(L("Değişikliği kaldır: önceki tempo sürer"))
+                                .named(L("Değişikliği kaldır: önceki tempo sürer"))
                         }
                     }
                 }

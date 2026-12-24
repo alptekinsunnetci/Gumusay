@@ -129,6 +129,11 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
+            Group {
+                Button(L("Kanalı sustur / aç")) { session.toggleMuteOfTracks() }.keyboardShortcut("m", modifiers: [])
+                Button(L("Yalnız bu kanalı çal")) { session.toggleSoloOfTracks() }.keyboardShortcut("s", modifiers: [])
+            }
+            .disabled(session.tracksForFolder.isEmpty || session.isNaming)
             Button(L("Klasöre koy…")) { session.addFolder(of: session.tracksForFolder) }.keyboardShortcut("d", modifiers: [.command, .shift])
                 .disabled(session.tracksForFolder.isEmpty || session.isRecording)
             Button(session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }?.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) {
@@ -196,6 +201,7 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Tüm klipleri seç")) { session.selectAll() }.keyboardShortcut("a", modifiers: [.command, .option])
                 .disabled(session.project.tracks.isEmpty)
+            Menu(L("Klipten klibe git")) { StepItems(session: session) }
         }
         CommandMenu(L("Bölüm")) {
             Button(L("Çalma çizgisinden yeni bölüm")) { session.addSection() }.keyboardShortcut("m", modifiers: [.command, .shift])
@@ -299,6 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         launched = true
         NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
+        KeyGuard.start()
         let arguments = CommandLine.arguments
         toOpen += CommandLineTool.filesToOpen(arguments)
         let session = Session.shared

@@ -82,6 +82,10 @@ public struct LoadedSound: Sendable {
         channels = try VoiceShifter.voice(channels, rate: rate, part, number: number, progress: progress)
     }
 
+    public func noise(progress: (Double) throws -> Void) throws -> NoiseReduction { try NoiseReduction(channels, rate: rate, progress: progress) }
+
+    public mutating func reduce(_ noise: NoiseReduction, progress: (Double) throws -> Void) throws { channels = try noise.reduced(channels, progress: progress) }
+
     /// As a WAV file with floating point.
     public func write(to file: URL) throws {
         let settings: [String: Any] = [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: channels.count,

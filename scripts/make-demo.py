@@ -7,7 +7,8 @@ things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 --mix also writes Song.wav, all three together. --live also writes Live.wav,
 three times that song by people who get faster and slower. --voice also writes
 Voice.wav, a voice that sings out of tune. --loose also writes Loose.wav, drums
-that are played beside the beat. --project also writes
+that are played beside the beat. --noisy also writes Noisy.wav, plucked notes
+with hiss and hum. --project also writes
 Demo.gumusay, a project with the three files in several clips."""
 import json
 import math
@@ -79,6 +80,14 @@ if "--voice" in sys.argv:
         return 0.25 * sound * min(1, at * 20, (0.94 - at) * 20 if at < 0.94 else 0)
 
     save("Voice.wav", voice)
+if "--noisy" in sys.argv:
+    # Half a second of pause before each note; the noise is at about -46 dB.
+    def noisy(t):
+        at, key = t % 1 - 0.5, (57, 64, 69)[int(t) % 3]
+        note = 0.0 if at < 0 else 0.3 * math.exp(-at * 4) * min(1, at * 500, (0.5 - at) * 50) * (tone(key, t) + 0.4 * tone(key + 12, t))
+        return note + 0.006 * noise.uniform(-1, 1) + 0.005 * math.sin(2 * math.pi * 50 * t)
+
+    save("Noisy.wav", noisy)
 if "--loose" in sys.argv:
     # Eighth notes that are up to 24 ms too early or too late.
     LATE = [0.012, -0.02, 0.024, 0.0, -0.015, 0.018, -0.022, 0.009, -0.01, 0.02, 0.005, -0.018]

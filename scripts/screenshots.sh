@@ -21,7 +21,7 @@ hdiutil detach "$WORK/mount" >/dev/null
 
 APP="$WORK/Gumusay.app/Contents/MacOS/Gumusay"
 DATA="$HOME/Library/Application Support/Gumusay"
-python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --voice --loose --project
+python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --voice --loose --noisy --project
 
 # What the last picture left for recovery; a killed app counts as crashed.
 forget() { rm -rf "$DATA/Recovery"; }
@@ -120,6 +120,11 @@ picture tune-ask-en en 9 "--open=$WORK/song/Voice.wav" --tune
 forget
 picture tuned-tr tr "$WORK/exported/Tuned.wav" "--open=$WORK/song/Voice.wav" --tune=now "--export=$WORK/exported/Tuned.wav"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Tuned.wav"
+forget
+picture noise-ask-en en 8 "--open=$WORK/song/Noisy.wav" --noise
+forget
+picture noise-tr tr "$WORK/exported/Quiet.wav" "--open=$WORK/song/Noisy.wav" --noise=now "--export=$WORK/exported/Quiet.wav"
+python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Quiet.wav"
 forget
 picture harmony-ask-tr tr 9 "--open=$WORK/song/Voice.wav" --harmony
 forget

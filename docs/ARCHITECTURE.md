@@ -143,6 +143,12 @@ With the 40 vocals of Vocadito, half of all moments were within 0.05 semitones o
 
 It was measured with 35 recordings of nine drummers who played to a click, from the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) (CC BY 4.0), which is not part of this repository. The hits were 18 ms beside their line on average and 0.5 ms afterwards, more than 99 % of the attacks were the same sample by sample, and the level stayed within 0.3 dB. Of the hits that the drum kit had noted, Gümüşay heard 94 % of the louder ones (a MIDI velocity of 40 or more) and 84 % of all; those it does not hear move along with their neighbors. 9 of the 35 were played so freely that the window says that the grid may not fit.
 
+### Reducing noise
+
+`NoiseReduction` cuts the recording into pieces of a fifth of a second and takes the noise from the quietest twelfth of them; at frequencies where other pieces are much quieter still, these count, so that it also works without a pause. A recording that was cut out or never recorded somewhere is not judged by that silence. Then every frequency in windows of 46 ms gets quieter by how likely it is to be noise (Ephraim and Malah's log-spectral amplitude, with a second step that keeps attacks sharp), but never by more than the user chose. All channels get the same, so nothing moves to a side.
+
+It was measured with ten of the vocals of Vocadito, to which hiss, pink noise or hum was added, with the 15 dB that the window suggests. Where the noise was 15 dB below the voice, the result was 5.6 to 9 dB nearer to the clean recording than the noisy one, and where it was 25 dB below, 2.5 to 5 dB (the middle one of the ten for each kind of noise). In single recordings with that little noise the result was up to 2.4 dB further away, because the noise there is learned together with breaths and the room. The voice itself stayed as loud within 0.1 dB. These numbers do not say how it sounds.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.

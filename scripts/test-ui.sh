@@ -403,21 +403,21 @@ ui doubleclick 125 520
 ui doubleclick 185 500
 screencapture -x "$OUT/notes-en.png"
 notes "write notes" "[x[:2] for x in n] == [(0, 1), (1, 1), (2, 1)] and n[0][2] < n[1][2] < n[2][2]"
-ui click 862 391
+ui click 897 391
 sleep 1
 screencapture -x "$OUT/shape-en.png"
 ui key 53
 sleep 1
 # The lane below shows the pedal, and then the wheel.
 controls() { notes "$1" "[(c['kind'], round(c['time'], 1), c['value']) for c in clip['controls']] $2"; }
-ui click 775 391
+ui click 810 391
 sleep 1
 ui type "Pedal"
 ui key 36
 sleep 1
 ui drag 64 680 118 0
 controls "press the pedal" "== [(64, 0, 127), (64, 2, 0)]"
-ui click 775 391
+ui click 810 391
 sleep 1
 ui type "Pitch"
 ui key 36
@@ -427,7 +427,7 @@ notes "turn the wheel" "sum(c['kind'] == 128 for c in clip['controls']) > 5 and 
 screencapture -x "$OUT/pedal-en.png"
 ui doubleclick 300 681
 notes "let it go" "not any(c['kind'] == 128 for c in clip['controls'])"
-ui click 775 391
+ui click 810 391
 sleep 1
 ui type "Velocity"
 ui key 36

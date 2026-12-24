@@ -62,7 +62,7 @@ private struct EffectPanel: View {
                 EqualizerCurve(effect: effect)
                 BandTable(effect: effect, strip: strip)
             } else {
-                if effect.plugin == Plugin.ducker { KeyPicker(effect: effect, strip: strip) }
+                if effect.plugin == Plugin.ducker { FollowPicker(effect: effect, strip: strip) }
                 if ["Gumusay:compressor", "Gumusay:gate", "Gumusay:de-esser", Plugin.ducker].contains(effect.plugin) { ReductionMeter(id: id) }
                 SettingsList(effect: effect, strip: strip)
             }
@@ -97,7 +97,7 @@ private struct EffectPanel: View {
 }
 
 /// Which track an effect follows.
-private struct KeyPicker: View {
+private struct FollowPicker: View {
     @EnvironmentObject private var session: Session
     let effect: Project.Effect
     let strip: Project.Track

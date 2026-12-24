@@ -149,6 +149,10 @@ It was measured with 35 recordings of nine drummers who played to a click, from 
 
 It was measured with ten of the vocals of Vocadito, to which hiss, pink noise or hum was added, with the 15 dB that the window suggests. Where the noise was 15 dB below the voice, the result was 5.6 to 9 dB nearer to the clean recording than the noisy one, and where it was 25 dB below, 2.5 to 5 dB (the middle one of the ten for each kind of noise). In single recordings with that little noise the result was up to 2.4 dB further away, because the noise there is learned together with breaths and the room. The voice itself stayed as loud within 0.1 dB. These numbers do not say how it sounds.
 
+### Silence
+
+`SoundFinder` measures the level every 10 ms and suggests a limit between the quiet moments and the loud ones, a third of the way up. What is louder is sound, from 50 ms before until 100 ms after it, and pauses under 0.3 s stay. With the 40 vocals of Vocadito, half of them lost none of the moments that are sung and none lost more than 1.3 %; with added noise 20 dB below the voice, none lost more than 2.7 %. `Project.keep` then cuts the clip.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.

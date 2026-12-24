@@ -61,6 +61,8 @@ Klip menüsündeki **Gürültüyü azalt…** (⌥⌘G) kaydın tamamında süre
 
 Hep aynı kalan gürültü içindir. Kapı sesi, öksürük, komşunun köpeği ve odanın yankısı kalır. Ne kadar çok azaltırsanız sesin kendisi de o kadar değişebilir; iki kaydı da dinleyip karşılaştırın.
 
+**Sessizlikleri çıkar…** (⇧⌘X) klibi, bir şey söylenen veya çalınan parçalara böler. Pencere neyin kalacağını gösterir; hafif bir söz gidecekse sınırı siz kaydırırsınız. Hiçbir şey yerinden oynamaz, bir parçanın ucunu sürükleyerek çıkanı geri getirebilirsiniz. **Ters çevir** (⇧⌘R) klibi sondan başa çalar, örneğin nakarata doğru kabaran bir zil için; özgün kayıt klipte bir kayıt olarak durur.
+
 ## Tempo ve döngü
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
@@ -201,6 +203,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.30 | Asistan perdeyi ve zamanlamayı düzeltir, ikinci ses ekler | Yayımlandı |
 | 0.31 | Kayıtlarda daha az gürültü | Yayımlandı |
 | 0.32 | Kanalı efektleriyle sese çevirme | Yayımlandı |
+| 0.33 | Sessizlikleri çıkarma ve ters çalan klipler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

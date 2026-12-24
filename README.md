@@ -67,6 +67,8 @@ Select the clips of several microphones or instruments that were played together
 
 It is for noise that stays the same. A door, a cough, the neighbor's dog and the echo of the room stay. The more you take away, the more the sound itself can change, so listen to both takes.
 
+**Remove Silence…** (⇧⌘X) cuts a clip into the pieces in which something is sung or played. The window shows what stays, and you move the limit if a soft word would go. Nothing changes its place, and you can drag the edge of a piece to bring back what went. **Reverse** (⇧⌘R) plays a clip backwards, for a cymbal that swells into the chorus; the original stays in the clip as a take.
+
 ## Tempo and loops
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
@@ -209,6 +211,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.30 | The assistant corrects pitch and timing, and adds harmony voices | Released |
 | 0.31 | Less noise in recordings | Released |
 | 0.32 | Turning a track with its effects into audio | Released |
+| 0.33 | Cutting out silence, and clips that play backwards | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

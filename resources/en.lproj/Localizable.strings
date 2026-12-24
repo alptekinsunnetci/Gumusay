@@ -665,7 +665,6 @@
 "İkinci ses ekle: %@ (pencerede onaylarsınız)" = "Add harmony voices: %@ (you confirm it in a window)";
 "Az" = "A little";
 "Gürültü" = "Noise";
-"Gürültü en çok 10 dakikalık kayıtta azaltılabilir. Klipleri önce bölün veya daha azını seçin." = "Noise can be reduced in up to 10 minutes of sound. Split the clips first or select fewer.";
 "Gürültüyü azalt…" = "Reduce Noise…";
 "Kaydın en sessiz anlarından öğrenilen hışırtı, fan sesi veya uğultu azalır; söylenen ve çalınan kalır. Ne kadar çok azaltırsanız ses de o kadar değişebilir. Özgün kayıt klipte kalır; ⌥↑ onu, ⌥↓ temizlenmişini çalar." = "Hiss, a fan or hum, learned from the quietest moments, gets quieter; what was sung or played stays. The more you take away, the more the sound itself can change. The original stays in the clip; ⌥↑ plays it, ⌥↓ the clean one.";
 "Çok" = "A lot";
@@ -677,3 +676,15 @@
 "“%@” kanalında ses duyulmadı." = "Nothing was heard on “%@”.";
 "“%@” sese çevriliyor…" = "Turning “%@” into audio…";
 "“%@” sese çevrilemedi." = "“%@” could not be turned into audio.";
+"%@ sn" = "%@ s";
+"Bu en çok 10 dakikalık kayıtta yapılabilir. Klipleri önce bölün veya daha azını seçin." = "This works with up to 10 minutes of sound. Split the clips first or select fewer.";
+"Kalan parça" = "Pieces that stay";
+"Parlak kısımlar kalır, klip onların arasından kesilir ve hiçbir şey yerinden oynamaz. 0,3 saniyeden kısa aralar kalır. Bir parçanın ucunu sürükleyerek çıkanı geri getirebilirsiniz." = "The bright parts stay; the clip is cut between them, and nothing moves. Pauses shorter than 0.3 seconds stay. Drag the edge of a piece to bring back what went.";
+"Sessizlik sınırı" = "Silence is below";
+"Sessizlikleri çıkar…" = "Remove Silence…";
+"Ters çevir" = "Reverse";
+"Çıkan sessizlik" = "Silence that goes";
+"“%@” içinde sessizlik duyulmadı." = "No silence was heard in “%@”.";
+"“%@” içindeki sessizlikler çıksın mı?" = "Take the silence out of “%@”?";
+"“%@” ters çevrilemedi." = "“%@” could not be reversed.";
+"“%@” ters çevriliyor…" = "Reversing “%@”…";

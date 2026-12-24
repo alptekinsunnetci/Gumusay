@@ -225,7 +225,7 @@ With a MIDI keyboard or controller you can mix with your hands. Right-click a tr
 
 ## Telling it what to do
 
-**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename, duplicate and delete tracks, change the tempo and the key (“take it down three semitones”), repeat, move and delete sections, and set the loop. It changes how notes are played (“the piano sounds like a machine, make it more human”), tunes the instruments to a makam, slows the song down for practice, and keeps a version of the project under a name. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
+**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename, duplicate and delete tracks, change the tempo and the key (“take it down three semitones”), repeat, move and delete sections, and set the loop. It changes how notes are played (“the piano sounds like a machine, make it more human”), tunes the instruments to a makam, slows the song down for practice, and keeps a version of the project under a name. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window. It lets a band play (“a rock band behind me”), freezes tracks when the Mac is too busy, and opens what you are looking for: sheet music, the song sheet, the lyric video, the loudness meter, the tuner, your sounds, the reference song or the export.
 
 ![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
 
@@ -348,6 +348,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.65 | Recording over one passage (punch in and out) | Released |
 | 0.66 | Comparing the mix with a reference song | Released |
 | 0.67 | Freezing tracks | Released |
+| 0.68 | An assistant that adds bands, freezes tracks and opens windows | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

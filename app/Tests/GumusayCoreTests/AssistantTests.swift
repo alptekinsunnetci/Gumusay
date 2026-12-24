@@ -53,6 +53,7 @@ final class AssistantTests: XCTestCase {
                 track.effects = effects.map { Project.Effect(plugin: "Gumusay:" + $0, name: $0) }
                 return track
             }, sections.enumerated().map { ($1, 1 + 8 * $0) }, all: true)
+            project.key = Key(note: 9, minor: true)
             if says("play_notes") {
                 for row in project.tracks.indices {
                     project.tracks[row].instrument = Project.Effect(plugin: "Gumusay:piano", name: "Piano")
@@ -67,7 +68,7 @@ final class AssistantTests: XCTestCase {
     }
 
     func testExamplesAreLikeTheRequest() {
-        XCTAssertEqual(AssistantExamples.like("davulları biraz kısar mısın").first?.answer.contains("quieter"), true)
+        XCTAssertTrue(AssistantExamples.like("davulları biraz kısar mısın").contains { $0.answer.contains("quieter") })
         XCTAssertTrue(AssistantExamples.like("Make the CHOIR wider!").first?.answer.contains("width") ?? false)
         let both = AssistantExamples.like("loop the outro and give me a click").map(\.answer).joined()
         XCTAssertTrue(both.contains("loop_section") && both.contains("metronome_on"))

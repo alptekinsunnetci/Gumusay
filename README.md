@@ -51,6 +51,8 @@ To sing or play a passage until it is right, put the loop over it and record: th
 
 The corrected voice keeps its color, its length and its breaths. It becomes one more take of the clip, so ⌥↑ and ⌥↓ change between it and what was sung. Two voices or chords in one recording cannot be corrected, and moving a note by more than a few semitones is audible.
 
+![The notes of a voice, and where they would go](docs/images/tune-en.png)
+
 ### Harmony voices
 
 **Add Harmony Voices…** (⇧⌘H) lets your own voice sing along with itself: a third or a fifth above, a third or a sixth below, or the same melody once more as a double. The voices stay in the key, and if the project has chords, they follow them: on a note of the chord the second voice has one as well. Each comes on a track of its own, quieter than the lead, to one side and with its effects, so you can mix, cut and mute it like anything else. Breaths and s sounds are softer in them, so that you do not hear them several times. To have harmonies only in the chorus, select only its clips.
@@ -60,6 +62,8 @@ The corrected voice keeps its color, its length and its breaths. It becomes one 
 **Correct Timing…** in the menu of a clip (⇧⌥⌘U) moves the hits of drums, a guitar or a piano to the grid. Gümüşay hears where each hit is and suggests the grid that suits them, from quarter notes to sixteenth triplets, and you decide how far they go. Quiet strokes just before a loud one, such as in a flam, and hits between two lines move along with those around them. The attack of every hit stays exactly as it was recorded, and here as well the original stays in the clip as a take.
 
 Select the clips of several microphones or instruments that were played together, and they are moved together, so that the microphones stay in phase. The recording has to be in the tempo of the project: if you played without a click, let the grid follow the song first. Soft sounds without clear hits, such as strings, are not what this is for.
+
+![Hits of a drum recording, and the lines they would go to](docs/images/timing-en.png)
 
 ### Less noise
 
@@ -133,7 +137,7 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 ## Telling it what to do
 
-**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix, a new part, harmony voices, or the correction of pitch and timing (“the vocals are out of tune, fix that”), for which you then see the usual window.
+**Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, rename and delete tracks, change the tempo, repeat, move and delete sections, and set the loop. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window.
 
 ![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
 
@@ -215,6 +219,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.32 | Turning a track with its effects into audio | Released |
 | 0.33 | Cutting out silence, and clips that play backwards | Released |
 | 0.34 | The tone of a song you like | Released |
+| 0.35 | The assistant reduces noise, removes silence, bounces tracks and matches the tone | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

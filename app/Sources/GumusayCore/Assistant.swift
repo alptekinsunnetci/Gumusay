@@ -28,18 +28,24 @@ public enum ProjectCommand: Equatable, Sendable {
     /// Of the whole song, in bars.
     case fadeIn(Double)
     case fadeOut(Double)
-    /// These open a window in which the user decides.
+    /// These open a window in which the user decides, or take a while.
     case play(PartInstrument, style: String)
     case balance
     /// Of what was sung or played on a track with audio.
     case correctPitch(UUID)
     case correctTiming([UUID])
     case addHarmony(UUID)
+    case reduceNoise([UUID])
+    case removeSilence([UUID])
+    /// A track with its effects into one recording.
+    case toAudio(UUID)
+    /// Of the whole song, near to that of a file.
+    case matchTone
 
     /// Whether it needs a window, and so comes last.
     public var asks: Bool {
         switch self {
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony: true
+        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone: true
         default: false
         }
     }
@@ -104,10 +110,10 @@ public enum Assistant {
         ] }
         if !tracks.isEmpty {
             forms += [
-                #"{"do":"<=mute|unmute|solo|unsolo|delete|fix_timing>","tracks":<+\#(tracks)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete|fix_timing|reduce_noise|remove_silence>","tracks":<+\#(tracks)>}"#,
                 #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
-                #"{"do":"<=tune|add_harmony>","track":"<=\#(tracks)>"}"#,
+                #"{"do":"<=tune|add_harmony|to_audio>","track":"<=\#(tracks)>"}"#,
             ]
         }
         if !sections.isEmpty {
@@ -121,7 +127,7 @@ public enum Assistant {
             #"{"do":"loop_bars","from":<number>,"to":<number>}"#,
             #"{"do":"<=fade_in|fade_out>","bars":<number>}"#,
             #"{"do":"new_part","instrument":"<=\#(PartInstrument.allCases.map(\.rawValue).joined(separator: "|"))>","style":<text>}"#,
-            #"{"do":"<=stop_loop|balance|none>"}"#,
+            #"{"do":"<=stop_loop|balance|match_tone|none>"}"#,
         ]
     }
 
@@ -150,11 +156,15 @@ public enum Assistant {
         {"do":"tune","track":"A"} corrects the pitch of singing that is out of tune (autotune)
         {"do":"fix_timing","tracks":["A"]} moves what was played too early or too late onto the beat (quantize)
         {"do":"add_harmony","track":"A"} lets a singer who is already there sing a second voice, a third or a double with himself
+        {"do":"reduce_noise","tracks":["A"]} takes hiss, hum or background noise out of a recording
+        {"do":"remove_silence","tracks":["A"]} cuts out the pauses in which nothing is sung or played
+        {"do":"to_audio","track":"A"} bounces a track with its instrument and effects into one audio recording
+        {"do":"match_tone"} makes the whole mix sound like a reference song, which the user chooses afterwards
         {"do":"balance"} listens to all tracks and sets all levels for a good mix
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel" and "tüm şarkı" mean Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Detone", "akort" and "perde" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "sessiz yerler" and "boşluklar" about remove_silence; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -434,11 +444,23 @@ public enum Assistant {
             guard let instrument = answer.instrument.flatMap(PartInstrument.init) else { return unclear() }
             guard project.length > 0 else { return fail(L("Şarkı henüz boş.")) }
             return .play(instrument, style: String((answer.style ?? "").prefix(300)))
-        case "tune", "add_harmony", "fix_timing":
+        case "tune", "add_harmony", "fix_timing", "reduce_noise", "remove_silence":
             guard let all = strips() else { return nil }
             let sung = all.filter { $0.clips.contains { !$0.hasNotes } }.map(\.id)
             guard let first = sung.first else { return fail(L("Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir.")) }
-            return answer.action == "tune" ? .correctPitch(first) : answer.action == "add_harmony" ? .addHarmony(first) : .correctTiming(sung)
+            switch answer.action {
+            case "tune": return .correctPitch(first)
+            case "add_harmony": return .addHarmony(first)
+            case "reduce_noise": return .reduceNoise(sung)
+            case "remove_silence": return .removeSilence(sung)
+            default: return .correctTiming(sung)
+            }
+        case "to_audio":
+            guard let track = strips()?.first else { return nil }
+            return track.clips.isEmpty ? fail(L("Bu kanal henüz boş.")) : .toAudio(track.id)
+        case "match_tone":
+            guard !project.heardTracks.isEmpty else { return fail(L("Şarkı henüz boş.")) }
+            return .matchTone
         case "balance":
             guard !project.heardTracks.isEmpty else { return fail(L("Şarkı henüz boş.")) }
             return .balance
@@ -490,6 +512,10 @@ extension ProjectCommand {
         case .correctPitch(let track): return [L("Perdeyi düzelt: %@ (pencerede onaylarsınız)", name(track))]
         case .correctTiming(let tracks): return [L("Zamanlamayı düzelt: %@ (pencerede onaylarsınız)", names(tracks))]
         case .addHarmony(let track): return [L("İkinci ses ekle: %@ (pencerede onaylarsınız)", name(track))]
+        case .reduceNoise(let tracks): return [L("Gürültüyü azalt: %@ (pencerede onaylarsınız)", names(tracks))]
+        case .removeSilence(let tracks): return [L("Sessizlikleri çıkar: %@ (pencerede onaylarsınız)", names(tracks))]
+        case .toAudio(let track): return [L("Efektleriyle sese çevir: %@", name(track))]
+        case .matchTone: return [L("Tınıyı seçeceğiniz bir şarkıya yaklaştır (pencerede onaylarsınız)")]
         }
     }
 
@@ -526,7 +552,7 @@ extension Project {
         case .stopLoop: loop?.on = false
         case .fadeIn(let bars): fade(in: true, bars: bars)
         case .fadeOut(let bars): fade(in: false, bars: bars)
-        case .play, .balance, .correctPitch, .correctTiming, .addHarmony: break
+        case .play, .balance, .correctPitch, .correctTiming, .addHarmony, .reduceNoise, .removeSilence, .toAudio, .matchTone: break
         }
     }
 

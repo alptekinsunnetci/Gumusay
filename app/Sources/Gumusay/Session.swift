@@ -2175,6 +2175,16 @@ extension Session {
             let clips = audioClips(of: [track])
             selection = Set(clips.map(\.id))
             if let first = clips.first { askHarmony(for: first.id) }
+        case .reduceNoise(let tracks):
+            let clips = audioClips(of: tracks)
+            selection = Set(clips.map(\.id))
+            if let first = clips.first { askNoise(for: first.id) }
+        case .removeSilence(let tracks):
+            let clips = audioClips(of: tracks)
+            selection = Set(clips.map(\.id))
+            if let first = clips.first { askSilence(for: first.id) }
+        case .toAudio(let track): bounce(track)
+        case .matchTone: chooseTone()
         default: break
         }
     }

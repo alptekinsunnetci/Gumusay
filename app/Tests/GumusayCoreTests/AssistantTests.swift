@@ -41,6 +41,10 @@ final class AssistantTests: XCTestCase {
     func testSungAndPlayed() {
         XCTAssertEqual(done(#"[{"do":"tune","track":"Vokal"}]"#).plan.commands, [.correctPitch(ids[0])])
         XCTAssertEqual(done(#"[{"do":"add_harmony","track":"Vokal"}]"#).plan.commands, [.addHarmony(ids[0])])
+        XCTAssertEqual(done(#"[{"do":"reduce_noise","tracks":["Vokal","Bas"]}]"#).plan.commands, [.reduceNoise([ids[0]])], "only what was recorded")
+        XCTAssertEqual(done(#"[{"do":"remove_silence","tracks":["Vokal"]}]"#).plan.commands, [.removeSilence([ids[0]])])
+        XCTAssertEqual(done(#"[{"do":"to_audio","track":"Vokal"}]"#).plan.commands, [.toAudio(ids[0])])
+        XCTAssertEqual(done(#"[{"do":"match_tone"},{"do":"balance"}]"#).plan.commands, [.matchTone], "only one can ask")
         // Nothing was recorded on the others.
         let (same, plan) = done(#"[{"do":"fix_timing","tracks":["Vokal","Bas"]}]"#)
         XCTAssertEqual(plan.commands, [.correctTiming([ids[0]])])
@@ -178,7 +182,7 @@ final class AssistantTests: XCTestCase {
     /// Every command in the examples and rules is one that the app knows.
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "tempo", "repeat_section", "delete_section", "loop_section",
-                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony"])
+                         "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "remove_silence", "to_audio", "match_tone"])
         var allowed: Set<String> = []
         for form in Assistant.forms(for: song) {
             let words = form.dropFirst(#"{"do":""#.count).prefix { $0 != "\"" }

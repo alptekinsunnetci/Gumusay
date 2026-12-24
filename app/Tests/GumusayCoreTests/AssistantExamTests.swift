@@ -85,8 +85,8 @@ final class AssistantExamTests: XCTestCase {
         return parts(a) == parts(b)
     }
 
-    // The first two were there while the text for the model was written. The
-    // other two were written afterwards.
+    // The first four were there while the text for the model was written. The
+    // last two were written afterwards.
     private static let exams = [
         Exam(name: "Turkish, known", project: AssistantTests.project(bpm: 96, bars: 32, [
             AssistantTests.track("Vokal"), AssistantTests.track("Geri Vokal", -6), AssistantTests.track("Davul", -3), AssistantTests.track("Bas", -2, "compressor"), AssistantTests.track("Gitar", -5, pan: -0.3), AssistantTests.track("Piyano", -8, mute: true),
@@ -160,7 +160,7 @@ final class AssistantExamTests: XCTestCase {
             autotune the vocals | {"do":"tune","track":"Lead Vox"}
             tighten up the timing of the snare | {"do":"fix_timing","tracks":["Snare"]}
             """#),
-        Exam(name: "Turkish, new", project: AssistantTests.project(bpm: 84, bars: 40, [
+        Exam(name: "Turkish, seen", project: AssistantTests.project(bpm: 84, bars: 40, [
             AssistantTests.track("Ana Ses", -1), AssistantTests.track("Koro 1", -7, pan: -0.4), AssistantTests.track("Koro 2", -7, pan: 0.4), AssistantTests.track("Kick", -4), AssistantTests.track("Trampet", -5), AssistantTests.track("Hi-hat", -12),
             AssistantTests.track("Bas Gitar", -5), AssistantTests.track("Ritim Gitar", -9), AssistantTests.track("Org", -11, pan: 0.6),
         ], [("Intro", 1), ("Verse 1", 5), ("Nakarat", 13), ("Verse 2", 21), ("Nakarat 2", 29), ("Outro", 37)], all: true), requests: #"""
@@ -193,7 +193,7 @@ final class AssistantExamTests: XCTestCase {
             ana sesi çiftle | {"do":"add_harmony","track":"Ana Ses"}
             ritim gitarı ızgaraya oturt ve biraz reverb ver | {"do":"fix_timing","tracks":["Ritim Gitar"]},{"do":"add_effect","tracks":["Ritim Gitar"],"effect":"reverb"}
             """#),
-        Exam(name: "English, new", project: AssistantTests.project(bpm: 140, bars: 32, [
+        Exam(name: "English, seen", project: AssistantTests.project(bpm: 140, bars: 32, [
             AssistantTests.track("Vocals", -2, "reverb"), AssistantTests.track("Drums", -3), AssistantTests.track("Bass", -5), AssistantTests.track("Keys", -8), AssistantTests.track("Guitar Solo", -6),
         ], [("Intro", 1), ("Verse", 5), ("Chorus", 13), ("Bridge", 21)], all: true), requests: #"""
             ~turn the drums down a lot | {"do":"quieter","tracks":["Drums"],"db":8}
@@ -218,6 +218,49 @@ final class AssistantExamTests: XCTestCase {
             give the vocals a harmony a third above | {"do":"add_harmony","track":"Vocals"}
             the bass is rushing, put it on the beat | {"do":"fix_timing","tracks":["Bass"]}
             double the lead vocals | {"do":"add_harmony","track":"Vocals"}
+            """#),
+        Exam(name: "Turkish, new", project: AssistantTests.project(bpm: 104, bars: 36, [
+            AssistantTests.track("Solist", -2), AssistantTests.track("Geri Vokaller", -8), AssistantTests.track("Bağlama", -5, pan: 0.2), AssistantTests.track("Darbuka", -4), AssistantTests.track("Kontrbas", -6), AssistantTests.track("Akordeon", -9, "reverb"),
+        ], [("Giriş", 1), ("Birinci Kıta", 5), ("Nakarat", 13), ("Ara", 21), ("Son Nakarat", 25)], all: true), selected: 2, requests: #"""
+            bağlamada bir hışırtı var, temizle | {"do":"reduce_noise","tracks":["Bağlama"]}
+            solistin kaydındaki klima uğultusunu al | {"do":"reduce_noise","tracks":["Solist"]}
+            solistin sustuğu yerleri kes at | {"do":"remove_silence","tracks":["Solist"]}
+            geri vokallerdeki boşlukları temizle | {"do":"remove_silence","tracks":["Geri Vokaller"]}
+            akordeonu efektleriyle birlikte sese çevir | {"do":"to_audio","track":"Akordeon"}
+            miksi sevdiğim bir şarkıya benzet | {"do":"match_tone"}
+            ~darbuka çok geride kalmış, öne çıkar | {"do":"louder","tracks":["Darbuka"],"db":4}
+            kontrbası 2 dB kıs | {"do":"quieter","tracks":["Kontrbas"],"db":2}
+            ~bağlamayı biraz sola al | {"do":"pan","tracks":["Bağlama"],"to":-30}
+            arayı sil | {"do":"delete_section","section":"Ara"}
+            son nakaratı bir daha çal | {"do":"repeat_section","section":"Son Nakarat"}
+            akordeonun reverb'ünü kaldır | {"do":"remove_effect","tracks":["Akordeon"],"effect":"reverb"}
+            sadece solist ve bağlama çalsın | {"do":"solo","tracks":["Solist","Bağlama"]}
+            darbuka tempoyu tutturamamış, düzelt | {"do":"fix_timing","tracks":["Darbuka"]}
+            solist bazı notaları kaçırmış, akordunu düzelt | {"do":"tune","track":"Solist"}
+            tempoyu 98'e indir | {"do":"tempo","bpm":98}
+            birinci kıtada dönüp dursun | {"do":"loop_section","section":"Birinci Kıta"}
+            kontrbasa kompresör koy, darbukayı da sustur | {"do":"add_effect","tracks":["Kontrbas"],"effect":"compressor"},{"do":"mute","tracks":["Darbuka"]}
+            şarkıya bir piyano ekle | {"do":"new_part","instrument":"keyboard"}
+            bana bir şiir yaz | {"do":"none"}
+            """#),
+        Exam(name: "English, new", project: AssistantTests.project(bpm: 118, bars: 24, [
+            AssistantTests.track("Singer", -3), AssistantTests.track("Choir", -9), AssistantTests.track("Acoustic", -6, pan: -0.3), AssistantTests.track("Cajon", -5), AssistantTests.track("Upright Bass", -5, "compressor"),
+        ], [("Verse", 1), ("Chorus", 9), ("Solo", 17)], all: true), requests: #"""
+            there is a hum on the acoustic, get rid of it | {"do":"reduce_noise","tracks":["Acoustic"]}
+            clean up the background noise on the singer | {"do":"reduce_noise","tracks":["Singer"]}
+            strip the silence from the choir | {"do":"remove_silence","tracks":["Choir"]}
+            bounce the upright bass in place | {"do":"to_audio","track":"Upright Bass"}
+            make my mix sound like a reference track | {"do":"match_tone"}
+            ~the cajon is too loud | {"do":"quieter","tracks":["Cajon"],"db":4}
+            put the acoustic back in the center | {"do":"pan","tracks":["Acoustic"],"to":0}
+            give the singer a gate | {"do":"add_effect","tracks":["Singer"],"effect":"gate"}
+            drop the solo section | {"do":"delete_section","section":"Solo"}
+            the choir is out of tune | {"do":"tune","track":"Choir"}
+            play bars 9 to 12 in a loop | {"do":"loop_bars","from":9,"to":12}
+            ~a bit faster please | {"do":"tempo","bpm":125}
+            add a string section, very quiet and long | {"do":"new_part","instrument":"strings"}
+            silence the cajon and raise the singer by 1 dB | {"do":"mute","tracks":["Cajon"]},{"do":"louder","tracks":["Singer"],"db":1}
+            order me a taxi | {"do":"none"}
             """#),
     ]
 }

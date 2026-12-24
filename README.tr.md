@@ -45,9 +45,13 @@ Klip menüsündeki **Perdeyi düzelt…** (⌥⌘U) ne söylendiğini ve her not
 
 Düzeltilen sesin rengi, süresi ve nefesleri değişmez. Sonuç klibin yeni bir kaydı olur; ⌥↑ ve ⌥↓ onunla söylenen arasında geçer. Bir kayıttaki iki ses veya akorlar düzeltilemez, birkaç yarım tondan fazla taşınan nota da belli olur.
 
+![Söylenen notalar ve gidecekleri yer](docs/images/tune-en.png)
+
 ### İkinci sesler
 
 **İkinci ses ekle…** (⇧⌘H) kendi sesinizi kendinize eşlik ettirir: üst üçlü veya beşli, alt üçlü veya altılı, ya da aynı ezgiyi bir kez daha söyleyen çift ses. Sesler tonda kalır; projede akorlar varsa onlara da uyar: ezgi akorun bir notasındaysa ikinci ses de akorun bir notasını söyler. Her biri kendi kanalında, ana sesten kısık, yana açılmış ve onun efektleriyle gelir; başka her kanal gibi karıştırır, keser, susturursunuz. Nefesler ve “s” sesleri onlarda daha hafiftir, böylece üst üste duyulmazlar. Yalnızca nakaratta ikinci ses istiyorsanız yalnızca onun kliplerini seçin.
+
+![İkinci seslerin seçildiği pencere](docs/images/harmony-tr.png)
 
 ### Zamanında çalmak
 
@@ -127,7 +131,7 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 ## Ne yapacağını söyleme
 
-**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde ve zamanlama düzeltmesini de başlatır (“vokal detone, düzelt”); onlar için alıştığınız pencere açılır.
+**Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, kanalların adını değiştirir veya kanalı siler, tempoyu değiştirir, bölümleri tekrarlar, taşır ve siler, döngüyü kurar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır.
 
 ![Asistan bir şeyi değiştirmeden önce ne anladığını gösteriyor](docs/images/assistant-tr.png)
 
@@ -207,6 +211,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.32 | Kanalı efektleriyle sese çevirme | Yayımlandı |
 | 0.33 | Sessizlikleri çıkarma ve ters çalan klipler | Yayımlandı |
 | 0.34 | Beğendiğiniz bir şarkının tınısı | Yayımlandı |
+| 0.35 | Asistan gürültüyü azaltır, sessizlikleri çıkarır, kanalı sese çevirir, tınıyı yaklaştırır | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -21,7 +21,7 @@ Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağı
 
 ## Yapay zekâ çalsın
 
-**+** düğmesinin menüsündeki **Yapay zekâ çalsın…** şarkınıza bir enstrüman ekler. Yapay zekâ o an duyduğunuz kanalları dinler ve onlara yeni bir parti çalar: davul, perküsyon, bas, gitar, klavye, synth, yaylılar, bakır veya tahta üflemeliler; döngü aralığında veya tüm şarkıda. Nasıl çalacağını kendi sözlerinizle anlatabilir, üç kez deneme yaptırabilirsiniz. Her deneme, öbürleri gibi bir ses kanalıdır.
+**+** düğmesinin menüsündeki **Yapay zekâ çalsın…** şarkınıza bir enstrüman ekler. Yapay zekâ o an duyduğunuz kanalları dinler ve onlara yeni bir parti çalar: davul, perküsyon, bas, gitar, klavye, synth, yaylılar, bakır veya tahta üflemeliler; döngü aralığında veya tüm şarkıda. Nasıl çalacağını kendi sözlerinizle anlatabilir, üç kez deneme yaptırabilirsiniz. Yapay zekâ her deneme için birkaç kayda birden başlar ve notaları şarkınıza en iyi uyanı bitirir. Her deneme, öbürleri gibi bir ses kanalıdır.
 
 Bir bölümü beğenmediyseniz döngü aralığını onun üzerine getirin, klibe sağ tıklayıp **Yapay zekâ yeniden çalsın…** deyin. Yapay zekâ bu kez öbür kanalları ve kanalın bölümden önce ve sonra çaldığını dinler, araya onlara bağlanan yeni bir şey çalar. Kanalın gerisi olduğu gibi kalır. Kendi kayıtlarınızda da işe yarar; döngü aralığı klibin sonunu aşıyorsa yapay zekâ klibi sürdürür.
 
@@ -117,6 +117,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.8 | Başka hız ve perdeler; tempoya uyan klipler | Yayımlandı |
 | 0.9 | Kes, kopyala, yapıştır; her kanal için ayrı dosya | Yayımlandı |
 | 0.10 | Yapay zekânın tariften ve sözlerden yazdığı şarkılar | Yayımlandı |
+| 0.11 | Yapay zekâ birkaç deneme başlatır, şarkıya en uygun olanı sürdürür | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

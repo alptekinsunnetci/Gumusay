@@ -49,6 +49,7 @@ if [ -n "${BEFORE:-}" ]; then
 		assert first["event"] == "downloading" and first["fraction"] * 6_669_355_440 >= int(sys.argv[2]), "it began again"
 	END
 fi
+grep '"chosen"' "$WORK/log" || fail "it did not choose from several takes"
 python3 scripts/check-part.py "$WORK/part.wav" 16 6
 [ -z "$(find "$MODELS" -name '*.part')" ] || fail "it left something of the download behind"
 
@@ -57,7 +58,8 @@ part --models "$MODELS" --from 4 --length 3.5 --output "$WORK/short.wav" "$SONG"
 python3 scripts/check-part.py "$WORK/short.wav" 3.5 0 2
 
 echo "==> something new in the third and fourth bar"
-part --models "$MODELS" --seed 8 --part "$WORK/part.wav" --new-from 4 --new-length 4 --output "$WORK/again.wav" "$SONG" | tail -n 1
+part --models "$MODELS" --seed 8 --part "$WORK/part.wav" --new-from 4 --new-length 4 --output "$WORK/again.wav" "$SONG" >"$WORK/log" || { cat "$WORK/log"; fail "no passage"; }
+grep '"chosen"' "$WORK/log" || fail "it did not choose from several takes"
 python3 scripts/check-part.py "$WORK/again.wav" 16 6
 python3 - "$WORK/part.wav" "$WORK/again.wav" <<'END'
 import struct, sys
@@ -73,6 +75,10 @@ size = lambda values: sum(v * v for v in values) ** 0.5
 now, change = new[at(4):at(8)], [a - b for a, b in zip(old[at(4):at(8)], new[at(4):at(8)])]
 print(f"the passage differs by {size(change) / size(old[at(4):at(8)]):.0%}, its loudness is {size(now) / size(old[at(4):at(8)]):.0%}")
 assert size(change) > 0.3 * size(now), "it is the old passage"
+around = old[:at(4)] + old[at(8):]
+louder = size(now) / len(now) ** 0.5 / (size(around) / len(around) ** 0.5)
+print(f"it is {louder:.2f} times as loud as what is around it")
+assert louder < 1.3, "it is too loud"
 steps = [abs(new[i + 2] - new[i]) for i in range(at(3), at(9), 2)]
 largest = max(abs(old[i + 2] - old[i]) for i in range(0, len(old) - 2, 2))
 print(f"largest step between two samples: {max(steps):.3f}, before {largest:.3f}")

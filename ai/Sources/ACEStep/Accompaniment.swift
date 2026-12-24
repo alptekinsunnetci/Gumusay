@@ -32,11 +32,13 @@ public struct Accompaniment {
         /// Such as "A minor".
         public var key: String?
         public var seed: UInt64
-        public var steps = 50
+        /// So many begin, and the one whose notes fit the song best goes on.
+        public var takes = 1
+        public var steps = 30
         public var guidance: Float = 7
         /// More than 1 spends more steps on the beginning, where the notes
         /// are decided, and fewer on the sound.
-        public var shift: Float = 1
+        public var shift: Float = 3
 
         public init(_ wish: Wish, description: String, seed: UInt64) {
             self.wish = wish
@@ -73,9 +75,14 @@ public struct Accompaniment {
     /// Where the old part is silent for at least so many steps, which is four
     /// seconds, it says nothing about the new passage.
     private static let pause = 100
+    /// After so many steps it can be heard which notes a take will play. As
+    /// it was then, up to so many pieces of it are listened to.
+    private static let audition = 8, pieces = 6
 
     private let folder: URL
     private let bits: Int?
+    /// Gets how well each take fits, from -1 to 1.
+    public var heardTakes: (([Double]) -> Void)?
 
     /// The models are in `folder`, as MusicModel puts them there. With `bits`
     /// (4 or 8) the largest one needs less memory.
@@ -95,7 +102,7 @@ public struct Accompaniment {
         // There is nothing to hear.
         let context = silence[..<frames].expandedDimensions(axis: 0).asType(.float32)
         guard context.dim(1) == frames else { throw MusicError("the song is too long") }
-        let latents = try write(request, conditions: conditions, context: context, old: nil) { try progress(playing * $0) }
+        let latents = try write(request, conditions: conditions, context: context, old: nil, choose: nil) { try progress(playing * $0) }
         Memory.clearCache()
         let song = try sound(latents) { try progress(playing + (1 - playing) * $0) }.prefix(2 * length)
         let peak = song.reduce(0) { max($0, abs($1)) }
@@ -130,13 +137,38 @@ public struct Accompaniment {
         Memory.clearCache()
         let conditions = try read(request, seconds: length / Self.rate, silence: silence)
         Memory.clearCache()
-        let latents = try write(request, conditions: conditions, context: context, old: old) { try progress(hearing + (playing - hearing) * $0) }
+        var choose: (([MLXArray]) throws -> Int)?
+        let passage = old?.passage.clamped(to: 0..<length / Self.hop) ?? 0..<length / Self.hop
+        if request.takes > 1, passage.count * Self.hop >= Fit.piece {
+            choose = { try self.best(of: $0, for: song, in: passage) }
+        }
+        let latents = try write(request, conditions: conditions, context: context, old: old, choose: choose) { try progress(hearing + (playing - hearing) * $0) }
         Memory.clearCache()
         let part = try sound(latents) { try progress(playing + (1 - playing) * $0) }
         let new = Array(part.prefix(2 * length))
         guard let rewriting, let old else { return Self.level(new, with: song) }
-        // What goes on from the old part is as loud as that.
-        return Self.join(rewriting.part, old.kept.contains(true) ? new : Self.level(new, with: song), around: old.passage)
+        return Self.join(rewriting.part, old.kept.contains(true) ? Self.level(new, like: old, of: rewriting.part) : Self.level(new, with: song),
+                         around: old.passage)
+    }
+
+    /// A new passage is to be hardly louder than what is around it, however
+    /// loud the model likes to play. From the old sound to the passage the
+    /// level changes little by little.
+    private static func level(_ new: [Float], like old: Old, of part: [Float]) -> [Float] {
+        var around: Float = 0, count = 0
+        for (frame, kept) in old.kept.enumerated() where kept {
+            for value in part[min(part.count, frame * hop * 2)..<min(part.count, (frame + 1) * hop * 2)] { (around, count) = (around + value * value, count + 1) }
+        }
+        let passage = new[min(new.count, old.passage.lowerBound * hop * 2)..<min(new.count, old.passage.upperBound * hop * 2)]
+        guard count > 0, !passage.isEmpty else { return new }
+        let wanted = 1.2 * (around / Float(count)).squareRoot()
+        let own = (passage.reduce(0) { $0 + $1 * $1 } / Float(passage.count)).squareRoot(), peak = passage.reduce(0) { max($0, abs($1)) }
+        let gain = min(1, wanted / max(own, 0.001), 0.9 / max(peak, 0.001))
+        let (first, last, length) = (old.passage.lowerBound * hop, old.passage.upperBound * hop, Float(blend * hop))
+        return new.enumerated().map { index, value in
+            let distance = Float(max(first - index / 2, index / 2 - last, 0)) / length
+            return value * (gain + (1 - gain) * min(1, distance))
+        }
     }
 
     /// The model likes to play louder than full scale. The part is to be no
@@ -146,6 +178,29 @@ public struct Accompaniment {
         let peak = part.reduce(0) { max($0, abs($1)) }, own = loudness(part), wanted = loudness(song)
         let gain = min(1, 0.9 / max(peak, 0.001), wanted > 0.001 ? wanted / max(own, 0.001) : 1)
         return part.map { $0 * gain }
+    }
+
+    /// Which of the takes fits the song best, judged by a few pieces of the
+    /// passage where the song has notes.
+    private func best(of takes: [MLXArray], for song: [Float], in passage: Range<Int>) throws -> Int {
+        let fit = Fit(), size = Fit.piece / Self.hop
+        let sung = fit.shares(Array(song[min(song.count, passage.lowerBound * Self.hop * 2)...]))
+        let heard = sung.indices.filter { sung[$0] != nil && ($0 + 1) * size <= passage.count }
+        guard !heard.isEmpty else { return 0 }
+        let count = min(Self.pieces, heard.count)
+        let chosen = (0..<count).map { heard[$0 * heard.count / count] }
+        let coder = try self.coder(part: "decoder.")
+        let fits = takes.map { take in
+            let played = chosen.map { piece in
+                let start = passage.lowerBound + piece * size
+                let sound = coder.decode(take[0..., start..<start + size, 0...]).asType(.float32).asArray(Float.self)
+                Memory.clearCache()
+                return fit.shares(sound).first ?? nil
+            }
+            return Fit.compare(played, with: chosen.map { sung[$0] })
+        }
+        heardTakes?(fits)
+        return fits.indices.max { fits[$0] < fits[$1] } ?? 0
     }
 
     // MARK: Rewriting
@@ -299,7 +354,8 @@ public struct Accompaniment {
     /// first half of the steps, and mixed with it at the end. That is how
     /// ACE-Step rewrites (handler/repaint_step_injection.py), only that here
     /// the model hears the song meanwhile, and not the old part alone.
-    private func write(_ request: Request, conditions: MLXArray, context: MLXArray, old: Old?, progress: (Double) throws -> Void) throws -> MLXArray {
+    private func write(_ request: Request, conditions: MLXArray, context: MLXArray, old: Old?, choose: (([MLXArray]) throws -> Int)?,
+                       progress: (Double) throws -> Void) throws -> MLXArray {
         let model = AceStepDiTModel(try Weights.configuration(ACEStepConfig.self, in: folder))
         let nothing = try part("null_condition_emb").values.first
         guard let nothing else { throw MusicError("the model is a different one") }
@@ -319,20 +375,43 @@ public struct Accompaniment {
             let time = 1 - Float(step) / Float(request.steps)
             return request.shift * time / (1 + (request.shift - 1) * time)
         }
-        let noise = MLXRandom.normal(context.shape, key: MLXRandom.key(request.seed))
-        var state = noise
         let kept = old.map { MLXArray($0.kept, [1, context.dim(1), 1]) }
-        var guide = Guide(strength: request.guidance)
-        for (step, (now, next)) in zip(times, times.dropFirst()).enumerated() {
-            try progress(Double(step) / Double(request.steps))
-            let time = MLXArray([now, now]), both = concatenated([state, state], axis: 0).asType(.bfloat16)
-            let velocity = model(both, timestep: time, timestepR: time, contextLatents: surroundings, cache: cache).asType(.float32)
-            state = state - guide(wanted: velocity[..<1], unasked: velocity[1...]) * (now - next)
-            if let old, let kept, step < request.steps / 2 {
-                state = which(kept, next * noise + (1 - next) * old.latents, state)
-            }
-            eval(state, guide.memory)
+        /// One take in the making.
+        struct Take {
+            let noise: MLXArray
+            var state: MLXArray
+            var guide: Guide
+            /// What it will sound like as far as the model knows by now.
+            var guess: MLXArray?
         }
+        var takes = (0..<max(1, choose == nil ? 1 : request.takes)).map { index in
+            let noise = MLXRandom.normal(context.shape, key: MLXRandom.key(request.seed &+ UInt64(index) &* 1_000_003))
+            return Take(noise: noise, state: noise, guide: Guide(strength: request.guidance))
+        }
+        let audition = min(Self.audition, request.steps - 1), all = Double((takes.count - 1) * audition + request.steps)
+        var done = 0.0
+        for (step, (now, next)) in zip(times, times.dropFirst()).enumerated() {
+            for index in takes.indices {
+                try progress(done / all)
+                var take = takes[index]
+                let time = MLXArray([now, now]), both = concatenated([take.state, take.state], axis: 0).asType(.bfloat16)
+                let velocity = model(both, timestep: time, timestepR: time, contextLatents: surroundings, cache: cache).asType(.float32)
+                let change = take.guide(wanted: velocity[..<1], unasked: velocity[1...])
+                take.guess = takes.count > 1 && step + 1 == audition ? take.state - change * now : nil
+                take.state = take.state - change * (now - next)
+                if let old, let kept, step < request.steps / 2 {
+                    take.state = which(kept, next * take.noise + (1 - next) * old.latents, take.state)
+                }
+                eval([take.state, take.guide.memory] + (take.guess.map { [$0] } ?? []))
+                takes[index] = take
+                done += 1
+            }
+            if let choose, step + 1 == audition, takes.count > 1 {
+                takes = [takes[try choose(takes.compactMap(\.guess))]]
+                Memory.clearCache()
+            }
+        }
+        var state = takes[0].state
         if let old {
             let share = old.kept.indices.map { frame in
                 let distance = max(old.passage.lowerBound - frame, frame - old.passage.upperBound + 1, 0)

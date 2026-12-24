@@ -1,0 +1,38 @@
+name: Try
+on: { push: { branches: [try/voice] } }
+permissions: { contents: read }
+jobs:
+  ours:
+    strategy: { fail-fast: false, matrix: { lang: [en, tr] } }
+    runs-on: macos-26
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: |
+            build/ai
+            build/ai-build
+          key: try-voice-${{ github.sha }}
+          restore-keys: |
+            try-voice-
+            ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
+      - run: bash scripts/build-ai.sh
+      - run: |
+          mkdir -p try/out
+          AI=build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai
+          if [ ${{ matrix.lang }} = en ]; then
+            music=(--tempo 100 --beats 4 --key "C major"); song="warm indie pop, acoustic guitar, soft drums, bass, hopeful, instrumental"; voice="clear warm female lead vocal, indie pop"
+          else
+            music=(--tempo 110 --beats 4 --key "D minor"); song="Turkish pop, acoustic guitar, darbuka, strings, emotional, instrumental"; voice="clear emotional female lead vocal, Turkish pop"
+          fi
+          run() { name=$1; shift; date +"DEBUG %T"; "$AI" "$@" --bits 8 --models try/models --download --output try/out/$name.wav >log || true; echo "DEBUG $name $(grep chosen log) $(tail -n 1 log)"; }
+          run ${{ matrix.lang }}-song song --length 40 --seed 5 "${music[@]}" --description "$song"
+          for seed in 1 2 3 4; do
+            run ${{ matrix.lang }}-voice-$seed part --takes 1 --instrument vocals --seed $seed "${music[@]}" --language ${{ matrix.lang }} --lyrics "$(cat try/${{ matrix.lang }}.txt)" --description "$voice" try/out/${{ matrix.lang }}-song.wav
+          done
+          run ${{ matrix.lang }}-voice-best part --instrument vocals --seed 11 "${music[@]}" --language ${{ matrix.lang }} --lyrics "$(cat try/${{ matrix.lang }}.txt)" --description "$voice" try/out/${{ matrix.lang }}-song.wav
+          run ${{ matrix.lang }}-bass-best part --instrument bass --seed 11 "${music[@]}" --description "warm electric bass guitar" try/out/${{ matrix.lang }}-song.wav
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: "voice-${{ matrix.lang }}", path: "try/out" }

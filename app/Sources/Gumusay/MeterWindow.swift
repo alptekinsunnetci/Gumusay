@@ -5,36 +5,15 @@ import AppKit
 import GumusayCore
 import SwiftUI
 
-/// The window that measures what the master plays. It floats over the main
-/// window, which keeps the keyboard.
+/// The window that measures what the master plays.
 @MainActor
 enum MeterWindow {
-    private static var window: NSPanel?
-    private static let closer = Closer()
+    private static let panel = SidePanel()
 
     static func toggle(session: Session) {
-        if let window { return window.close() }
-        let host = NSHostingView(rootView: MeterPanel(meter: MixMeter(session: session), playback: session.playback).preferredColorScheme(.dark))
-        let new = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
-        new.contentView = host
-        new.setContentSize(host.fittingSize)
-        new.title = L("Ses ölçeri")
-        new.appearance = NSAppearance(named: .darkAqua)
-        new.becomesKeyOnlyIfNeeded = true
-        new.isReleasedWhenClosed = false
-        new.delegate = closer
         // In the corner above the mixer, where few clips are.
-        let main = NSApp.mainWindow?.frame ?? NSScreen.main?.visibleFrame ?? .zero
-        new.setFrameTopLeftPoint(NSPoint(x: main.maxX - new.frame.width - 24, y: main.maxY - 130))
-        window = new
-        new.orderFront(nil)
-    }
-
-    /// Nothing is measured while nobody looks.
-    private final class Closer: NSObject, NSWindowDelegate {
-        func windowWillClose(_ notification: Notification) {
-            (notification.object as? NSWindow)?.contentView = nil
-            MeterWindow.window = nil
+        panel.toggle(L("Ses ölçeri"), at: { NSPoint(x: $0.maxX - $1.width - 24, y: $0.maxY - 130) }) {
+            MeterPanel(meter: MixMeter(session: session), playback: session.playback)
         }
     }
 }

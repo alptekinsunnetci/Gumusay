@@ -240,6 +240,29 @@ static void testDevice (const fs::path& folder, const fs::path& file)
             checkNear (gm_take_start (e, 0), 1, 0.001, "its start");
             checkNear (gm_take_length (e, 0), 3, 0.3, "its length");
             checkNear (readWav (gm_take_file (e, 0)).seconds(), gm_take_length (e, 0), 0.05, "the length of its file");
+
+            // As the app does it for one passage: what is there is taken out
+            // of the way, and at once it records.
+            const std::string file = gm_take_file (e, 0);
+            gm_set_loop (e, true, 1, 3);
+            for (int round = 0; round < 3; ++round)
+            {
+                gm_clip_set (e, "old", "take", file.c_str(), 1, 0, 2, false);
+                gm_set_position (e, 1);
+                CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false);
+                gm_set_loop (e, false, 1, 3);
+                gm_clip_set (e, "old", "take", file.c_str(), 1, 0, 0.5, false);
+                gm_clip_set (e, "rest", "take", file.c_str(), 2.5, 1.5, 0.5, false);
+                gm_set_position (e, 0);
+                const bool again = gm_record (e, takes.c_str());
+                check (again, again ? "record over a passage" : std::string ("record over a passage: ") + gm_last_error (e));
+                CFRunLoopRunInMode (kCFRunLoopDefaultMode, 1, false);
+                gm_stop (e);
+                check (gm_takes_finish (e) == 1, "one take of it");
+                checkNear (gm_take_start (e, 0), 0, 0.001, "its start");
+                gm_clip_remove (e, "rest");
+                gm_set_loop (e, true, 1, 3);
+            }
             gm_input_close (e);
             check (gm_input_channels (e) == 0 && std::string (gm_device_name (e, false)) == device, "close the input");
         }
@@ -381,6 +404,20 @@ static void testRecording (const fs::path& folder)
     checkNear (gm_take_length (e, 0), 1, 0.05, "and is as long");
     check (std::string (gm_take_file (e, 0)).find ("Recording 4.wav") != std::string::npos, "in a new file");
     const auto mixed = folder / "recording mix.wav";
+
+    // A clip is taken out of the way, and at once it records there.
+    gm_set_loop (e, true, 1, 3);
+    gm_clip_set (e, "old", "a", tone.string().c_str(), 1, 0, 2, false);
+    run (0.2);
+    gm_set_loop (e, false, 1, 3);
+    gm_clip_remove (e, "old");
+    gm_set_position (e, 0);
+    const bool again = gm_record (e, takes.string().c_str());
+    check (again, again ? "record over a passage" : std::string ("record over a passage: ") + gm_last_error (e));
+    run (1);
+    gm_stop (e);
+    check (gm_takes_finish (e) == 1, "one take of it");
+    checkNear (gm_take_start (e, 0), 0, 0.001, "its start");
 
     // Round and round: one file with everything.
     gm_set_loop (e, true, 1, 3.5);

@@ -311,6 +311,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--tone-now", arguments) { session.askTone(like: URL(filePath: file), asking: false) }
             if let id = CommandLineTool.value(of: "--rhythm", arguments), let rhythm = Rhythm.all.first(where: { $0.id == id }) { session.addRhythm(rhythm) }
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
+            if let file = CommandLineTool.value(of: "--sound", arguments).map({ URL(filePath: $0) }) {
+                SoundDesk.shared.show(file.deletingLastPathComponent())
+                session.place([file], on: nil, at: 0)
+            }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if let id = CommandLineTool.value(of: "--template", arguments), let template = ProjectTemplate.all.first(where: { $0.id == id }) { session.newProject(from: template) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
@@ -334,10 +338,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let folder = CommandLineTool.value(of: "--sounds", arguments) {
                 SoundWindow.toggle(session: session)
                 SoundDesk.shared.show(URL(filePath: folder))
-            }
-            if let file = CommandLineTool.value(of: "--sound", arguments).map({ URL(filePath: $0) }) {
-                SoundDesk.shared.show(file.deletingLastPathComponent())
-                session.place([file], on: nil, at: 0)
             }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
             if let file = CommandLineTool.value(of: "--shortcuts", arguments) {

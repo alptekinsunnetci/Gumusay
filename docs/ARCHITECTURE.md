@@ -33,6 +33,21 @@ A project on disk is a folder that the Finder shows as one file:
 
 `project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
 
+## The timeline
+
+A window that draws every clip anew after every click is slow long before a project is big. So a clip on the timeline gets a `ClipLook`, all that it shows, and is only drawn anew when that has changed; `ShownPart` says which lanes and which seconds the window shows, in steps, and what lies further away is not there at all, except what is being dragged. The copy for recovery is written on a queue of its own, and of several in a row only the last one.
+
+`scripts/measure.sh` measures it in every build with 50 tracks, 5000 clips and 100,000 notes: how long the window does not answer. On the virtual Macs of GitHub Actions, before these changes and after them:
+
+| | Before | After |
+| --- | --- | --- |
+| Open the project | 19.6 s | 4.4 s |
+| Select a clip | 3.6 s | 0.10 s |
+| Mute a clip | 2.7 s | 0.10 s |
+| Undo | 2.6 s | 0.09 s |
+| Move a fader | 2.4 s | 0.08 s |
+| Copy for recovery | 2.9 s | 0.09 s |
+
 ## Audio engine
 
 The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions a VST3 plug-in made for it and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.

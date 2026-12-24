@@ -58,6 +58,7 @@ struct ArrangeView: View {
             return true
         } isTargeted: { dropping = $0 }
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
+        .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
             get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } }
         )) {}
@@ -209,6 +210,8 @@ private struct TrackHeader: View {
             Divider()
             if track.instrument == nil {
                 Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
+                    .disabled(splitter.work != nil || track.clips.isEmpty)
+                Button(L("Notalara çevir…")) { splitter.askingNotes = session.noteRequest(for: track) }
                     .disabled(splitter.work != nil || track.clips.isEmpty)
                 Divider()
             }
@@ -495,7 +498,12 @@ private struct ClipView: View {
         Button(L("Çalma çizgisinde böl")) { perform { session.splitAtPlayhead() } }
         Button(L("Çoğalt")) { perform { session.duplicateSelection() } }
         Button(clip.mute ? L("Klibin sesini aç") : L("Klibi sustur")) { perform { session.toggleMuteOfSelection() } }
-        if clip.hasNotes { Button(L("Notaları düzenle")) { session.edit(clip.id) } }
+        if clip.hasNotes {
+            Button(L("Notaları düzenle")) { session.edit(clip.id) }
+        } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
+            Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }
+                .disabled(StemSplitter.shared.work != nil)
+        }
         if let file = clip.file.flatMap(session.project.file) {
             Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }
         }

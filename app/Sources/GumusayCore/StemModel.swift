@@ -68,14 +68,28 @@ public enum StemModel: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// Basic Pitch, the model that hears notes. It does not come with the app
+/// either, although its license would allow that.
+public enum NoteModel {
+    public static let author = "Spotify"
+    public static let license = "Apache-2.0"
+    /// In bytes; the service checks the SHA-256 of each file.
+    public static let downloadSize: Int64 = 269_600
+    public static let source = URL(string: "https://github.com/spotify/basic-pitch")!
+    public static let licenseSource = URL(string: "https://github.com/spotify/basic-pitch/blob/main/LICENSE")!
+}
+
 /// Where models and finished stems are kept.
 public struct StemStore: Sendable {
     public let models: URL
     public let stems: URL
+    /// What the model for notes heard; macOS may clear this folder.
+    private let heard: URL
 
-    public init(folder: URL = .applicationSupportDirectory.appending(path: "Gumusay")) {
+    public init(folder: URL = .applicationSupportDirectory.appending(path: "Gumusay"), caches: URL = .cachesDirectory.appending(path: "Gumusay")) {
         models = folder.appending(path: "Models")
         stems = folder.appending(path: "Stems")
+        heard = caches.appending(path: "Notes")
     }
 
     private func files(of model: StemModel) -> [URL] {
@@ -94,12 +108,22 @@ public struct StemStore: Sendable {
         }
     }
 
+    private var noteModel: URL { models.appending(path: "basic-pitch") }
+    public var hasNoteModel: Bool { FileManager.default.fileExists(atPath: noteModel.appending(path: "nmp.mlpackage/Manifest.json").path) }
+    public func deleteNoteModel() throws { try FileManager.default.removeItem(at: noteModel) }
+
     /// The folder for the stems of a song. It depends on the contents of the
     /// file and on the model, so that nothing is computed twice.
     public func folder(for song: URL, model: StemModel) throws -> URL {
         let digest = try UpdateClient.sha256(of: song).prefix(16)
         let name = song.deletingPathExtension().lastPathComponent.prefix(60)
         return stems.appending(path: "\(name) \(digest) \(model.rawValue)")
+    }
+
+    /// The file for what the model hears in a song, so that it listens to it
+    /// only once.
+    public func pitchActivity(of song: URL) throws -> URL {
+        heard.appending(path: try UpdateClient.sha256(of: song).prefix(32) + ".pitch")
     }
 
     /// The finished stems in a folder, in mixer order.

@@ -22,6 +22,8 @@ import GumusayEngine
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there
+///   --notes                    turns the first track into notes, or asks
+///                              whether to download the model for that
 ///   --save=<project>           saves the project there
 ///
 /// The tests of the releases use them.

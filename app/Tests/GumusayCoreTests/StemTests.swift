@@ -16,30 +16,31 @@ final class StemTests: XCTestCase {
     override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
 
     /// A stand-in for the service: a shell script that gets its arguments.
-    private func job(_ script: String, download: Bool = false) throws -> StemJob {
+    private func job(_ script: String, download: Bool = false) throws -> ServiceJob {
         let service = folder.appending(path: "service")
         try Data("#!/bin/sh\n\(script)\n".utf8).write(to: service)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: service.path)
-        return StemJob(
+        return ServiceJob(
             song: folder.appending(path: "şarkı.wav"), model: .six, store: store, output: folder.appending(path: "out"),
             download: download, service: service)
     }
 
     private final class Log: @unchecked Sendable {
         private let lock = NSLock()
-        private var entries: [StemProgress] = []
-        func add(_ progress: StemProgress) { lock.withLock { entries.append(progress) } }
-        var all: [StemProgress] { lock.withLock { entries } }
+        private var entries: [ServiceProgress] = []
+        func add(_ progress: ServiceProgress) { lock.withLock { entries.append(progress) } }
+        var all: [ServiceProgress] { lock.withLock { entries } }
     }
 
     func testMessages() {
-        XCTAssertEqual(StemJob.Message(line: #"{"event":"downloading","fraction":0.25}"#), .progress(.downloading(0.25)))
-        XCTAssertEqual(StemJob.Message(line: #"{"event":"separating","fraction":1}"#), .progress(.separating(1)))
-        XCTAssertEqual(StemJob.Message(line: #"{"event":"finished","seconds":2.5,"stems":["bass"]}"#), .finished)
-        XCTAssertEqual(StemJob.Message(line: #"{"event":"failed","message":"no"}"#), .failed(.failed("no")))
-        XCTAssertEqual(StemJob.Message(line: #"{"event":"unreadable"}"#), .failed(.unreadable))
-        XCTAssertNil(StemJob.Message(line: "something a library prints"))
-        XCTAssertNil(StemJob.Message(line: #"{"event":"new in a later version"}"#))
+        XCTAssertEqual(ServiceJob.Message(line: #"{"event":"downloading","fraction":0.25}"#), .progress(.downloading(0.25)))
+        XCTAssertEqual(ServiceJob.Message(line: #"{"event":"separating","fraction":1}"#), .progress(.working(1)))
+        XCTAssertEqual(ServiceJob.Message(line: #"{"event":"listening","fraction":0.5}"#), .progress(.working(0.5)))
+        XCTAssertEqual(ServiceJob.Message(line: #"{"event":"finished","seconds":2.5,"stems":["bass"]}"#), .finished)
+        XCTAssertEqual(ServiceJob.Message(line: #"{"event":"failed","message":"no"}"#), .failed(.failed("no")))
+        XCTAssertEqual(ServiceJob.Message(line: #"{"event":"unreadable"}"#), .failed(.unreadable))
+        XCTAssertNil(ServiceJob.Message(line: "something a library prints"))
+        XCTAssertNil(ServiceJob.Message(line: #"{"event":"new in a later version"}"#))
     }
 
     func testReportsProgress() async throws {
@@ -50,7 +51,7 @@ final class StemTests: XCTestCase {
         echo '{"event":"separating","fraction":0.5}'
         echo '{"event":"finished","stems":[]}'
         """).run(log.add)
-        XCTAssertEqual(log.all, [.separating(0), .separating(0.5)])
+        XCTAssertEqual(log.all, [.working(0), .working(0.5)])
     }
 
     func testDownloadsOnlyWithConsent() async throws {
@@ -66,16 +67,16 @@ final class StemTests: XCTestCase {
         do {
             try await job(#"echo '{"event":"failed","message":"no space"}'; exit 1"#).run { _ in }
             XCTFail("a failure was not reported")
-        } catch { XCTAssertEqual(error as? StemError, .failed("no space")) }
+        } catch { XCTAssertEqual(error as? ServiceError, .failed("no space")) }
         do {
             try await job("kill -9 $$").run { _ in }
             XCTFail("a crash was not reported")
-        } catch { XCTAssertEqual(error as? StemError, .crashed(9)) }
+        } catch { XCTAssertEqual(error as? ServiceError, .crashed(9)) }
         do {
             // The result does not count if the process then fails.
             try await job(#"echo '{"event":"finished"}'; exit 3"#).run { _ in }
             XCTFail("a crash at the end was not reported")
-        } catch { XCTAssertEqual(error as? StemError, .crashed(3)) }
+        } catch { XCTAssertEqual(error as? ServiceError, .crashed(3)) }
     }
 
     func testCancelling() async throws {

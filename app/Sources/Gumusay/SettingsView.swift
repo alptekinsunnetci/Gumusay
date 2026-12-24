@@ -39,7 +39,7 @@ struct SettingsView: View {
                 LabeledContent(L("Sürüm"), value: "\(AppInfo.version) (\(AppInfo.build))")
                 Button(L("Güncellemeleri denetle…")) { updater.checkNow() }
             }
-            Section(L("Stem modelleri")) {
+            Section(L("Yapay zekâ modelleri")) {
                 ForEach(StemModel.allCases) { model in
                     LabeledContent {
                         if downloaded.contains(model) {
@@ -51,6 +51,20 @@ struct SettingsView: View {
                         Text(model.title)
                         Text(model.downloadSize.formatted(.byteCount(style: .file)))
                     }
+                }
+                LabeledContent {
+                    if splitter.store.hasNoteModel {
+                        Button(L("Sil")) {
+                            do { try splitter.store.deleteNoteModel() } catch { NSAlert(error: error).runModal() }
+                            refresh()
+                        }
+                        .disabled(splitter.work != nil)
+                    } else {
+                        Text(L("İndirilmedi"))
+                    }
+                } label: {
+                    Text(L("Sesten notaya (Basic Pitch)"))
+                    Text(NoteModel.downloadSize.formatted(.byteCount(style: .file)))
                 }
                 Button(L("Ayrılmış stem'leri Finder'da göster")) { showStems() }
             }

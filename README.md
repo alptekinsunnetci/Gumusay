@@ -39,7 +39,9 @@ Click the tempo to type it or to tap it along with a song; the metronome (K) and
 
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 
-A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one.
+A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
+
+MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one.
 
 ![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
@@ -83,8 +85,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.2 | Mixer with buses, sends and a master; fades; automation; VST3 effects | Released |
 | 0.3 | Piano roll and instruments | Released |
 | 0.3.1 | Recording from MIDI keyboards and the keys of the Mac, MIDI files | Released |
-| 0.3.2 | Audio to MIDI | Next |
-| 0.4 | Generated parts in the key and tempo of the project | Planned |
+| 0.3.2 | Audio to MIDI | Released |
+| 0.4 | Generated parts in the key and tempo of the project | Next |
 | 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
 
 ## Building

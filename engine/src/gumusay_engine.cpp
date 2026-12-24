@@ -1386,6 +1386,27 @@ bool gm_plugin_scan_file (const char* file, const char* result)
     return ! plugins.empty() && PluginFiles::write (plugins)->writeTo (File (String::fromUTF8 (result)));
 }
 
+/// The settings of a plug-in in the format of its kind.
+static MemoryBlock presetOf (AudioPluginInstance& plugin)
+{
+    MemoryBlock data;
+    if (auto* vst3 = plugin.getVST3Client())
+        data = vst3->getPreset();
+    else if (plugin.getAudioUnitClient() != nullptr)
+        plugin.getStateInformation (data); // which is the file
+    return data;
+}
+
+static void setPreset (AudioPluginInstance& plugin, const MemoryBlock& data)
+{
+    if (auto* vst3 = plugin.getVST3Client())
+        vst3->setPreset (data);
+    else if (plugin.getAudioUnitClient() != nullptr)
+        plugin.setStateInformation (data.getData(), (int) data.getSize());
+}
+
+static const String presetPrefix = "preset:";
+
 bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index, const char* identifier, const char* state)
 {
     const auto strip = e->strip (trackID);
@@ -1416,7 +1437,7 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
         // Tracktion loads only plug-ins from this list.
         e->engine.getPluginManager().knownPluginList.addType (*plugin->description);
         tree = te::ExternalPlugin::create (e->engine, *plugin->description);
-        if (settings.isNotEmpty())
+        if (settings.isNotEmpty() && ! settings.startsWith (presetPrefix))
             tree.setProperty (te::IDs::state, settings, nullptr);
     }
     auto loaded = e->edit->getPluginCache().createNewPlugin (tree);
@@ -1434,6 +1455,16 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
         const auto message = external->getLoadError();
         loaded->deleteFromParent();
         return e->fail (plugin->name + ": " + message);
+    }
+    if (auto* external = dynamic_cast<te::ExternalPlugin*> (loaded.get()); external != nullptr && settings.startsWith (presetPrefix))
+    {
+        MemoryOutputStream preset;
+        // One that cannot be read leaves the plug-in as it is when new.
+        if (Base64::convertFromBase64 (preset, settings.substring (presetPrefix.length())) && preset.getDataSize() > 0)
+        {
+            setPreset (*external->getAudioPluginInstance(), preset.getMemoryBlock());
+            external->flushPluginStateToValueTree();
+        }
     }
     e->plugins[id] = loaded;
     if (isGeneralMidi)
@@ -1478,6 +1509,16 @@ const char* gm_effect_state (GMEngine* e, const char* id)
     auto settings = plugin->state.createCopy();
     settings.removeProperty (te::IDs::id, nullptr); // only for this session
     return e->text (settings.toXmlString (XmlElement::TextFormat().singleLine().withoutHeader()));
+}
+
+const char* gm_effect_preset (GMEngine* e, const char* id)
+{
+    auto* external = dynamic_cast<te::ExternalPlugin*> (e->effect (id));
+    auto* instance = external != nullptr ? external->getAudioPluginInstance() : nullptr;
+    if (instance == nullptr)
+        return e->text ({});
+    const auto preset = presetOf (*instance);
+    return e->text (Base64::toBase64 (preset.getData(), preset.getSize()));
 }
 
 static te::AutomatableParameter* parameterAt (GMEngine* e, const char* effect, int index)

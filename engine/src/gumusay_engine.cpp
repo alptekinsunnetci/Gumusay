@@ -695,6 +695,10 @@ struct GMEngine
             playhead = tempos.toTime (tempos.toBeats (start) - te::BeatDuration::fromBeats (countIn + 0.5));
         transport.setPosition (start);
         auto* context = transport.getCurrentPlaybackContext();
+        // The transport tells it only now and then that a loop has ended, and
+        // until then there is no way to a place before the loop.
+        if (auto* head = context->getNodePlayHead())
+            head->setLoopRange (false, {});
         context->postPosition (playhead);
         for (int i = 0; context->getPendingPositionChange() || std::abs ((context->getPosition() - playhead).inSeconds()) > 0.001; ++i)
         {

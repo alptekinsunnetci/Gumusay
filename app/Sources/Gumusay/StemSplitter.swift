@@ -48,6 +48,7 @@ final class StemSplitter: ObservableObject {
     @Published var askingNotes: NoteRequest?
     @Published var askingPart: PartQuestion?
     @Published var askingSong = false
+    @Published var askingLyrics: LyricsQuestion?
     @Published var askingAssistant: AssistantQuestion?
     /// What the assistant understood.
     @Published private(set) var plan: Assistant.Plan?
@@ -73,6 +74,30 @@ final class StemSplitter: ObservableObject {
             }
             try Task.checkCancellation()
             Session.shared.addNotes(notes, of: request)
+        }
+    }
+
+    /// Writes down what is sung on some tracks, or in the whole song.
+    /// `separating` takes the voice out of the music first.
+    func findLyrics(in tracks: Set<UUID>?, language: String?, separating model: StemModel?, download: Bool) {
+        start(L("Sözler dinleniyor…")) {
+            let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var song = folder.appending(path: "song.wav")
+            let session = Session.shared, output = folder.appending(path: "words.json")
+            try await session.finishStretching()
+            try session.mix(tracks.map { session.project.dry($0) } ?? session.project, to: song)
+            if let model {
+                let stems = folder.appending(path: "stems")
+                self.work?.title = L("Ses müzikten ayrılıyor…")
+                try await self.run(ServiceJob(song: song, model: model, store: self.store, output: stems, download: download))
+                song = stems.appending(path: "vocals.wav")
+                self.work = Work(title: L("Sözler dinleniyor…"))
+            }
+            try await self.run(ServiceJob(wordsOf: song, language: language, store: self.store, output: output, download: download))
+            try Task.checkCancellation()
+            session.setLyrics(try JSONDecoder().decode(HeardLyrics.self, from: Data(contentsOf: output)).corrected)
         }
     }
 

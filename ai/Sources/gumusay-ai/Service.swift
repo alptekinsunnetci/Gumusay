@@ -7,12 +7,14 @@ import DemucsAudio
 import DemucsMLX
 import Foundation
 
-/// Splits a song into its stems, hears its notes, writes one more part for it,
+/// Splits a song into its stems, hears its notes or its words, writes one more part for it,
 /// writes a new song, or answers a question about the project, and ends:
 ///
 ///   gumusay-ai separate --model <name> --models <folder> --output <folder>
 ///                       [--download] <audio file>
 ///   gumusay-ai notes --models <folder> --output <file> [--download] <audio file>
+///   gumusay-ai words --models <folder> --output <file> [--language <code>]
+///                    [--download] <audio file>
 ///   gumusay-ai part --instrument <name> --description <text> --seed <number>
 ///                   [--tempo <number>] [--beats <number>] [--key <key>]
 ///                   [--from <seconds>] [--length <seconds>]
@@ -27,6 +29,10 @@ import Foundation
 /// The question file is JSON: "questions", each with a "prompt", the whole text
 /// for the language model, and "forms", the only ones that the answer can have
 /// (Forms). The output has the "answers".
+///
+/// The output for words is JSON: the "language", which is found out if it is
+/// not given, and "lines", each with its words: "text", "start", "end" and
+/// "sure", from 0 to 1.
 ///
 /// With --part, that part is played again, with something new in the given
 /// passage. All times are those of the song.
@@ -49,6 +55,7 @@ struct Service {
             switch options.job {
             case .separate(let model): try await separate(options, model)
             case .notes: try await hear(options)
+            case .words(let language): try await write(options, language)
             case .part(let request), .song(let request): try await play(options, request)
             case .answer: try await answer(options)
             }
@@ -82,6 +89,23 @@ struct Service {
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
         try activity.write(to: options.output, options: .atomic)
+        report(["event": "finished"])
+    }
+
+    private static func write(_ options: Options, _ language: String?) async throws {
+        struct Heard: Encodable { let language: String, lines: [[HeardWord]] }
+        let input = try input(of: options)
+        let folder = try await ModelFolder.words.folder(models: options.models, download: options.download) {
+            report(["event": "downloading", "fraction": $0])
+        }
+        report(["event": "listening", "fraction": 0.0])
+        let samples = try Sound.mono(input, rate: Double(Whisper.rate))
+        let (found, lines) = try Whisper(folder: folder).listen(to: samples, language: language) {
+            try Task.checkCancellation()
+            report(["event": "listening", "fraction": $0])
+        }
+        try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(Heard(language: found, lines: lines)).write(to: options.output, options: .atomic)
         report(["event": "finished"])
     }
 
@@ -195,7 +219,7 @@ struct Problem: LocalizedError {
 
 private struct Options {
     enum Job {
-        case separate(DemucsModel), notes, answer, part(Accompaniment.Request), song(Accompaniment.Request)
+        case separate(DemucsModel), notes, words(String?), answer, part(Accompaniment.Request), song(Accompaniment.Request)
     }
 
     let job: Job
@@ -229,6 +253,7 @@ private struct Options {
             guard let model = values["--model"].flatMap(DemucsModel.init(rawValue:)) else { throw Problem("unknown model") }
             job = .separate(model)
         case "notes": job = .notes
+        case "words": job = .words(values["--language"])
         case "answer": job = .answer
         case "part", "song":
             let wish: Accompaniment.Request.Wish

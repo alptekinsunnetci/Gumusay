@@ -74,6 +74,12 @@ public final class ServiceJob: @unchecked Sendable {
         self.init(["notes"], store: store, output: output, download: download, song, service: service)
     }
 
+    /// Writes down what is sung. The file `output` is for `HeardLyrics`; the
+    /// language is found out if it is nil.
+    public convenience init(wordsOf song: URL, language: String?, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
+        self.init(["words"] + (language.map { ["--language", $0] } ?? []), store: store, output: output, download: download, song, service: service)
+    }
+
     /// Writes a part for a song, as long as the request says. The file `output`
     /// is a WAV file. With `old`, a file as long as the song, it is that part
     /// with something new in the passage of the request.

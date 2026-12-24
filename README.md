@@ -109,6 +109,14 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 **Chord > Find the Chords** (⇧⌘K) listens to a song, or reads the notes you selected, and writes the chords over the ruler. It is right most of the time, not always: double-click a chord to type another one, or drag it to where it begins. **Add a Track That Plays the Chords** then lets an instrument of your choice play them.
 
+### Lyrics
+
+**Track > Write Down the Lyrics…** listens to the singing in your project and writes down the words, each with the time at which it is sung. **View > Lyrics** (⇧⌘Y) shows them large while the song plays, with the word that is being sung lit up; click a line to go there. **Edit** corrects the text, and words that you leave alone keep their times; you can also type or paste lyrics that you already have. They can be saved as LRC for players, SRT for videos, or plain text.
+
+![The lyrics follow the song](docs/images/lyrics-tr.png)
+
+The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which knows about 100 languages. Gümüşay downloads it once if you agree (1.6 GB) and runs it on your Mac; your song is not sent anywhere. Singing is harder to understand than speech: with a clear voice nearly every word is right, with shouting or a loud band many are not. [How many](docs/ARCHITECTURE.md#lyrics) was measured. So read the lines before you use them.
+
 ### Sections
 
 Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a section at the playhead, and its name is a double click away. From then on you can work with whole sections. Repeat the chorus (⇧⌘D), let two sections change places, or delete one, always with the clips, notes and automation of all tracks. A click on a section goes there, and **Loop the Section** also makes it the passage that the AI writes its next part for. Sections go to other programs in DAWproject and MIDI files, and come from there.
@@ -272,6 +280,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.49 | Big projects answer at once | Released |
 | 0.50 | A guitar amp, a limiter, a tremolo, a phaser and stereo width | Released |
 | 0.51 | Songs in another key, and an assistant that knows more | Released |
+| 0.52 | Lyrics: heard from a voice, shown word by word | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

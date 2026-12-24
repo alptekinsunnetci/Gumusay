@@ -53,6 +53,9 @@ import GumusayEngine
 ///                              write a short one if the model is there
 ///   --ask[=<request>]          opens the assistant, or asks it if the model
 ///                              is there
+///   --lyrics[=<file>]          asks which voice the words are to be written
+///                              down from, or shows those that the AI service
+///                              wrote into a file
 ///   --chords                   finds the chords of the song
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that

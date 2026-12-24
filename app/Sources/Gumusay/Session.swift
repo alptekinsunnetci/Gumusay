@@ -64,7 +64,7 @@ final class Session: ObservableObject {
     /// The chord whose name is asked for.
     @Published var askingChord: ChordQuestion?
     /// While a name is typed, the keys belong to it.
-    var isNaming: Bool { renaming != nil || renamingSection != nil || askingChord != nil }
+    var isNaming: Bool { renaming != nil || renamingSection != nil || askingChord != nil || isWritingLyrics }
     /// The tracks that will be recorded.
     @Published private(set) var armed: Set<UUID> = []
     /// Those whose input is heard. Never saved: it could howl.
@@ -104,6 +104,7 @@ final class Session: ObservableObject {
     @Published var editedClip: UUID?
     /// The sliders over the notes.
     @Published var showsShape = false
+    @Published var isWritingLyrics = false
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -1016,9 +1017,11 @@ final class Session: ObservableObject {
 
     // MARK: - Sections
 
-    /// They are there only once the song has some, and so are the chords.
+    /// They are there only once the song has some, and so are the chords and
+    /// the words.
     var rulerHeight: Double {
         Theme.rulerHeight + (project.sections.isEmpty ? 0 : Theme.sectionHeight) + (project.chords.isEmpty ? 0 : Theme.chordHeight)
+            + (project.lyrics.isEmpty ? 0 : Theme.chordHeight)
     }
     var sectionAtPlayhead: UUID? { project.section(at: playback.position)?.id }
 
@@ -1112,6 +1115,41 @@ final class Session: ObservableObject {
         let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         change { $0.addChordTrack(name: L("Akorlar"), instrument: instrument) }
         if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
+    }
+
+    // MARK: - Words
+
+    /// nil if there is nothing to hear.
+    var lyricsQuestion: LyricsQuestion? {
+        let tracks = project.tracks.filter { $0.clips.contains { !$0.hasNotes } }, vocals = project.vocalTracks
+        guard !tracks.isEmpty else { return nil }
+        return LyricsQuestion(tracks: tracks.map { ($0.id, $0.name) }, vocals: vocals, hasLyrics: !project.lyrics.isEmpty, source: vocals.isEmpty ? .song : .vocals)
+    }
+
+    func setLyrics(_ heard: HeardLyrics) {
+        guard heard.lines.contains(where: { !$0.isEmpty }) else {
+            errorMessage = L("Şarkı söyleyen bir ses duyulmadı.")
+            return
+        }
+        change { $0.setLyrics(heard, in: 0..<max($0.length, heard.lines.last?.last?.end ?? 0) + 1) }
+        LyricsWindow.show(session: self)
+    }
+
+    func setLyrics(text: String) { change { $0.setLyrics(text: text) } }
+    func moveLyrics(_ id: UUID, to time: Double) { change { $0.moveLyrics(id, to: time) } }
+    func removeLyrics(_ id: UUID? = nil) { change { $0.removeLyrics(id) } }
+
+    func exportLyrics(_ kind: LyricsFile) {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [UTType(filenameExtension: kind.rawValue) ?? .plainText]
+        panel.nameFieldStringValue = name
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        do {
+            try Data(kind.text(of: project, title: file.deletingPathExtension().lastPathComponent).utf8).write(to: file, options: .atomic)
+            NSWorkspace.shared.activateFileViewerSelecting([file])
+        } catch {
+            errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+        }
     }
 
     // MARK: - View

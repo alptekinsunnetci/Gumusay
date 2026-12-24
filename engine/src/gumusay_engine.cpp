@@ -161,6 +161,7 @@ struct InputMeter final : AudioIODeviceCallback
     void audioDeviceIOCallbackWithContext (const float* const* in, int inputs, float* const* out, int outputs,
                                            int samples, const AudioIODeviceCallbackContext&) override
     {
+        const auto old = loudest;
         for (int i = 0; i < jmin (inputs, (int) peaks.size()); ++i)
         {
             if (in[i] == nullptr)
@@ -170,6 +171,18 @@ struct InputMeter final : AudioIODeviceCallback
             // Read and reset by the other thread; losing one block is fine.
             if (peak > peaks[(size_t) i].load (std::memory_order_relaxed))
                 peaks[(size_t) i].store (peak, std::memory_order_relaxed);
+            // Not from one to another and back all the time.
+            recent[(size_t) i] = jmax (peak, recent[(size_t) i] * 0.98f);
+            if (recent[(size_t) i] > 2 * recent[(size_t) loudest])
+                loudest = i;
+        }
+        if (loudest >= inputs || in[loudest] == nullptr)
+            loudest = 0;
+        if (listening && loudest < inputs && in[loudest] != nullptr && loudest == old)
+        {
+            int from = 0;
+            const auto part = fifo.write (samples);
+            part.forEach ([&] (int place) { kept[(size_t) place] = in[loudest][from++]; });
         }
         for (int i = 0; i < outputs; ++i)
             if (out[i] != nullptr)
@@ -179,7 +192,32 @@ struct InputMeter final : AudioIODeviceCallback
     void audioDeviceAboutToStart (AudioIODevice*) override {}
     void audioDeviceStopped() override {}
 
+    void listen (bool on)
+    {
+        if (on && ! listening)
+            take (nullptr, size); // what is left from the last time
+        listening = on;
+    }
+
+    int take (float* samples, int frames)
+    {
+        const auto part = fifo.read (jmin (frames, fifo.getNumReady()));
+        part.forEach ([&] (int place) {
+            if (samples != nullptr)
+                *samples++ = kept[(size_t) place];
+        });
+        return part.blockSize1 + part.blockSize2;
+    }
+
     std::array<std::atomic<float>, 64> peaks {};
+
+private:
+    static constexpr int size = 1 << 16;
+    std::array<float, 64> recent {};
+    int loudest = 0;
+    AbstractFifo fifo { size };
+    std::vector<float> kept = std::vector<float> (size);
+    std::atomic<bool> listening { false };
 };
 
 /// What is known about the VST3 files, kept from one start to the next.
@@ -823,6 +861,14 @@ int gm_input_channels (GMEngine* e)
 {
     auto* device = e->engine.getDeviceManager().deviceManager.getCurrentAudioDevice();
     return device != nullptr ? jmin (device->getActiveInputChannels().countNumberOfSetBits(), (int) e->inputMeter.peaks.size()) : 0;
+}
+
+void gm_input_listen (GMEngine* e, bool on) { e->inputMeter.listen (on); }
+
+int gm_input_heard (GMEngine* e, float* samples, int frames, double* rate)
+{
+    *rate = e->engine.getDeviceManager().getSampleRate();
+    return e->inputMeter.take (samples, frames);
 }
 
 float gm_input_level (GMEngine* e, int channel)

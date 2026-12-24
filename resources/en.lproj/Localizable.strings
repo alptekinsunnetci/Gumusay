@@ -845,6 +845,15 @@
 "Gümüşay kaydettiğiniz hâlleri projenin içinde saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Ad verdikleriniz siz silene kadar kalır. Geri dönmek ⌘Z ile geri alınabilir; kaydedene kadar dosya değişmez." = "Gümüşay keeps what you saved inside the project: all of the last day, then the last version of each day and of each month. Those with a name stay until you delete them. You can undo going back with ⌘Z, and the file does not change until you save.";
 "Projeyi kaydettikçe eski hâlleri burada birikir." = "Earlier versions gather here as you save the project.";
 "“%@” projesinin eski hâlleri" = "Versions of “%@”";
+"Akort aleti" = "Tuner";
+"La = %d Hz" = "A = %d Hz";
+"Birlikte çaldığınız enstrümanların akorduna göre ayarlayın." = "Set it to the tuning of the instruments you play with.";
+"Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si" = "C C♯ D D♯ E F F♯ G G♯ A A♯ B";
+"Bir tel çalın" = "Play a string";
+"Akortlu" = "In tune";
+"Pes: teli gerin" = "Low: tighten the string";
+"Tiz: teli gevşetin" = "High: loosen the string";
+"Notadan uzaklık, yüzde bir yarım ses olarak" = "Distance from the note in cents";
 "Ses ölçeri" = "Loudness Meter";
 "Ölç" = "Meter";
 "Ses yüksekliğini ve frekansları ölç" = "Measure the loudness and the frequencies";

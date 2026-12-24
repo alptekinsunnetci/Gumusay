@@ -267,6 +267,29 @@ static void testRecording (const fs::path& folder)
     run (0.2);
     checkNear (gm_input_level (e, 0), -12, 0.2, "level of the first input");
     checkNear (gm_input_level (e, 1), -18, 0.2, "level of the second input");
+
+    // The tuner hears the louder one of them.
+    {
+        gm_input_listen (e, true);
+        std::vector<float> left (512), right (512), heard (48000);
+        double rate = 0;
+        int count = 0, blocks = 60;
+        for (int block = 0; block < blocks; ++block)
+        {
+            for (int i = 0; i < 512; ++i)
+            {
+                left[(size_t) i] = 0.01f;
+                right[(size_t) i] = 0.5f;
+            }
+            gm_test_process (e, left.data(), right.data(), 512);
+            count += gm_input_heard (e, heard.data() + count, (int) heard.size() - count, &rate);
+        }
+        check (rate == 48000 && count >= (blocks - 1) * 512 && std::all_of (heard.begin(), heard.begin() + count, [] (float s) { return s == 0.5f; }),
+               "the tuner hears the louder channel: " + std::to_string (count));
+        gm_input_listen (e, false);
+        gm_test_process (e, left.data(), right.data(), 512);
+        check (gm_input_heard (e, heard.data(), 512, &rate) == 0, "and nothing when it is closed");
+    }
     check (played.tone (440, 0, 0, 0.2) < 1e-3, "the input is not heard");
     gm_track_input (e, "a", 0, 1, true);
     run (0.5);

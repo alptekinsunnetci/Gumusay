@@ -24,7 +24,7 @@ public struct SungPitch: Equatable, Sendable {
     public static func key(ofFrequency hz: Double) -> Double { 69 + 12 * log2(hz / 440) }
     public static func frequency(ofKey key: Double) -> Double { 440 * pow(2, (key - 69) / 12) }
 
-    private struct Candidate { let lag, doubt: Float }
+    struct Candidate { let lag, doubt: Float }
 
     /// Of samples of one channel.
     public init(_ samples: [Float], rate: Double, progress: (Double) throws -> Void = { _ in }) throws {
@@ -62,7 +62,7 @@ public struct SungPitch: Equatable, Sendable {
     }
 
     /// Fewer samples, without the highs that would come back as lows.
-    private static func thinned(_ samples: [Float], by factor: Int) -> [Float] {
+    static func thinned(_ samples: [Float], by factor: Int) -> [Float] {
         guard factor > 1 else { return samples }
         let half = 4 * factor
         let filter = (-half...half).map { n -> Float in
@@ -85,7 +85,7 @@ public struct SungPitch: Equatable, Sendable {
 
     /// The periods after which the sound is most like itself, with how unlike
     /// it still is: 0 is the same, 1 is noise.
-    private static func candidates(_ x: UnsafePointer<Float>, _ window: Int, _ shortest: Int, _ longest: Int, _ d: inout [Float]) -> [Candidate] {
+    static func candidates(_ x: UnsafePointer<Float>, _ window: Int, _ shortest: Int, _ longest: Int, _ d: inout [Float]) -> [Candidate] {
         var sum: Float = 0
         d[0] = 1
         for lag in 1...(longest + 1) {
@@ -149,7 +149,7 @@ public struct SungPitch: Equatable, Sendable {
     }
 
     /// A period to a fraction of a sample, from all samples.
-    private static func refined(_ lag: Double, in x: [Float], at middle: Double, within: Double) -> Double {
+    static func refined(_ lag: Double, in x: [Float], at middle: Double, within: Double) -> Double {
         let near = Int(lag.rounded()), reach = Int(within.rounded(.up)) + 1, window = max(2 * near, 256)
         let lags = max(2, near - reach)...(near + reach)
         guard Int(middle) - (window + lags.upperBound) / 2 - 1 >= 0, Int(middle) + (window + lags.upperBound) / 2 + 1 < x.count else { return lag }

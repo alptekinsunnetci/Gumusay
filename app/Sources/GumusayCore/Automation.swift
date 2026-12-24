@@ -66,6 +66,10 @@ public struct Automation: Codable, Equatable, Sendable {
         for index in points.indices { points[index].time *= ratio }
     }
 
+    mutating func move(by seconds: Double) {
+        for index in points.indices { points[index].time = max(0, points[index].time + seconds) }
+    }
+
     /// The point near a place in a lane, if there is one within `reach`.
     public func point(near time: Double, _ value: Double, pointsPerSecond: Double, height: Double, reach: Double = 8) -> Int? {
         func distance(_ index: Int) -> Double {

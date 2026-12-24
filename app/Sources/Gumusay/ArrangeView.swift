@@ -49,6 +49,7 @@ struct ArrangeView: View {
                 MixerView()
             }
             TypingBar()
+            HeardBar()
             StemProgressBar()
             if let progress = session.exportProgress {
                 HStack(spacing: 12) {
@@ -71,6 +72,7 @@ struct ArrangeView: View {
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
+        .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
@@ -518,6 +520,8 @@ private struct ClipView: View {
         if clip.hasNotes {
             Button(L("Notaları düzenle")) { session.edit(clip.id) }
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
+            Button(L("Tempoyu ve tonu bul…")) { session.listen(to: clip.id) }
+                .disabled(session.listening != nil || session.isRecording)
             Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }
                 .disabled(StemSplitter.shared.work != nil)
             Button(L("Yapay zekâ yeniden çalsın…")) { StemSplitter.shared.askingPart = session.rewriteQuestion(for: clip.id) }

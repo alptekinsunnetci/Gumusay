@@ -33,7 +33,9 @@ Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve 
 
 ## Tempo ve döngü
 
-Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler kaymaz ve uzamaz.
+Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
+
+İsterseniz tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler kaymaz ve uzamaz.
 
 ## Enstrümanlar ve notalar
 
@@ -95,6 +97,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.4 | Projeyi dinleyen yapay zekânın yazdığı partiler | Yayımlandı |
 | 0.5 | Hedef ses yüksekliğine göre mastering, M4A dışa aktarma | Yayımlandı |
 | 0.6 | DAWproject ile başka programlarla proje alışverişi | Yayımlandı |
+| 0.7 | Şarkının temposunu, ölçülerini ve tonunu bulma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

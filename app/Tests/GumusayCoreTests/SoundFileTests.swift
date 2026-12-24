@@ -41,6 +41,31 @@ final class SoundFileTests: XCTestCase {
         return (file, sound)
     }
 
+    func testHearsATempoInAFile() throws {
+        // Clicks at 100 beats, louder at the beginning of each bar, in the right channel only.
+        let url = folder.appending(path: "clicks.wav"), rate = 48000.0
+        let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 2, interleaved: false))
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16])
+            let count = Int(20 * rate), buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
+            buffer.frameLength = AVAudioFrameCount(count)
+            for frame in 0..<count {
+                let time = Double(frame) / rate, beat = (time / 0.6).rounded(.down), since = time - beat * 0.6
+                buffer.floatChannelData![0][frame] = 0
+                buffer.floatChannelData![1][frame] = Float((beat.truncatingRemainder(dividingBy: 4) == 0 ? 0.9 : 0.4) * sin(2 * .pi * 80 * since) * exp(-30 * since))
+            }
+            try file.write(from: buffer)
+        }
+        let all = try XCTUnwrap(HeardSong(file: url).tempo)
+        XCTAssertEqual(all.bpm, 100)
+        XCTAssertEqual(all.firstBar, 0, accuracy: 0.015)
+        // From half a second on, the next bar is the first.
+        let part = try XCTUnwrap(HeardSong(file: url, from: 0.5, length: 15).tempo)
+        XCTAssertEqual(part.bpm, 100)
+        XCTAssertEqual(part.firstBar, 1.9, accuracy: 0.015)
+        XCTAssertThrowsError(try HeardSong(file: folder.appending(path: "none.wav")))
+    }
+
     func testWritesWAV() throws {
         let mix = try mix(rate: 44100, level: 0.5), file = folder.appending(path: "Şarkı.wav")
         try Data("old".utf8).write(to: file)

@@ -23,6 +23,14 @@ final class Session: ObservableObject {
         @Published fileprivate(set) var takes: [UUID: LiveTake] = [:]
     }
 
+    /// The tempo and the key of a clip.
+    struct Heard: Identifiable {
+        let id = UUID()
+        let name: String
+        let clip: UUID
+        let song: HeardSong
+    }
+
     struct LiveTake {
         static let peaksPerSecond = 20.0
         let start: Double
@@ -82,6 +90,13 @@ final class Session: ObservableObject {
     @Published var editedClip: UUID?
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
+    /// The song that is being listened to for its tempo and key.
+    @Published private(set) var listening: String?
+    /// What was heard in it: first only shown, then the window asks whether to
+    /// use it.
+    @Published var heard: Heard?
+    @Published var askingHeard: Heard?
+    private var listeningTask: Task<Void, Never>?
     /// Whether the window asks how to export the song.
     @Published var exporting = false
     @Published private(set) var exportProgress: Double?
@@ -259,6 +274,7 @@ final class Session: ObservableObject {
 
     func add(_ files: [URL]) {
         var failed: [String] = []
+        let isFirst = project.clips.isEmpty
         change { project in
             for file in files {
                 let name = file.deletingPathExtension().lastPathComponent
@@ -279,6 +295,58 @@ final class Session: ObservableObject {
         if !failed.isEmpty {
             errorMessage = L("Şu dosyalar açılamadı: %@", failed.joined(separator: ", "))
         }
+        // The first song of a project says how fast it is. Loops of a few
+        // seconds say too little.
+        if isFirst, project.tempo == Tempo(), let clip = project.clips.first(where: { !$0.hasNotes }), clip.length >= 10 { listen(to: clip.id, asking: false) }
+    }
+
+    // MARK: - Tempo and key of a song
+
+    /// Listens to an audio clip. Then the window asks what to do with it, or
+    /// only shows it if it was not asked for.
+    func listen(to id: UUID, asking: Bool = true) {
+        guard let clip = project.clip(id), let file = clip.file.flatMap(project.file), let row = project.trackIndex(ofClip: id) else { return }
+        let name = project.tracks[row].name, url = file.url, tempo = project.tempo
+        // The signature stays as it is; the beats of the music are quarters.
+        let quarters = tempo.bar / tempo.quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
+        listeningTask?.cancel()
+        heard = nil
+        listening = name
+        listeningTask = Task {
+            let song = await Task.detached(priority: .userInitiated) {
+                try? HeardSong(file: url, from: clip.offset, length: clip.length, beats: beats)
+            }.value
+            guard !Task.isCancelled else { return }
+            listening = nil
+            guard let song, song.tempo != nil || song.key != nil else {
+                if asking { errorMessage = L("“%@” içinde tempo ve ton duyulmadı.", name) }
+                return
+            }
+            let new = Heard(name: name, clip: id, song: song)
+            if asking { askingHeard = new } else { heard = new }
+        }
+    }
+
+    /// The project takes over the tempo and the key, and the audio moves so
+    /// that its bars are on the grid.
+    func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool) {
+        self.heard = nil
+        change { project in
+            var tempo = project.tempo
+            tempo.bpm = bpm
+            project.setTempo(tempo)
+            project.key = key
+            if aligning, let bar = heard.song.tempo?.firstBar, let clip = project.clip(heard.clip) { project.alignAudio(barAt: clip.start + bar) }
+        }
+    }
+
+    func setKey(_ key: Key?) { change { $0.key = key } }
+    func moveAudio(beats: Int) { change { $0.moveAudio(beats: beats) } }
+
+    /// The clip that is meant without another word: the selected one, or the
+    /// longest.
+    var clipToHear: UUID? {
+        selectedAudioClip ?? project.clips.filter { !$0.hasNotes }.max { $0.length < $1.length }?.id
     }
 
     /// What plays a part of a MIDI file: the sound of macOS that it asks for.
@@ -861,6 +929,8 @@ final class Session: ObservableObject {
     /// Shows a project in place of the open one.
     private func replace(with new: Project, saved: Project, package: ProjectPackage?) {
         StemSplitter.shared.cancel()
+        listeningTask?.cancel()
+        (listening, heard) = (nil, nil)
         stop()
         seek(0)
         removeRecordings()

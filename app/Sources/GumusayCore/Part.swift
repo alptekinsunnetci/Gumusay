@@ -42,7 +42,7 @@ public enum PartInstrument: String, CaseIterable, Identifiable, Sendable {
 }
 
 /// The key of a song.
-public struct Key: Hashable, Sendable {
+public struct Key: Hashable, Codable, Sendable {
     public static let notes = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]
     public static let all = [false, true].flatMap { minor in notes.indices.map { Key(note: $0, minor: minor) } }
 
@@ -55,7 +55,15 @@ public struct Key: Hashable, Sendable {
         self.minor = minor
     }
 
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        let note = try values.decode(Int.self, forKey: .note)
+        self.init(note: (note % 12 + 12) % 12, minor: try values.decode(Bool.self, forKey: .minor))
+    }
+
     public var name: String { minor ? L("%@ minör", Self.notes[note]) : L("%@ majör", Self.notes[note]) }
+    /// "Am" or "Eb".
+    public var symbol: String { Self.notes[note] + (minor ? "m" : "") }
     /// For the model.
     var text: String { "\(Self.notes[note]) \(minor ? "minor" : "major")" }
 }

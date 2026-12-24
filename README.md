@@ -39,7 +39,9 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 
 ## Tempo and loops
 
-Click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
+Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
+
+You can also click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
 
 ## Instruments and notes
 
@@ -103,6 +105,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.4 | Parts written by an AI that hears the project | Released |
 | 0.5 | Mastering to a target loudness, M4A export | Released |
 | 0.6 | DAWproject exchange with other programs | Released |
+| 0.7 | Tempo, bars and key found in a song | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

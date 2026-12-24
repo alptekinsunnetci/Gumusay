@@ -278,11 +278,7 @@ struct PartDialog: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Picker(L("Ton"), selection: $key) {
-                    Text(L("Şarkıdan duysun")).tag(Key?.none)
-                    Divider()
-                    ForEach(Key.all, id: \.self) { Text($0.name).tag(Key?.some($0)) }
-                }
+                KeyPicker(key: $key, none: L("Şarkıdan duysun"))
                 if question.rewriting == nil {
                     Picker(L("Kaç deneme"), selection: $count) {
                         ForEach(1...3, id: \.self) { Text(String($0)).tag($0) }
@@ -328,6 +324,7 @@ struct PartDialog: View {
         .padding(20)
         .frame(width: 520)
         .onAppear {
+            key = Session.shared.project.key
             // The tracks that the AI has made are named like this.
             guard let name = question.rewriting?.name else { return }
             instrument = PartInstrument.allCases.first { name.hasPrefix($0.name) } ?? instrument

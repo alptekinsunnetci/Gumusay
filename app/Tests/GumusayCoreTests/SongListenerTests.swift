@@ -1,0 +1,108 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import XCTest
+@testable import GumusayCore
+
+final class SongListenerTests: XCTestCase {
+    /// Kick, snare, hi-hat and one chord in each bar, from a time on.
+    private func song(bpm: Double, first: Double, bars: Int, rate: Double, chords: [[Int]]) -> [Float] {
+        let beat = 60 / bpm
+        var sound = [Float](repeating: 0, count: Int((first + Double(bars) * 4 * beat + 0.5) * rate))
+        var random = UInt32(1)
+        func noise() -> Double {
+            random = random &* 1_664_525 &+ 1_013_904_223
+            return Double(random >> 8) / Double(1 << 23) - 1
+        }
+        func add(_ time: Double, _ length: Double, _ value: (Double) -> Double) {
+            let start = Int((time * rate).rounded())
+            for index in 0..<Int(length * rate) where start + index < sound.count { sound[start + index] += Float(value(Double(index) / rate)) }
+        }
+        for bar in 0..<bars {
+            let begin = first + Double(4 * bar) * beat
+            for number in 0..<4 {
+                let time = begin + Double(number) * beat
+                if number % 2 == 0 {
+                    add(time, 0.2) { 0.8 * sin(2 * .pi * 55 * $0) * exp(-14 * $0) }
+                } else {
+                    add(time, 0.15) { 0.4 * noise() * exp(-25 * $0) }
+                }
+                for half in [0, 0.5] { add(time + half * beat, 0.03) { 0.1 * noise() * exp(-90 * $0) } }
+            }
+            for pitch in chords[bar % chords.count] {
+                let hertz = 440 * pow(2, Double(pitch - 69) / 12)
+                add(begin, 4 * beat - 0.02) { 0.08 * (sin(2 * .pi * hertz * $0) + 0.4 * sin(4 * .pi * hertz * $0)) * min(1, 200 * $0) }
+            }
+        }
+        return sound
+    }
+
+    private func heard(_ sound: [Float], rate: Double) -> HeardSong {
+        var listener = SongListener(rate: rate)
+        for start in stride(from: 0, to: sound.count, by: 10_000) { listener.hear(sound[start..<min(sound.count, start + 10_000)]) }
+        return listener.result()
+    }
+
+    func testFindsTempoFirstBarAndKey() throws {
+        // C, F, G, C, and A minor, D minor, E, A minor.
+        let major = [[48, 64, 67], [53, 65, 69], [55, 62, 71], [48, 64, 67]], minor = [[45, 60, 64], [50, 62, 65], [52, 59, 68], [45, 60, 64]]
+        for (bpm, first, rate, chords, key) in [(120.0, 0.0, 22050.0, major, Key(note: 0, minor: false)), (97, 0.31, 44100, minor, Key(note: 9, minor: true)),
+                                                (134.5, 1.1, 24000, major, Key(note: 0, minor: false))] {
+            let song = heard(song(bpm: bpm, first: first, bars: 12, rate: rate, chords: chords), rate: rate)
+            let tempo = try XCTUnwrap(song.tempo)
+            XCTAssertEqual(tempo.bpm, bpm, accuracy: 0.05)
+            XCTAssertEqual(tempo.firstBar, first, accuracy: 0.012, "\(bpm)")
+            XCTAssertTrue(tempo.isSteady)
+            XCTAssertEqual(song.key, key)
+        }
+    }
+
+    func testSilenceAndTooLittleHaveNoTempo() {
+        XCTAssertEqual(heard([Float](repeating: 0, count: 200_000), rate: 22050), HeardSong(tempo: nil, key: nil))
+        XCTAssertEqual(heard([], rate: 44100), HeardSong(tempo: nil, key: nil))
+        XCTAssertNil(heard([0.5, -0.5], rate: 44100).tempo)
+    }
+
+    func testTheAudioGoesToTheGrid() {
+        func project(start: Double) -> Project {
+            var project = Project()
+            let file = project.addFile("/song.wav", length: 100)
+            project.addTrack(name: "Song", file: file, start: start)
+            project.addTrack(name: "Again", file: file, start: start + 4)
+            let track = project.addTrack(name: "Piano", instrument: Project.Effect(plugin: "x", name: ""))
+            _ = project.addClip(on: track, start: 2, length: 2)
+            project.tracks[0].set(Automation(target: .volume, points: [.init(time: 3, value: 1)]))
+            return project
+        }
+        func starts(_ project: Project) -> [Double] { project.clips.map { ($0.start * 1000).rounded() / 1000 } }
+        // Bars of 2 seconds. Without room before it, the song goes on to the next bar.
+        var song = project(start: 0)
+        song.alignAudio(barAt: 0.5)
+        XCTAssertEqual(starts(song), [1.5, 5.5, 2])
+        XCTAssertEqual(song.tracks[0].automation[0].points[0].time, 4.5, accuracy: 1e-9)
+        song = project(start: 5)
+        song.alignAudio(barAt: 5.5)
+        XCTAssertEqual(starts(song), [3.5, 7.5, 2])
+        // What cannot be heard does not count.
+        song = project(start: 0)
+        song.alignAudio(barAt: 0.015)
+        song.alignAudio(barAt: 1.99)
+        XCTAssertEqual(starts(song), [0, 4, 2])
+        // Beat by beat, and once around.
+        song.moveAudio(beats: -1)
+        XCTAssertEqual(starts(song), [1.5, 5.5, 2])
+        song.moveAudio(beats: 1)
+        XCTAssertEqual(starts(song), [0, 4, 2])
+        for _ in 0..<4 { song.moveAudio(beats: 1) }
+        XCTAssertEqual(starts(song), [0, 4, 2])
+    }
+
+    func testTheKeyIsSaved() throws {
+        var project = Project()
+        XCTAssertNil(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)).key)
+        project.key = Key(note: 9, minor: true)
+        XCTAssertFalse(project.isSameSong(as: Project()))
+        XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)).key?.symbol, "Am")
+        XCTAssertEqual(try JSONDecoder().decode(Key.self, from: Data(#"{"note": -1, "minor": false}"#.utf8)), Key(note: 11, minor: false))
+    }
+}

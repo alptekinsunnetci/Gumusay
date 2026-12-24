@@ -477,7 +477,7 @@ ui key 49
 sleep 1
 ui key 40 command
 notes "record from a keyboard" "[x[2:] for x in n] == [(60, 100), (64, 100)] and 0.5 < n[1][0] / 2 - n[0][0] / 2 < 2"
-for _ in $(seq 13); do undo; done
+for _ in $(seq 14); do undo; done
 expect "undo the instrument" "$EDITED"
 
 # A rhythm on a new drum track, and its grid of 16 points for each sixteenth

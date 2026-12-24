@@ -177,15 +177,17 @@ public struct SongListener {
 
     // MARK: - The result
 
-    /// `beats` is how many of them a bar has.
-    public mutating func result(beats: Int = 4) -> HeardSong {
+    /// `beats` is how many of them a bar has. With a `grid` that is known the
+    /// chords change on its beats, and not on those that are heard.
+    public mutating func result(beats: Int = 4, grid: HeardTempo? = nil) -> HeardSong {
         // What the windows need after the end.
         let seconds = Double(length) / (rate * Double(factor))
         input.append(contentsOf: [Float](repeating: 0, count: (Self.toneSize + Self.toneStep) * factor))
         reduce()
         moments = min(moments, Int(seconds * Self.pace) + 1)
         let tempo = tempo(beats: max(1, beats), seconds: seconds)
-        return HeardSong(tempo: tempo, key: key(), chords: chords(tempo, beats: max(1, beats), seconds: seconds))
+        let key = key()
+        return HeardSong(tempo: tempo, key: key, chords: chords(grid ?? tempo, key, beats: max(1, beats), seconds: seconds))
     }
 
     struct Rhythm {
@@ -453,7 +455,7 @@ public struct SongListener {
     // MARK: - Chords
 
     /// One for each beat, or for each half a second in a song without a beat.
-    private func chords(_ tempo: HeardTempo?, beats: Int, seconds: Double) -> [HeardChord] {
+    private func chords(_ tempo: HeardTempo?, _ key: Key?, beats: Int, seconds: Double) -> [HeardChord] {
         guard let bins = bins() else { return [] }
         let tuning = Self.tuning(bins), size = 12 * Self.fine, step = Double(Self.toneStep) / rate
         let frames = min(chroma.count / size, Int(seconds / step) + 1)
@@ -473,7 +475,7 @@ public struct SongListener {
             func sum(_ values: [[Double]]) -> [Double] { (0..<12).map { note in own.reduce(0) { $0 + values[$1][note] } / Double(own.count) } }
             return .init(all: sum(all), bass: sum(low), beginsBar: tempo != nil && number % beats == 0)
         }
-        return ChordFinder.changes(ChordFinder.chords(of: parts), at: times)
+        return ChordFinder.changes(ChordFinder.chords(of: parts, key: key), at: times)
     }
 
     // MARK: - The key from the notes

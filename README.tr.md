@@ -55,6 +55,10 @@ Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsü
 
 ⌘C, ⌘X ve ⌘V kliplerde, piano roll'da da notalarda çalışır. Yapıştırılan, çalma çizgisinden başlar; seçili klibin kanalına, yoksa geldiği kanala gider. Çizgi sonuna ilerlediği için yeniden ⌘V bir sonraki kopyayı hemen arkasına koyar. Klipler başka bir projeye de gidebilir: seslerini ve enstrümanlarını yanlarında götürür. Finder'da kopyaladığınız ses dosyaları da yapıştırılabilir.
 
+### Akorlar
+
+**Akor > Akorları bul** (⇧⌘K) şarkıyı dinler veya seçtiğiniz notaları okur, akorları cetvelin üstüne yazar. Çoğunlukla doğrudur ama her zaman değil: başka bir akor yazmak için çift tıklayın, yanlış yerde başlıyorsa sürükleyin. **Akorları çalan kanal ekle** onları istediğiniz enstrümana çaldırır.
+
 ### Bölümler
 
 Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyin: ⇧⌘M çalma çizgisinde yeni bir bölüm açar, adını çift tıklayarak verirsiniz. Artık bölümlerle bir bütün olarak çalışabilirsiniz: nakaratı çoğaltın (⇧⌘D), iki bölümün yerini değiştirin veya birini silin; bütün kanalların klipleri, notaları ve otomasyonu birlikte gider. Bölüme tıklamak sizi oraya götürür. **Bölümü döngüye al** ise yapay zekânın bir sonraki partiyi yazacağı aralığı da seçmiş olur. Bölümler DAWproject ve MIDI dosyalarıyla başka programlara gider, onlardan gelir.
@@ -133,6 +137,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.14 | DAWproject dosyalarında ayarlarıyla eklentiler ve tempoya uydurulmuş döngüler | Yayımlandı |
 | 0.15 | Döngüde üst üste kayıt ve her satırın en iyisini seçme | Yayımlandı |
 | 0.16 | Yapay zekânın denemeleri kayıt olarak, çıtırtısız geçişler | Yayımlandı |
+| 0.17 | Şarkının akorları: bulma, düzeltme, çaldırma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

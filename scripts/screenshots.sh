@@ -100,6 +100,8 @@ picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
 forget
 picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen
 forget
+picture chords-en en 9 "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Song.wav" --chords
+forget
 picture stretch-ask-en en 6 "--open=$WORK/song/Song.wav" --stretch
 forget
 picture stretched-tr tr "$WORK/exported/Stretched.wav" "--open=$WORK/song/Pad.wav" --stretch=1.25,2 "--export=$WORK/exported/Stretched.wav"

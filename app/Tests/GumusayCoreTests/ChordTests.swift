@@ -95,6 +95,36 @@ final class ChordTests: XCTestCase {
         XCTAssertEqual(heard.chords, [HeardChord(time: 2, chord: Chord("Cm")), HeardChord(time: 4, chord: nil)])
     }
 
+    func testTheKeyDecidesWhereTheThirdIsMissing() {
+        // Fifths alone on A, F, C and G.
+        let beats = [9, 5, 0, 7].flatMap { root in
+            (0..<4).map { beat in
+                var own = ChordFinder.Beat(all: .init(repeating: 0, count: 12), bass: .init(repeating: 0, count: 12), beginsBar: beat == 0)
+                (own.all[root], own.all[(root + 7) % 12], own.bass[root]) = (1, 1, 1)
+                return own
+            }
+        }
+        func found(_ key: Key?) -> [String] {
+            ChordFinder.changes(ChordFinder.chords(of: beats, key: key), at: beats.indices.map(Double.init)).map { $0.chord?.name() ?? "-" }
+        }
+        XCTAssertEqual(found(Key(note: 0, minor: false)), ["Am", "F", "C", "G"])
+        XCTAssertEqual(found(Key(note: 0, minor: true)), ["Am", "Fm", "Cm", "Gm"])
+        XCTAssertTrue(Key(note: 9, minor: true).has(Chord("E")!))
+        XCTAssertFalse(Key(note: 0, minor: false).has(Chord("E")!))
+    }
+
+    func testASongThatFollowsTheProject() throws {
+        // At 100 beats per minute a bar has 2.4 seconds; the project has 120.
+        var project = song([])
+        let clip = project.tracks[0].clips[0].id
+        let heard = HeardSong(tempo: HeardTempo(bpm: 100, firstBar: 0.4, isSteady: true), key: nil,
+                              chords: [("C", 0.4), ("F", 2.8), ("G", 5.2)].map { HeardChord(time: $0.1, chord: Chord($0.0)) })
+        project.fit(clip, bpm: 100, bar: 0.4, semitones: 2)
+        project.setChords(heard, ofClip: clip, atSpeed: 1, semitones: 2)
+        let first = (project.clip(clip)!.start + 0.4 / 1.2).rounded()
+        XCTAssertEqual(names(project), ["D \(Int(first))", "G \(Int(first) + 2)", "A \(Int(first) + 4)"])
+    }
+
     func testFindsThemInNotes() throws {
         var project = song()
         project.removeChords()

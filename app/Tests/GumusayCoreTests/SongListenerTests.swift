@@ -80,6 +80,27 @@ final class SongListenerTests: XCTestCase {
         }
     }
 
+    func testChordsOfAPadAreOnTheGridOfTheProject() {
+        // Without drums the beat is hard to hear, but the project knows it.
+        let rate = 22050.0, bar = 240 / 97.0
+        var project = Project()
+        project.setTempo(Tempo(bpm: 97))
+        project.addTrack(name: "Pad", file: project.addFile("/a.wav", length: 9 * bar), start: 0.7 * bar)
+        let grid = project.grid(in: project.clips[0])
+        XCTAssertEqual(grid?.firstBar ?? 0, 0.3 * bar, accuracy: 0.000_1)
+        var listener = SongListener(rate: rate)
+        var pad = [Float](repeating: 0, count: Int(9 * bar * rate))
+        for (number, chord) in [[45, 60, 64], [41, 60, 65], [48, 64, 67], [43, 59, 62]].enumerated() {
+            for frame in Int((0.3 + Double(2 * number)) * bar * rate)..<Int((2.3 + Double(2 * number)) * bar * rate) {
+                for pitch in chord { pad[frame] += Float(0.1 * sin(2 * .pi * 440 * pow(2, Double(pitch - 69) / 12) * Double(frame) / rate)) }
+            }
+        }
+        listener.hear(pad)
+        project.setChords(listener.result(grid: grid).chords, ofClip: project.clips[0].id)
+        XCTAssertEqual(project.chords.map { "\($0.chord?.name() ?? "-") \(($0.start / bar * 1000).rounded() / 1000)" }, ["Am 1.0", "F 3.0", "C 5.0", "G 7.0", "- 9.0"])
+        XCTAssertNil(Project().grid(in: project.clips[0]), "nobody has chosen its tempo")
+    }
+
     func testDrumsHaveNoChords() {
         let rate = 22050.0
         XCTAssertEqual(heard(song(bpm: 110, first: 0, bars: 12, rate: rate, chords: [[]]), rate: rate).chords, [])

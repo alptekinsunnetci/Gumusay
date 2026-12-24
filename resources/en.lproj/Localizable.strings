@@ -426,6 +426,22 @@
 "Bölümü arkaya al" = "Move the Section Back";
 "Bölümü müziğiyle sil" = "Delete the Section with Its Music";
 "Yalnız işareti kaldır" = "Remove Only the Mark";
+
+/* Chords */
+"Akor" = "Chord";
+"Akorlar" = "Chords";
+"Akorlar: gitmek için tıklayın, başlangıcını değiştirmek için sürükleyin, başka bir akor için çift tıklayın" = "Chords: click to go there, drag to change where one begins, double-click for another chord";
+"Akorları bul" = "Find the Chords";
+"Çalma çizgisine akor yaz…" = "Write a Chord at the Playhead…";
+"Akoru değiştir…" = "Change the Chord…";
+"Majörü minör, minörü majör yap" = "Turn Major into Minor or Minor into Major";
+"Akoru sil" = "Delete the Chord";
+"Akorları çalan kanal ekle" = "Add a Track That Plays the Chords";
+"Bütün akorları kaldır" = "Remove All Chords";
+"Duyulan akorları cetvelin üstüne yaz" = "Write the chords that were heard over the ruler";
+"Notalarda akor bulunamadı." = "No chords were found in the notes.";
+"“%@” içinde akor duyulmadı." = "No chords were heard in “%@”.";
+"“%@” bilinen bir akor değil. Şöyle yazın: C, F#m, Bb7, Dm7, Gsus4." = "“%@” is not a chord that is known here. Write it like this: C, F#m, Bb7, Dm7, Gsus4.";
 "Çalma çizgisinden yeni bölüm" = "New Section from the Playhead On";
 "Önceki bölüme git" = "Go to Previous Section";
 "Sonraki bölüme git" = "Go to Next Section";

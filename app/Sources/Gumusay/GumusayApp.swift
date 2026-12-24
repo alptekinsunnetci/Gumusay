@@ -143,6 +143,21 @@ private struct ProjectCommands: Commands {
             SectionItems(session: session, hasKeys: true) { session.sectionAtPlayhead }
                 .disabled(session.project.sections.isEmpty)
         }
+        CommandMenu(L("Akor")) {
+            Button(L("Akorları bul")) { session.findChords() }.keyboardShortcut("k", modifiers: [.command, .shift])
+                .disabled(session.project.clips.isEmpty || session.listening != nil || session.isRecording)
+            Button(L("Çalma çizgisine akor yaz…")) { session.askChord() }.keyboardShortcut("k", modifiers: [.command, .option])
+                .disabled(session.project.tracks.isEmpty || session.isRecording)
+            Divider()
+            Group {
+                // The one at the playhead.
+                ChordItems(session: session) { session.chordAtPlayhead }
+                Divider()
+                Menu(L("Akorları çalan kanal ekle")) { InstrumentList(instruments: session.instruments, choose: session.addChordTrack) }
+                Button(L("Bütün akorları kaldır")) { session.removeChords() }
+            }
+            .disabled(session.project.chords.isEmpty || session.isRecording)
+        }
         CommandMenu(L("Nota")) {
             Group {
                 Button(L("Izgaraya oturt")) { session.quantizeNotes() }.keyboardShortcut("q", modifiers: [])
@@ -217,6 +232,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
             }
             if arguments.contains("--listen"), let clip = session.clipToHear { session.listen(to: clip) }
+            if arguments.contains("--chords") { session.findChords() }
             if arguments.contains("--notes"), let track = session.project.tracks.first, let request = session.noteRequest(for: track) {
                 if StemSplitter.shared.store.hasNoteModel {
                     StemSplitter.shared.findNotes(request, sensitivity: 0.5, download: false)

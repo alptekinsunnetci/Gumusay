@@ -69,6 +69,15 @@ public struct Chord: Hashable, Sendable {
     public func transposed(by semitones: Int) -> Chord { Chord(root: root + semitones, kind: kind) }
 }
 
+extension Key {
+    /// Whether all notes of a chord are in it. In a minor key the major chord
+    /// on the fifth note is as usual as if it were.
+    func has(_ chord: Chord) -> Bool {
+        let steps = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
+        return minor && chord == Chord(root: note + 7) || chord.kind.notes.allSatisfy { steps.contains((chord.root + $0 - note + 12) % 12) }
+    }
+}
+
 /// A chord that is heard, from a time on; nil where there is none.
 public struct HeardChord: Equatable, Sendable {
     public var time: Double
@@ -111,9 +120,11 @@ enum ChordFinder {
     }
     /// How well a beat fits no chord: the better, the more alike the notes in
     /// the beats around it are, as they are in the noise of drums.
-    private static func none(flatness: Double) -> Double { 0.85 + 2 * (flatness - 0.75) }
+    private static func none(flatness: Double) -> Double { 0.9 + 2 * (flatness - 0.75) }
     /// In silence there is none, but in a rest of one beat the chord goes on.
-    private static let silence = 0.3
+    private static let silence = 0.12
+    /// How much better chords fit that have only notes of the key.
+    private static let inKey = 0.06
     private static let sharpness = 6.0, change = 1.3, changeAtBar = 0.4
 
     private static func normal(_ values: [Double]) -> [Double] {
@@ -125,8 +136,9 @@ enum ChordFinder {
 
     /// The most likely chord of each beat. Of notes that are known the bass
     /// says less, because it may be another one than the root.
-    static func chords(of beats: [Beat], areWritten: Bool = false) -> [Chord?] {
+    static func chords(of beats: [Beat], key: Key?, areWritten: Bool = false) -> [Chord?] {
         guard !beats.isEmpty else { return [] }
+        let bonus = chords.map { key?.has($0) == true ? inKey : 0 }
         let shapes = areWritten ? writtenShapes : heardShapes, bassWeight = areWritten ? 0.2 : 0.5
         let none = chords.count
         let levels = beats.map { $0.all.reduce(0, +) }, quiet = max(1e-6, 0.25 * levels.sorted()[levels.count / 2])
@@ -144,7 +156,7 @@ enum ChordFinder {
             let changed = scores[best] - (beat.beginsBar ? changeAtBar : change)
             ways.append(scores.indices.map { scores[$0] >= changed ? $0 : best })
             scores = scores.indices.map { index in
-                let fit = index == none ? noFit : isQuiet ? 0 : alike(all, shapes[index]) + bassWeight * alike(bass, bassShapes[index])
+                let fit = index == none ? noFit : isQuiet ? 0 : alike(all, shapes[index]) + bassWeight * alike(bass, bassShapes[index]) + bonus[index]
                 return max(scores[index], changed) + sharpness * fit
             }
         }
@@ -197,13 +209,22 @@ extension Project {
     /// What is played at a time, and from when to when.
     public func chordMark(at time: Double) -> ChordMark? { chords.last { $0.start <= time + 0.000_1 } }
 
+    /// A chord with its end.
+    public struct ChordSpan: Identifiable, Sendable {
+        public let mark: ChordMark
+        public let chord: Chord
+        public let end: Double
+        public var id: UUID { mark.id }
+        public var start: Double { mark.start }
+    }
+
     /// Where each of them is, without those that say that there is none. The
     /// last one goes to the end of the song, but is at least a bar long.
-    public var chordSpans: [(mark: ChordMark, chord: Chord, end: Double)] {
+    public var chordSpans: [ChordSpan] {
         chords.indices.compactMap { index in
             let mark = chords[index]
             guard let chord = mark.chord else { return nil }
-            return (mark, chord, index + 1 < chords.count ? chords[index + 1].start : max(length, mark.start + tempo.bar))
+            return ChordSpan(mark: mark, chord: chord, end: index + 1 < chords.count ? chords[index + 1].start : max(length, mark.start + tempo.bar))
         }
     }
 
@@ -290,6 +311,15 @@ extension Project {
         chords = new
     }
 
+    /// The beats of the project as they are in the file of a clip, from where
+    /// the clip begins; for finding its chords. nil if nobody has chosen a
+    /// tempo: then those that are heard say more.
+    public func grid(in clip: Clip) -> HeardTempo? {
+        guard tempo.bpm != Tempo().bpm || clip.tempo != nil else { return nil }
+        let bar = ((clip.start / tempo.bar - 0.000_1).rounded(.up) * tempo.bar - clip.start) * clip.speed
+        return HeardTempo(bpm: 60 / tempo.quarter / clip.speed, firstBar: max(0, bar), isSteady: true)
+    }
+
     // MARK: - Chords and notes
 
     /// Finds the chords of clips with notes, for each beat of the project.
@@ -320,7 +350,7 @@ extension Project {
             own.all = own.all.map { $0.squareRoot() }
             return own
         }
-        let heard = ChordFinder.changes(ChordFinder.chords(of: beats, areWritten: true), at: numbers.map { Double($0) * beat })
+        let heard = ChordFinder.changes(ChordFinder.chords(of: beats, key: key, areWritten: true), at: numbers.map { Double($0) * beat })
         guard !heard.isEmpty else { return false }
         setChords(heard, in: from..<to)
         return true
@@ -332,7 +362,7 @@ extension Project {
     public mutating func addChordTrack(name: String, instrument: Effect) -> UUID? {
         let spans = chordSpans
         guard let first = spans.first, let last = spans.last else { return nil }
-        let from = (first.mark.start / tempo.bar + 0.000_1).rounded(.down) * tempo.bar
+        let from = (first.start / tempo.bar + 0.000_1).rounded(.down) * tempo.bar
         let track = addTrack(name: name, instrument: instrument)
         guard let clip = addClip(on: track, start: from, length: last.end - from) else { return nil }
         var before: [Int] = [], notes: [Note] = []
@@ -341,7 +371,7 @@ extension Project {
             // the root below.
             let hand = Self.hand(for: span.chord, after: before)
             before = hand
-            let start = (span.mark.start - from) / tempo.quarter, length = (span.end - span.mark.start) / tempo.quarter
+            let start = (span.start - from) / tempo.quarter, length = (span.end - span.start) / tempo.quarter
             for pitch in [36 + span.chord.root] + hand { notes.append(Note(start: start, length: length, pitch: pitch, velocity: 80)) }
         }
         setNotes(notes, of: clip)

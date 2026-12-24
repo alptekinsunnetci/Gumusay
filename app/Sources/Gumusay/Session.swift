@@ -57,8 +57,10 @@ final class Session: ObservableObject {
     /// The track whose name is being edited.
     @Published var renaming: UUID?
     @Published var renamingSection: UUID?
+    /// The chord whose name is asked for.
+    @Published var askingChord: ChordQuestion?
     /// While a name is typed, the keys belong to it.
-    var isNaming: Bool { renaming != nil || renamingSection != nil }
+    var isNaming: Bool { renaming != nil || renamingSection != nil || askingChord != nil }
     /// The tracks that will be recorded.
     @Published private(set) var armed: Set<UUID> = []
     /// Those whose input is heard. Never saved: it could howl.
@@ -354,27 +356,31 @@ final class Session: ObservableObject {
         }
     }
 
-    /// Listens to a clip as it sounds now.
-    func hear(_ clip: Project.Clip) async -> HeardSong? {
+    /// Listens to a clip as it sounds now. `grid` as in SongListener.
+    func hear(_ clip: Project.Clip, grid: HeardTempo? = nil) async -> HeardSong? {
         guard let url = clip.file.flatMap(project.file)?.url else { return nil }
         // The signature stays as it is; the beats of the music are quarters.
         let quarters = project.tempo.bar / project.tempo.quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
         let part = clip.heardPart, stretch = clip.stretch
         return await Task.detached(priority: .userInitiated) {
-            try? HeardSong(file: url, from: part.lowerBound, length: part.upperBound - part.lowerBound, beats: beats).stretched(stretch)
+            try? HeardSong(file: url, from: part.lowerBound, length: part.upperBound - part.lowerBound, beats: beats, grid: grid).stretched(stretch)
         }.value
     }
 
     /// The song follows the project instead: its tempo, its bars and, if
     /// wanted, its key.
-    func fit(_ heard: Heard, bpm: Double, semitones: Int, aligning: Bool) {
+    func fit(_ heard: Heard, bpm: Double, semitones: Int, aligning: Bool, withChords: Bool) {
         self.heard = nil
-        change { $0.fit(heard.clip, bpm: bpm, bar: aligning ? heard.song.tempo?.firstBar : nil, semitones: Double(semitones)) }
+        change { project in
+            let speed = project.clip(heard.clip)?.speed ?? 1
+            project.fit(heard.clip, bpm: bpm, bar: aligning ? heard.song.tempo?.firstBar : nil, semitones: Double(semitones))
+            if withChords { project.setChords(heard.song, ofClip: heard.clip, atSpeed: speed, semitones: Double(semitones)) }
+        }
     }
 
     /// The project takes over the tempo and the key, and the audio moves so
     /// that its bars are on the grid.
-    func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool) {
+    func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool, withChords: Bool) {
         self.heard = nil
         change { project in
             var tempo = project.tempo
@@ -382,6 +388,7 @@ final class Session: ObservableObject {
             project.setTempo(tempo)
             project.key = key
             if aligning, let bar = heard.song.tempo?.firstBar, let clip = project.clip(heard.clip) { project.alignAudio(barAt: clip.start + bar) }
+            if withChords { project.setChords(heard.song.chords, ofClip: heard.clip) }
         }
     }
 
@@ -817,8 +824,10 @@ final class Session: ObservableObject {
 
     // MARK: - Sections
 
-    /// They are there only once the song has some.
-    var rulerHeight: Double { Theme.rulerHeight + (project.sections.isEmpty ? 0 : Theme.sectionHeight) }
+    /// They are there only once the song has some, and so are the chords.
+    var rulerHeight: Double {
+        Theme.rulerHeight + (project.sections.isEmpty ? 0 : Theme.sectionHeight) + (project.chords.isEmpty ? 0 : Theme.chordHeight)
+    }
     var sectionAtPlayhead: UUID? { project.section(at: playback.position)?.id }
 
     func addSection() { change { $0.addSection(at: snapped(playback.position)) } }
@@ -843,6 +852,74 @@ final class Session: ObservableObject {
     func goToSection(later: Bool) {
         let starts = project.sections.map(\.start), position = playback.position
         if let start = later ? starts.first(where: { $0 > position + 0.01 }) : starts.last(where: { $0 < position - 0.5 }) { seek(start) }
+    }
+
+    // MARK: - Chords
+
+    /// What is asked: another name for a chord, or that of a new one.
+    struct ChordQuestion {
+        let time: Double
+        /// nil if it is new.
+        var chord: Project.ChordMark?
+    }
+
+    /// Finds the chords of the selected notes, or else of the song: of its
+    /// longest audio, or of all notes if it has only these.
+    func findChords() {
+        let notes = project.clips.filter(\.hasNotes).map(\.id), selected = selection.intersection(notes)
+        guard selected.isEmpty, let id = clipToHear, let clip = project.clip(id), let row = project.trackIndex(ofClip: id) else {
+            var found = false
+            change { found = $0.findChords(ofNotes: selected.isEmpty ? Set(notes) : selected) }
+            if !found { errorMessage = L("Notalarda akor bulunamadı.") }
+            return
+        }
+        let name = project.tracks[row].name
+        listeningTask?.cancel()
+        (heard, listening) = (nil, name)
+        listeningTask = Task {
+            let song = await hear(clip, grid: project.grid(in: clip))
+            guard !Task.isCancelled else { return }
+            listening = nil
+            // Meanwhile it may be gone, or sound another way.
+            guard let now = project.clip(id), now.stretch == clip.stretch, now.offset == clip.offset, now.length == clip.length else { return }
+            if let song, !song.chords.isEmpty {
+                change { $0.setChords(song.chords, ofClip: id) }
+            } else {
+                errorMessage = L("“%@” içinde akor duyulmadı.", name)
+            }
+        }
+    }
+
+    var chordAtPlayhead: Project.ChordMark? { project.chordMark(at: playback.position).flatMap { $0.chord == nil ? nil : $0 } }
+
+    /// Asks for a new chord at the playhead.
+    func askChord() { askingChord = ChordQuestion(time: snapped(playback.position)) }
+
+    /// The answer to the question.
+    func setChord(_ text: String, for question: ChordQuestion) {
+        guard let chord = Chord(text) else {
+            // Two windows cannot follow each other at once.
+            Task {
+                try? await Task.sleep(for: .milliseconds(400))
+                errorMessage = L("“%@” bilinen bir akor değil. Şöyle yazın: C, F#m, Bb7, Dm7, Gsus4.", text)
+            }
+            return
+        }
+        change { project in
+            if let old = question.chord { project.setChord(chord, of: old.id) } else { project.setChord(chord, at: question.time) }
+        }
+    }
+
+    func setChord(_ chord: Chord, of id: UUID) { change { $0.setChord(chord, of: id) } }
+    func moveChord(_ id: UUID, to time: Double) { change { $0.moveChord(id, to: time) } }
+    func removeChord(_ id: UUID) { change { $0.removeChord(id) } }
+    func removeChords() { change { $0.removeChords() } }
+
+    /// Lets an instrument play them on a new track.
+    func addChordTrack(_ plugin: Plugin) {
+        let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
+        change { $0.addChordTrack(name: L("Akorlar"), instrument: instrument) }
+        if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
     }
 
     // MARK: - View

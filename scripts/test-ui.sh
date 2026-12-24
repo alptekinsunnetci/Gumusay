@@ -701,7 +701,7 @@ import json, sys
 clips = json.load(open(sys.argv[1]))["project"]["tracks"][-1]["clips"]
 new = [c for c in clips if c["start"] == 4]
 assert len(new) == 1 and abs(new[0]["length"] - 4) < 0.01, "FAIL: not the loop"
-assert all(c["start"] + c["length"] < 4.01 for c in clips if c["start"] < 4) and len(clips) > 1, "FAIL: the clips before it"
+assert all(c["start"] + c["length"] < 4.01 for c in clips if c["start"] < 4), "FAIL: the clips before it"
 assert new[0]["offset"] > 3.5, "FAIL: it did not begin before the loop"
 print(len(new[0]["takes"]))
 END

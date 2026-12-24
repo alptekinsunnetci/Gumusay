@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "audio_unit_maker.h"
+#include "effects.h"
 #include "gumusay_engine.h"
 #include "instruments.h"
 
@@ -355,6 +356,7 @@ struct GMEngine
         master.insertPlugin (*masterMeter, -1, nullptr);
 
         registerInstruments (engine);
+        registerEffects (engine);
         listPlugins();
     }
 
@@ -371,6 +373,8 @@ struct GMEngine
         installed.clear();
         for (auto& instrument : builtInInstruments())
             installed.push_back ({ instrument.id, instrument.name, "Gumusay", true });
+        for (auto& effect : builtInEffects())
+            installed.push_back ({ effect.id, effect.name, "Gumusay", false });
         if (auto* units = format ("AudioUnit"))
             for (auto& id : units->searchPathsForPlugins ({}, true, false))
                 if (id.startsWith ("AudioUnit:Synths/aumu,dls"))
@@ -455,6 +459,13 @@ struct GMEngine
             byHand[&parameter] = value;
         else
             parameter.setParameter (value, sendNotification);
+    }
+
+    /// What it was set to, also while automation changes it.
+    float valueByHand (te::AutomatableParameter& parameter) const
+    {
+        const auto found = byHand.find (&parameter);
+        return found != byHand.end() ? found->second : parameter.getCurrentValue();
     }
 
     te::Plugin* effect (const char* id) const
@@ -1306,6 +1317,47 @@ static bool waitUntilUnpacked (GMEngine* e, te::WaveAudioClip& clip)
     return playback.isValid();
 }
 
+/// Cuts off the silence at the end of a WAV file, but nothing before `length`.
+static bool endWithSound (const File& file, double length)
+{
+    WavAudioFormat format;
+    std::unique_ptr<AudioFormatReader> reader (format.createReaderFor (file.createInputStream().release(), true));
+    if (reader == nullptr)
+        return false;
+    constexpr float silence = 3e-5f; // -90 dB
+    const auto shortest = jmin (reader->lengthInSamples, (int64) std::ceil (length * reader->sampleRate));
+    auto end = reader->lengthInSamples;
+    AudioBuffer<float> block ((int) reader->numChannels, 4096);
+    while (end > shortest)
+    {
+        const int count = (int) jmin ((int64) block.getNumSamples(), end - shortest);
+        if (! reader->read (&block, 0, count, end - count, true, true))
+            return false;
+        int heard = count;
+        while (heard > 0 && block.getMagnitude (heard - 1, 1) <= silence)
+            --heard;
+        end -= count - heard;
+        if (heard > 0)
+            break;
+    }
+    if (end == reader->lengthInSamples)
+        return true;
+
+    TemporaryFile shorter (file);
+    {
+        std::unique_ptr<OutputStream> out = shorter.getFile().createOutputStream();
+        if (out == nullptr)
+            return false;
+        const auto options = AudioFormatWriterOptions().withSampleRate (reader->sampleRate).withNumChannels ((int) reader->numChannels)
+                                 .withBitsPerSample (32).withSampleFormat (AudioFormatWriterOptions::SampleFormat::floatingPoint);
+        auto writer = format.createWriterFor (out, options);
+        if (writer == nullptr || ! writer->writeFromAudioReader (*reader, 0, end))
+            return false;
+    }
+    reader.reset();
+    return shorter.overwriteTargetFileWithTemporary();
+}
+
 bool gm_export_wav (GMEngine* e, const char* path)
 {
     const File file (String::fromUTF8 (path));
@@ -1327,10 +1379,10 @@ bool gm_export_wav (GMEngine* e, const char* path)
     parameters.audioFormat = e->engine.getAudioFileFormatManager().getWavFormat();
     parameters.bitDepth = 32; // floating point
     parameters.sampleRateForAudio = rate;
-    parameters.time = { te::TimePosition(), e->edit->getLength() };
+    // Longer than the song, for what still sounds then, such as a reverb. The
+    // engine could end it by itself, but would do so before a late echo.
+    parameters.time = { te::TimePosition(), e->edit->getLength() + te::TimeDuration::fromSeconds (10) };
     parameters.tracksToDo = te::toBitSet (te::getAllTracks (*e->edit));
-    // For what still sounds then, such as a reverb; it ends with the sound.
-    parameters.endAllowance = te::TimeDuration::fromSeconds (10);
     parameters.useMasterPlugins = true;
     parameters.canRenderInMono = false;
     parameters.checkNodesForAudio = false;
@@ -1345,6 +1397,8 @@ bool gm_export_wav (GMEngine* e, const char* path)
     task.reset(); // closes the file
     if (message.isNotEmpty() || ! temporary.getFile().existsAsFile())
         return e->fail (message);
+    if (! endWithSound (temporary.getFile(), e->edit->getLength().inSeconds()))
+        return e->fail (file.getFullPathName());
     return temporary.overwriteTargetFileWithTemporary() || e->fail (file.getFullPathName());
 }
 
@@ -1467,8 +1521,15 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
 
     const auto settings = String::fromUTF8 (state != nullptr ? state : "");
     const bool isGeneralMidi = plugin->id.startsWith ("GM:");
-    auto tree = createInstrument (plugin->id.toStdString());
-    if (tree.isValid())
+    auto tree = createEffect (plugin->id.toStdString());
+    const bool isBuiltInEffect = tree.isValid();
+    if (! isBuiltInEffect)
+        tree = createInstrument (plugin->id.toStdString());
+    if (isBuiltInEffect)
+    {
+        // Its settings follow when it is there.
+    }
+    else if (tree.isValid())
     {
         // With the settings of the project, but the name of this plug-in.
         if (const auto saved = ValueTree::fromXml (settings); saved.isValid() && saved[te::IDs::type] == tree[te::IDs::type])
@@ -1517,6 +1578,7 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
         }
     }
     e->plugins[id] = loaded;
+    gm_effect_settings (e, id, state != nullptr ? state : "");
     if (isGeneralMidi)
     {
         const bool drums = plugin->id == "GM:drums";
@@ -1553,12 +1615,65 @@ const char* gm_effect_state (GMEngine* e, const char* id)
     auto* plugin = e->effect (id);
     if (plugin == nullptr)
         return e->text ({});
+    if (auto* own = dynamic_cast<EffectPlugin*> (plugin))
+    {
+        StringArray values;
+        for (int i = 0; i < (int) own->settings().size(); ++i)
+        {
+            auto& setting = own->settings()[(size_t) i];
+            char text[64];
+            double value = setting.value (e->valueByHand (*own->getAutomatableParameter (i)));
+            // Nothing between two numbers of a slider is meant.
+            if (std::abs (value) < 1e-5 * (setting.high - setting.low))
+                value = 0;
+            std::snprintf (text, sizeof (text), "%s=%.5g", setting.id, value);
+            values.add (text);
+        }
+        return e->text (values.joinIntoString (";"));
+    }
     plugin->flushPluginStateToValueTree();
     if (dynamic_cast<te::ExternalPlugin*> (plugin) != nullptr)
         return e->text (plugin->state[te::IDs::state].toString());
     auto settings = plugin->state.createCopy();
     settings.removeProperty (te::IDs::id, nullptr); // only for this session
     return e->text (settings.toXmlString (XmlElement::TextFormat().singleLine().withoutHeader()));
+}
+
+void gm_effect_settings (GMEngine* e, const char* id, const char* state)
+{
+    auto* effect = dynamic_cast<EffectPlugin*> (e->effect (id));
+    if (effect == nullptr)
+        return;
+    std::map<String, double> values;
+    for (auto& entry : StringArray::fromTokens (String::fromUTF8 (state), ";", {}))
+        if (entry.containsChar ('='))
+            values[entry.upToFirstOccurrenceOf ("=", false, false).trim()] = entry.fromFirstOccurrenceOf ("=", false, false).getDoubleValue();
+    for (int i = 0; i < (int) effect->settings().size(); ++i)
+    {
+        auto& setting = effect->settings()[(size_t) i];
+        const auto found = values.find (setting.id);
+        const double value = found != values.end() && std::isfinite (found->second) ? found->second : setting.normal;
+        auto& parameter = *effect->getAutomatableParameter (i);
+        const auto position = (float) setting.position (value);
+        // The text is a little shorter than the value that it comes from.
+        if (std::abs (position - e->valueByHand (parameter)) > 1e-5f)
+            e->setByHand (parameter, position);
+    }
+}
+
+bool gm_effect_response (GMEngine* e, const char* id, const double* frequencies, double* decibels, int count)
+{
+    auto* effect = dynamic_cast<EffectPlugin*> (e->effect (id));
+    for (int i = 0; i < count; ++i)
+        if (effect == nullptr || ! effect->response (frequencies[i], decibels[i]))
+            return false;
+    return true;
+}
+
+float gm_effect_reduction (GMEngine* e, const char* id)
+{
+    auto* effect = dynamic_cast<EffectPlugin*> (e->effect (id));
+    return effect != nullptr ? effect->reduction() : 0.0f;
 }
 
 const char* gm_effect_preset (GMEngine* e, const char* id)
@@ -1606,6 +1721,30 @@ const char* gm_parameter_text (GMEngine* e, const char* effect, int index)
 {
     auto* parameter = parameterAt (e, effect, index);
     return e->text (parameter != nullptr ? parameter->getCurrentValueAsStringWithLabel() : String());
+}
+
+const char* gm_parameter_text_for (GMEngine* e, const char* effect, int index, float value)
+{
+    auto* parameter = parameterAt (e, effect, index);
+    return e->text (parameter != nullptr ? parameter->valueToString (parameter->valueRange.convertFrom0to1 (jlimit (0.0f, 1.0f, value))) : String());
+}
+
+static const EffectPlugin::Setting* settingAt (GMEngine* e, const char* effect, int index)
+{
+    auto* plugin = dynamic_cast<EffectPlugin*> (e->effect (effect));
+    return plugin != nullptr && isPositiveAndBelow (index, (int) plugin->settings().size()) ? &plugin->settings()[(size_t) index] : nullptr;
+}
+
+int gm_parameter_choices (GMEngine* e, const char* effect, int index)
+{
+    auto* setting = settingAt (e, effect, index);
+    return setting != nullptr ? setting->choices() : 0;
+}
+
+float gm_parameter_normal (GMEngine* e, const char* effect, int index)
+{
+    auto* setting = settingAt (e, effect, index);
+    return setting != nullptr ? (float) setting->position (setting->normal) : 0.0f;
 }
 
 void gm_parameter_set (GMEngine* e, const char* effect, int index, float value)

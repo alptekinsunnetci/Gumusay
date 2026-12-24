@@ -149,13 +149,13 @@ struct EffectMenu: View {
 
     var body: some View {
         Menu(L("Efekt")) {
-            let groups = Plugin.groups(session.plugins.filter { !$0.isInstrument })
-            ForEach(groups, id: \.maker) { group in
-                if groups.count == 1 {
-                    entries(of: group)
-                } else {
-                    Menu(group.maker.isEmpty ? L("Diğer") : group.maker) { entries(of: group) }
-                }
+            let effects = session.plugins.filter { !$0.isInstrument }
+            ForEach(effects.filter(\.isBuiltIn), id: \.self) { effect in
+                Button(effect.name) { session.addEffect(effect, to: strip.id) }
+            }
+            Divider()
+            ForEach(Plugin.groups(effects.filter { !$0.isBuiltIn }), id: \.maker) { group in
+                Menu(group.maker.isEmpty ? L("Diğer") : group.maker) { entries(of: group) }
             }
             if session.pluginsLeft > 0 {
                 Divider()

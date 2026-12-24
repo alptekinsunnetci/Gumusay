@@ -168,8 +168,8 @@ bool gm_export_wav(GMEngine *, const char *file);
 int gm_plugin_count(GMEngine *);
 const char *gm_plugin_name(GMEngine *, int plugin);
 const char *gm_plugin_maker(GMEngine *, int plugin);
-/// Starts with "AudioUnit:", "VST3:", "Gumusay:" for the instruments of the
-/// engine or "GM:" for those of macOS, which are General MIDI.
+/// Starts with "AudioUnit:", "VST3:", "Gumusay:" for what comes with the
+/// engine or "GM:" for the instruments of macOS, which are General MIDI.
 const char *gm_plugin_identifier(GMEngine *, int plugin);
 bool gm_plugin_is_instrument(GMEngine *, int plugin);
 
@@ -197,7 +197,17 @@ bool gm_effect_add(GMEngine *, const char *effect, const char *track, int index,
 void gm_effect_remove(GMEngine *, const char *effect);
 /// An effect that is off lets the sound through.
 void gm_effect_enable(GMEngine *, const char *effect, bool on);
+/// For the effects of the engine it is their settings in their own units, as
+/// in "threshold=-20;ratio=4"; without what automation makes of them.
 const char *gm_effect_state(GMEngine *, const char *effect);
+/// Gives an effect of the engine such settings. What is not there becomes as
+/// it is in a new one. Does nothing with other effects.
+void gm_effect_settings(GMEngine *, const char *effect, const char *state);
+/// How much louder an equalizer makes these frequencies; false for others.
+bool gm_effect_response(GMEngine *, const char *effect, const double *frequencies, double *decibels, int count);
+/// By how many dB a compressor or a gate has made the sound quieter, at most,
+/// since the last call; 0 for others.
+float gm_effect_reduction(GMEngine *, const char *effect);
 /// The same as other programs know it: a .vstpreset or .aupreset file in
 /// Base64. Empty if the effect comes with the engine or does not tell.
 const char *gm_effect_preset(GMEngine *, const char *effect);
@@ -210,6 +220,12 @@ const char *gm_parameter_name(GMEngine *, const char *effect, int parameter);
 /// The value of a setting from 0 to 1, and as a text with its unit.
 float gm_parameter_value(GMEngine *, const char *effect, int parameter);
 const char *gm_parameter_text(GMEngine *, const char *effect, int parameter);
+/// The same for another value. Empty for "off" in the engine's own effects.
+const char *gm_parameter_text_for(GMEngine *, const char *effect, int parameter, float value);
+// Only for the effects of the engine: how many choices a setting has, spread
+// evenly from 0 to 1, or 0 if it takes every value; and what a new one has.
+int gm_parameter_choices(GMEngine *, const char *effect, int parameter);
+float gm_parameter_normal(GMEngine *, const char *effect, int parameter);
 void gm_parameter_set(GMEngine *, const char *effect, int parameter, float value);
 
 /// Lets a setting follow points in time: straight from one to the next, and

@@ -1,0 +1,44 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import XCTest
+@testable import GumusayCore
+
+final class EffectTests: XCTestCase {
+    func testSettingsAreAText() {
+        var settings = EffectSettings("threshold=-20;ratio=4; mix = 0.5;broken;gain=x;huge=inf")
+        XCTAssertEqual(settings.values.map(\.name), ["threshold", "ratio", "mix"])
+        XCTAssertEqual(settings["ratio"], 4)
+        XCTAssertNil(settings["gain"])
+        settings["ratio"] = 2.5
+        settings["mix"] = nil
+        settings["gain"] = 6
+        XCTAssertEqual(settings.text, "threshold=-20.0;ratio=2.5;gain=6.0")
+        XCTAssertEqual(EffectSettings(settings.text), settings)
+        XCTAssertEqual(EffectSettings("").text, "")
+    }
+
+    func testEveryOwnEffectHasANameAndPresets() {
+        for name in ["eq", "compressor", "reverb", "delay", "chorus", "drive", "gate"] {
+            let plugin = "Gumusay:" + name
+            XCTAssertTrue(Plugin.isOwnEffect(plugin))
+            XCTAssertNotNil(Plugin.name(ofBuiltIn: plugin))
+            XCTAssertGreaterThan(EffectSettings.presets(of: plugin).count, 2)
+        }
+        XCTAssertFalse(Plugin.isOwnEffect("Gumusay:organ"))
+        XCTAssertNil(EffectSettings.name(of: "gain", in: "VST3:1a"))
+    }
+
+    func testTheProjectKeepsThem() throws {
+        var project = Project()
+        let track = project.addTrack(name: "A", instrument: Project.Effect(plugin: "Gumusay:organ", name: "")), bus = project.addBus(name: "B")
+        let first = Project.Effect(plugin: "Gumusay:eq", name: "EQ"), second = Project.Effect(plugin: "Gumusay:reverb", name: "Reverb")
+        project.update(track: track) { $0.effects = [first] }
+        project.update(track: bus) { $0.effects = [second] }
+        project.setState("lowCut=80", ofEffect: first.id)
+        project.setState("mix=1", ofEffect: second.id)
+        project.setState("mix=1", ofEffect: UUID())
+        XCTAssertEqual(project.effects.map(\.state), ["", "lowCut=80", "mix=1"])
+        XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)), project)
+    }
+}

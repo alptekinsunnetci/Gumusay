@@ -228,6 +228,43 @@ echo "PASS: a broken plug-in does not take the app with it"
 undo
 expect "undo it" "$EDITED"
 
+# Two effects of the app, whose windows float over the main one.
+# effect <what was done> <what has to be true of the last effect e and its settings s, in Python>
+effect() { soon "$1" has_effect "$2"; }
+has_effect() {
+	python3 - "$PROJECT/project.json" "$1" <<'END'
+import json, sys
+effects = json.load(open(sys.argv[1]))["project"]["tracks"][0]["effects"]
+e = effects[-1] if effects else None
+s = {k: float(v) for k, v in (p.split("=") for p in e["state"].split(";"))} if e else {}
+print("     ", e and e["plugin"], s)
+assert eval(sys.argv[2])
+END
+}
+ui click 28 206
+sleep 1
+ui type "Equal"
+screencapture -x "$OUT/effect-menu-en.png"
+ui key 36
+sleep 2
+screencapture -x "$OUT/equalizer-en.png"
+effect "add an equalizer" "e['plugin'] == 'Gumusay:eq' and s['lowGain'] == 0 and s['highCut'] == 20000"
+undo
+effect "undo the equalizer" "not effects"
+ui click 28 206
+sleep 1
+ui type "Compr"
+ui key 36
+sleep 1
+ui key 49
+sleep 2
+screencapture -x "$OUT/compressor-en.png"
+ui key 49
+effect "add a compressor" "e['plugin'] == 'Gumusay:compressor' and s['ratio'] == 3"
+undo
+effect "undo the compressor" "not effects"
+expect "the song is still as it was" "$EDITED"
+
 # An instrument: a new track from the menu of the plus, a clip of four bars,
 # and notes in the piano roll. Its grid is from 58, 423 to 1024, 651, with the
 # whole clip of 16 quarter notes in it.

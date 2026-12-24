@@ -85,6 +85,8 @@ MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…
 
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
 
+Gümüşay yedi efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, gate, reverb, şarkının temposunu izleyen bir delay, chorus ve drive. Her birinin vokal veya davul gibi hazır ayarları vardır ve ayarlarındaki her değişiklik geri alınabilir. Audio Unit ve VST3 eklentileriniz de aynı menüdedir.
+
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
 ## Dışa aktarma ve mastering
@@ -144,6 +146,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.17 | Şarkının akorları: bulma, düzeltme, çaldırma | Yayımlandı |
 | 0.18 | Yolda temposu ve ölçüsü değişen şarkılar | Yayımlandı |
 | 0.19 | Metronomsuz çalınan şarkıları izleyen ızgara | Yayımlandı |
+| 0.20 | Kendi efektleri: ekolayzer, kompresör, gate, reverb, delay, chorus ve drive | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

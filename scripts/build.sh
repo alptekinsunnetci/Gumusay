@@ -35,6 +35,7 @@ APP=build/Gumusay.app
 echo "==> Gümüşay $VERSION ($BUILD), $CONFIG"
 
 python3 scripts/check-strings.py
+python3 scripts/check-presets.py
 if [ "$PARTS" = 1 ]; then
 	bash scripts/build-engine.sh
 	bash scripts/build-ai.sh

@@ -985,8 +985,8 @@ final class Session: ObservableObject {
             errorMessage = L("%@ eklentisi açılamadı.", plugin.name)
             return
         }
-        change { $0 = new }
-        engine.showEffect(effect.id)
+        change { $0 = engine.withEffectStates(new) }
+        showEffect(effect.id)
     }
 
     func removeEffect(_ effect: UUID, of id: UUID) {
@@ -1003,7 +1003,27 @@ final class Session: ObservableObject {
 
     func moveEffect(_ effect: UUID, by places: Int) { change { $0.moveEffect(effect, by: places) } }
 
-    func showEffect(_ effect: UUID) { engine.showEffect(effect) }
+    func showEffect(_ id: UUID) {
+        guard let effect = project.effects.first(where: { $0.id == id }) else { return }
+        if Plugin.isOwnEffect(effect.plugin) { EffectWindows.show(effect, session: self) } else { engine.showEffect(id) }
+    }
+
+    /// One setting of an effect that comes with the app, from 0 to 1.
+    func set(_ setting: AudioEngine.Setting, to value: Double, of effect: UUID) {
+        engine.set(setting, to: value, of: effect)
+        keepState(of: effect, gesture: setting.id)
+    }
+
+    /// Several at once, or all of them.
+    func setState(_ state: String, of effect: UUID, gesture: String? = nil) {
+        engine.setState(state, of: effect)
+        keepState(of: effect, gesture: gesture)
+    }
+
+    private func keepState(of effect: UUID, gesture: String?) {
+        let state = engine.state(of: effect)
+        change(gesture: gesture.map { "effect \(effect) \($0)" }, whileRecording: true) { $0.setState(state, ofEffect: effect) }
+    }
 
     // MARK: - Playback
 

@@ -12,7 +12,13 @@ extension DAWProject {
             /// It comes with the program that wrote the file.
             case builtIn = "BuiltinDevice"
 
-            var fileExtension: String { self == .vst3 ? "vstpreset" : "aupreset" }
+            var fileExtension: String {
+                switch self {
+                case .vst3: "vstpreset"
+                case .audioUnit: "aupreset"
+                case .builtIn: "txt"
+                }
+            }
         }
 
         public let kind: Kind
@@ -87,6 +93,7 @@ extension Project.Effect {
     /// engine takes them like its own.
     public init(plugin: String, name: String, preset: Data?) {
         self.init(plugin: plugin, name: name)
-        if let preset { state = "preset:" + preset.base64EncodedString() }
+        guard let preset else { return }
+        state = Plugin.isOwnEffect(plugin) ? String(decoding: preset, as: UTF8.self) : "preset:" + preset.base64EncodedString()
     }
 }

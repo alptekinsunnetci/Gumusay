@@ -15,12 +15,17 @@ public struct Plugin: Hashable, Sendable {
         (self.identifier, self.name, self.maker, self.isInstrument) = (identifier, name, maker, isInstrument)
     }
 
-    /// It comes with the app or with macOS, and has no window.
+    /// It comes with the app or with macOS, and has no window of its own.
     public var isBuiltIn: Bool { identifier.hasPrefix("Gumusay:") || identifier.hasPrefix("GM:") }
 
     var format: String { identifier.hasPrefix("VST3:") ? "VST3" : "AU" }
 
-    /// The names of the instruments that come with the app.
+    /// The effects that come with the app. The project knows their settings,
+    /// so that changing them can be undone.
+    public static func isOwnEffect(_ identifier: String) -> Bool { ownEffects.contains(identifier) }
+    private static let ownEffects: Set<String> = ["Gumusay:eq", "Gumusay:compressor", "Gumusay:reverb", "Gumusay:delay", "Gumusay:chorus", "Gumusay:drive", "Gumusay:gate"]
+
+    /// The names of what comes with the app.
     public static func name(ofBuiltIn identifier: String) -> String? {
         switch identifier {
         case "Gumusay:drums": L("Davul seti")
@@ -34,6 +39,13 @@ public struct Plugin: Hashable, Sendable {
         case "Gumusay:lead": L("Solo synth")
         case "Gumusay:strings": L("Yaylılar")
         case "Gumusay:pad": L("Sıcak zemin (pad)")
+        case "Gumusay:eq": L("Ekolayzer")
+        case "Gumusay:compressor": L("Kompresör")
+        case "Gumusay:reverb": L("Reverb")
+        case "Gumusay:delay": L("Delay")
+        case "Gumusay:chorus": L("Chorus")
+        case "Gumusay:drive": L("Drive")
+        case "Gumusay:gate": L("Gate")
         default: nil
         }
     }

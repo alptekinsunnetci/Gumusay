@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Alptekin Sünnetci
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Checks that the presets of the effects use settings that the engine has,
+with values that it takes, and that the app has a name for every setting."""
+
+import re
+import sys
+from pathlib import Path
+
+root = Path(__file__).parent.parent
+engine = (root / "engine/src/effects.cpp").read_text(encoding="utf-8")
+app = (root / "app/Sources/GumusayCore/EffectSettings.swift").read_text(encoding="utf-8")
+plugins = (root / "app/Sources/GumusayCore/Plugin.swift").read_text(encoding="utf-8")
+
+numbers = {"lowest": 20.0, "highest": 20000.0, "notes.size() - 1.0": 10.0}
+effects = {}
+for part in re.split(r"static constexpr auto \*id = ", engine)[1:]:
+    name = re.match(r'"([^"]+)"', part)[1]
+    effects[name] = {
+        setting: [numbers.get(value) if value in numbers else float(value) for value in (low, high)]
+        for setting, low, high in re.findall(r'\{ "(\w+)", "[^"]+", ([^,]+), ([^,]+), [^,]+, Scale::', part)
+    }
+
+problems = []
+if len(effects) != 7 or not all(effects.values()):
+    problems.append(f"the settings in effects.cpp cannot be read: {effects}")
+if set(re.findall(r'"(Gumusay:\w+)"', re.search(r"ownEffects: .*", plugins)[0])) != set(effects):
+    problems.append("Plugin.swift does not know the same effects as effects.cpp")
+names = set(re.findall(r'case "(\w+)": L\(', app))
+for effect, settings in effects.items():
+    problems += [f"{effect}: no name for {setting}" for setting in settings if setting not in names]
+
+count = 0
+presets = app[app.index("static func presets") : app.index("/// What a setting is called")]
+for part in re.split(r'case (?=")', presets)[1:]:
+    effect = re.match(r'"([^"]+)"', part)[1]
+    for text in re.findall(r'text: "([^"]+)"', part):
+        count += 1
+        for entry in text.split(";"):
+            setting, value = entry.split("=")
+            low, high = effects.get(effect, {}).get(setting, (1, 0))
+            if not low <= float(value) <= high:
+                problems.append(f"{effect}: {entry} is not possible")
+print("\n".join(problems) or f"{count} presets are right.")
+sys.exit(bool(problems))

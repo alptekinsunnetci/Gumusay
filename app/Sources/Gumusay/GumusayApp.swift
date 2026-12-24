@@ -232,6 +232,7 @@ private struct ProjectCommands: Commands {
             }
             .keyboardShortcut("t", modifiers: [.command, .option, .shift])
             .disabled(session.isRecording)
+            Button(L("Makam ve perdeler…")) { session.showsMakam = true }.keyboardShortcut("m", modifiers: [.command, .option, .shift]).disabled(session.isRecording)
         }
         CommandGroup(replacing: .help) {
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
@@ -286,6 +287,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
             if let speed = CommandLineTool.value(of: "--practice", arguments).flatMap(Double.init) { session.setPracticeSpeed(speed) }
+            if let id = CommandLineTool.value(of: "--makam", arguments), let makam = Makam.all.first(where: { $0.id == id }) {
+                session.setIntonation(Intonation(makam, tonic: makam.written))
+                session.showsMakam = arguments.contains("--shows-makam")
+            }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if arguments.contains("--play") { session.togglePlay() }

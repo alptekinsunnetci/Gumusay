@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "instruments.h"
+
+#include "note_tuning.h"
 #include "effects.h"
 
 #include <array>
@@ -709,8 +711,28 @@ struct SynthPlugin final : te::FourOscPlugin, Adjustable
         }
     }
 
+    void initialise (const te::PluginInitialisationInfo& info) override
+    {
+        FourOscPlugin::initialise (info);
+        channels.forget();
+    }
+
+    void reset() override
+    {
+        FourOscPlugin::reset();
+        channels.forget();
+    }
+
+    void applyToBuffer (const te::PluginRenderContext& context) override
+    {
+        if (context.bufferForMidiMessages != nullptr)
+            channels.spread (*context.bufferForMidiMessages);
+        FourOscPlugin::applyToBuffer (context);
+    }
+
 private:
     std::vector<double> normals;
+    NoteChannels channels;
 };
 
 //==============================================================================
@@ -729,32 +751,49 @@ struct ProgramPlugin final : te::Plugin
     bool takesMidiInput() override { return true; }
     int getNumOutputChannelsGivenInputs (int) override { return 0; }
     BusLayout getBusses() const override { return {}; }
-    void initialise (const te::PluginInitialisationInfo&) override { chosen = false; }
+    void initialise (const te::PluginInitialisationInfo&) override { reset(); }
     void deinitialise() override {}
-    void reset() override { chosen = false; }
+
+    void reset() override
+    {
+        chosen = false;
+        channels.forget();
+    }
 
     void applyToBuffer (const te::PluginRenderContext& context) override
     {
         auto* midi = context.bufferForMidiMessages;
         if (midi == nullptr)
             return;
-        for (auto& message : *midi)
-            message.setChannel (channel);
+        if (channel == drums)
+            for (auto& message : *midi)
+                message.setChannel (channel);
+        else if (channels.spread (*midi))
+            chosen = false;
+        else if (! channels.isOn())
+            for (auto& message : *midi)
+                message.setChannel (channel);
         const bool plays = std::any_of (midi->begin(), midi->end(), [] (auto& message) { return message.isNoteOn(); });
         if (chosen || ! plays)
             return;
         // Before the first note, also if that is at the same time.
         te::MidiMessageArray all;
         all.isAllNotesOff = midi->isAllNotesOff;
-        all.addMidiMessage (MidiMessage::programChange (channel, program), 0.0, {});
+        if (channel != drums && channels.isOn())
+            for (int note = 0; note < 12; ++note)
+                all.addMidiMessage (MidiMessage::programChange (NoteChannels::channel (note), program), 0.0, {});
+        else
+            all.addMidiMessage (MidiMessage::programChange (channel, program), 0.0, {});
         for (auto& message : *midi)
             all.add (message);
         midi->swapWith (all);
         chosen = true;
     }
 
+    static constexpr int drums = 10;
     const int channel, program;
     bool chosen = false;
+    NoteChannels channels;
 };
 
 } // namespace

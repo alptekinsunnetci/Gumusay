@@ -813,6 +813,53 @@ static void testInstruments (const fs::path& folder)
     w = render();
     check (peak (w, 1.4, 2) < 1e-3, "without them the note is short");
 
+    // Notes between those of a piano, two at the same time, with the wheel.
+    {
+        const auto at = [] (double note) { return 440 * std::pow (2, (note - 69) / 12); };
+        const GMNote pair[] = { { 0.5, 1.5, 69, 127 }, { 0.5, 1.5, 76, 127 }, { 2.5, 1, 81, 127 } };
+        gm_effect_remove (e, "instrument");
+        gm_effect_add (e, "instrument", "a", 0, "Gumusay:organ", "chorusMix=0;reverbMix=0");
+        gm_notes_set (e, "notes", "a", 0, 4, false, pair, 3);
+        const auto plain = render();
+        const double loud = plain.tone (440, 0, 1, 1.9);
+        check (loud > 0.02, "a chord of the organ: " + std::to_string (loud));
+        double cents[12] = {};
+        cents[9] = -45;
+        cents[4] = 30;
+        gm_note_cents (e, cents);
+        auto tuned = render();
+        checkNear (tuned.tone (at (68.55), 0, 1, 1.9) / loud, 1, 0.05, "45 cents lower");
+        check (tuned.tone (440, 0, 1, 1.9) < 0.2 * loud, "and not where the piano has it");
+        check (tuned.tone (at (76.3), 0, 1, 1.9) > 5 * tuned.tone (at (76), 0, 1, 1.9), "and the other note 30 cents higher");
+        check (tuned.tone (at (80.55), 0, 2.6, 3.4) > 5 * tuned.tone (880, 0, 2.6, 3.4), "in every octave");
+        const GMControl bent[] = { { 0.2, GM_PITCH_WHEEL, 8192 + 4096 }, { 2.2, GM_PITCH_WHEEL, 8192 } };
+        gm_controls_set (e, "notes", bent, 2);
+        tuned = render();
+        check (tuned.tone (at (69.55), 0, 1, 1.9) > 0.9 * loud && tuned.tone (at (77.3), 0, 1, 1.9) > 0.9 * loud, "the wheel moves both");
+        const GMControl pedal[] = { { 0.75, 64, 127 }, { 2.3, 64, 0 } };
+        gm_controls_set (e, "notes", pedal, 2);
+        tuned = render();
+        check (tuned.tone (at (68.55), 0, 2.05, 2.25) > 0.8 * loud && tuned.tone (at (76.3), 0, 2.05, 2.25) > 0.8 * loud, "and the pedal keeps both");
+        gm_controls_set (e, "notes", pedal, 0);
+        // An instrument that plays one note at a time.
+        const GMNote slurred[] = { { 0.5, 1.5, 69, 127 }, { 1, 1.5, 76, 127 } };
+        gm_effect_remove (e, "instrument");
+        gm_effect_add (e, "instrument", "a", 0, "Gumusay:sub-bass", "");
+        gm_notes_set (e, "notes", "a", 0, 4, false, slurred, 2);
+        tuned = render();
+        check (tuned.tone (at (68.55), 0, 0.6, 0.95) > 0.1 && tuned.tone (at (76.3), 0, 1.5, 2.3) > 0.1 && peak (tuned, 2.8, 4) < 1e-3, "one note after the other");
+        gm_effect_remove (e, "instrument");
+        gm_effect_add (e, "instrument", "a", 0, "Gumusay:organ", "chorusMix=0;reverbMix=0");
+        gm_notes_set (e, "notes", "a", 0, 4, false, pair, 3);
+        for (auto& c : cents)
+            c = 0;
+        gm_note_cents (e, cents);
+        tuned = render();
+        checkNear (tuned.tone (440, 0, 1, 1.9) / loud, 1, 0.01, "without it all is as before");
+        gm_effect_remove (e, "instrument");
+        gm_effect_add (e, "instrument", "a", 0, "Gumusay:sub-bass", "");
+    }
+
     setTempo (e, { { 0, 90, 3, 4 } });
     gm_notes_set (e, "notes", "a", 0, 3, false, tones, 4);
     w = render();
@@ -866,6 +913,26 @@ static void testInstruments (const fs::path& folder)
     gm_note_play (e, "a", 69, 0);
     live();
     check (live() < 1e-3, "let it go");
+
+    // Changed while a note is held: it ends, and the next one is right.
+    {
+        double cents[12] = {};
+        cents[9] = 50;
+        gm_note_play (e, "a", 69, 100);
+        check (live() > 0.05, "a note is held");
+        gm_note_cents (e, cents);
+        live(); live(); live();
+        check (live() < 1e-3, "it ends when the tuning comes");
+        gm_note_play (e, "a", 69, 0);
+        gm_note_play (e, "a", 69, 100);
+        check (live() > 0.05, "a note with the tuning");
+        cents[9] = 0;
+        gm_note_cents (e, cents);
+        live(); live(); live();
+        check (live() < 1e-3, "it ends when the tuning goes");
+        gm_note_play (e, "a", 69, 0);
+        live();
+    }
 
     // Loudness: a chord on every instrument, a bar of drums on every kit.
     const GMNote chord[] = { { 0, 1.5, 48, 100 }, { 0, 1.5, 60, 100 }, { 0, 1.5, 64, 100 }, { 0, 1.5, 67, 100 } };
@@ -1119,6 +1186,20 @@ static void testInstruments (const fs::path& folder)
         w = render();
         check (peak (w, 0, 0.45) < 0.01 && peak (w, 0.5, 2) > 0.02, std::string (id) + " sounds: " + std::to_string (peak (w, 0.5, 2)));
         levels.push_back (w.tone (440, 0, 1.6, 1.9) / peak (w, 0.5, 1));
+    }
+    {
+        double cents[12] = {};
+        cents[9] = -50;
+        gm_note_cents (e, cents);
+        gm_effect_remove (e, "instrument");
+        const GMNote note[] = { { 0.5, 1.5, 69, 110 }, { 0.5, 1.5, 76, 110 } };
+        gm_effect_add (e, "instrument", "a", 0, "GM:19", "");
+        gm_notes_set (e, "notes", "a", 0, 2, false, note, 2);
+        w = render();
+        const double low = w.tone (440 * std::pow (2, -0.5 / 12), 0, 1, 1.9), plain = w.tone (440, 0, 1, 1.9), other = w.tone (440 * std::pow (2, 7 / 12.0), 0, 1, 1.9);
+        check (low > 3 * plain && other > 3 * plain, "an organ of macOS, a quarter tone lower: " + std::to_string (low) + ", " + std::to_string (plain) + ", " + std::to_string (other));
+        cents[9] = 0;
+        gm_note_cents (e, cents);
     }
     // An organ holds its note, a piano does not, and a snare is not a tone.
     check (levels[1] > levels[0] * 1.5 && levels[2] < 0.05, "they are different: " + std::to_string (levels[0]) + ", "
@@ -1474,6 +1555,15 @@ static void testSampler (const fs::path& folder)
     checkNear (w.tone (220, 0, 0.7, 1.3), 0.5, 0.01, "its own note is in tune");
     checkNear (w.tone (220, 1, 0.7, 1.3), 0.5, 0.01, "on both sides");
     checkNear (w.tone (440, 0, 2.1, 2.4), 0.5, 0.01, "an octave higher");
+    {
+        double cents[12] = {};
+        cents[9] = -20;
+        gm_note_cents (e, cents);
+        const auto tuned = render ({ { 0.5, 1, 57, 127 } });
+        checkNear (tuned.tone (220 * std::pow (2, -0.2 / 12), 0, 0.7, 1.3), 0.5, 0.01, "20 cents lower");
+        cents[9] = 0;
+        gm_note_cents (e, cents);
+    }
     check (w.tone (700, 0, 0.5, 0.7) < 0.01, "nothing from before the part");
     check (w.tone (220, 0, 1.7, 1.9) < 1e-3 && w.tone (440, 0, 2.7, 2.9) < 1e-3, "it ends with the note");
     const GMControl held[] = { { 0.75, 64, 127 }, { 1.4, 64, 0 }, { 1.1, GM_PITCH_WHEEL, 0 } };

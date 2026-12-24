@@ -130,6 +130,12 @@ A track keeps only a colour that somebody chose. Without one, `TrackColor.usual`
 
 While the tuner is open, `InputMeter` in the engine keeps the loudest channel of the input in a queue without locks, and `gm_input_heard` takes it out 20 times a second. It goes to another channel only if that one has twice the level. `Tuner` in the core looks for the period in the last 0.17 seconds with the same steps as `SungPitch`, but down to 29 Hz, and takes the shortest period that is about as good as the best one, so that it does not hear a string an octave too low. It shows the middle of the last six results. With synthetic plucked strings from B0 to E6, whose overtones are slightly too high as those of real strings are, it is off by 1.2 cents at most.
 
+### Makams
+
+`Makam` has the notes of thirteen makams in commas, 53 to an octave, after the theory of Arel, Ezgi and Uzdilek. We compared them with the notes of up to 14 pieces of each in [SymbTr](https://github.com/MTG/SymbTr), a collection of scores with the comma of every note, and took what is written there where it differs: the second note of uşşak, saba and karcığar is seven commas above the first one, not eight. `Intonation` puts them on the keys of a piano: each goes to the nearest one, with up to 50 cents of difference, and no two share a key.
+
+`gm_note_cents` gives the differences to the engine. The sampler plays its sound that much faster. The synthesizers know nothing about it, so `NoteChannels` sends each of the twelve notes to a channel of its own, whose pitch wheel holds it in place; movements of the wheel are added. Without a makam the notes go to them unchanged.
+
 ### Practice speed
 
 `Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.

@@ -143,6 +143,12 @@ MIDI files can be dropped into the window, and **File > Export as MIDI…** writ
 
 ![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
+### Makams
+
+**Playback > Makam and Tuning…** (⌥⇧⌘M) gives the project the notes of a makam of Turkish music, which lie between those of a piano: rast, uşşak, hüseyni, hicaz, hicazkâr, kürdi, nihavent, segâh, hüzzam, saba, karcığar, nikriz or mahur, from any tonic. The synthesizers, the instruments made from a sound and the General MIDI ones of macOS then play them, **Correct Pitch…** moves a voice to them instead of to the piano, and the tuner shows how far a string is from them. Players differ from the theory and from each other: drag a bar to put a note where you play it.
+
+Plug-ins do not know about it, and MIDI and DAWproject files leave it out.
+
 ## Mixer
 
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
@@ -260,6 +266,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.45 | Sustain pedal, pitch bend and modulation: recorded, drawn, exchanged | Released |
 | 0.46 | Colours for tracks, duplicating them, and moving them with the mouse | Released |
 | 0.47 | A tuner for guitar, bass, bağlama and other instruments | Released |
+| 0.48 | Makams: instruments, voices and the tuner with the notes of Turkish music | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

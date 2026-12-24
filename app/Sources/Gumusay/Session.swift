@@ -126,6 +126,7 @@ final class Session: ObservableObject {
     @Published var askingTiming: TimingQuestion?
     @Published var askingHarmony: HarmonyQuestion?
     @Published var showsVersions = false
+    @Published var showsMakam = false
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
     @Published var askingTone: ToneQuestion?
@@ -454,6 +455,7 @@ final class Session: ObservableObject {
     }
 
     func setKey(_ key: Key?) { change { $0.key = key } }
+    func setIntonation(_ intonation: Intonation?, gesture: String? = nil) { change(gesture: gesture) { $0.intonation = intonation } }
     func moveAudio(beats: Int) { change { $0.moveAudio(beats: beats) } }
 
     /// The clip that is meant without another word: the selected one, or the
@@ -1252,6 +1254,12 @@ final class Session: ObservableObject {
         return (tracks.first { $0.clips.contains { clips.contains($0.id) } } ?? tracks.first)?.id
     }
 
+    /// Which one plays a scale: the same, unless that one is a drum kit.
+    var melodicTrack: UUID? {
+        let tracks = project.tracks.filter { $0.instrument.map { !$0.isDrums } ?? false }
+        return (tracks.first { $0.id == trackToPlay } ?? tracks.first)?.id
+    }
+
     func moveTypingOctave(by octaves: Int) {
         typingOctave = min(max(TypingKeyboard.octaves.lowerBound, typingOctave + octaves), TypingKeyboard.octaves.upperBound)
     }
@@ -1729,7 +1737,7 @@ extension Session {
                 return
             }
             tuning = nil
-            let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, correction: PitchCorrection(pitch, scale: project.key, transposed: clip.pitch))
+            let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, correction: PitchCorrection(pitch, scale: project.key, intonation: project.intonation, transposed: clip.pitch))
             guard !question.correction.notes.isEmpty else {
                 errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir.", name)
                 return

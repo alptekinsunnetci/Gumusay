@@ -31,6 +31,7 @@ enum TunerWindow {
 private final class TunerHearing: ObservableObject {
     @Published private(set) var reading: Tuner.Reading?
     let input: String
+    var makam: String? { session.project.intonation?.makam?.name }
     private let session: Session
     private let example: Double?
     private var tuner = Tuner(rate: 48000)
@@ -53,7 +54,7 @@ private final class TunerHearing: ObservableObject {
             // An input that was taken away is silent.
             tuner.add(heard.samples.isEmpty ? [Float](repeating: 0, count: Int(tuner.rate / 50)) : heard.samples)
             let reference = UserDefaults.standard.object(forKey: TunerPanel.referenceKey) as? Double ?? Tuner.usualReference
-            let next = tuner.read(reference: reference)
+            let next = tuner.read(reference: reference, intonation: session.project.intonation)
             if next != reading { reading = next }
             try? await Task.sleep(for: .milliseconds(50))
         }
@@ -76,6 +77,7 @@ private struct TunerPanel: View {
             }
             CentScale(reading: reading)
             Text(Self.advice(reading)).font(.headline).foregroundStyle(reading?.isInTune == true ? Color.green : .secondary)
+            if let makam = hearing.makam { Text(L("%@ makamının perdelerine göre", makam)).font(.caption).foregroundStyle(.secondary) }
             Divider()
             HStack {
                 Stepper(value: $reference, in: Tuner.references, step: 1) {

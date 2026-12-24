@@ -104,6 +104,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
         .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
+        .sheet(isPresented: $session.showsMakam) { MakamDialog() }
         .sheet(isPresented: $session.showsVersions) { if let package = session.package { VersionsDialog(package: package) } }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(

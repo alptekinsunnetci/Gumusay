@@ -19,7 +19,11 @@ struct TuningDialog: View {
             TuningChart(correction: $question.correction)
             Text(note).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Form {
-                KeyPicker(key: $question.correction.scale, none: L("On iki notanın hepsi"))
+                if let intonation = session.project.intonation {
+                    Toggle(intonation.makam.map { L("%@ makamının perdelerine", $0.name) } ?? L("Makamın perdelerine"), isOn: Binding(
+                        get: { question.correction.intonation != nil }, set: { question.correction.intonation = $0 ? intonation : nil }))
+                }
+                KeyPicker(key: $question.correction.scale, none: L("On iki notanın hepsi")).disabled(question.correction.intonation != nil)
                 LabeledContent(L("Düzeltme")) {
                     share($question.correction.strength, L("Hiç"), L("Tam"))
                 }
@@ -53,7 +57,7 @@ struct TuningDialog: View {
 
     private var note: String {
         let notes = question.correction.notes
-        let off = notes.filter { abs(Double(question.correction.target(of: $0)) - $0.key - question.correction.transposed) > 0.2 }.count
+        let off = notes.filter { abs(question.correction.place(of: question.correction.target(of: $0)) - $0.key - question.correction.transposed) > 0.2 }.count
         return L("%ld notanın %ld tanesi yerinden belirgin biçimde uzak. Gri çizgi söylenen, parlak çizgi sonuçtur. Bir notayı yukarı veya aşağı sürükleyerek başka yere koyabilirsiniz. Özgün kayıt klipte kalır; ⌥↑ onu, ⌥↓ düzeltilmişini çalar.", notes.count, off)
     }
 }
@@ -100,15 +104,15 @@ private struct TuningChart: View {
     private func draw(_ span: Range<Int>, _ keys: ClosedRange<Int>, _ row: Double, _ result: [Double?], _ context: inout GraphicsContext, _ size: CGSize) {
         func y(_ key: Double) -> Double { (Double(keys.upperBound) + 0.5 - key) * row }
         for key in keys {
-            let lane = CGRect(x: 0, y: y(Double(key) + 0.5), width: size.width, height: row)
-            if PitchCorrection.isAllowed(key, in: correction.scale) { context.fill(Path(lane), with: .color(.white.opacity(0.05))) }
+            let lane = CGRect(x: 0, y: y(correction.place(of: key) + 0.5), width: size.width, height: row)
+            if correction.isAllowed(key) { context.fill(Path(lane), with: .color(.white.opacity(0.05))) }
             context.fill(Path(CGRect(x: 0, y: lane.maxY, width: size.width, height: 0.5)), with: .color(Theme.line))
             if span.lowerBound == 0, row >= 9 {
                 context.draw(Text(verbatim: Note.name(of: key)).font(.system(size: 9)).foregroundStyle(.secondary), at: CGPoint(x: 4, y: lane.midY), anchor: .leading)
             }
         }
         for note in correction.notes where note.span.overlaps(span) {
-            let target = Double(correction.target(of: note))
+            let target = correction.place(of: correction.target(of: note))
             let box = CGRect(x: x(note.span.lowerBound, span.lowerBound), y: y(target + 0.5) + 1, width: Double(note.span.count) * SungPitch.step * Self.second, height: row - 2)
             context.fill(Path(roundedRect: box, cornerRadius: 3), with: .color(note.chosen == nil ? Theme.selectedClip : Theme.loop.opacity(0.6)))
         }

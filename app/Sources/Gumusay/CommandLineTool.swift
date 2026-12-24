@@ -38,6 +38,9 @@ import GumusayEngine
 ///   --tone=<file>              asks how near the tone is to come to that of
 ///                              a song; --tone-now=<file> does it
 ///   --bounce                   turns the first track into audio
+///   --makam=<name>             gives the project its notes (Makam.swift), and
+///                              shows them with --shows-makam
+///   --tuner=<Hz>               shows the tuner as if it heard that tone
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

@@ -11,9 +11,14 @@ public struct Tuner {
         /// How far above it, from -50 to 50.
         public let cents: Double
 
-        /// `reference` is the A in the middle, in Hz.
-        init(frequency: Double, reference: Double) {
+        /// `reference` is the A in the middle, in Hz. With a makam the cents
+        /// are those from where it has the note.
+        init(frequency: Double, reference: Double, intonation: Intonation?) {
             let exact = 69 + 12 * log2(frequency / reference)
+            if let intonation {
+                (key, cents) = intonation.nearest(to: exact)
+                return
+            }
             key = Int(exact.rounded())
             cents = (exact - exact.rounded()) * 100
         }
@@ -45,25 +50,25 @@ public struct Tuner {
     }
 
     /// To be asked about 20 times a second. nil if there is no clear note.
-    public mutating func read(reference: Double = usualReference) -> Reading? {
+    public mutating func read(reference: Double = usualReference, intonation: Intonation? = nil) -> Reading? {
         guard newest.count == kept, let now = SungPitch.frequency(of: newest, rate: rate).map(log2) else {
             // A string that fades is still there for a moment.
             misses += 1
             if misses > 6 { heard = [] }
-            return reading(reference)
+            return reading(reference, intonation)
         }
         misses = 0
         // Another string, not the same one while it is turned.
         if let last = heard.last, abs(last - now) > 0.06 { heard = [] }
         heard = heard.suffix(5) + [now]
-        return reading(reference)
+        return reading(reference, intonation)
     }
 
-    private func reading(_ reference: Double) -> Reading? {
+    private func reading(_ reference: Double, _ intonation: Intonation?) -> Reading? {
         // One moment alone can be the noise of a finger.
         guard heard.count > 1 else { return nil }
         let sorted = heard.sorted(), middle = sorted[(sorted.count / 4)..<(sorted.count - sorted.count / 4)]
-        return Reading(frequency: pow(2, middle.reduce(0, +) / Double(middle.count)), reference: reference)
+        return Reading(frequency: pow(2, middle.reduce(0, +) / Double(middle.count)), reference: reference, intonation: intonation)
     }
 }
 

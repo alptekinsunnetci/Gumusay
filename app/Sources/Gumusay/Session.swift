@@ -694,7 +694,7 @@ final class Session: ObservableObject {
     /// A new drum track that plays a rhythm: in the loop, for the whole song,
     /// or eight bars in an empty project.
     func addRhythm(_ rhythm: Rhythm) {
-        let plugin = instruments.first { $0.identifier == (rhythm.electronic ? "Gumusay:deep-drums" : "Gumusay:drums") }
+        let plugin = instruments.first { $0.identifier == rhythm.kit.plugin }
         guard let plugin, !isRecording else { return }
         let names = Set(project.tracks.map(\.name))
         let name = (1...).lazy.map { $0 == 1 ? plugin.name : "\(plugin.name) \($0)" }.first { !names.contains($0) }!

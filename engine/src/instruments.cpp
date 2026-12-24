@@ -157,6 +157,47 @@ struct DrumBuilder
         });
     }
 
+    /// A skin that is hit: its first tones, of which the higher ones are over
+    /// sooner. `bright` is how loud they are, as when the rim is hit, and
+    /// `bend` how much higher it begins.
+    void skin (double pitch, double decay, double level, double bright, double bend = 0)
+    {
+        const std::array ratios { 1.0, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156, 3.501 };
+        std::array<double, 8> phases {};
+        add ([&] (double t) {
+            const double now = pitch * (1 + bend * std::exp (-t / 0.018));
+            double sum = 0, loud = 1;
+            for (size_t i = 0; i < ratios.size(); ++i)
+            {
+                phases[i] += tau * now * ratios[i] / sampleRate;
+                sum += loud * std::sin (phases[i]) * std::exp (-t / decay * (0.4 + 0.6 * ratios[i]));
+                loud *= bright;
+            }
+            return level * sum;
+        });
+    }
+
+    /// Small bells: tones far from each other, two of them so near that they beat.
+    void bells (double pitch, double decay, double level)
+    {
+        const std::array<std::array<double, 3>, 5> tones { { { 1, 1, 1 }, { 1.012, 0.7, 1 }, { 1.78, 0.6, 0.6 }, { 2.69, 0.45, 0.4 }, { 3.52, 0.25, 0.3 } } };
+        add ([&] (double t) {
+            double sum = 0;
+            for (auto& [ratio, loud, longer] : tones)
+                sum += loud * std::sin (tau * pitch * ratio * t) * std::exp (-t / (decay * longer));
+            return level * sum;
+        });
+    }
+
+    /// The gut strings behind the skin of a frame drum buzz as it moves.
+    void buzz (double level, int seed)
+    {
+        DrumBuilder strings (sampleRate, (double) out.size() / sampleRate, seed);
+        strings.noise (1200, 7000, 1, 1);
+        for (size_t i = 0; i < out.size(); ++i)
+            out[i] += (float) (level * std::abs (out[i]) * strings.out[i]);
+    }
+
     DrumSound finish (double peak, double pan = 0, int choke = 0)
     {
         float highest = 1e-6f;
@@ -276,8 +317,104 @@ std::map<int, DrumSound> buildDrums (double rate, bool deep)
     return kit;
 }
 
+/// Darbuka, bendir, davul and what goes with them. Where General MIDI has a
+/// drum that does the same in the music, it is on that key: the low stroke
+/// (düm) of the darbuka is where the kick is, the high one (tek) where the
+/// snare is.
+std::map<int, DrumSound> buildHandDrums (double rate)
+{
+    std::map<int, DrumSound> kit;
+    const auto make = [rate] (double seconds, int seed) { return DrumBuilder (rate, seconds, seed); };
+    {
+        auto d = make (0.9, 36); // darbuka: düm
+        d.skin (92, 0.26, 1, 0.22, 0.45);
+        d.noise (250, 1800, 0.01, 0.5);
+        kit[36] = d.finish (0.95);
+    }
+    for (int note : { 38, 40, 37 }) // tek, a tek that rings, and ke, the softer one of the other hand
+    {
+        auto d = make (0.5, note);
+        d.skin (note == 37 ? 392 : 415, note == 38 ? 0.075 : note == 40 ? 0.15 : 0.05, 1, note == 37 ? 0.6 : 0.8);
+        d.noise (2500, 12000, 0.012, note == 37 ? 1.1 : 1.7);
+        kit[note] = d.finish (note == 37 ? 0.5 : 0.75, 0.05);
+    }
+    {
+        auto d = make (0.3, 39); // a slap
+        d.skin (235, 0.03, 0.8, 0.85);
+        d.noise (900, 7000, 0.022, 2.4);
+        kit[39] = d.finish (0.8, 0.05);
+    }
+    for (int note : { 41, 43 }) // bendir: düm and tek
+    {
+        auto d = make (note == 41 ? 1.8 : 0.7, note);
+        d.skin (note == 41 ? 76 : 228, note == 41 ? 0.5 : 0.13, 1, note == 41 ? 0.35 : 0.72, note == 41 ? 0.2 : 0);
+        d.buzz (note == 41 ? 2.2 : 1.6, note + 100);
+        d.noise (note == 41 ? 300 : 1500, note == 41 ? 2500 : 8000, 0.01, 0.4);
+        kit[note] = d.finish (note == 41 ? 0.85 : 0.6, -0.3);
+    }
+    for (int note : { 45, 47 }) // davul: the beater and the thin stick
+    {
+        auto d = make (note == 45 ? 1.8 : 0.4, note);
+        d.skin (note == 45 ? 61 : 305, note == 45 ? 0.45 : 0.06, 1, note == 45 ? 0.3 : 0.82, note == 45 ? 0.4 : 0);
+        d.noise (note == 45 ? 300 : 2000, note == 45 ? 2600 : 9000, 0.013, note == 45 ? 0.6 : 1.4);
+        kit[note] = d.finish (note == 45 ? 0.95 : 0.6, 0.25);
+    }
+    for (int note : { 42, 46 }) // finger cymbals, which end each other
+    {
+        auto d = make (note == 46 ? 3.5 : 0.25, note);
+        d.bells (2950, note == 46 ? 0.7 : 0.03, 1);
+        d.noise (5000, 15000, 0.006, 0.8);
+        kit[note] = d.finish (0.35, 0.35, 1);
+    }
+    for (int note : { 54, 53 }) // tambourine: shaken and hit
+    {
+        auto d = make (0.5, note);
+        d.metal (520, 6500, note == 54 ? 0.06 : 0.09, 0.7);
+        d.noise (6000, 15000, note == 54 ? 0.07 : 0.05, 0.7, note == 54 ? 0.006 : 0.0005);
+        if (note == 53)
+            d.skin (310, 0.07, 0.6, 0.6);
+        kit[note] = d.finish (note == 54 ? 0.4 : 0.55, -0.2);
+    }
+    const std::vector<std::array<double, 4>> others { { 60, 405, 0.08, -0.35 }, { 61, 300, 0.1, -0.25 }, { 62, 232, 0.035, 0.3 }, { 63, 222, 0.2, 0.3 }, { 64, 162, 0.26, 0.45 } };
+    for (auto& [note, pitch, decay, pan] : others) // bongos and congas
+    {
+        auto d = make (decay * 5, (int) note);
+        d.skin (pitch, decay, 1, 0.3, 0.08);
+        d.noise (1500, 7000, 0.006, 0.7);
+        kit[(int) note] = d.finish (note == 62 ? 0.5 : 0.65, pan);
+    }
+    for (int note : { 76, 77 }) // wooden spoons
+    {
+        auto d = make (0.15, note);
+        const double pitch = note == 76 ? 2300 : 1720;
+        d.sweep (pitch, pitch * 0.98, 0.01, 0.013, 1);
+        d.sweep (pitch * 1.71, pitch * 1.68, 0.01, 0.007, 0.6);
+        d.noise (1500, 9000, 0.004, 0.8);
+        kit[note] = d.finish (0.45, note == 76 ? -0.4 : -0.3);
+    }
+    auto plain = buildDrums (rate, false);
+    for (int note : { 49, 56, 70, 75 }) // a cymbal, a cowbell, maracas and claves
+        kit[note] = std::move (plain[note]);
+    return kit;
+}
+
 /// The drums that have a level together.
 enum DrumGroup { kick, snare, hats, toms, cymbals, others, drumGroups };
+
+/// In the kit above: the darbuka, the bendir, the davul, what rings, bongos
+/// and congas, and the rest.
+DrumGroup handDrumGroup (int note)
+{
+    switch (note)
+    {
+        case 36: case 37: case 38: case 39: case 40: return DrumGroup (0);
+        case 41: case 43: return DrumGroup (1);
+        case 45: case 47: return DrumGroup (2);
+        case 42: case 46: case 49: case 53: case 54: return DrumGroup (3);
+        case 60: case 61: case 62: case 63: case 64: return DrumGroup (4);
+        default: return DrumGroup (5);
+    }
+}
 
 DrumGroup drumGroup (int note)
 {
@@ -315,7 +452,15 @@ struct DrumPlugin final : EffectPlugin
             { "length", "Length", 0.1, 1, 1, Scale::even, percent },
             { "room", "Room", 0, 1, 0, Scale::even, percent },
         };
-        return list;
+        static const auto hands = [] {
+            const std::array<std::pair<const char*, const char*>, drumGroups> groups { { { "darbuka", "Darbuka" }, { "bendir", "Bendir" }, { "davul", "Davul" },
+                                                                                          { "bells", "Bells & Tambourine" }, { "congas", "Bongos & Congas" }, { "others", "Percussion" } } };
+            auto all = list;
+            for (size_t i = 0; i < groups.size(); ++i)
+                std::tie (all[i].id, all[i].name) = groups[i];
+            return all;
+        }();
+        return isHandDrums() ? hands : list;
     }
 
     ~DrumPlugin() override { notifyListenersOfDeletion(); }
@@ -337,7 +482,7 @@ struct DrumPlugin final : EffectPlugin
     {
         if (kit.empty() || builtFor != info.sampleRate)
         {
-            kit = buildDrums (info.sampleRate, state["kit"].toString() == "deep");
+            kit = isHandDrums() ? buildHandDrums (info.sampleRate) : buildDrums (info.sampleRate, state["kit"].toString() == "deep");
             builtFor = info.sampleRate;
         }
         voices = {};
@@ -392,6 +537,8 @@ struct DrumPlugin final : EffectPlugin
     }
 
 private:
+    bool isHandDrums() const { return state["kit"].toString() == "hands"; }
+
     float level (int group) const
     {
         const double db = value (group, parameters[(size_t) group]->getCurrentValue());
@@ -422,7 +569,7 @@ private:
             if (free->sound != nullptr && (voice.sound == nullptr || voice.position > free->position))
                 free = &voice;
         }
-        *free = { &found->second, 0, delay, -1, velocity * velocity * 0.7f, drumGroup (note) };
+        *free = { &found->second, 0, delay, -1, velocity * velocity * 0.7f, isHandDrums() ? handDrumGroup (note) : drumGroup (note) };
     }
 
     /// With the level of its group, which goes from one to the other.
@@ -616,7 +763,7 @@ struct ProgramPlugin final : te::Plugin
 const std::vector<BuiltInInstrument>& builtInInstruments()
 {
     static const auto list = [] {
-        std::vector<BuiltInInstrument> all { { "Gumusay:drums", "Drum Kit" }, { "Gumusay:deep-drums", "Electronic Drums" } };
+        std::vector<BuiltInInstrument> all { { "Gumusay:drums", "Drum Kit" }, { "Gumusay:deep-drums", "Electronic Drums" }, { "Gumusay:hand-drums", "Hand Drums" } };
         for (auto& sound : sounds())
             all.push_back ({ std::string ("Gumusay:") + sound.id, sound.name });
         return all;
@@ -639,10 +786,10 @@ ValueTree createProgram (int channel, int program)
 ValueTree createInstrument (const std::string& id)
 {
     ValueTree tree (te::IDs::PLUGIN);
-    if (id == "Gumusay:drums" || id == "Gumusay:deep-drums")
+    if (id == "Gumusay:drums" || id == "Gumusay:deep-drums" || id == "Gumusay:hand-drums")
     {
         tree.setProperty (te::IDs::type, DrumPlugin::xmlTypeName, nullptr);
-        tree.setProperty ("kit", id == "Gumusay:drums" ? "natural" : "deep", nullptr);
+        tree.setProperty ("kit", id == "Gumusay:drums" ? "natural" : id == "Gumusay:deep-drums" ? "deep" : "hands", nullptr);
         return tree;
     }
     for (auto& sound : sounds())

@@ -155,6 +155,8 @@ public struct BeatGrid: Equatable, Sendable {
 public enum Drum {
     /// From the top of the grid to its bottom.
     private static let usual = [49, 51, 46, 42, 50, 47, 43, 39, 37, 38, 36]
+    /// Of the hand drums; those that a rhythm needs first come first.
+    private static let hands = [39, 37, 38, 36, 43, 41, 47, 45, 54, 42, 46, 76, 77, 53, 40, 60, 61, 62, 63, 64, 70, 75, 56, 49]
 
     public struct Row: Equatable, Identifiable, Sendable {
         public let pitch: Int
@@ -172,8 +174,31 @@ public enum Drum {
                 + used.subtracting(keys).sorted().map { Row(pitch: $0, name: Note.name(of: $0)) }
         }
         guard instrument.isDrums else { return nil }
+        if instrument.plugin == "Gumusay:hand-drums" {
+            return (hands + used.subtracting(hands).sorted()).map { Row(pitch: $0, name: handDrum($0) ?? name(of: $0) ?? Note.name(of: $0)) }
+        }
         let others = used.subtracting(usual).sorted(by: >)
         return (others + usual).map { Row(pitch: $0, name: name(of: $0) ?? Note.name(of: $0)) }
+    }
+
+    /// What the hand drums have instead of the drum of General MIDI.
+    private static func handDrum(_ pitch: Int) -> String? {
+        switch pitch {
+        case 36: L("Darbuka: düm")
+        case 37: L("Darbuka: ke")
+        case 38: L("Darbuka: tek")
+        case 39: L("Darbuka: şak")
+        case 40: L("Darbuka: uzun tek")
+        case 41: L("Bendir: düm")
+        case 43: L("Bendir: tek")
+        case 45: L("Asma davul: düm")
+        case 47: L("Asma davul: çubuk")
+        case 42: L("Kapalı parmak zili")
+        case 46: L("Parmak zili")
+        case 53: L("Tef: vuruş")
+        case 54: L("Tef: şıngırtı")
+        default: nil
+        }
     }
 
     public static func name(of pitch: Int) -> String? {
@@ -210,6 +235,8 @@ public enum Drum {
         case 69: L("Kabasa")
         case 70: L("Marakas")
         case 75: L("Klaves")
+        case 76: L("İnce kaşık")
+        case 77: L("Kalın kaşık")
         default: nil
         }
     }

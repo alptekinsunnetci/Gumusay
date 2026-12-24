@@ -29,6 +29,7 @@ public struct Plugin: Hashable, Sendable {
         switch identifier {
         case "Gumusay:drums": L("Davul seti")
         case "Gumusay:deep-drums": L("Elektronik davul")
+        case "Gumusay:hand-drums": L("El davulları (darbuka, bendir…)")
         case "Gumusay:electric-piano": L("Elektrikli piyano")
         case "Gumusay:organ": L("Org")
         case "Gumusay:bells": L("Çanlar")

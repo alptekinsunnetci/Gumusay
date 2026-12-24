@@ -14,7 +14,12 @@ public struct Rhythm: Equatable, Identifiable, Sendable {
     public let step: BeatGrid.Step
     public let swing: Double
     /// Which of our kits suits it.
-    public let electronic: Bool
+    public let kit: Kit
+    public enum Kit: String, Sendable {
+        case drums, electronic = "deep-drums", hands = "hand-drums"
+        public var plugin: String { "Gumusay:" + rawValue }
+    }
+
     /// These follow each other; each has a line for every key.
     let bars: [[Int: String]]
     /// Every fourth bar, if the rhythm has one. A cymbal comes after it.
@@ -56,13 +61,16 @@ public struct Rhythm: Equatable, Identifiable, Sendable {
     private func isFill(_ bar: Int) -> Bool { fill != nil && bar % 4 == 3 }
 
     private init(_ id: String, _ name: String, in signature: (beats: Int, unit: Int) = (4, 4), step: BeatGrid.Step = .sixteenth, swing: Double = 0.5,
-                 electronic: Bool = false, _ bars: [[Int: String]], fill: [Int: String]? = nil) {
+                 kit: Kit = .drums, _ bars: [[Int: String]], fill: [Int: String]? = nil) {
         (self.id, self.name, self.beats, self.unit, self.step, self.swing) = (id, name, signature.beats, signature.unit, step, swing)
-        (self.electronic, self.bars, self.fill) = (electronic, bars, fill)
+        (self.kit, self.bars, self.fill) = (kit, bars, fill)
     }
 
     // The keys of General MIDI.
-    private static let kick = 36, rim = 37, snare = 38, clap = 39, floor = 43, closed = 42, foot = 44, open = 46, middle = 47, high = 50, ride = 51, shaker = 70
+    private static let kick = 36, rim = 37, snare = 38, clap = 39, floor = 43, closed = 42, foot = 44, open = 46, middle = 47, high = 50, ride = 51
+    // On the hand drums düm, ke and tek are where a kit has the kick, the rim
+    // and the snare, so that either can play a usul.
+    private static let dum = 36, ke = 37, tek = 38, bendir = 41, bell = 42, tambourine = 54
 
     private static let rockFill = [
         kick: "X.....x.X.......", snare: "....X...xxxx....", closed: "X.x.X.x.........", high: "............xx..", floor: "..............XX",
@@ -88,18 +96,18 @@ public struct Rhythm: Equatable, Identifiable, Sendable {
         Rhythm("disco", L("Disko"), [
             [kick: "X...X...X...X...", snare: "....X.......X...", closed: "x...x...x...x...", open: "..x...x...x...x."],
         ], fill: [kick: "X...X...X...X...", snare: "....X.....xxXxXx", closed: "x...x...x.......", open: "..x...x........."]),
-        Rhythm("house", L("House"), electronic: true, [
+        Rhythm("house", L("House"), kit: .electronic, [
             [kick: "X...X...X...X...", clap: "....X.......X...", closed: "oo.ooo.ooo.ooo.o", open: "..x...x...x...x."],
         ]),
         Rhythm("hip-hop", L("Hip-hop"), swing: 0.58, [
             [kick: "X......x..X.....", snare: "....X.......X...", closed: "x.x.x.x.x.x.x.x."],
             [kick: "X.x....x..X..x..", snare: "....X.......X...", closed: "x.x.x.x.x.x.x.x."],
         ]),
-        Rhythm("trap", L("Trap"), step: .thirtySecond, electronic: true, [
+        Rhythm("trap", L("Trap"), step: .thirtySecond, kit: .electronic, [
             [kick: "X.............x.....x...........", clap: "................X...............", closed: "x...x...x...x...x...x...xxxxx.x."],
             [kick: "X.....x.............x.......x...", clap: "................X...............", closed: "x...x...x.xxx...x...x...x...xxxx"],
         ]),
-        Rhythm("lofi", L("Lo-fi"), swing: 0.62, electronic: true, [
+        Rhythm("lofi", L("Lo-fi"), swing: 0.62, kit: .electronic, [
             [kick: "X......o..x.....", snare: "....x.......x..o", closed: "x.o.x.o.x.o.x.o."],
             [kick: "X.....x...x.....", snare: "....x.......x...", closed: "x.o.x.o.x.o.x...", open: "..............o."],
         ]),
@@ -116,9 +124,20 @@ public struct Rhythm: Equatable, Identifiable, Sendable {
         Rhythm("shuffle", L("Blues (shuffle)"), step: .eighthTriplet, [
             [kick: "X....xX.....", snare: "...X.....X..", closed: "x.xx.xx.xx.x"],
         ], fill: [kick: "X....xX.....", snare: "...X..xxxX..", closed: "x.xx.x......", floor: "..........xX"]),
-        Rhythm("duyek", L("Düyek"), [
+        // The usuls of Turkish music and two rhythms of its neighbours, with
+        // the strokes in the gaps that a darbuka player adds.
+        Rhythm("duyek", L("Düyek"), kit: .hands, [
             // Düm tek, tek düm, tek.
-            [kick: "X.......X.......", floor: "x.......x.......", rim: "..X...X.....X...", shaker: "x.o.x.o.x.o.x.o."],
+            [dum: "X.......X.......", tek: "..X...X.....X...", ke: "....o.o...o...oo", bendir: "x.......x.......", tambourine: "x.o.x.o.x.o.x.o."],
+            [dum: "X.......X.......", tek: "..X...X.....X.o.", ke: "....ooo...oo...o", bendir: "x.......x.......", tambourine: "x.o.x.o.x.o.x.o."],
+        ]),
+        Rhythm("sofyan", L("Sofyan"), kit: .hands, [
+            // Düm, te ke.
+            [dum: "X...............", tek: "........X...o...", ke: "......o.....X.o.", bendir: "x...............", tambourine: "x...o...x...o..."],
+        ]),
+        Rhythm("beledi", L("Beledi"), kit: .hands, [
+            // Düm düm, tek düm, tek.
+            [dum: "X.X.....X.......", tek: "......X.....X...", ke: "....oo....oo..oo", bendir: "x.x.....x.......", bell: "x.......x......."],
         ]),
         Rhythm("waltz", L("Vals"), in: (3, 4), [
             [kick: "X...........", snare: "....x...x...", closed: "x...x...x..."],
@@ -128,17 +147,29 @@ public struct Rhythm: Equatable, Identifiable, Sendable {
             [kick: "X.........o.", snare: "......X.....", closed: "x.o.o.x.o.o."],
             [kick: "X...o.....x.", snare: "......X.....", closed: "x.o.o.x.o.o."],
         ], fill: [kick: "X...........", snare: "......X.xx..", closed: "x.o.o.......", floor: "..........XX"]),
-        Rhythm("devr-i-hindi", L("Devr-i Hindî"), in: (7, 8), step: .eighth, [
+        Rhythm("semai", L("Semai"), in: (3, 4), kit: .hands, [
+            // Düm tek tek.
+            [dum: "X...........", tek: "....X...X...", ke: "..o...o...oo", bendir: "x...........", tambourine: "x.o.x.o.x.o."],
+        ]),
+        Rhythm("yuruk-semai", L("Yürük Semai"), in: (6, 8), kit: .hands, [
+            // Düm tek tek, düm tek.
+            [dum: "X.....X.....", tek: "..X.X...X...", ke: "..........oo", bendir: "x.....x.....", tambourine: "x.o.o.x.o.o."],
+        ]),
+        Rhythm("turk-aksagi", L("Türk Aksağı"), in: (5, 8), kit: .hands, [
+            // 2 + 3: düm, te ke.
+            [dum: "X.........", tek: "....X.....", ke: "..o...o.X.", bendir: "x.........", tambourine: "x.o.x.o.o."],
+        ]),
+        Rhythm("devr-i-hindi", L("Devr-i Hindî"), in: (7, 8), kit: .hands, [
             // 3 + 2 + 2: düm tek tek, düm, tek.
-            [kick: "X..X...", floor: "x..x...", rim: ".xx..X.", shaker: "xooxoxo"],
+            [dum: "X.....X.......", tek: "..X.X.....X...", ke: "........o...oo", bendir: "x.....x.......", tambourine: "x.o.o.x.o.x.o."],
         ]),
-        Rhythm("aksak", L("Aksak (roman)"), in: (9, 8), step: .eighth, [
+        Rhythm("aksak", L("Aksak (roman)"), in: (9, 8), kit: .hands, [
             // 2 + 2 + 2 + 3: düm, te ke, düm, tek tek.
-            [kick: "X...X....", floor: "x...x....", rim: "..xx..X.X", shaker: "xoxoxoxoo"],
+            [dum: "X.......X.........", tek: "....X.......X...X.", ke: "..o...X...oo..oo..", bendir: "x.......x.........", bell: "x...x...x...x...x."],
         ]),
-        Rhythm("aksak-semai", L("Aksak Semai"), in: (10, 8), step: .eighth, [
+        Rhythm("aksak-semai", L("Aksak Semai"), in: (10, 8), kit: .hands, [
             // 3 + 2 + 2 + 3: düm te, ke, düm, tek tek.
-            [kick: "X....X....", floor: "x....x....", rim: "..xx...X.X", shaker: "xooxoxoxoo"],
+            [dum: "X.........X.........", tek: "....X.........X...X.", ke: "......X.o...o...oo..", bendir: "x.........x.........", tambourine: "x.o.o.x.o.x.o.x.o.o."],
         ]),
     ] }
 }

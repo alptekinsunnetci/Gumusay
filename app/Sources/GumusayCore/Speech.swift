@@ -60,11 +60,17 @@ public struct VoiceLevels: Equatable, Sendable {
 
     /// The levels of a file with two channels that is read in blocks.
     public struct Listener {
-        private let count: Int
+        private let rate: Double
+        /// A hundredth of a second is no whole number of samples at 22050 Hz,
+        /// so the blocks are not all as long: or they would drift away.
+        private var begins = 0, ends: Int
         private var left: Float = 0, right: Float = 0, heard = 0
         public private(set) var levels: [Float] = []
 
-        public init(rate: Double) { count = max(1, Int((rate * VoiceLevels.step).rounded())) }
+        public init(rate: Double) {
+            self.rate = max(1000, rate)
+            ends = Int((self.rate * VoiceLevels.step).rounded())
+        }
 
         public mutating func add(_ samples: UnsafeBufferPointer<Float>) {
             var index = 0
@@ -73,9 +79,11 @@ public struct VoiceLevels: Equatable, Sendable {
                 right += samples[index + 1] * samples[index + 1]
                 heard += 1
                 index += 2
-                if heard == count {
-                    levels.append(10 * log10(max(max(left, right) / Float(count), 1e-12)))
-                    (left, right, heard) = (0, 0, 0)
+                if heard == ends {
+                    levels.append(10 * log10(max(max(left, right) / Float(ends - begins), 1e-12)))
+                    (left, right) = (0, 0)
+                    begins = ends
+                    ends = Int((Double(levels.count + 1) * rate * VoiceLevels.step).rounded())
                 }
             }
         }

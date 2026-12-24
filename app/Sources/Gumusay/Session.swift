@@ -152,7 +152,11 @@ final class Session: ObservableObject {
     @Published var showsScore = false
     @Published var showsVideo = false
     private(set) var videoTask: Task<Void, Never>?
-    @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
+    @Published var selectedNotes: Set<UUID> = [] { didSet {
+        if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] }
+        // Or ⌫ would cut the words and not the notes.
+        if !selectedNotes.isEmpty, chosenWords != nil { chosenWords = nil }
+    } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
     @Published private(set) var listening: String?

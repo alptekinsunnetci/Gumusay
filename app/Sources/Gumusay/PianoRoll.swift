@@ -580,7 +580,7 @@ final class PianoRollView: NSView {
 
     override func keyDown(with event: NSEvent) {
         guard !selected.isEmpty, let key = event.specialKey else {
-            if event.keyCode == 53 { session.edit(nil) } else { super.keyDown(with: event) }
+            if event.keyCode == 53 { session.escape() } else { super.keyDown(with: event) }
             return
         }
         let octave = event.modifierFlags.contains(.shift) ? 12 : 1

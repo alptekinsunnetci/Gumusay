@@ -30,6 +30,7 @@ import GumusayEngine
 ///                              to the grid, or moves them there
 ///   --noise[=now]              asks how much quieter the noise of the first
 ///                              clip is to be, or makes it 15 dB quieter
+///   --bounce                   turns the first track into audio
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there

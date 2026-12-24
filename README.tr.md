@@ -117,6 +117,8 @@ Gümüşay yedi efektle gelir: eğrisi sürüklenen bir ekolayzer, kompresör, g
 
 **Kanal > Kanalları dengele…** (⌥⌘L) ilk miksi yapar. Gümüşay duyduğunuz her kanalı dinler; vokali, davulu, bası ve eşliği adından, enstrümanından ve sesinden ayırt eder, faderleri nereye koyacağını gösterir. Bir kanalın ne çaldığını düzeltirseniz düzeyler ona uyar. İsterseniz eşlik kanalları sağa ve sola yayılır. Davul kanalları kendi aralarındaki dengeyi korur, düzey otomasyonu olan kanallar olduğu gibi kalır. Bu bir başlangıçtır; ⌘Z eski miksi geri getirir.
 
+**Kanal > Efektleriyle sese çevir** (⇧⌘B) seçili klibin kanalını, enstrümanı ve efektleriyle birlikte tek bir ses kaydına çevirir. Kayıt hemen altta kendi kanalında, aynı fader, yön ve gönderilerle durur; ilk kanal susturulur, şarkı aynı duyulur. Sonra onu kesebilir, ilk kanalın sesini açıp geri dönebilir veya projeyi eklentileriniz olmayan birine verebilirsiniz.
+
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
 ## Ne yapacağını söyleme
@@ -198,6 +200,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.29 | Kendi sesinizden ikinci sesler | Yayımlandı |
 | 0.30 | Asistan perdeyi ve zamanlamayı düzeltir, ikinci ses ekler | Yayımlandı |
 | 0.31 | Kayıtlarda daha az gürültü | Yayımlandı |
+| 0.32 | Kanalı efektleriyle sese çevirme | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

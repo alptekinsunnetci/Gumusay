@@ -251,6 +251,9 @@ private struct TrackHeader: View {
                     .disabled(splitter.work != nil || track.clips.isEmpty)
                 Divider()
             }
+            Button(L("Efektleriyle sese çevir")) { session.bounce(track.id) }
+                .disabled(track.clips.isEmpty || session.tuning != nil || session.isRecording)
+            Divider()
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
         }
     }

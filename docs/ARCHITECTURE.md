@@ -198,6 +198,8 @@ The engine mixes the project into a WAV file in floating point, so nothing is cu
 
 For a file of each track, the engine mixes the project once for every track that is heard, with `Project.alone`: the others are muted, and the master lets everything through. `scripts/check-tracks.py` adds the files up and compares them with the song.
 
+A track is turned into audio in the same way, but as loud as it comes to its fader (`Project.soundOnly`), and `Project.bounce` gives the new track the fader, the pan, the sends and their automation. `scripts/check-same.py` compares the song before and after.
+
 The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bursts of noise and a mix, at 22 to 96 kHz.
 
 ### DAWproject

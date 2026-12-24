@@ -672,3 +672,8 @@
 "“%@” gürültüden arındırılıyor…" = "Taking the noise out of “%@”…";
 "“%@” içinde sürekli bir gürültü duyulmadı." = "No constant noise was heard in “%@”.";
 "“%@” içindeki gürültü azalsın mı?" = "Reduce the noise in “%@”?";
+"%@ (ses)" = "%@ (audio)";
+"Efektleriyle sese çevir" = "Bounce to Audio";
+"“%@” kanalında ses duyulmadı." = "Nothing was heard on “%@”.";
+"“%@” sese çevriliyor…" = "Turning “%@” into audio…";
+"“%@” sese çevrilemedi." = "“%@” could not be turned into audio.";

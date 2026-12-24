@@ -95,6 +95,8 @@ private struct ProjectCommands: Commands {
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
             Button(L("Kanalları dengele…")) { Task { await session.balanceTracks() } }.keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
+            Button(L("Efektleriyle sese çevir")) { if let track = session.trackInHand { session.bounce(track) } }.keyboardShortcut("b", modifiers: [.command, .shift])
+                .disabled(session.trackInHand == nil || session.tuning != nil || session.isRecording)
             Divider()
             Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.keyboardShortcut("j")
                 .disabled(splitter.work != nil || session.isRecording)
@@ -250,6 +252,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let option = arguments.first(where: { $0.hasPrefix("--noise") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askNoise(for: song.id, asking: option != "--noise=now")
             }
+            if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }

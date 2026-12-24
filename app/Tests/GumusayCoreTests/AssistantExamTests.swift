@@ -390,7 +390,7 @@ final class AssistantExamTests: XCTestCase {
             loop the hook at half speed | {"do":"loop_section","section":"Hook"},{"do":"practice","percent":50}
             """#),
         Exam(name: "Turkish mix, new", project: band(bpm: 110, bars: 40, [AssistantTests.track("Kerem", -3), AssistantTests.track("Bas Gitar", -5), AssistantTests.track("Keman", -8, pan: 0.5)],
-            [("Synth", "GM:81"), ("Ritim", "Gumusay:drums"), ("Klavye", "Gumusay:electric-piano")], [("Giriş", 1), ("Kıta 1", 5), ("Nakarat", 13), ("Kıta 2", 21), ("Final", 33)], key: Key(note: 0, minor: false)), selected: 5, requests: #"""
+            [("Synth", "GM:81"), ("Ritim", "Gumusay:drums"), ("Klavye", "Gumusay:electric-piano")], [("Giriş", 1), ("Kıta 1", 5), ("Nakarat", 13), ("Kıta 2", 21), ("Final", 33)], key: Key(note: 5, minor: false)), selected: 5, requests: #"""
             parça benim sesime alçak kalıyor, iki yarım ses yükselt | {"do":"transpose","tracks":["Master"],"semitones":2}
             bunu La minörden söyleyelim | {"do":"change_key","key":"A minor"}
             klavyeyi bir oktav indir | {"do":"transpose","tracks":["Klavye"],"semitones":-12}

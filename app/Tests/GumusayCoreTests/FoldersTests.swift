@@ -183,4 +183,15 @@ final class FoldersTests: XCTestCase {
         XCTAssertEqual(read.tracks[1].volume, -6, accuracy: 0.01)
         XCTAssertEqual(read.buses.count, 0)
     }
+
+    func testNothingGoesIntoAClosedFolder() throws {
+        var project = Project()
+        for name in ["A", "B", "C", "D"] { project.addTrack(name: name, file: project.addFile("/\(name).wav", length: 4)) }
+        let ids = project.tracks.map(\.id), clip = project.tracks[0].clips[0].id
+        let folder = try XCTUnwrap(project.addFolder(named: "F", of: [ids[1], ids[2]]))
+        XCTAssertEqual(project.possibleMove(of: [clip], by: 0, tracks: 2).tracks, 2)
+        project.update(folder: folder) { $0.isClosed = true }
+        XCTAssertEqual(project.possibleMove(of: [clip], by: 0, tracks: 2).tracks, 0)
+        XCTAssertEqual(project.possibleMove(of: [clip], by: 0, tracks: 3).tracks, 3)
+    }
 }

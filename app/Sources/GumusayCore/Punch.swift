@@ -43,6 +43,6 @@ extension Project {
             splitClips([old.id], at: filled.lowerBound)
             splitClips(Set(tracks[row].clips.filter { $0.start < filled.upperBound }.map(\.id)), at: filled.upperBound)
         }
-        return addTakes([Recorded(recorded, until: end)], on: track, loop: filled)
+        return addTakes([Recorded(recorded, until: end)], on: track, loop: filled, once: true)
     }
 }

@@ -153,7 +153,13 @@ final class Session: ObservableObject {
     @Published var showsScore = false
     @Published var showsVideo = false
     var videoTask: Task<Void, Never>?
-    @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
+    /// Reads the sound of a film for this project.
+    var filmTask: Task<Void, Never>?
+    @Published var selectedNotes: Set<UUID> = [] { didSet {
+        if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] }
+        // Or ⌫ would cut the words and not the notes.
+        if !selectedNotes.isEmpty, chosenWords != nil { chosenWords = nil }
+    } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
     @Published private(set) var listening: String?
@@ -309,7 +315,7 @@ final class Session: ObservableObject {
             }
             // What comes a little late is still on its way through the device.
             if let recordedPart, position > recordedPart.part.end + 0.3 { stop() }
-        } else if playing, !loops, position > project.length + 1 { // a second for echoes to fade
+        } else if playing, !loops, position > project.end + 1 { // a second for echoes to fade
             stop()
         }
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
@@ -395,7 +401,8 @@ final class Session: ObservableObject {
         }
         stretcher.prepare(played(new))
         playStretched()
-        armed.formIntersection(new.tracks.map(\.id))
+        // Going back can freeze a track again that was to be recorded.
+        armed.formIntersection(new.tracks.filter { $0.frozen == nil }.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
         for file in new.usedSounds where waveforms[file.id] == nil { loadWaveform(of: file) }
@@ -1453,8 +1460,8 @@ final class Session: ObservableObject {
             stop()
         } else if engine.device(.output) == nil {
             errorMessage = L("Ses çıkışı bulunamadı.")
-        } else if project.length > 0 || loops {
-            if engine.position >= project.length, !loops { engine.position = 0 }
+        } else if project.end > 0 || loops {
+            if engine.position >= project.end, !loops { engine.position = 0 }
             engine.play()
         }
     }
@@ -1629,7 +1636,12 @@ final class Session: ObservableObject {
             guard !isRecording else { return }
         }
         comparison?.isHeard = false
-        if recordsInside, let part = project.loop, part.isValid {
+        if recordsInside {
+            // Without one, everything would be recorded, over the clips.
+            if project.loop == nil { toggleLoop() }
+            guard project.loop?.isValid ?? false else { return NSSound.beep() }
+        }
+        if recordsInside, let part = project.loop {
             if engine.isPlaying { engine.stop() }
             (recordedLoop, recordedPart) = (nil, (part, armed))
             playStretched()
@@ -1733,6 +1745,7 @@ final class Session: ObservableObject {
         StemSplitter.shared.cancel()
         comparison?.isHeard = false
         listeningTask?.cancel()
+        filmTask?.cancel()
         (listening, heard) = (nil, nil)
         stop()
         seek(0)
@@ -1843,7 +1856,11 @@ final class Session: ObservableObject {
         Task {
             do {
                 try await finishStretching()
-                let project = stretcher.baked(project), presets = engine.presets(of: project)
+                let project = stretcher.baked(project), hasFrozen = project.tracks.contains { $0.frozen != nil }
+                // Those of frozen tracks are not in the engine otherwise.
+                if hasFrozen { engine.apply(project) }
+                let presets = engine.presets(of: project)
+                if hasFrozen { playStretched() }
                 try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, presets: presets, to: file) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } catch {

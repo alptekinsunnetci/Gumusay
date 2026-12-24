@@ -38,6 +38,43 @@ final class AssistantTests: XCTestCase {
 
     // MARK: What it answers
 
+    /// The examples must be right themselves: every one is understood in a
+    /// project that has the names in it.
+    func testExamplesCanBeDone() throws {
+        for example in AssistantExamples.all {
+            let answers = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(example.answer.utf8)) as? [[String: Any]], example.request)
+            func names(_ keys: [String]) -> [String] {
+                Array(Set(answers.flatMap { answer in keys.flatMap { answer[$0] as? [String] ?? (answer[$0] as? String).map { [$0] } ?? [] } })).filter { $0 != "Master" }.sorted()
+            }
+            func says(_ action: String) -> Bool { answers.contains { $0["do"] as? String == action } }
+            let effects = says("remove_effect") ? names(["effect"]) : [], sections = ["First"] + names(["section"]) + ["Last"]
+            var project = Self.project(bpm: 100, bars: 8 * sections.count, (["Another"] + names(["tracks", "track", "under", "all_except"])).map { name in
+                var track = Self.track(name)
+                track.effects = effects.map { Project.Effect(plugin: "Gumusay:" + $0, name: $0) }
+                return track
+            }, sections.enumerated().map { ($1, 1 + 8 * $0) }, all: true)
+            if says("play_notes") {
+                for row in project.tracks.indices {
+                    project.tracks[row].instrument = Project.Effect(plugin: "Gumusay:piano", name: "Piano")
+                    let clip = try XCTUnwrap(project.addClip(on: project.tracks[row].id, start: 0, length: 4))
+                    project.setNotes([Note(start: 0.1, length: 1, pitch: 50, velocity: 80)], of: clip)
+                }
+            }
+            let plan = Assistant.plan(example.answer, for: project)
+            XCTAssertEqual(plan.commands.count, says("none") ? 0 : answers.count, example.request)
+            if !says("none") { XCTAssertEqual(plan.problems, [], example.request) }
+        }
+    }
+
+    func testExamplesAreLikeTheRequest() {
+        XCTAssertEqual(AssistantExamples.like("davulları biraz kısar mısın").first?.answer.contains("quieter"), true)
+        XCTAssertTrue(AssistantExamples.like("Make the CHOIR wider!").first?.answer.contains("width") ?? false)
+        let both = AssistantExamples.like("loop the outro and give me a click").map(\.answer).joined()
+        XCTAssertTrue(both.contains("loop_section") && both.contains("metronome_on"))
+        XCTAssertLessThanOrEqual(AssistantExamples.like("ve ve ve, and and; piyano").count, AssistantExamples.most)
+        XCTAssertEqual(AssistantExamples.like("").count, 0)
+    }
+
     func testSungAndPlayed() {
         XCTAssertEqual(done(#"[{"do":"tune","track":"Vokal"}]"#).plan.commands, [.correctPitch(ids[0])])
         XCTAssertEqual(done(#"[{"do":"add_harmony","track":"Vokal"}]"#).plan.commands, [.addHarmony(ids[0])])

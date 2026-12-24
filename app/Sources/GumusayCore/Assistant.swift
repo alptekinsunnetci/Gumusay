@@ -320,7 +320,9 @@ public enum Assistant {
         // Nothing that is typed can end its part of the text.
         func plain(_ text: String) -> String { text.replacingOccurrences(of: "<|", with: "< |").replacingOccurrences(of: "<think>", with: "").replacingOccurrences(of: "</think>", with: "") }
         let known = examples.map { said("user", turn($0.project, $0.request)) + said("assistant", thought + $0.answer) }.joined()
-        return said("system", rules) + known + said("user", plain(turn(summary(of: project, selected: selected), String(request.prefix(1000))))) + "<|im_start|>assistant\n" + thought
+        let request = String(request.prefix(1000)), similar = AssistantExamples.like(request).map { "\($0.request) -> \($0.answer)" }
+        let hints = similar.isEmpty ? "" : "\n\nWhat such requests mean, in other projects with other names:\n" + similar.joined(separator: "\n")
+        return said("system", rules) + known + said("user", plain(turn(summary(of: project, selected: selected) + hints, request))) + "<|im_start|>assistant\n" + thought
     }
 
     /// What the service reads, for `ServiceJob(question:)`.

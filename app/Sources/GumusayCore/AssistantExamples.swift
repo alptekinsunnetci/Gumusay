@@ -1,0 +1,261 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+
+/// Requests with the right answers. A small model does much better when it sees
+/// how requests like the one at hand are to be understood, but not all of them
+/// fit into what it reads: so it only gets the most similar ones.
+enum AssistantExamples {
+    struct Example {
+        let request, answer: String
+        /// How often each part of three letters is there, and what that is worth.
+        let parts: [String: Double]
+    }
+
+    static let most = 8
+
+    /// The ones to show for a request. Each of its clauses gets its own, so
+    /// that "loop the verse and slow it down" finds both.
+    static func like(_ request: String) -> [Example] {
+        let clauses = clauses(of: request)
+        let lists = clauses.prefix(4).map { clause -> [Example] in
+            let wanted = weighted(parts(of: clause))
+            return all.map { ($0, similarity(wanted, $0.parts)) }.filter { $0.1 > 0.08 }.sorted { $0.1 > $1.1 }.prefix(most).map(\.0)
+        }
+        var found: [Example] = []
+        for place in 0..<most {
+            for list in lists where list.indices.contains(place) && found.count < most && !found.contains(where: { $0.request == list[place].request }) { found.append(list[place]) }
+        }
+        return found
+    }
+
+    /// The whole request first, and then its halves if it has any.
+    private static func clauses(of request: String) -> [String] {
+        var text = request
+        for word in [" ve ", " and ", " sonra ", " then ", ";", "."] { text = text.replacingOccurrences(of: word, with: ",") }
+        let halves = text.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { $0.count > 5 }
+        return halves.count > 1 ? [request] + halves : [request]
+    }
+
+    private static func similarity(_ a: [String: Double], _ b: [String: Double]) -> Double {
+        func length(_ x: [String: Double]) -> Double { x.values.reduce(0) { $0 + $1 * $1 }.squareRoot() }
+        let common = a.reduce(0) { $0 + $1.value * (b[$1.key] ?? 0) }
+        return common == 0 ? 0 : common / (length(a) * length(b))
+    }
+
+    /// Letters without their marks, and " la", "las", "ast", "st " for "last":
+    /// the many endings of Turkish words then matter little.
+    private static func parts(of text: String) -> [String: Double] {
+        let plain = text.lowercased().replacingOccurrences(of: "ı", with: "i").folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US_POSIX"))
+        var parts: [String: Double] = [:]
+        for word in plain.split(whereSeparator: { !$0.isLetter && !$0.isNumber }) {
+            let letters = Array(" \(word.contains(where: \.isNumber) ? "0" : String(word)) ")
+            for start in 0..<max(1, letters.count - 2) { parts[String(letters[start..<min(letters.count, start + 3)]), default: 0] += 1 }
+        }
+        return parts
+    }
+
+    /// What is in many requests says little.
+    private static func weighted(_ parts: [String: Double]) -> [String: Double] {
+        parts.reduce(into: [:]) { $0[$1.key] = $1.value * log(Double(texts.count + 1) / Double((frequencies[$1.key] ?? 0) + 1)) }
+    }
+
+    private static let texts: [(request: String, answer: String)] = lines.split(separator: "\n").map { line in
+        let halves = line.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        return (halves[0], "[\(halves[1])]")
+    }
+
+    private static let frequencies: [String: Int] = texts.reduce(into: [:]) { counts, text in
+        for part in parts(of: text.request).keys { counts[part, default: 0] += 1 }
+    }
+
+    static let all: [Example] = texts.map { Example(request: $0.request, answer: $0.answer, parts: weighted(parts(of: $0.request))) }
+
+    private static let lines = #"""
+        gitarı biraz kıs | {"do":"quieter","tracks":["Gitar"],"db":2}
+        flütü 5 dB azalt | {"do":"quieter","tracks":["Flüt"],"db":5}
+        piyanonun sesi çok yüksek | {"do":"quieter","tracks":["Piyano"],"db":4}
+        zilleri iyice düşür | {"do":"quieter","tracks":["Zil"],"db":8}
+        vokal arkada kalmış, duyulmuyor | {"do":"louder","tracks":["Vokal"],"db":4}
+        solo gitar biraz öne çıksın | {"do":"louder","tracks":["Solo Gitar"],"db":2}
+        bütün davulları biraz yükselt | {"do":"louder","tracks":["Kick","Trampet","Zil"],"db":2}
+        kemanın sesini 3 dB aç | {"do":"louder","tracks":["Keman"],"db":3}
+        davulu -9 dB'ye getir | {"do":"set_volume","tracks":["Davul"],"db":-9}
+        vokalin düzeyi -4 olsun | {"do":"set_volume","tracks":["Vokal"],"db":-4}
+        genel sesi 2 dB kıs | {"do":"quieter","tracks":["Master"],"db":2}
+        vokal dışında hepsini kıs | {"do":"quieter","all_except":["Vokal"],"db":4}
+        the piano is much too loud | {"do":"quieter","tracks":["Piano"],"db":8}
+        bring the flute up a little | {"do":"louder","tracks":["Flute"],"db":2}
+        I can hardly hear the singer | {"do":"louder","tracks":["Vocals"],"db":4}
+        set the drums to -8 dB | {"do":"set_volume","tracks":["Drums"],"db":-8}
+        turn the whole mix down by 2 dB | {"do":"quieter","tracks":["Master"],"db":2}
+        gitarı sola yasla | {"do":"pan","tracks":["Gitar"],"to":-50}
+        zilleri biraz sağa kaydır | {"do":"pan","tracks":["Zil"],"to":30}
+        flütü ortala | {"do":"pan","tracks":["Flüt"],"to":0}
+        put the violin on the far right | {"do":"pan","tracks":["Violin"],"to":100}
+        move the bass to the center | {"do":"pan","tracks":["Bass"],"to":0}
+        flüt daha geniş gelsin | {"do":"add_effect","tracks":["Flüt"],"effect":"width"}
+        geri vokallerin stereosunu aç, iki yana yayılsınlar | {"do":"add_effect","tracks":["Geri Vokal"],"effect":"width"}
+        make the choir wider | {"do":"add_effect","tracks":["Choir"],"effect":"width"}
+        the violins should fill more of the stereo field | {"do":"add_effect","tracks":["Violins"],"effect":"width"}
+        ritim gitar bir amfiden çalınıyormuş gibi olsun | {"do":"add_effect","tracks":["Ritim Gitar"],"effect":"amp"}
+        lead gitara amfi ver | {"do":"add_effect","tracks":["Lead Gitar"],"effect":"amp"}
+        make the bass sound like it goes through an amplifier | {"do":"add_effect","tracks":["Bass"],"effect":"amp"}
+        play the telecaster through a tube amp | {"do":"add_effect","tracks":["Telecaster"],"effect":"amp"}
+        bütün şarkıya limiter ekle, tepeler taşmasın | {"do":"add_effect","tracks":["Master"],"effect":"limiter"}
+        mikse kompresör koy | {"do":"add_effect","tracks":["Master"],"effect":"compressor"}
+        a limiter on the whole mix | {"do":"add_effect","tracks":["Master"],"effect":"limiter"}
+        put an eq on the master | {"do":"add_effect","tracks":["Master"],"effect":"eq"}
+        vokale ekolayzer ve salon sesi ekle | {"do":"add_effect","tracks":["Vokal"],"effect":"eq"},{"do":"add_effect","tracks":["Vokal"],"effect":"reverb"}
+        gitara yankı ver | {"do":"add_effect","tracks":["Gitar"],"effect":"delay"}
+        flüte tremolo koy | {"do":"add_effect","tracks":["Flüt"],"effect":"tremolo"}
+        solo gitara phaser ekle | {"do":"add_effect","tracks":["Solo Gitar"],"effect":"phaser"}
+        bası distortion ile kirlet | {"do":"add_effect","tracks":["Bas"],"effect":"drive"}
+        davulun reverb'ünü kaldır | {"do":"remove_effect","tracks":["Davul"],"effect":"reverb"}
+        vokaldeki yankıyı sil | {"do":"remove_effect","tracks":["Vokal"],"effect":"delay"}
+        add chorus to the electric piano | {"do":"add_effect","tracks":["Electric Piano"],"effect":"chorus"}
+        make the violin wobble with a tremolo | {"do":"add_effect","tracks":["Violin"],"effect":"tremolo"}
+        take the delay off the snare | {"do":"remove_effect","tracks":["Snare"],"effect":"delay"}
+        a gate for the toms | {"do":"add_effect","tracks":["Toms"],"effect":"gate"}
+        gitarı sustur | {"do":"mute","tracks":["Gitar"]}
+        flütün susturmasını kaldır | {"do":"unmute","tracks":["Flüt"]}
+        davul hariç bütün kanalları sustur | {"do":"mute","all_except":["Davul"]}
+        sadece vokal ile piyano duyulsun | {"do":"solo","tracks":["Vokal","Piyano"]}
+        yalnızca bası dinlet | {"do":"solo","tracks":["Bas"]}
+        soloyu kapat, hepsi çalsın | {"do":"unsolo","tracks":["Bas"]}
+        I just want the flute and the piano | {"do":"solo","tracks":["Flute","Piano"]}
+        let me hear nothing but the drums | {"do":"solo","tracks":["Drums"]}
+        silence the tambourine | {"do":"mute","tracks":["Tambourine"]}
+        mute all tracks but the bass | {"do":"mute","all_except":["Bass"]}
+        turn the flute back on | {"do":"unmute","tracks":["Flute"]}
+        flüt kanalını sil | {"do":"delete","tracks":["Flüt"]}
+        delete the tambourine track | {"do":"delete","tracks":["Tambourine"]}
+        flüt kanalının adı Ney olsun | {"do":"rename","track":"Flüt","name":"Ney"}
+        rename the piano to Upright | {"do":"rename","track":"Piano","name":"Upright"}
+        gitar kanalını kopyala | {"do":"duplicate","tracks":["Gitar"]}
+        flütten bir kopya daha çıkar | {"do":"duplicate","tracks":["Flüt"]}
+        make another copy of the violin track | {"do":"duplicate","tracks":["Violin"]}
+        şarkıyı bir yarım ses indir | {"do":"transpose","tracks":["Master"],"semitones":-1}
+        şarkı bana tiz geliyor, bir tam ses aşağıdan olsun | {"do":"transpose","tracks":["Master"],"semitones":-2}
+        sesime göre dört yarım ses pes olsun parça | {"do":"transpose","tracks":["Master"],"semitones":-4}
+        bütün parçayı üç yarım ses yükselt | {"do":"transpose","tracks":["Master"],"semitones":3}
+        şarkıyı yarım ses tizleştir | {"do":"transpose","tracks":["Master"],"semitones":1}
+        flütü bir oktav yukarıdan çal | {"do":"transpose","tracks":["Flüt"],"semitones":12}
+        bası bir oktav aşağı al | {"do":"transpose","tracks":["Bas"],"semitones":-12}
+        gitarı iki yarım ses pesleştir | {"do":"transpose","tracks":["Gitar"],"semitones":-2}
+        the song is too low for my voice, raise it by a whole tone | {"do":"transpose","tracks":["Master"],"semitones":2}
+        take everything down a semitone | {"do":"transpose","tracks":["Master"],"semitones":-1}
+        the flute one octave lower | {"do":"transpose","tracks":["Flute"],"semitones":-12}
+        lift the violin by an octave | {"do":"transpose","tracks":["Violin"],"semitones":12}
+        şarkıyı Sol majöre getir | {"do":"change_key","key":"G major"}
+        Fa diyez minörden çalalım | {"do":"change_key","key":"F# minor"}
+        bunu Re minörde istiyorum | {"do":"change_key","key":"D minor"}
+        parçanın tonu Si minör olsun | {"do":"change_key","key":"B minor"}
+        I want to sing this in C major | {"do":"change_key","key":"C major"}
+        bring the song into B minor | {"do":"change_key","key":"B minor"}
+        gitar çok robotik, daha doğal çalınsın | {"do":"play_notes","tracks":["Gitar"],"how":"human"}
+        flüt makine çalıyor gibi, canlı dursun | {"do":"play_notes","tracks":["Flüt"],"how":"human"}
+        piyanonun tuşlarına daha hafif basılsın | {"do":"play_notes","tracks":["Piyano"],"how":"softer"}
+        gitar daha yumuşak çalınsın | {"do":"play_notes","tracks":["Gitar"],"how":"softer"}
+        davula daha sert vurulsun | {"do":"play_notes","tracks":["Davul"],"how":"harder"}
+        piyanoyu daha güçlü çal | {"do":"play_notes","tracks":["Piyano"],"how":"harder"}
+        bas notaları kısa ve kesik olsun | {"do":"play_notes","tracks":["Bas"],"how":"short"}
+        flüt notaları bağlı çalsın, arada boşluk olmasın | {"do":"play_notes","tracks":["Flüt"],"how":"smooth"}
+        gitar akorlarını tıngırdat | {"do":"play_notes","tracks":["Gitar"],"how":"strummed"}
+        zillere swing ver | {"do":"play_notes","tracks":["Zil"],"how":"swing"}
+        ritim biraz sallansın, swing olsun | {"do":"play_notes","tracks":["Davul"],"how":"swing"}
+        flütün notalarını ızgaraya çek | {"do":"play_notes","tracks":["Flüt"],"how":"on_grid"}
+        bas vuruşları tam ızgarada olsun | {"do":"play_notes","tracks":["Bas"],"how":"on_grid"}
+        the piano sounds stiff, make it more alive | {"do":"play_notes","tracks":["Piano"],"how":"human"}
+        the hi-hats are too mechanical | {"do":"play_notes","tracks":["Hats"],"how":"human"}
+        play the flute gently, with a soft touch | {"do":"play_notes","tracks":["Flute"],"how":"softer"}
+        hit the drums harder | {"do":"play_notes","tracks":["Drums"],"how":"harder"}
+        short staccato notes for the violins | {"do":"play_notes","tracks":["Violins"],"how":"short"}
+        connect the notes of the flute | {"do":"play_notes","tracks":["Flute"],"how":"smooth"}
+        put the piano on the grid | {"do":"play_notes","tracks":["Piano"],"how":"on_grid"}
+        let the hats swing a little | {"do":"play_notes","tracks":["Hats"],"how":"swing"}
+        davul vuruşları kaymış, zamanına otursun | {"do":"fix_timing","tracks":["Davul"]}
+        gitar ritmi tutturamamış, düzelt | {"do":"fix_timing","tracks":["Gitar"]}
+        flüt geç kalıyor, vuruşun üstüne gelsin | {"do":"fix_timing","tracks":["Flüt"]}
+        the guitar drags behind the beat | {"do":"fix_timing","tracks":["Guitar"]}
+        vokal detone, akordunu düzelt | {"do":"tune","track":"Vokal"}
+        şarkıcı bazı yerlerde notaları tutturamıyor | {"do":"tune","track":"Vokal"}
+        the backing singer is off key, fix it | {"do":"tune","track":"Backing Vocals"}
+        vokale üstten eşlik eden bir ses daha ekle | {"do":"add_harmony","track":"Vokal"}
+        vokali çift ses yap | {"do":"add_harmony","track":"Vokal"}
+        double the singer | {"do":"add_harmony","track":"Vocals"}
+        gitar kaydındaki cızırtıyı temizle | {"do":"reduce_noise","tracks":["Gitar"]}
+        vokalde oda uğultusu var, azalt | {"do":"reduce_noise","tracks":["Vokal"]}
+        remove the hiss from the flute recording | {"do":"reduce_noise","tracks":["Flute"]}
+        vokalin s harfleri kulağı tırmalıyor | {"do":"soften_s","tracks":["Vokal"]}
+        the s sounds of the singer are too sharp | {"do":"soften_s","tracks":["Vocals"]}
+        vokalin söylemediği yerleri kes | {"do":"remove_silence","tracks":["Vokal"]}
+        gitarın sustuğu aralar çıksın | {"do":"remove_silence","tracks":["Gitar"]}
+        remove the gaps where the trumpet does not play | {"do":"remove_silence","tracks":["Trumpet"]}
+        flütü efektleriyle tek bir ses kaydına çevir | {"do":"to_audio","track":"Flüt"}
+        bounce the piano to audio | {"do":"to_audio","track":"Piano"}
+        vokal girince gitar kısılsın | {"do":"duck","tracks":["Gitar"],"under":"Vokal"}
+        kick vurdukça bas geri çekilsin | {"do":"duck","tracks":["Bas"],"under":"Kick"}
+        piyano ile flüt vokalin önüne geçmesin, vokal söylerken alçalsınlar | {"do":"duck","tracks":["Piyano","Flüt"],"under":"Vokal"}
+        the piano should step back while the singer sings | {"do":"duck","tracks":["Piano"],"under":"Vocals"}
+        let the bass dip with every kick | {"do":"duck","tracks":["Bass"],"under":"Kick"}
+        tempoyu 124 yap | {"do":"tempo","bpm":124}
+        şarkının temposunu 95'e düşür | {"do":"tempo","bpm":95}
+        set the bpm to 108 | {"do":"tempo","bpm":108}
+        slow the song down to 90 bpm | {"do":"tempo","bpm":90}
+        parçayı çalışacağım, yüzde 60 hızda çal | {"do":"practice","percent":60}
+        kulaktan çıkarmak için yarı hızda dinlet | {"do":"practice","percent":50}
+        prova için yavaş çal, yüzde 75 olsun | {"do":"practice","percent":75}
+        normal hızına geri dön | {"do":"practice","percent":100}
+        yavaşlatmayı bırak, gerçek hızında çalsın | {"do":"practice","percent":100}
+        play it at half speed so that I can learn it | {"do":"practice","percent":50}
+        slow playback to 80% for rehearsal | {"do":"practice","percent":80}
+        play it at the normal speed again | {"do":"practice","percent":100}
+        metronomu çalıştır | {"do":"metronome_on"}
+        metronomu kapat | {"do":"metronome_off"}
+        klik sussun | {"do":"metronome_off"}
+        kayıtta klik sesi istiyorum | {"do":"metronome_on"}
+        start the metronome | {"do":"metronome_on"}
+        no more click please | {"do":"metronome_off"}
+        nihavent makamında çalsın | {"do":"makam","makam":"Nihavent","last_note":"as_written"}
+        hüseyni makamına geçelim | {"do":"makam","makam":"Hüseyni","last_note":"as_written"}
+        segâh perdeleriyle akortla | {"do":"makam","makam":"Segâh","last_note":"as_written"}
+        kürdi makamı olsun, karar sol | {"do":"makam","makam":"Kürdi","last_note":"G"}
+        makam istemiyorum, normal piyano akorduna dön | {"do":"makam","makam":"none","last_note":"as_written"}
+        tune the instruments to the makam Kürdi | {"do":"makam","makam":"Kürdi","last_note":"as_written"}
+        back to the normal tuning, no makam | {"do":"makam","makam":"none","last_note":"as_written"}
+        bu hâli "ilk miks" adıyla kaydet | {"do":"save_version","name":"ilk miks"}
+        şimdiki durumu sakla, adı "deneme 2" olsun | {"do":"save_version","name":"deneme 2"}
+        save the song as it is under the name "demo" | {"do":"save_version","name":"demo"}
+        nakaratı tekrar et | {"do":"repeat_section","section":"Nakarat"}
+        ilk kıtayı iki kez çal | {"do":"repeat_section","section":"Kıta 1"}
+        play the bridge twice | {"do":"repeat_section","section":"Bridge"}
+        ara bölümünü çıkar | {"do":"delete_section","section":"Ara"}
+        cut the second verse | {"do":"delete_section","section":"Verse 2"}
+        köprüyü döngüye al | {"do":"loop_section","section":"Köprü"}
+        keep playing the chorus over and over | {"do":"loop_section","section":"Chorus"}
+        köprüyü döngüde ve yarı hızda çal | {"do":"loop_section","section":"Köprü"},{"do":"practice","percent":50}
+        loop the bridge at 70 percent speed | {"do":"loop_section","section":"Bridge"},{"do":"practice","percent":70}
+        2 ile 5. ölçü arasında dönsün | {"do":"loop_bars","from":2,"to":5}
+        döngüyü bırak | {"do":"stop_loop"}
+        girişi bir sonraki bölümle değiştir | {"do":"move_section","section":"Giriş","direction":"later"}
+        put the bridge before the chorus | {"do":"move_section","section":"Bridge","direction":"earlier"}
+        şarkı 4 ölçüde yavaş yavaş sönsün | {"do":"fade_out","bars":4}
+        ilk 3 ölçü sessizlikten açılsın | {"do":"fade_in","bars":3}
+        end with a fade of 6 bars | {"do":"fade_out","bars":6}
+        şarkıya bir ney ekle | {"do":"new_part","instrument":"woodwinds","style":"breathy ney flute"}
+        gitar da olsun, akustik ve sakin | {"do":"new_part","instrument":"guitar","style":"calm acoustic guitar"}
+        parçaya piyano ekler misin | {"do":"new_part","instrument":"keyboard","style":"warm piano"}
+        add a cello line | {"do":"new_part","instrument":"strings","style":"slow cello line"}
+        we need a tambourine | {"do":"new_part","instrument":"percussion","style":"light tambourine"}
+        düzeyleri sen ayarla, dengeli olsun | {"do":"balance"}
+        mix the levels for me | {"do":"balance"}
+        bizim şarkı şu albümdeki gibi tınlasın | {"do":"match_tone"}
+        match the sound of a song I like | {"do":"match_tone"}
+        bugün günlerden ne | {"do":"none"}
+        bana bir hikâye anlat | {"do":"none"}
+        book a table for tonight | {"do":"none"}
+        write me an email | {"do":"none"}
+        """#
+}

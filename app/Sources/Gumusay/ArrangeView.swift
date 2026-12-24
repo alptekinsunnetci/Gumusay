@@ -135,6 +135,7 @@ struct ArrangeView: View {
             if let track = session.project.strips.first(where: { $0.id == id }) { newName = track.name }
         }
         .modifier(SectionNaming())
+        .modifier(FolderNaming())
         .modifier(ChordNaming())
         .navigationTitle(session.name)
         .navigationSubtitle(session.isEdited ? L("Kaydedilmedi") : "")
@@ -216,39 +217,53 @@ private struct TrackHeaders: View {
     @State private var dragged: (id: UUID, distance: Double)?
 
     var body: some View {
-        let tracks = session.project.tracks
+        let rows = session.rows, all = ShownRow.all(rows, in: session.project)
         VStack(spacing: 0) {
-            ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
-                if shown.rows.contains(index) || dragged?.id == track.id {
-                    let distance = dragged?.id == track.id ? dragged!.distance : 0
-                    TrackHeader(track: track, playback: playback) { change in
-                        if let change {
-                            dragged = (track.id, change)
-                        } else {
-                            let way = tracks.firstIndex { $0.id == track.id }.map { places(from: $0, tracks.count) } ?? 0
-                            dragged = nil
-                            if way != 0 { session.move(track: track.id, by: way) }
-                        }
-                    }
-                    .background(Theme.panel)
-                    .opacity(distance == 0 ? 1 : 0.85)
-                    .offset(y: distance)
-                    .zIndex(distance == 0 ? 0 : 1)
+            ForEach(all) { row in
+                let distance = distance(of: row), height = rows.height(of: row.index)
+                if distance != 0 || dragged?.id == row.id || shown.shows(rows.tops[row.index], height) {
+                    header(of: row)
+                        .background(Theme.panel)
+                        .opacity(distance == 0 ? 1 : 0.85)
+                        .offset(y: distance)
+                        .zIndex(distance == 0 ? 0 : 1)
                 } else {
-                    Color.clear.frame(height: Theme.trackHeight)
+                    Color.clear.frame(height: height)
                 }
             }
         }
         .overlay(alignment: .top) {
             // Where it will be.
-            if let id = dragged?.id, let index = tracks.firstIndex(where: { $0.id == id }), case let way = places(from: index, tracks.count), way != 0 {
-                Theme.loop.frame(height: 2).offset(y: Double(index + way + (way > 0 ? 1 : 0)) * Theme.trackHeight - 1)
+            if let dragged, let row = all.first(where: { $0.id == dragged.id })?.index, case let gap = rows.gap(for: row, by: dragged.distance), gap != row, gap != row + 1 {
+                Theme.loop.frame(height: 2).offset(y: rows.tops[gap] - 1)
             }
         }
     }
 
-    private func places(from index: Int, _ count: Int) -> Int {
-        min(max(-index, Int(((dragged?.distance ?? 0) / Theme.trackHeight).rounded())), count - 1 - index)
+    @ViewBuilder private func header(of row: ShownRow) -> some View {
+        switch row.content {
+        case .track(let index):
+            TrackHeader(track: session.project.tracks[index], playback: playback) { drag(row.id, $0) }
+        case .folder(let id, let tracks):
+            if let folder = session.project.folder(id) { FolderHeader(folder: folder, tracks: tracks) { drag(id, $0) } }
+        }
+    }
+
+    /// The tracks of a folder go with it.
+    private func distance(of row: ShownRow) -> Double {
+        guard let dragged else { return 0 }
+        if case .track(let index) = row.content, session.project.tracks[index].folder == dragged.id { return dragged.distance }
+        return dragged.id == row.id ? dragged.distance : 0
+    }
+
+    /// Nil when it is let go.
+    private func drag(_ id: UUID, _ change: Double?) {
+        if let change { return dragged = (id, change) }
+        let rows = session.rows
+        if let dragged, let row = ShownRow.all(rows, in: session.project).first(where: { $0.id == id })?.index {
+            session.moveRow(row, to: rows.gap(for: row, by: dragged.distance))
+        }
+        dragged = nil
     }
 }
 
@@ -305,8 +320,14 @@ private struct TrackHeader: View {
             LevelMeter(playback: playback, id: track.id)
         }
         .padding(8)
+        .padding(.leading, track.folder == nil ? 0 : 7)
         .frame(height: Theme.trackHeight)
-        .overlay(alignment: .leading) { Theme.clip(track.shownColor, selected: true).frame(width: 3) }
+        .overlay(alignment: .leading) {
+            HStack(spacing: 0) {
+                if track.folder != nil { Theme.loop.opacity(0.2).frame(width: 7) }
+                Theme.clip(track.shownColor, selected: true).frame(width: 3)
+            }
+        }
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
         .contextMenu {
             Button(L("Adını değiştir…")) { session.renaming = track.id }
@@ -314,9 +335,10 @@ private struct TrackHeader: View {
             Button(L("Kanalı çoğalt")) { session.duplicate(track: track.id) }
             Button(L("Klipsiz çoğalt")) { session.duplicate(track: track.id, withClips: false) }
             Button(L("Yukarı taşı")) { session.move(track: track.id, by: -1) }
-                .disabled(track.id == session.project.tracks.first?.id)
+                .disabled(track.id == session.project.tracks.first?.id && track.folder == nil)
             Button(L("Aşağı taşı")) { session.move(track: track.id, by: 1) }
-                .disabled(track.id == session.project.tracks.last?.id)
+                .disabled(track.id == session.project.tracks.last?.id && track.folder == nil)
+            FolderItems(track: track)
             Divider()
             if track.instrument == nil {
                 Button(L("Stem'lere ayır…")) { splitter.asking = session.stemRequest(for: track) }
@@ -479,7 +501,8 @@ final class ClipDrag: ObservableObject {
 final class ShownPart: ObservableObject {
     /// In points from the beginning of the song.
     @Published private(set) var span = 0.0...6000.0
-    @Published private(set) var rows = 0...40
+    /// In points below the ruler.
+    @Published private(set) var heights = -200.0...4000.0
     private static let step = 600.0
 
     func scrolled(to visible: ClosedRange<Double>) {
@@ -488,10 +511,12 @@ final class ShownPart: ObservableObject {
     }
 
     func scrolledRows(to visible: ClosedRange<Double>, from top: Double) {
-        let first = Int((visible.lowerBound - top) / Theme.trackHeight) - 2, last = Int((visible.upperBound - top) / Theme.trackHeight) + 2
-        let new = max(0, first)...max(0, first, last)
-        if new != rows { rows = new }
+        let step = Theme.trackHeight
+        let first = (((visible.lowerBound - top) / step).rounded(.down) - 2) * step, last = (((visible.upperBound - top) / step).rounded(.up) + 2) * step
+        if first...last != heights { heights = first...last }
     }
+
+    func shows(_ top: Double, _ height: Double) -> Bool { top <= heights.upperBound && top + height >= heights.lowerBound }
 }
 
 private struct TrackLanes: View {
@@ -501,17 +526,32 @@ private struct TrackLanes: View {
     @ObservedObject var shown: ShownPart
 
     var body: some View {
-        ForEach(Array(session.project.tracks.enumerated()), id: \.element.id) { index, track in
-            // One that is dragged stays, or the drag would end.
-            let isDragged = !drag.ids.isEmpty && track.clips.contains { drag.ids.contains($0.id) }
-            if isDragged || shown.rows.contains(index) {
-                TrackLane(track: track, width: width, drag: drag, span: shown.span)
-                    // A clip on its way to another track is in front of it.
-                    .zIndex(isDragged ? 1 : 0)
-            } else {
-                Color.clear.frame(width: width, height: Theme.trackHeight)
+        let rows = session.rows
+        ForEach(ShownRow.all(rows, in: session.project)) { row in
+            switch row.content {
+            case .track(let index): lane(session.project.tracks[index], index, rows, at: rows.tops[row.index])
+            case .folder(let id, let tracks):
+                if let folder = session.project.folder(id) { FolderLane(folder: folder, tracks: tracks, width: width, span: shown.span) }
             }
         }
+    }
+
+    @ViewBuilder private func lane(_ track: Project.Track, _ index: Int, _ rows: TrackRows, at top: Double) -> some View {
+        // One that is dragged stays, or the drag would end.
+        let isDragged = !drag.ids.isEmpty && track.clips.contains { drag.ids.contains($0.id) }
+        if isDragged || shown.shows(top, Theme.trackHeight) {
+            TrackLane(track: track, width: width, drag: drag, span: shown.span, down: isDragged ? down(index, rows) : 0)
+                // A clip on its way to another track is in front of it.
+                .zIndex(isDragged ? 1 : 0)
+        } else {
+            Color.clear.frame(width: width, height: Theme.trackHeight)
+        }
+    }
+
+    /// How far below its place a track shows the clips that are dragged.
+    private func down(_ index: Int, _ rows: TrackRows) -> Double {
+        guard case .move(_, let tracks) = drag.kind else { return 0 }
+        return rows.top(ofTrack: index + tracks) - rows.top(ofTrack: index)
     }
 }
 
@@ -523,6 +563,7 @@ private struct TrackLane: View {
     @ObservedObject var drag: ClipDrag
     /// Clips outside of it are not drawn.
     let span: ClosedRange<Double>
+    let down: Double
     /// Files are over it.
     @State private var isTargeted = false
 
@@ -567,7 +608,7 @@ private struct TrackLane: View {
                 clip: clip, track: track.name, color: color, isMuted: track.mute || clip.mute, waveform: clip.file.flatMap { session.waveforms[$0] },
                 tempo: tempo, pointsPerSecond: scale, isSelected: session.selection.contains(clip.id), isEdited: session.editedClip == clip.id,
                 isStretching: clip.stretched.map { session.stretching.contains($0) } ?? false, isRecording: isRecording, isBusy: isBusy,
-                drag: isDragged ? drag.kind : nil))
+                drag: isDragged ? drag.kind : nil, down: isDragged ? down : 0))
         }
         return looks
     }
@@ -585,6 +626,7 @@ private struct ClipLook: Equatable {
     let pointsPerSecond: Double
     let isSelected, isEdited, isStretching, isRecording, isBusy: Bool
     let drag: ClipDrag.Kind?
+    let down: Double
 }
 
 private struct ClipView: View, Equatable {
@@ -599,26 +641,26 @@ private struct ClipView: View, Equatable {
 
     nonisolated static func == (one: Self, other: Self) -> Bool { one.look == other.look }
 
-    /// The clip as it looks while it is dragged, and how many tracks lower.
-    private var shown: (clip: Project.Clip, tracks: Int) {
-        guard let kind = look.drag else { return (clip, 0) }
+    /// The clip as it looks while it is dragged.
+    private var shown: Project.Clip {
+        guard let kind = look.drag else { return clip }
         var clip = clip
         switch kind {
-        case .move(let seconds, let tracks):
+        case .move(let seconds, _):
             clip.start += seconds
-            return (clip, tracks)
+            return clip
         case .trim(let edge, let time):
             (clip.start, clip.offset, clip.length) = session.project.trimmed(clip, edge, to: time)
-            return (clip, 0)
+            return clip
         case .fade(let edge, let time):
-            return (clip.faded(edge, to: time), 0)
+            return clip.faded(edge, to: time)
         case .stretch(let time):
-            return (session.project.stretched(clip, toEnd: time), 0)
+            return session.project.stretched(clip, toEnd: time)
         }
     }
 
     var body: some View {
-        let (clip, tracks) = shown
+        let clip = shown
         let selected = look.isSelected, scale = look.pointsPerSecond
         let width = max(2, clip.length * scale)
         LazyHStack(spacing: 0) {
@@ -667,7 +709,7 @@ private struct ClipView: View, Equatable {
         .overlay(alignment: .topTrailing) { fadeHandle(.trailing, clip, width: width) }
         .onHover { hovering = $0 }
         .contextMenu { menu }
-        .offset(x: clip.start * scale, y: 6 + Double(tracks) * Theme.trackHeight)
+        .offset(x: clip.start * scale, y: 6 + look.down)
         .accessibilityElement()
         .accessibilityLabel("\(look.track), \(Timecode.text(clip.start))")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
@@ -721,8 +763,9 @@ private struct ClipView: View, Equatable {
                 let seconds = TimelineMath.snapMove(
                     from: clip.start, length: clip.length, by: value.translation.width / session.pointsPerSecond,
                     to: session.snapTargets(without: session.selection), line: session.gridLine, pointsPerSecond: session.pointsPerSecond)
+                let row = session.project.trackIndex(ofClip: clip.id) ?? 0
                 let move = session.project.possibleMove(
-                    of: session.selection, by: seconds, tracks: Int((value.translation.height / Theme.trackHeight).rounded()))
+                    of: session.selection, by: seconds, tracks: session.rows.tracks(from: row, by: value.translation.height))
                 drag.update(session.selection, .move(seconds: move.seconds, tracks: move.tracks))
             }
             .onEnded { _ in

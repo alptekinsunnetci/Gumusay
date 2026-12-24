@@ -9,11 +9,18 @@ struct MixerView: View {
     @EnvironmentObject private var session: Session
     static let height = 330.0
 
+    private var shownRows: [ShownRow] { ShownRow.all(session.rows, in: session.project) }
+
     var body: some View {
         HStack(spacing: 0) {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: 0) {
-                    ForEach(session.project.tracks) { ChannelStrip(strip: $0, kind: .track, playback: session.playback) }
+                    ForEach(shownRows) { row in
+                        switch row.content {
+                        case .track(let index): ChannelStrip(strip: session.project.tracks[index], kind: .track, playback: session.playback)
+                        case .folder(let id, let tracks): if let folder = session.project.folder(id) { FolderStrip(folder: folder, tracks: tracks) }
+                        }
+                    }
                     ForEach(session.project.buses) { ChannelStrip(strip: $0, kind: .bus, playback: session.playback) }
                     Button { session.addBus() } label: { Label(L("Bus ekle"), systemImage: "plus") }
                         .buttonStyle(.borderless)
@@ -117,15 +124,24 @@ struct StripSwitches: View {
 
     var body: some View {
         if !isBus {
-            toggle("R", on: session.armed.contains(strip.id), color: .red, help: L("Kayda hazırla")) { session.toggleArmed(strip.id) }
+            SwitchButton(text: "R", on: session.armed.contains(strip.id), color: .red, help: L("Kayda hazırla")) { session.toggleArmed(strip.id) }
         }
-        toggle("M", on: strip.mute, color: .orange, help: L("Sustur")) { session.toggleMute(strip.id) }
+        SwitchButton(text: "M", on: strip.mute, color: .orange, help: L("Sustur")) { session.toggleMute(strip.id) }
         if !isBus {
-            toggle("S", on: strip.solo, color: .yellow, help: L("Yalnızca bunu çal")) { session.toggleSolo(strip.id) }
+            SwitchButton(text: "S", on: strip.solo, color: .yellow, help: L("Yalnızca bunu çal")) { session.toggleSolo(strip.id) }
         }
     }
 
-    private func toggle(_ text: String, on: Bool, color: Color, help: String, action: @escaping () -> Void) -> some View {
+}
+
+struct SwitchButton: View {
+    let text: String
+    let on: Bool
+    let color: Color
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
             Text(text).font(.caption.bold()).frame(width: 20, height: 18)
                 .foregroundStyle(on ? .black : .secondary)

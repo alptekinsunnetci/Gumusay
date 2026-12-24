@@ -30,7 +30,7 @@ extension Project {
         (new.volume, new.pan, new.mute, new.solo, new.sends) = (old.volume, old.pan, old.mute, old.solo, old.sends)
         for target in [Automation.Target.volume, .pan] { if let line = old.automation(of: target) { new.set(line) } }
         (tracks[row].mute, tracks[row].solo) = (true, false)
-        tracks.insert(new, at: row + 1)
+        insert([new], below: row)
         return clip.id
     }
 }

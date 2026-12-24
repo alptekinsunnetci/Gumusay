@@ -127,6 +127,8 @@ project["lyrics"] = [{"id": new(), "words": [{"text": w["text"].strip(), "start"
 project["chords"] = [{"id": new(), "chord": chord, "start": start} for start, chord in ((0, "Bb"), (1, "F"), (2, "Gm"), (3.2, "Eb"), (4.6, "Bb"), (5.8, "F"), (8, "Eb"), (8.9, "F"), (11, "Gm"), (12.2, "Bb"))]
 json.dump(document, open(sys.argv[1], "w"))
 END
+picture folder-en en 9 "--open=$WORK/Sheet.gumusay" --folder=Band -mixer YES
+picture folder-tr tr 9 "--open=$WORK/Sheet.gumusay" --folder=Grup --closed -mixer YES
 picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 
 # A video with the words: 1920 x 1080, as long as the song.

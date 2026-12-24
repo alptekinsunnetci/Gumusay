@@ -172,7 +172,7 @@ extension Project {
         var new = Track(name: name)
         new.instrument = instrument
         new.clips = clips
-        tracks.insert(new, at: row + 1)
+        insert([new], below: row)
         return new.id
     }
 }

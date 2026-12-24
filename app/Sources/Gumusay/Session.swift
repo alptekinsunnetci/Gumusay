@@ -83,6 +83,7 @@ final class Session: ObservableObject {
     /// The track whose name is being edited.
     @Published var renaming: UUID?
     @Published var renamingSection: UUID?
+    @Published var renamingFolder: UUID?
     /// The chord whose name is asked for.
     @Published var askingChord: ChordQuestion?
     @Published var askingBand: BandQuestion?
@@ -91,7 +92,7 @@ final class Session: ObservableObject {
     /// The tracks of them whose faders are set, and how instruments sounded.
     var leveled: Set<UUID> = [], bandSounds: [String: TrackSound] = [:]
     /// While a name is typed, the keys belong to it.
-    var isNaming: Bool { renaming != nil || renamingSection != nil || askingChord != nil || isWritingLyrics }
+    var isNaming: Bool { renaming != nil || renamingSection != nil || renamingFolder != nil || askingChord != nil || isWritingLyrics }
     /// The tracks that will be recorded.
     @Published private(set) var armed: Set<UUID> = []
     /// Those whose input is heard. Never saved: it could howl.
@@ -341,6 +342,7 @@ final class Session: ObservableObject {
         guard whileRecording || !isRecording else { return NSSound.beep() }
         var new = project
         body(&new)
+        new.tidyFolders()
         guard new != project else { return }
         new.thawChanged(since: project)
         history.record(withStates(goingTo: new), gesture: gesture)
@@ -364,14 +366,19 @@ final class Session: ObservableObject {
         finishWriting()
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
         old.loop = project.loop
+        old.close(as: project)
         show(old)
     }
 
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
         new.loop = project.loop
+        new.close(as: project)
         show(new)
     }
+
+    /// How the window looks, and no step to undo.
+    func toggleFolder(_ id: UUID) { project.update(folder: id) { $0.isClosed.toggle() } }
 
     /// When an effect goes, its settings have to come back with it.
     private func withStates(goingTo new: Project) -> Project {
@@ -642,7 +649,7 @@ final class Session: ObservableObject {
                 engine.length(of: url).map { (name: "\(stem.name) · \(request.name)", file: project.addFile(url.path, length: $0)) }
             }
             if project.tracks.contains(where: { $0.id == request.track }) {
-                project.addStems(parts, of: request.file.id, below: request.track)
+                project.addStems(parts, of: request.file.id, below: request.track, folder: request.name)
             } else {
                 for part in parts { project.addTrack(name: part.name, file: part.file) }
             }

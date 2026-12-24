@@ -223,6 +223,10 @@ Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarı
 
 MIDI klavyeniz veya denetleyiciniz varsa ellerinizle miks yapabilirsiniz. Mikserde bir kanala veya efekt penceresinde bir ayara sağ tıklayın, **MIDI düğmesine bağla…** deyin ve düğmeyi çevirin. **Çalma > MIDI denetleyici…** bir sıra kaydırıcıyı her projenin kanallarına, düğmeleri de çalmaya, kayda ve döngüye verir. Başka bir yerde duran düğme sesi sıçratmaz: ayarın değerine gelene kadar bekler.
 
+### Kanal klasörleri
+
+**Kanal > Klasöre koy…** (⇧⌘D) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
+
 ## Ne yapacağını söyleme
 
 **Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, bir kanalı öbürüne yer açtırır (“vokal girince piyano geri çekilsin”), kanalların adını değiştirir, kanalı çoğaltır veya siler, tempoyu ve tonu değiştirir (“üç yarım ses indir”), bölümleri tekrarlar, taşır ve siler, döngüyü kurar. Notaların nasıl çalındığını değiştirir (“piyano robot gibi, insan çalmış gibi olsun”), enstrümanları bir makama göre akortlar, çalışmanız için şarkıyı yavaş çalar, projenin o anki hâlini adıyla saklar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır. Size bir orkestra eşlik ettirir (“arkaya rock grubu ekle”), Mac'iniz zorlanınca kanalları dondurur ve aradığınız pencereyi açar: notalar, şarkı kâğıdı, sözlü video, ses ölçeri, akort aleti, sesleriniz, referans şarkı veya dışa aktarma.
@@ -353,6 +357,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.70 | Bir videonun sesi, görüntüsüyle birlikte | Yayımlandı |
 | 0.71 | Görüntüye işlenen altyazılar, dikey ve kare videolar | Yayımlandı |
 | 0.72 | Uygulamanın içinde, aranabilen ve komutları açan yardım | Yayımlandı |
+| 0.73 | Kanal klasörleri | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

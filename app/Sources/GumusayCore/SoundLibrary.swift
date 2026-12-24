@@ -155,8 +155,8 @@ extension Project {
             tracks[isFree].clips.append(clip)
             tracks[isFree].clips.sort { $0.start < $1.start }
         } else {
-            let below = track.flatMap { id in tracks.firstIndex { $0.id == id } }.map { $0 + 1 } ?? tracks.count
-            tracks.insert(Track(name: name, clips: [clip]), at: below)
+            let new = Track(name: name, clips: [clip])
+            if let row = track.flatMap({ id in tracks.firstIndex { $0.id == id } }) { insert([new], below: row) } else { tracks.append(new) }
         }
         return clip.id
     }

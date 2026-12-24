@@ -54,7 +54,7 @@ extension Project {
                 if let effect = ids[effect] { new.set(Automation(target: .effect(effect, parameter: parameter), points: automation.points)) }
             }
         }
-        tracks.insert(new, at: index + 1)
+        insert([new], below: index)
         return new.id
     }
 

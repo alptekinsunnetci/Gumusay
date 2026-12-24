@@ -116,6 +116,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
+            Button(L("Klasöre koy…")) { session.addFolder(of: session.tracksForFolder) }.keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(session.tracksForFolder.isEmpty || session.isRecording)
             Button(session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }?.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) {
                 if let track = session.trackInHand { session.toggleFrozen(track) }
             }
@@ -322,6 +324,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 SoundDesk.shared.show(file.deletingLastPathComponent())
                 session.place([file], on: nil, at: 0)
             }
+            if let name = CommandLineTool.value(of: "--folder", arguments) { session.addFolder(named: name, isClosed: arguments.contains("--closed")) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if let id = CommandLineTool.value(of: "--template", arguments), let template = ProjectTemplate.all.first(where: { $0.id == id }) { session.newProject(from: template) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }

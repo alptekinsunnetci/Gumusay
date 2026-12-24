@@ -47,7 +47,7 @@ enum TunerWindow {
 
         func windowWillClose(_ notification: Notification) {
             (notification.object as? NSWindow)?.contentView = nil
-            window = nil
+            TunerWindow.window = nil
             session?.stopTuner()
         }
     }

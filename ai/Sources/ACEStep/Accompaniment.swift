@@ -8,15 +8,23 @@ import MLXRandom
 
 /// Plays along with a song: ACE-Step 1.5 hears the song and writes one more
 /// part for it ("lego" in ACE-Step's own words, which only its base model
-/// can do). How the model is asked follows acestep/core/generation/handler
+/// can do). It also writes whole songs, from nothing but words. How the model is asked follows acestep/core/generation/handler
 /// and models/base/modeling_acestep_v15_base.py of
 /// https://github.com/ace-step/ACE-Step-1.5, commit 2e59c9d (MIT; see
 /// LICENSES/ace-step.txt).
 public struct Accompaniment {
     public struct Request: Sendable {
-        /// What plays, by one of the names the model has learned.
-        public var instrument: String
-        /// How it plays, best in English.
+        public enum Wish: Sendable {
+            /// One more part of a song that is heard. What plays it has one
+            /// of the names the model has learned.
+            case part(String)
+            /// A new song. Without lyrics nobody sings. The language is a
+            /// code such as "en".
+            case song(lyrics: String, language: String)
+        }
+
+        public var wish: Wish
+        /// How it sounds, best in English.
         public var description: String
         public var tempo: Int?
         /// Beats in a bar.
@@ -30,8 +38,8 @@ public struct Accompaniment {
         /// are decided, and fewer on the sound.
         public var shift: Float = 1
 
-        public init(instrument: String, description: String, seed: UInt64) {
-            self.instrument = instrument
+        public init(_ wish: Wish, description: String, seed: UInt64) {
+            self.wish = wish
             self.description = description
             self.seed = seed
         }
@@ -76,6 +84,30 @@ public struct Accompaniment {
         self.bits = bits
     }
 
+    /// A new song with so many samples in each of two channels, which come in
+    /// turn, at 48 kHz.
+    public func compose(_ request: Request, length: Int, progress: (Double) throws -> Void) throws -> [Float] {
+        let frames = max(Self.shortest, (length + Self.hop - 1) / Self.hop), playing = 0.92
+        Memory.cacheLimit = 1 << 29
+        let silence = try self.silence()
+        let conditions = try read(request, seconds: length / Self.rate, silence: silence)
+        Memory.clearCache()
+        // There is nothing to hear.
+        let context = silence[..<frames].expandedDimensions(axis: 0).asType(.float32)
+        guard context.dim(1) == frames else { throw MusicError("the song is too long") }
+        let latents = try write(request, conditions: conditions, context: context, old: nil) { try progress(playing * $0) }
+        Memory.clearCache()
+        let song = try sound(latents) { try progress(playing + (1 - playing) * $0) }.prefix(2 * length)
+        let peak = song.reduce(0) { max($0, abs($1)) }
+        return song.map { $0 * 0.9 / max(peak, 0.001) }
+    }
+
+    private func silence() throws -> MLXArray {
+        let silence = try loadArrays(url: folder.appending(path: "silence_latent.safetensors"))["silence_latent"]
+        guard let silence else { throw MusicError("the model is a different one") }
+        return silence
+    }
+
     /// The new part for `song`, both with two channels in turn at 48 kHz and
     /// equally long. One model after the other is in memory. With
     /// `rewriting` it is the old part with a new passage that fits what is
@@ -87,8 +119,7 @@ public struct Accompaniment {
         // How far along it is after hearing the song, and before the sound.
         let (hearing, playing) = (0.04, 0.92)
 
-        let silence = try loadArrays(url: folder.appending(path: "silence_latent.safetensors"))["silence_latent"]
-        guard let silence else { throw MusicError("the model is a different one") }
+        let silence = try self.silence()
         let context = try hear(song, frames: frames, silence: silence) { try progress(hearing * $0 / (rewriting == nil ? 1 : 2)) }
         Memory.clearCache()
         let old = try rewriting.map { rewriting in
@@ -206,9 +237,17 @@ public struct Accompaniment {
     private func read(_ request: Request, seconds: Int, silence: MLXArray) throws -> MLXArray {
         let files = folder.appending(path: "text")
         let words = try BPETokenizer(directory: files)
+        let instruction: String, lyrics: String, language: String
+        switch request.wish {
+        case .part(let instrument):
+            (instruction, lyrics, language) = ("Generate the \(instrument.uppercased()) track based on the audio context:", "[Instrumental]", "unknown")
+        case .song(let words, let code):
+            instruction = "Fill the audio semantic mask based on the given conditions:"
+            (lyrics, language) = words.isEmpty ? ("[Instrumental]", "unknown") : (words, code)
+        }
         let about = """
             # Instruction
-            Generate the \(request.instrument.uppercased()) track based on the audio context:
+            \(instruction)
 
             # Caption
             \(request.description)
@@ -221,11 +260,11 @@ public struct Accompaniment {
             <|endoftext|>
 
             """
-        let lyrics = "# Languages\nunknown\n\n# Lyric\n[Instrumental]<|endoftext|>"
         let reader = Qwen3Model(try Weights.configuration(Qwen3Config.self, in: files))
         let weights = try Weights.read(files.appending(path: "model.safetensors"))
         try Weights.apply(Dictionary(uniqueKeysWithValues: weights.map { (String($0.key.dropFirst("model.".count)), $0.value) }), to: reader)
-        let text = reader(words.encode(about, maxLength: 256)), sung = reader.embeddings(words.encode(lyrics, maxLength: 2048))
+        let text = reader(words.encode(about, maxLength: 256))
+        let sung = reader.embeddings(words.encode("# Languages\n\(language)\n\n# Lyric\n\(lyrics)<|endoftext|>", maxLength: 2048))
         eval(text, sung)
 
         let configuration = try Weights.configuration(ACEStepConfig.self, in: folder)

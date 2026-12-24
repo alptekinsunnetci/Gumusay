@@ -19,15 +19,24 @@ import GumusayEngine
 ///   --open=<file>              opens a project or adds an audio file; may be
 ///                              repeated. (A path on its own would make macOS
 ///                              open a document instead of the window.)
+///   --stretch[=<speed>,<semitones>]
+///                              plays the first clip that much faster and
+///                              higher, or asks how
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there
 ///   --part[=<instrument>]      asks what the AI is to play along, or lets it
 ///                              play if the model is there
 ///   --again[=<instrument>]     the same for the first clip
+///   --song[=<description>]     asks what song the AI is to write, or lets it
+///                              write a short one if the model is there
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that
 ///   --save=<project>           saves the project there
+///   --exchange=<file>          exports the project as DAWproject
+///   --export[=<file>]          exports the song as WAV or M4A, or asks how;
+///   --target=<name>            as loud as that: streaming, loud, broadcast
+///   --export-tracks=<folder>   exports each track as WAV
 ///
 /// The tests of the releases use them.
 enum CommandLineTool {
@@ -65,6 +74,10 @@ enum CommandLineTool {
 
     static func projectToSave(_ arguments: [String]) -> URL? {
         arguments.first { $0.hasPrefix("--save=") }.map { URL(filePath: String($0.dropFirst("--save=".count))) }
+    }
+
+    static func value(of option: String, _ arguments: [String]) -> String? {
+        arguments.first { $0.hasPrefix(option + "=") }.map { String($0.dropFirst(option.count + 1)) }
     }
 
     /// nil without the option; .some(nil) if the user is to be asked.

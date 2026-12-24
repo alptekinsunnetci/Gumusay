@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Alptekin Sünnetci
 // SPDX-License-Identifier: AGPL-3.0-only
 
+import AVFoundation
 import CGumusayEngine
 import Foundation
 import GumusayCore
@@ -110,6 +111,25 @@ public final class AudioEngine {
         return length > 0 ? length : nil
     }
 
+    /// Like `length`, on any thread.
+    nonisolated public static func fileLength(_ file: URL) -> Double? {
+        guard let audio = try? AVAudioFile(forReading: file), audio.length > 0 else { return nil }
+        return Double(audio.length) / audio.fileFormat.sampleRate
+    }
+
+    /// Writes a WAV file of another speed or pitch, on any thread. Stops if
+    /// `goesOn` says so.
+    nonisolated public static func stretch(_ source: URL, to file: URL, _ stretch: Stretch, while goesOn: () -> Bool) -> Bool {
+        withoutActuallyEscaping(goesOn) { goesOn in
+            var goesOn = goesOn
+            return withUnsafeMutablePointer(to: &goesOn) { pointer in
+                gm_stretch(source.path, file.path, stretch.speed, stretch.pitch, { context, _ in
+                    context!.assumingMemoryBound(to: (() -> Bool).self).pointee()
+                }, pointer)
+            }
+        }
+    }
+
     // MARK: Project
 
     /// Makes the engine play this project. Returns the names of the audio
@@ -139,6 +159,8 @@ public final class AudioEngine {
                     continue
                 }
                 if known { continue }
+                // The engine does not exchange the file of a clip.
+                if let old = oldClips[clip.id]?.0, old.file != clip.file { gm_clip_remove(engine, clip.id.uuidString) }
                 let path = clip.file.flatMap(new.file)?.path ?? ""
                 if !gm_clip_set(engine, clip.id.uuidString, track.id.uuidString, path, clip.start, clip.offset, clip.length, clip.mute) {
                     failed.append((path as NSString).lastPathComponent)
@@ -360,6 +382,7 @@ public final class AudioEngine {
     }
 
     /// Mixes everything into a WAV file.
+    /// In floating point, so nothing is cut off.
     public func exportWAV(to file: URL) throws {
         if !gm_export_wav(engine, file.path) { throw lastError }
     }

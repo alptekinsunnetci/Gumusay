@@ -19,6 +19,19 @@ final class PartTests: XCTestCase {
         XCTAssertFalse(request.arguments.contains("--beats"), "the model does not know bars of seven")
     }
 
+    func testArgumentsOfASong() {
+        var wish = SongWish(description: " slow blues \n", length: 60, seed: 3)
+        XCTAssertEqual(wish.arguments, ["song", "--description", "slow blues", "--seed", "3", "--length", "60.0"])
+        wish.lyrics = "\n[Verse]\nGel gidelim\n"
+        wish.language = "tr"
+        wish.tempo = Tempo(bpm: 92.4, beats: 3, unit: 4)
+        wish.key = Key(note: 9, minor: true)
+        XCTAssertEqual(wish.arguments.suffix(10), ["--lyrics", "[Verse]\nGel gidelim", "--language", "tr", "--tempo", "92", "--beats", "3", "--key", "A minor"])
+        wish.description = ""
+        XCTAssertEqual(wish.arguments[2], SongWish.Style.pop.description)
+        XCTAssertEqual(Set(SongWish.Style.allCases.map(\.description)).count, SongWish.Style.allCases.count)
+    }
+
     func testKeys() {
         XCTAssertEqual(Key.all.count, 24)
         XCTAssertEqual(Set(Key.all.map(\.text)).count, 24)

@@ -2,8 +2,8 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Lets the AI service write a part for a small song, as the app does. The
-# first time it downloads the model (6.7 GB) into the given folder.
+# Lets the AI service write a part for a small song, and a song from nothing
+# but words, as the app does. The first time it downloads the model (6.7 GB) into the given folder.
 #
 #   bash scripts/test-parts.sh <GumusayAI.app> <models folder>
 
@@ -14,7 +14,8 @@ MODELS="$2"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 fail() { echo "FAIL: $1"; exit 1; }
-part() { "$AI" part --instrument bass --description "warm electric bass guitar that follows the root notes of the chords" --tempo 120 --beats 4 --seed 7 "$@"; }
+PART=("$AI" part --instrument bass --description "warm electric bass guitar that follows the root notes of the chords" --tempo 120 --beats 4 --seed 7)
+part() { "${PART[@]}" "$@"; }
 
 python3 scripts/make-demo.py "$WORK/song"
 SONG="$WORK/song/Pad.wav"
@@ -26,7 +27,8 @@ grep '"failed"' "$WORK/log"
 
 if [ ! -e "$MODELS/ace-step/config.json" ]; then
 	echo "==> a download that is interrupted goes on"
-	part --models "$MODELS" --download --output "$WORK/part.wav" "$SONG" >"$WORK/log" &
+	# Not the function: $! is to be the service itself.
+	"${PART[@]}" --models "$MODELS" --download --output "$WORK/part.wav" "$SONG" >"$WORK/log" &
 	JOB=$!
 	for _ in $(seq 600); do [ "$(grep -c '"downloading"' "$WORK/log")" -gt 20 ] && break; sleep 0.1; done
 	kill "$JOB"
@@ -77,8 +79,14 @@ print(f"largest step between two samples: {max(steps):.3f}, before {largest:.3f}
 assert max(steps) < 2 * largest + 0.02, "a click"
 END
 
+echo "==> a song from words"
+"$AI" song --description "upbeat funk, slap electric bass, clean guitar, tight drums" --length 8 --tempo 120 --beats 4 --key "A minor" --seed 1 \
+	--models "$MODELS" --output "$WORK/song.wav" | tail -n 1
+python3 scripts/check-part.py "$WORK/song.wav" 8 0
+if "$AI" song --description pop --length 8 --seed 1 --models "$MODELS" --output "$WORK/song.wav" "$SONG" >"$WORK/log"; then fail "a new song needs no other one"; fi
+
 echo "==> cancelling"
-part --models "$MODELS" --output "$WORK/cancelled/part.wav" "$SONG" >"$WORK/log" &
+"${PART[@]}" --models "$MODELS" --output "$WORK/cancelled/part.wav" "$SONG" >"$WORK/log" &
 JOB=$!
 for _ in $(seq 600); do [ "$(grep -c '"playing"' "$WORK/log")" -gt 5 ] && break; sleep 0.1; done
 kill "$JOB"

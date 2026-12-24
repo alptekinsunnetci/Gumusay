@@ -147,7 +147,8 @@ double gm_take_length(GMEngine *, int take);
 int gm_take_notes(GMEngine *, int take);
 GMNote gm_take_note(GMEngine *, int take, int note);
 
-/// Mixes everything into a 24-bit stereo WAV file.
+/// Mixes everything into a stereo WAV file with 32 bits in floating point, so
+/// that it keeps what is louder than full scale.
 bool gm_export_wav(GMEngine *, const char *file);
 
 // The effects and instruments of this Mac: the ones that come with the engine,
@@ -206,6 +207,13 @@ bool gm_automation_set(GMEngine *, const char *track, const char *effect, const 
 
 /// Opens the effect's own window; false if it has none.
 bool gm_effect_show(GMEngine *, const char *effect);
+
+/// Writes a sound file of another length or pitch: `speed` 2 is twice as fast,
+/// and `semitones` moves the pitch. Needs no engine and can run on any thread;
+/// takes a moment. Stops when `progress` returns false. Files with more than
+/// two channels lose the others.
+bool gm_stretch(const char *source, const char *result, double speed, double semitones,
+                bool (*progress)(void *context, double done), void *context);
 
 #ifdef __cplusplus
 }

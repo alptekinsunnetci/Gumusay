@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor, projeleri kaydediyor ve miksi dışa aktarıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor veya yeni bir şarkı yazdırıyor, projeleri kaydediyor ve şarkıyı yayın platformlarına göre mastering yaparak dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -25,6 +25,10 @@ Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağı
 
 Bir bölümü beğenmediyseniz döngü aralığını onun üzerine getirin, klibe sağ tıklayıp **Yapay zekâ yeniden çalsın…** deyin. Yapay zekâ bu kez öbür kanalları ve kanalın bölümden önce ve sonra çaldığını dinler, araya onlara bağlanan yeni bir şey çalar. Kanalın gerisi olduğu gibi kalır. Kendi kayıtlarınızda da işe yarar; döngü aralığı klibin sonunu aşıyorsa yapay zekâ klibi sürdürür.
 
+### Sözden şarkı
+
+Aynı menüdeki **Yapay zekâ şarkı yazsın…** (⌥⌘Y) yalnızca bir tarifle başlar: tarz, enstrümanlar, duygu. Söz yazarsanız yapay zekâ onları söyler, yazmazsanız şarkı enstrümantal olur. Uzunluğu (en çok dört dakika), isterseniz tempoyu ve tonu da seçersiniz. Şarkı tek bir ses kanalı olarak gelir; **Stem'lere ayır…** ve **Tempoyu ve tonu bul…** ile üzerinde çalışmaya başlayabilirsiniz. Proje boşsa Gümüşay şarkıyı hemen dinler, temposunu ve tonunu önerir.
+
 Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara göre lisanslı, telifsiz ve sentetik müzikle eğitildi. Gümüşay onu onayınızla bir kez indirir (6,7 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez.
 
 ## Kayıt
@@ -33,7 +37,19 @@ Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve 
 
 ## Tempo ve döngü
 
-Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler kaymaz ve uzamaz.
+Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
+
+İsterseniz tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler olduğu gibi kalır; temponun peşinden giden klipler hariç.
+
+### Hız ve perde
+
+Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de incelip kalınlaşabilir: klibin menüsündeki **Hız ve perde…** (⌥⌘E) ikisini de ayarlar. ⌥ basılıyken klibin sağ kenarını sürüklerseniz ses yeni uzunluğa yayılır. Projenin temposuna uyan bir klibin vuruşları, tempoyu değiştirdiğinizde de ızgarada kalır.
+
+Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsünden **Tempoyu ve tonu bul…** komutunu, sonra **Şarkı projeye uysun** seçeneğini seçin: klip projenin temposunu alır, ölçüleri ızgaraya oturur; iki ton da biliniyorsa projenin tonuna da geçebilir. Özgün dosya hiç değişmez.
+
+### Kopyalama
+
+⌘C, ⌘X ve ⌘V kliplerde, piano roll'da da notalarda çalışır. Yapıştırılan, çalma çizgisinden başlar; seçili klibin kanalına, yoksa geldiği kanala gider. Çizgi sonuna ilerlediği için yeniden ⌘V bir sonraki kopyayı hemen arkasına koyar. Klipler başka bir projeye de gidebilir: seslerini ve enstrümanlarını yanlarında götürür. Finder'da kopyaladığınız ses dosyaları da yapıştırılabilir.
 
 ## Enstrümanlar ve notalar
 
@@ -52,6 +68,14 @@ MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…
 Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü ve göstergesi, bir de bütün şarkının ana çıkışı. Birkaç kanalı aynı efektten, örneğin tek bir reverb'den geçirmek için bus ekleyin ve kanaldaki bus adını sürükleyerek miktarı seçin. Efektler kapatılabilir ve sıraları değiştirilebilir.
 
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
+
+## Dışa aktarma ve mastering
+
+**Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
+
+Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi şarkının başından başlar, böylece üst üste oturur.
+
+**Dosya > DAWproject olarak dışa aktar…** projenin tamamını başka programlar için yazar: Cubase, Studio One ve Bitwig bu biçimi kanallar, klipler, yumuşak geçişler, notalar, düzeyler, gönderimler ve otomasyonla açar. **Dosya > Aç…** onlardan gelen DAWproject dosyalarını da açar. Efektler ve enstrümanlar henüz aktarılmıyor.
 
 ## Projeler
 
@@ -87,6 +111,12 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.3.1 | MIDI klavyeden ve Mac'in tuşlarından kayıt, MIDI dosyaları | Yayımlandı |
 | 0.3.2 | Sesten MIDI'ye | Yayımlandı |
 | 0.4 | Projeyi dinleyen yapay zekânın yazdığı partiler | Yayımlandı |
-| 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
+| 0.5 | Hedef ses yüksekliğine göre mastering, M4A dışa aktarma | Yayımlandı |
+| 0.6 | DAWproject ile başka programlarla proje alışverişi | Yayımlandı |
+| 0.7 | Şarkının temposunu, ölçülerini ve tonunu bulma | Yayımlandı |
+| 0.8 | Başka hız ve perdeler; tempoya uyan klipler | Yayımlandı |
+| 0.9 | Kes, kopyala, yapıştır; her kanal için ayrı dosya | Yayımlandı |
+| 0.10 | Yapay zekânın tariften ve sözlerden yazdığı şarkılar | Yayımlandı |
+| 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

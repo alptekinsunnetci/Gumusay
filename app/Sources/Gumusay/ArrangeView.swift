@@ -49,7 +49,19 @@ struct ArrangeView: View {
                 MixerView()
             }
             TypingBar()
+            HeardBar()
             StemProgressBar()
+            if let progress = session.exportProgress {
+                HStack(spacing: 12) {
+                    Text(L("Dışa aktarılıyor…"))
+                    ProgressView(value: progress)
+                }
+                .font(.callout)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(Theme.panel)
+                .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+            }
         }
         .background(Theme.background)
         .overlay { if dropping { Rectangle().strokeBorder(Theme.silver, lineWidth: 3) } }
@@ -60,6 +72,11 @@ struct ArrangeView: View {
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
+        .sheet(isPresented: $splitter.askingSong) { SongDialog() }
+        .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }
+        .sheet(item: $session.askingStretch) { StretchDialog(question: $0) }
+        .sheet(isPresented: $session.exporting) { ExportDialog() }
+        .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
             get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } }
         )) {}
@@ -91,6 +108,7 @@ struct ArrangeView: View {
                             Divider()
                             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }
                                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
+                            Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.disabled(splitter.work != nil || session.isRecording)
                         } label: { Image(systemName: "plus") }
                             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("Yeni kanal"))
                     }
@@ -151,6 +169,7 @@ private struct EmptyProjectView: View {
                 Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }
                 Button(L("Kayda başla")) { session.toggleRecording() }
                 Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
+                Button(L("Yapay zekâ şarkı yazsın…")) { StemSplitter.shared.askingSong = true }
             }
             .controlSize(.large)
         }
@@ -307,6 +326,8 @@ final class ClipDrag: ObservableObject {
         case move(seconds: Double, tracks: Int)
         case trim(TimelineMath.TrimEdge, to: Double)
         case fade(TimelineMath.TrimEdge, to: Double)
+        /// The end of the clip goes there without cutting anything.
+        case stretch(to: Double)
     }
 
     @Published private(set) var ids: Set<UUID> = []
@@ -373,6 +394,8 @@ private struct ClipView: View {
             return (clip, 0)
         case .fade(let edge, let time):
             return (clip.faded(edge, to: time), 0)
+        case .stretch(let time):
+            return (session.project.stretched(clip, toEnd: time), 0)
         }
     }
 
@@ -385,8 +408,9 @@ private struct ClipView: View {
                 let from = Double(index) * Self.tile
                 Group {
                     if let file = clip.file {
-                        WaveformTile(waveform: session.waveforms[file], start: clip.offset + from / session.pointsPerSecond,
-                                     pointsPerSecond: session.pointsPerSecond, gain: pow(10, clip.gain / 20))
+                        // The picture is that of the file, which goes by faster or slower.
+                        WaveformTile(waveform: session.waveforms[file], start: (clip.offset + from / session.pointsPerSecond) * clip.speed,
+                                     pointsPerSecond: session.pointsPerSecond / clip.speed, gain: pow(10, clip.gain / 20))
                     } else {
                         NotesTile(clip: clip, tempo: session.project.tempo, start: from / session.pointsPerSecond, pointsPerSecond: session.pointsPerSecond)
                     }
@@ -405,8 +429,13 @@ private struct ClipView: View {
                 .strokeBorder(session.editedClip == clip.id && !selected ? Theme.loop : .white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1)
         }
         .overlay(alignment: .topLeading) {
-            Text(clip.gain == 0 ? track.name : track.name + String(format: "  %+.1f dB", clip.gain)).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
+            Text(label(of: clip)).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
                 .frame(width: width, alignment: .leading)
+        }
+        .overlay {
+            if let stretched = clip.stretched, session.stretching.contains(stretched), width > 40 {
+                ProgressView().controlSize(.small).help(L("Hızı ve perdesi hazırlanıyor"))
+            }
         }
         .opacity(track.mute || clip.mute ? 0.4 : 1)
         .contentShape(Rectangle())
@@ -423,6 +452,13 @@ private struct ClipView: View {
         .accessibilityElement()
         .accessibilityLabel("\(track.name), \(Timecode.text(clip.start))")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private func label(of clip: Project.Clip) -> String {
+        var parts = [track.name]
+        if clip.gain != 0 { parts.append(String(format: "%+.1f dB", clip.gain)) }
+        if !clip.stretch.text.isEmpty { parts.append(clip.stretch.text) }
+        return parts.joined(separator: "  ")
     }
 
     private func select(adding: Bool) {
@@ -464,10 +500,16 @@ private struct ClipView: View {
                         let snapped = TimelineMath.snap(
                             time, to: session.snapTargets(without: [clip.id]), grid: session.snapGrid, pointsPerSecond: session.pointsPerSecond)
                         session.selection = [clip.id]
-                        drag.update([clip.id], .trim(edge, to: snapped))
+                        // With ⌥ nothing is cut: the sound takes as long.
+                        let stretches = edge == .trailing && !clip.hasNotes && (NSApp.currentEvent?.modifierFlags.contains(.option) ?? false)
+                        drag.update([clip.id], stretches ? .stretch(to: snapped) : .trim(edge, to: snapped))
                     }
                     .onEnded { _ in
-                        if case .trim(let edge, let time) = drag.kind { session.trim(clip.id, edge, to: time) }
+                        switch drag.kind {
+                        case .trim(let edge, let time): session.trim(clip.id, edge, to: time)
+                        case .stretch(let time): session.stretch(clip.id, toEnd: time)
+                        default: break
+                        }
                         drag.end()
                     }
             )
@@ -505,6 +547,9 @@ private struct ClipView: View {
         if clip.hasNotes {
             Button(L("Notaları düzenle")) { session.edit(clip.id) }
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
+            Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(session.isRecording)
+            Button(L("Tempoyu ve tonu bul…")) { session.listen(to: clip.id) }
+                .disabled(session.listening != nil || session.isRecording)
             Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }
                 .disabled(StemSplitter.shared.work != nil)
             Button(L("Yapay zekâ yeniden çalsın…")) { StemSplitter.shared.askingPart = session.rewriteQuestion(for: clip.id) }

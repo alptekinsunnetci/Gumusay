@@ -29,6 +29,16 @@ private struct ProjectCommands: Commands {
     @ObservedObject var session: Session
     @ObservedObject private var splitter = StemSplitter.shared
 
+    /// While something is typed, these commands belong to the text.
+    @MainActor private func edit(_ action: Selector, _ otherwise: () -> Void) {
+        let place = NSApp.keyWindow?.firstResponder
+        if place is NSText || (action == #selector(NSResponder.selectAll(_:)) && place is PianoRollView) {
+            NSApp.sendAction(action, to: place, from: nil)
+        } else {
+            otherwise()
+        }
+    }
+
     var body: some Commands {
         CommandGroup(after: .appInfo) {
             Button(L("Güncellemeleri denetle…")) { Updater.shared.checkNow() }
@@ -44,8 +54,9 @@ private struct ProjectCommands: Commands {
             .disabled(session.recentProjects.isEmpty)
             Divider()
             Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
-            Button(L("Dışa aktar…")) { session.export() }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
+            Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
             Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
+            Button(L("DAWproject olarak dışa aktar…")) { session.exportExchanged() }.disabled(session.project.clips.isEmpty)
         }
         CommandGroup(before: .saveItem) {
             Button(L("Kaydet")) { session.save() }.keyboardShortcut("s")
@@ -67,6 +78,12 @@ private struct ProjectCommands: Commands {
             Button(L("Yinele")) { session.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(!session.canRedo || session.renaming != nil)
         }
+        CommandGroup(replacing: .pasteboard) {
+            Button(L("Kes")) { edit(#selector(NSText.cut(_:))) { session.cutSelection() } }.keyboardShortcut("x")
+            Button(L("Kopyala")) { edit(#selector(NSText.copy(_:))) { session.copySelection() } }.keyboardShortcut("c")
+            Button(L("Yapıştır")) { edit(#selector(NSText.paste(_:))) { session.paste() } }.keyboardShortcut("v")
+            Button(L("Tümünü seç")) { edit(#selector(NSResponder.selectAll(_:))) { session.selectAll() } }.keyboardShortcut("a")
+        }
         CommandMenu(L("Kanal")) {
             Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
             Menu(L("Yeni enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
@@ -74,6 +91,8 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
+            Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.keyboardShortcut("y", modifiers: [.command, .option])
+                .disabled(splitter.work != nil || session.isRecording)
         }
         CommandMenu(L("Klip")) {
             Button(L("Çalma çizgisinde böl")) { session.splitAtPlayhead() }.keyboardShortcut("t")
@@ -91,6 +110,8 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.renaming != nil || session.showsTempo)
             Divider()
+            Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
+                .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.selectedAudioClip == nil || session.isRecording)
@@ -121,6 +142,9 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.renaming != nil)
             Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
+            Button(L("Tempoyu ve tonu şarkıdan bul…")) { if let clip = session.clipToHear { session.listen(to: clip) } }
+                .keyboardShortcut("t", modifiers: [.command, .shift])
+                .disabled(session.clipToHear == nil || session.listening != nil || session.isRecording)
             Button(L("Tempo ve ölçü…")) { session.showsTempo = true }.keyboardShortcut("t", modifiers: [.command, .option])
         }
         CommandGroup(replacing: .help) {
@@ -148,17 +172,37 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             session.offerRecovery()
             if !toOpen.isEmpty { session.open(toOpen) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
+            if let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                if arguments.contains("--stretch") { session.askingStretch = session.stretchQuestion(for: song.id) }
+                if let words = CommandLineTool.value(of: "--stretch", arguments)?.split(separator: ","), let speed = words.first.flatMap({ Double($0) }) {
+                    session.stretch([song.id], speed: speed, pitch: words.count > 1 ? Double(words[1]) ?? 0 : 0, following: nil)
+                }
+            }
             if arguments.contains("--play") { session.togglePlay() }
+            if arguments.contains("--export") { session.exporting = true }
+            if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }
+            if let folder = CommandLineTool.value(of: "--export-tracks", arguments) {
+                Task { await session.exportTracks(to: URL(filePath: folder), as: .wav) }
+            }
+            if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
+                let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
+                Task { await session.export(to: file, as: SoundFile.Format(rawValue: file.pathExtension) ?? .wav, target: target) }
+            }
             if let track = session.project.tracks.first, let song = session.stemRequest(for: track),
                let model = CommandLineTool.split(arguments) {
                 if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
             }
+            if arguments.contains("--listen"), let clip = session.clipToHear { session.listen(to: clip) }
             if arguments.contains("--notes"), let track = session.project.tracks.first, let request = session.noteRequest(for: track) {
                 if StemSplitter.shared.store.hasNoteModel {
                     StemSplitter.shared.findNotes(request, sensitivity: 0.5, download: false)
                 } else {
                     StemSplitter.shared.askingNotes = request
                 }
+            }
+            if arguments.contains("--song") { StemSplitter.shared.askingSong = true }
+            if let words = CommandLineTool.value(of: "--song", arguments) {
+                StemSplitter.shared.writeSong(SongWish(description: words, length: 12, tempo: session.project.tempo, seed: 7), count: 1, download: false)
             }
             if let instrument = CommandLineTool.part(arguments), let question = session.partQuestion {
                 if let instrument, StemSplitter.shared.store.hasPartModel {

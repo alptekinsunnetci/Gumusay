@@ -62,8 +62,12 @@ public struct Automation: Codable, Equatable, Sendable {
     }
 
     /// To another tempo.
-    mutating func stretch(by ratio: Double) {
-        for index in points.indices { points[index].time *= ratio }
+    mutating func stretch(by ratio: Double, around time: Double = 0) {
+        for index in points.indices { points[index].time = max(0, time + (points[index].time - time) * ratio) }
+    }
+
+    mutating func move(by seconds: Double) {
+        for index in points.indices { points[index].time = max(0, points[index].time + seconds) }
     }
 
     /// The point near a place in a lane, if there is one within `reach`.

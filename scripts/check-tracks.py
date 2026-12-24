@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 Alptekin Sünnetci
+# SPDX-License-Identifier: AGPL-3.0-only
+"""Checks for scripts/screenshots.sh that the files of single tracks (24-bit
+WAV) add up to the song, and that no two of them are the same:
+
+    python3 scripts/check-tracks.py <song> <folder with the tracks>"""
+import array
+import math
+import struct
+import sys
+from pathlib import Path
+
+
+def read(path):
+    data, at = Path(path).read_bytes(), 12
+    while at + 8 <= len(data):
+        name, size = struct.unpack_from("<4sI", data, at)
+        if name == b"fmt ":
+            channels, bits = struct.unpack_from("<H10xH", data, at + 10)
+            assert (channels, bits) == (2, 24), f"{path}: {channels} channels, {bits} bits"
+        elif name == b"data":
+            sound = data[at + 8:at + 8 + size]
+        at += 8 + size + size % 2
+    # The three bytes of a sample are the upper ones of a 32-bit number.
+    wide = bytearray(len(sound) // 3 * 4)
+    for byte in range(3):
+        wide[byte + 1::4] = sound[byte::3]
+    return [value / 2**31 for value in array.array("i", bytes(wide))]
+
+
+song, files = read(sys.argv[1]), sorted(Path(sys.argv[2]).iterdir())
+print([file.name for file in files])
+tracks = [read(file) for file in files]
+assert len(tracks) == 3 and all(abs(len(track) - len(song)) < 10 for track in tracks), "FAIL: three tracks as long as the song"
+assert all(max(track) > 0.05 for track in tracks), "FAIL: a track is silent"
+signal = noise = 0.0
+for sample in zip(song, *tracks):
+    together = sum(sample[1:])
+    if abs(together) < 0.98:  # beyond full scale the song is cut off
+        signal += sample[0] ** 2
+        noise += (sample[0] - together) ** 2
+ratio = 10 * math.log10(signal / max(noise, 1e-20))
+print(f"together they are the song, except for noise {ratio:.0f} dB below it")
+assert ratio > 80, "FAIL: they are not the song"

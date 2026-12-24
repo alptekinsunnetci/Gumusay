@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -31,6 +31,10 @@ The models do not come with the app. Before the first use, Gümüşay shows the 
 
 If one passage is not good, put the loop over it, right-click the clip and choose **Let the AI Play It Again…** The AI then listens to the other tracks and to what this one plays before and after the passage, and plays something new that joins them. The rest of the track stays exactly as it is. This works with your own recordings too, and a loop that goes on after the end of a clip lets the AI continue it.
 
+### A song from words
+
+**Let the AI Write a Song…** in the same menu (⌥⌘Y) begins with nothing but a description: style, instruments, mood. Add lyrics and the AI sings them, or leave it instrumental. Choose the length, up to four minutes, and if you like the tempo and the key. The song arrives as one audio track; **Split into Stems…** and **Find Tempo and Key…** take it from there. In an empty project Gümüşay listens to it right away and offers its tempo and key.
+
 The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), which according to its authors was trained on licensed, royalty-free and synthetic music. Gümüşay downloads it once if you agree (6.7 GB) and runs it on your Mac; your song is not sent anywhere.
 
 ## Recording
@@ -39,7 +43,19 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 
 ## Tempo and loops
 
-Click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Changing the tempo does not move or stretch audio.
+Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
+
+You can also click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Audio stays as it is when the tempo changes, unless a clip follows the tempo.
+
+### Speed and pitch
+
+A clip can play faster or slower without getting higher or lower, and the other way round: **Speed and Pitch…** in its menu (⌥⌘E) takes both. Or hold ⌥ and drag its right edge, and the sound fills the new length. A clip that follows the tempo of the project keeps its beats on the grid when you change the tempo.
+
+To fit a song or a loop to the project you have, choose **Find Tempo and Key…** in the menu of its clip and then **Fit the song to the project**: it takes the tempo of the project, its bars go to the grid, and if both keys are known it can move to the key of the project as well. The original file is never changed.
+
+### Copying
+
+⌘C, ⌘X and ⌘V work on clips and, in the piano roll, on notes. What you paste begins at the playhead, on the track of the selected clip or else where it came from, and the playhead goes on to its end, so ⌘V again puts the next copy right behind it. Clips can also go to another project: they bring their audio and their instrument along. Audio files copied in the Finder can be pasted too.
 
 ## Instruments and notes
 
@@ -58,6 +74,14 @@ MIDI files can be dropped into the window, and **File > Export as MIDI…** writ
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
+
+## Exporting and mastering
+
+**File > Export…** (⌘E) writes the song as WAV with 24 bits or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
+
+**Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin with the song, so they line up.
+
+**File > Export as DAWproject…** writes the whole project for other programs: Cubase, Studio One and Bitwig open the format, with tracks, clips, fades, notes, levels, sends and automation. **File > Open…** also opens DAWproject files from them. Effects and instruments are not exchanged yet.
 
 ## Projects
 
@@ -95,7 +119,13 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.3.1 | Recording from MIDI keyboards and the keys of the Mac, MIDI files | Released |
 | 0.3.2 | Audio to MIDI | Released |
 | 0.4 | Parts written by an AI that hears the project | Released |
-| 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
+| 0.5 | Mastering to a target loudness, M4A export | Released |
+| 0.6 | DAWproject exchange with other programs | Released |
+| 0.7 | Tempo, bars and key found in a song | Released |
+| 0.8 | Other speeds and pitches; clips that follow the tempo | Released |
+| 0.9 | Copy and paste, a file of each track | Released |
+| 0.10 | Songs that the AI writes from a description and lyrics | Released |
+| 1.0 | Notarized app | Planned |
 
 ## Building
 

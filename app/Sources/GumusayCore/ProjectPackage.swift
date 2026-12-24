@@ -20,13 +20,14 @@ public enum ProjectError: LocalizedError, Equatable {
 /// What is written to disk. The number goes up when older versions could not
 /// read it any more.
 private struct ProjectDocument: Codable {
-    /// 2 since version 0.3, for projects with instruments and notes.
-    static let currentFormat = 2
+    /// 2 since version 0.3, for projects with instruments and notes; 3 since
+    /// version 0.8, for those with clips that play faster or higher.
+    static let currentFormat = 3
     var format: Int
     var project: Project
 
     init(project: Project) {
-        format = project.hasNotes ? 2 : 1
+        format = project.hasStretchedClips ? 3 : project.hasNotes ? 2 : 1
         self.project = project
     }
 

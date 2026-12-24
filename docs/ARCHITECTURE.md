@@ -20,13 +20,13 @@ Two rules shape the design:
 
 `Project` is a plain Swift value. Every change goes through `Session.change`, which makes a new value and does three things with it: `History` keeps the old one for undo, `AudioEngine.apply` compares the new one with what the engine has and sends only the difference, and `RecoveryStore` writes a copy a second later. Tracks, clips and effects have ids that never change, also in the engine. Clips on one track do not overlap: where one is put on another, it cuts it.
 
-All times are in seconds. A project has one tempo, which gives the ruler, the grid and the metronome their lines; audio does not follow it, while `Project.setTempo` moves clips of notes and what is in them, so that they stay on their beats. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
+All times are in seconds. A project has one tempo, which gives the ruler, the grid and the metronome their lines; audio does not follow it unless its clip is told to, while `Project.setTempo` moves clips of notes and what is in them, so that they stay on their beats. The loop is saved with the project but is not a step of undo. The metronome, the count-in and the grid are settings of the app.
 
 A project on disk is a folder that the Finder shows as one file:
 
 | In `Name.gumusay` | Contents |
 | --- | --- |
-| `project.json` | `format`, the version of the format, and `project`. An app refuses a format newer than it knows. A project without instruments is still written in format 1, which older versions can open. |
+| `project.json` | `format`, the version of the format, and `project`. An app refuses a format newer than it knows. A project without instruments is still written in format 1, and one without stretched clips in format 2 at most, so that older versions can open them. |
 | `Audio` | Copies of all audio files. On the same APFS disk a copy takes no space. |
 
 `project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
@@ -52,6 +52,24 @@ A clip has either a file or notes, and a note has a time from the beginning of i
 Tracktion Engine has a virtual device that gets the notes of all MIDI keyboards, and the keys of the Mac go into the same one. An armed instrument track listens to it. A take of notes comes back from `gm_takes_finish` like one of audio, but with notes in place of a file. Until the recording ends it exists only in the engine, so after a crash it is gone, unlike audio.
 
 `MidiFile` reads and writes Standard MIDI Files. It takes damaged files as far as they go. A track of a file gets the General MIDI sound it asks for.
+
+### Tempo and key of a song
+
+`SongListener` hears a song once from beginning to end, in Swift and without a model. It measures 100 times a second how suddenly 36 bands of the spectrum get louder. How well these changes repeat after one to six beats says how long a beat is; their phase over the whole song then makes the tempo exact to a few hundredths, and says whether the song keeps it. The bars begin on the beat where the chords and the lows change the most. The key is the one whose typical share of the twelve notes ([Albrecht and Shanahan, 2013](https://doi.org/10.1525/mp.2013.31.1.59)) is most like that of the song.
+
+On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tempo is right in 72 % and in 92 % if half and double count; of the 836 whose key is known it is right in 61 %, and another 12 % are a fifth away. So the window always lets the user correct what was heard. The datasets are not part of the repository.
+
+`Project.setTempo` keeps notes in their bars, and `alignAudio` moves the audio, with its automation, until its bars are there too.
+
+### The clipboard
+
+`ClipCopy` has the clips with the files, instruments and the tempo that another project needs for them. The menu commands go to the text if one is being typed, and otherwise to `Session`.
+
+### Speed and pitch
+
+A clip has a speed, a pitch and, if it follows the project, a tempo of its own; all its times are those that are heard. The engine only plays files as they are. `gm_stretch` writes a file of another speed and pitch with [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch), and `Project.baked` gives the project with ordinary clips of these files, which is what the engine, the mixes for the AI and the DAWproject export get. So all of them hear the same, and playing costs nothing.
+
+`Stretcher` makes the files in the background, up to four at once, and stops when they are not needed any more. A clip is silent until its file is there, and an export waits for it. The files are in `~/Library/Caches/Gumusay/Stretched`, under a checksum of the original with the speed and the pitch, for a month after their last use. They are not saved with the project, since they can be made again.
 
 ### Recording
 
@@ -84,9 +102,25 @@ Parts are written by the base model of [ACE-Step 1.5](https://github.com/ace-ste
 
 A passage of a track is rewritten in the same way. The model hears the song without that track, for the passage and up to 16 seconds on both sides. During the first half of the steps, everything outside of the passage is set back to the old part with as much noise as that step has, so that the new passage grows between what is there. At the end the old sound is put back, except for half a second at each side, where the two turn into each other. The old part goes to the service without the effects of its track (`Project.dry`), because the new clip will go through them again.
 
+A song from words (`SongWish`, `compose`) comes from the same model with ACE-Step's instruction for that. In the place of a song it hears the numbers that stand for silence, and the lyrics go to an encoder of their own, with the language they are in.
+
 One model after the other is in memory, and the VAE works on windows of ten seconds that overlap by more than it can hear. On a Mac with less than 16 GB the diffusion model is used with 8 bits per weight. ACE-Step's planner, a language model, is not needed for this task. The download goes on where it stopped if it was interrupted.
 
 `scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
+
+## Exporting
+
+The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.
+
+For a file of each track, the engine mixes the project once for every track that is heard, with `Project.alone`: the others are muted, and the master lets everything through. `scripts/check-tracks.py` adds the files up and compares them with the song.
+
+The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bursts of noise and a mix, at 22 to 96 kHz.
+
+### DAWproject
+
+`DAWProject` turns a `Project` into the XML of [DAWproject 1.0](https://github.com/bitwig/dawproject) and back; `DAWProjectFile` packs it with the audio as WAV files. Times in the arrangement are in beats, those within an audio clip in seconds. The format has no level for clips, so a clip with one gets a copy of its audio. Automation of the volume is a curve in the format's linear scale and gets points in between.
+
+Other programs nest more than Gümüşay does, so reading flattens: clips within clips show only their part, loops become clips one after the other, and the level of a group goes to its tracks. There is no time stretching yet, so audio that follows a tempo plays at its own speed. `Imported.losses` says what could not be taken over, and the app shows it. The files that are written are valid by the XSD of the format.
 
 ## Updates
 

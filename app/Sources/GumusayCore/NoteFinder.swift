@@ -156,9 +156,10 @@ extension Project {
             guard let heard = clip.file.flatMap({ notes[$0] }) else { return nil }
             let inside = heard.compactMap { note -> Note? in
                 // One that begins a hair before the cut still belongs to it.
-                let start = note.start - clip.offset, end = min(note.end - clip.offset, clip.length)
+                let start = note.start / clip.speed - clip.offset, end = min(note.end / clip.speed - clip.offset, clip.length)
                 guard start > -0.05, end - max(0, start) > 0.03 else { return nil }
-                return Note(start: max(0, start) / tempo.quarter, length: (end - max(0, start)) / tempo.quarter, pitch: note.pitch,
+                return Note(start: max(0, start) / tempo.quarter, length: (end - max(0, start)) / tempo.quarter,
+                            pitch: min(max(0, note.pitch + Int(clip.pitch.rounded())), 127),
                             velocity: Int((note.strength * 127).rounded()))
             }
             guard !inside.isEmpty else { return nil }

@@ -104,6 +104,15 @@ static Wav readWav (const fs::path& path)
             for (size_t i = at + 8; i + 3 <= at + 8 + u32 (at + 4) && i + 3 <= b.size(); i += 3)
                 wav.samples.push_back ((int32_t) ((uint32_t) b[i] << 8 | (uint32_t) b[i + 1] << 16 | (uint32_t) b[i + 2] << 24) / 2147483648.0);
         }
+        else if (! std::memcmp (&b[at], "data", 4) && wav.bits == 32)
+        {
+            for (size_t i = at + 8; i + 4 <= at + 8 + u32 (at + 4) && i + 4 <= b.size(); i += 4)
+            {
+                float value;
+                std::memcpy (&value, &b[i], 4);
+                wav.samples.push_back (value);
+            }
+        }
     }
     return wav;
 }
@@ -836,6 +845,67 @@ static void testInstruments (const fs::path& folder)
     gm_destroy (e);
 }
 
+/// Where the level first rises above a tenth of full scale, in seconds.
+static double begins (const Wav& wav, double from = 0)
+{
+    for (auto i = (size_t) (from * wav.rate); i * (size_t) wav.channels < wav.samples.size(); ++i)
+        if (std::abs (wav.samples[i * (size_t) wav.channels]) > 0.1)
+            return (double) i / wav.rate;
+    return -1;
+}
+
+static void testStretch (const fs::path& folder)
+{
+    // A tone from one to two seconds and from three to four.
+    const auto source = folder / "bursts.wav", result = folder / "stretched.wav";
+    {
+        std::ofstream out (source, std::ios::binary);
+        const uint32_t rate = 44100, frames = 5 * rate;
+        out << "RIFF"; put<uint32_t> (out, 36 + frames * 4);
+        out << "WAVEfmt "; put<uint32_t> (out, 16); put<uint16_t> (out, 1); put<uint16_t> (out, 2);
+        put<uint32_t> (out, rate); put<uint32_t> (out, rate * 4); put<uint16_t> (out, 4); put<uint16_t> (out, 16);
+        out << "data"; put<uint32_t> (out, frames * 4);
+        for (uint32_t i = 0; i < frames; ++i)
+        {
+            const bool on = i / rate == 1 || i / rate == 3;
+            const auto value = on ? 0.5 * std::sin (2 * M_PI * 440 * i / rate) : 0.0;
+            put<int16_t> (out, (int16_t) std::lround (32767 * value));
+            put<int16_t> (out, (int16_t) std::lround (32767 * value / 2));
+        }
+    }
+    const auto run = [&] (double speed, double semitones) {
+        check (gm_stretch (source.string().c_str(), result.string().c_str(), speed, semitones, nullptr, nullptr),
+               "stretch: speed " + std::to_string (speed) + ", semitones " + std::to_string (semitones));
+        return readWav (result);
+    };
+    for (const auto speed : { 0.5, 0.8, 1.0, 1.37, 2.0 })
+    {
+        const auto wav = run (speed, 0);
+        check (wav.rate == 44100 && wav.channels == 2 && wav.bits == 32, "the same rate and channels");
+        checkNear (wav.seconds(), 5 / speed, 1e-4, "its length");
+        checkNear (begins (wav), 1 / speed, 0.03, "the first tone begins in time");
+        checkNear (begins (wav, 2.5 / speed), 3 / speed, 0.03, "and so does the second");
+        checkNear (wav.tone (440, 0, 1.2 / speed, 1.8 / speed), 0.5, 0.06, "as loud and as high as before");
+        checkNear (wav.tone (440, 1, 1.2 / speed, 1.8 / speed), 0.25, 0.03, "in both channels");
+        check (wav.tone (440, 0, 2.3 / speed, 2.7 / speed) < 0.01, "the pause is one");
+    }
+    auto wav = run (1, 12);
+    checkNear (wav.seconds(), 5, 1e-4, "an octave higher it is as long");
+    // A shifted tone wavers a little, which costs it about 1.4 dB here.
+    checkNear (wav.tone (880, 0, 1.2, 1.8), 0.5, 0.1, "and twice the frequency");
+    check (wav.tone (440, 0, 1.2, 1.8) < 0.02, "the old tone is gone");
+    checkNear (begins (wav), 1, 0.03, "and begins in time");
+    wav = run (1.5, -5);
+    checkNear (wav.tone (440 * std::pow (2, -5 / 12.0), 0, 1.25 / 1.5, 1.75 / 1.5), 0.5, 0.1, "both at once");
+
+    int calls = 0;
+    check (! gm_stretch (source.string().c_str(), result.string().c_str(), 0.5, 0,
+                         [] (void* context, double done) { return done < 0.5 && ++*(int*) context > 0; }, &calls) && calls > 5, "it can be cancelled");
+    check (! fs::exists (result), "nothing is left then");
+    check (! gm_stretch ((folder / "missing.wav").string().c_str(), result.string().c_str(), 1, 0, nullptr, nullptr), "a missing file");
+    check (! gm_stretch (source.string().c_str(), result.string().c_str(), 0, 0, nullptr, nullptr), "no speed at all");
+}
+
 int main (int argc, char** argv)
 {
     if (argc == 4 && ! std::strcmp (argv[1], "--scan-plugin"))
@@ -853,6 +923,7 @@ int main (int argc, char** argv)
     const std::pair<const char*, std::function<void()>> parts[] = {
         { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
+        { "stretch", [&] { testStretch (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)
@@ -904,7 +975,7 @@ int main (int argc, char** argv)
     check (put ("low", "a", low, 0, 0, 2) && put ("high", "b", high, 1, 0, 2), "two clips");
 
     auto wav = mix();
-    check (wav.rate == 48000 && wav.channels == 2 && wav.bits == 24, "48 kHz, stereo, 24 bit");
+    check (wav.rate == 48000 && wav.channels == 2 && wav.bits == 32, "48 kHz, stereo, floating point");
     checkNear (wav.seconds(), 3.0, 0.01, "length of the mix");
     const auto centre = first (wav, 440);
     check (centre > 0.15 && centre < 0.26, "level of a centred track: " + std::to_string (centre));
@@ -914,6 +985,24 @@ int main (int argc, char** argv)
     checkNear (second (wav, 440), centre, 1e-3, "the first goes on");
     checkNear (third (wav, 440), 0, 1e-3, "the first has ended");
 
+    const auto again = folder / "again.wav";
+    fs::rename (out, again);
+    // A clip keeps its file, so this is another one.
+    put ("low", "a", low, 0, 0, 2, true);
+    check (put ("again", "a", again, 0, 0, 3) && put ("high", "b", high, 1, 0, 2, true), "play the mix");
+    wav = mix();
+    checkNear (first (wav, 440), centre, 1e-4, "a mix that is mixed again stays as loud");
+    checkNear (second (wav, 1000), centre, 1e-4, "all of it");
+    gm_clip_remove (e, "again");
+    put ("low", "a", low, 0, 0, 2);
+    put ("high", "b", high, 1, 0, 2);
+    gm_track_set (e, "a", 6, 0, false, false);
+    gm_track_set (e, "b", 6, 0, false, false);
+    gm_clip_shape (e, "low", 12, 0, 0);
+    wav = mix();
+    checkNear (20 * std::log10 (first (wav, 440) / centre), 18, 0.1, "what is louder than full scale is kept");
+    gm_clip_shape (e, "low", 0, 0, 0);
+    gm_track_set (e, "b", 0, 0, false, false);
     gm_track_set (e, "a", -12, 0, false, false);
     wav = mix();
     checkNear (20 * std::log10 (first (wav, 440) / centre), -12, 0.1, "the mix is 12 dB lower");

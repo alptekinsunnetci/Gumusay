@@ -1,0 +1,135 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import AVFoundation
+import XCTest
+@testable import GumusayCore
+
+final class SoundFileTests: XCTestCase {
+    private var folder: URL!
+
+    override func setUpWithError() throws {
+        folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws { try FileManager.default.removeItem(at: folder) }
+
+    /// Two seconds of a tone in floating point, as the engine writes a mix.
+    private func mix(rate: Double, level: Float) throws -> URL {
+        let url = folder.appending(path: "mix.wav")
+        let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 2, interleaved: false))
+        let settings: [String: Any] = [
+            AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 32, AVLinearPCMIsFloatKey: true,
+        ]
+        let file = try AVAudioFile(forWriting: url, settings: settings)
+        let count = Int(2 * rate), buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
+        buffer.frameLength = AVAudioFrameCount(count)
+        for frame in 0..<count {
+            let value = level * sin(2 * .pi * 440 * Float(frame % Int(rate)) / Float(rate))
+            buffer.floatChannelData![0][frame] = value
+            buffer.floatChannelData![1][frame] = value / 2
+        }
+        try file.write(from: buffer)
+        return url
+    }
+
+    private func read(_ url: URL) throws -> (file: AVAudioFile, sound: AVAudioPCMBuffer) {
+        let file = try AVAudioFile(forReading: url)
+        let sound = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: sound)
+        return (file, sound)
+    }
+
+    func testHearsATempoInAFile() throws {
+        // Clicks at 100 beats, louder at the beginning of each bar, in the right channel only.
+        let url = folder.appending(path: "clicks.wav"), rate = 48000.0
+        let format = try XCTUnwrap(AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate, channels: 2, interleaved: false))
+        do {
+            let file = try AVAudioFile(forWriting: url, settings: [AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16])
+            let count = Int(20 * rate), buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
+            buffer.frameLength = AVAudioFrameCount(count)
+            for frame in 0..<count {
+                let time = Double(frame) / rate, beat = (time / 0.6).rounded(.down), since = time - beat * 0.6
+                buffer.floatChannelData![0][frame] = 0
+                buffer.floatChannelData![1][frame] = Float((beat.truncatingRemainder(dividingBy: 4) == 0 ? 0.9 : 0.4) * sin(2 * .pi * 80 * since) * exp(-30 * since))
+            }
+            try file.write(from: buffer)
+        }
+        let all = try XCTUnwrap(HeardSong(file: url).tempo)
+        XCTAssertEqual(all.bpm, 100)
+        XCTAssertEqual(all.firstBar, 0, accuracy: 0.015)
+        // From half a second on, the next bar is the first.
+        let part = try XCTUnwrap(HeardSong(file: url, from: 0.5, length: 15).tempo)
+        XCTAssertEqual(part.bpm, 100)
+        XCTAssertEqual(part.firstBar, 1.9, accuracy: 0.015)
+        XCTAssertThrowsError(try HeardSong(file: folder.appending(path: "none.wav")))
+    }
+
+    func testWritesWAV() throws {
+        let mix = try mix(rate: 44100, level: 0.5), file = folder.appending(path: "Şarkı.wav")
+        try Data("old".utf8).write(to: file)
+        let result = try SoundFile.export(mix, to: file, as: .wav, target: nil)
+        let (written, sound) = try read(file), before = try read(mix).sound
+        XCTAssertEqual(written.fileFormat.settings[AVLinearPCMBitDepthKey] as? Int, 24)
+        XCTAssertEqual(written.fileFormat.sampleRate, 44100)
+        XCTAssertEqual(sound.frameLength, before.frameLength)
+        for channel in 0..<2 {
+            for frame in stride(from: 0, to: Int(sound.frameLength), by: 7) {
+                XCTAssertEqual(sound.floatChannelData![channel][frame], before.floatChannelData![channel][frame], accuracy: 1e-6)
+            }
+        }
+        XCTAssertEqual(result.truePeak, -6.02, accuracy: 0.1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted(), ["mix.wav", "Şarkı.wav"].sorted())
+    }
+
+    func testMastersM4A() throws {
+        let file = folder.appending(path: "song.m4a")
+        let result = try SoundFile.export(try mix(rate: 96000, level: 1.5), to: file, as: .m4a, target: .streaming)
+        XCTAssertEqual(result.loudness, -14, accuracy: 0.15)
+        let (written, sound) = try read(file)
+        XCTAssertEqual(written.fileFormat.settings[AVFormatIDKey] as? UInt32, kAudioFormatMPEG4AAC)
+        XCTAssertEqual(written.fileFormat.sampleRate, 48000)
+        XCTAssertEqual(Double(sound.frameLength) / 48000, 2, accuracy: 0.05)
+        // The loudness is of what an MP4 player hears.
+        var meter = LoudnessMeter(rate: 48000)
+        let samples = (0..<Int(sound.frameLength)).flatMap { [sound.floatChannelData![0][$0], sound.floatChannelData![1][$0]] }
+        samples.withUnsafeBufferPointer { meter.add($0) }
+        XCTAssertEqual(meter.integrated, -14, accuracy: 0.3)
+        XCTAssertLessThan(meter.truePeak, -0.5)
+    }
+
+    /// The project as another program gets it, and gives it back.
+    func testExchange() throws {
+        let sound = try mix(rate: 44100, level: 0.5), file = folder.appending(path: "Şarkı.dawproject")
+        var project = Project()
+        project.addTrack(name: "Bas", file: project.addFile(sound.path, length: 2))
+        project.splitClips([], at: 1)
+        project.setGain({ _ in 12 }, clips: [project.tracks[0].clips[1].id])
+        for _ in 0..<2 { // the second time it replaces the file
+            try DAWProjectFile.write(project, title: "Şarkı", version: "1", to: file)
+        }
+        let imports = folder.appending(path: "imports")
+        let new = try DAWProjectFile.read(file, into: imports) { _ in Project.Effect(plugin: "x", name: "x") }
+        XCTAssertEqual(new.losses, [])
+        let clips = new.project.clips
+        XCTAssertEqual(clips.map(\.start), [0, 1])
+        XCTAssertEqual(clips.map(\.length), [1, 1])
+        XCTAssertEqual(clips.map(\.gain), [0, 0], "it is in the audio")
+        for (clip, level) in zip(clips, [0.5, 0.5 * pow(10, 12 / 20.0)]) {
+            let sound = try read(XCTUnwrap(new.project.file(XCTUnwrap(clip.file))).url).sound
+            XCTAssertEqual(Double(sound.floatChannelData![0][25]), level * sin(2 * .pi * 440 * 25 / 44100), accuracy: 0.001)
+        }
+
+        try Data("no archive".utf8).write(to: file)
+        XCTAssertThrowsError(try DAWProjectFile.read(file, into: folder.appending(path: "bad")) { _ in Project.Effect(plugin: "x", name: "x") })
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appending(path: "bad").path))
+    }
+
+    func testAFileThatIsNoSound() throws {
+        let bad = folder.appending(path: "bad.wav"), file = folder.appending(path: "song.wav")
+        try Data("no sound".utf8).write(to: bad)
+        XCTAssertThrowsError(try SoundFile.export(bad, to: file, as: .wav, target: nil))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    }
+}

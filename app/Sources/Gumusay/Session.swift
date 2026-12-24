@@ -23,6 +23,14 @@ final class Session: ObservableObject {
         @Published fileprivate(set) var takes: [UUID: LiveTake] = [:]
     }
 
+    /// The tempo and the key of a clip.
+    struct Heard: Identifiable {
+        let id = UUID()
+        let name: String
+        let clip: UUID
+        let song: HeardSong
+    }
+
     struct LiveTake {
         static let peaksPerSecond = 20.0
         let start: Double
@@ -39,6 +47,8 @@ final class Session: ObservableObject {
     @Published private(set) var package: ProjectPackage?
     @Published private(set) var recentProjects: [URL] = NSDocumentController.shared.recentDocumentURLs
     @Published private(set) var waveforms: [UUID: Waveform] = [:]
+    /// The files that are being stretched. Their clips are not heard yet.
+    @Published private(set) var stretching: Set<StretchedFile> = []
     /// The selected clips.
     @Published var selection: Set<UUID> = [] { didSet { if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] } } }
     /// The track whose name is being edited.
@@ -82,6 +92,19 @@ final class Session: ObservableObject {
     @Published var editedClip: UUID?
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
+    /// The song that is being listened to for its tempo and key.
+    @Published private(set) var listening: String?
+    /// What was heard in it: first only shown, then the window asks whether to
+    /// use it.
+    @Published var heard: Heard?
+    @Published var askingHeard: Heard?
+    @Published var askingStretch: StretchQuestion?
+    private var listeningTask: Task<Void, Never>?
+    /// Whether the window asks how to export the song.
+    @Published var exporting = false
+    @Published private(set) var exportProgress: Double?
+    /// The song that was exported just now.
+    @Published var exported: Exported?
     /// The effects of this Mac, and how many files are still to be looked into.
     @Published private(set) var plugins: [Plugin] = []
     @Published private(set) var pluginsLeft = 0
@@ -99,6 +122,7 @@ final class Session: ObservableObject {
     private lazy var typing = TypingMonitor(session: self)
     let playback = Playback()
     let engine: AudioEngine
+    private let stretcher = Stretcher()
 
     private var history = History()
     /// The project as it is on disk.
@@ -126,6 +150,12 @@ final class Session: ObservableObject {
         self.timer = timer
         applyMetronome()
         plugins = engine.plugins
+        stretcher.changed = { [weak self] failed in
+            guard let self else { return }
+            // Not into a recording; it follows when that ends.
+            if !isRecording { playStretched() }
+            if let failed { errorMessage = L("%@ dosyasının hızı ve perdesi değiştirilemedi.", failed) }
+        }
     }
 
     /// Finds plug-ins that were installed, changed or removed.
@@ -233,13 +263,26 @@ final class Session: ObservableObject {
         if let id = editedClip {
             if let clip = new.clip(id) { selectedNotes.formIntersection(clip.notes.map(\.id)) } else { edit(nil) }
         }
-        let failed = engine.apply(new)
-        if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
+        stretcher.prepare(new)
+        playStretched()
         armed.formIntersection(new.tracks.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
         for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
         scheduleRecovery()
+    }
+
+    /// Gives the engine the project, with the clips whose files are made.
+    private func playStretched() {
+        let failed = engine.apply(stretcher.baked(project))
+        if !failed.isEmpty { errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }
+        let now = stretcher.waiting
+        if stretching != now { stretching = now }
+    }
+
+    /// Before the song is mixed: waits until all of it can be heard.
+    func finishStretching() async throws {
+        if await !stretcher.finish() { throw CocoaError(.fileReadUnknown) }
     }
 
     private func loadWaveform(of file: Project.AudioFile) {
@@ -254,6 +297,7 @@ final class Session: ObservableObject {
 
     func add(_ files: [URL]) {
         var failed: [String] = []
+        let isFirst = project.clips.isEmpty
         change { project in
             for file in files {
                 let name = file.deletingPathExtension().lastPathComponent
@@ -274,6 +318,72 @@ final class Session: ObservableObject {
         if !failed.isEmpty {
             errorMessage = L("Şu dosyalar açılamadı: %@", failed.joined(separator: ", "))
         }
+        // The first song of a project says how fast it is. Loops of a few
+        // seconds say too little.
+        if isFirst, project.tempo == Tempo(), let clip = project.clips.first(where: { !$0.hasNotes }), clip.length >= 10 { listen(to: clip.id, asking: false) }
+    }
+
+    // MARK: - Tempo and key of a song
+
+    /// Listens to an audio clip. Then the window asks what to do with it, or
+    /// only shows it if it was not asked for.
+    func listen(to id: UUID, asking: Bool = true) {
+        guard let clip = project.clip(id), let row = project.trackIndex(ofClip: id) else { return }
+        let name = project.tracks[row].name
+        listeningTask?.cancel()
+        heard = nil
+        listening = name
+        listeningTask = Task {
+            let song = await hear(clip)
+            guard !Task.isCancelled else { return }
+            listening = nil
+            guard let song, song.tempo != nil || song.key != nil else {
+                if asking { errorMessage = L("“%@” içinde tempo ve ton duyulmadı.", name) }
+                return
+            }
+            let new = Heard(name: name, clip: id, song: song)
+            if asking { askingHeard = new } else { heard = new }
+        }
+    }
+
+    /// Listens to a clip as it sounds now.
+    func hear(_ clip: Project.Clip) async -> HeardSong? {
+        guard let url = clip.file.flatMap(project.file)?.url else { return nil }
+        // The signature stays as it is; the beats of the music are quarters.
+        let quarters = project.tempo.bar / project.tempo.quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
+        let part = clip.heardPart, stretch = clip.stretch
+        return await Task.detached(priority: .userInitiated) {
+            try? HeardSong(file: url, from: part.lowerBound, length: part.upperBound - part.lowerBound, beats: beats).stretched(stretch)
+        }.value
+    }
+
+    /// The song follows the project instead: its tempo, its bars and, if
+    /// wanted, its key.
+    func fit(_ heard: Heard, bpm: Double, semitones: Int, aligning: Bool) {
+        self.heard = nil
+        change { $0.fit(heard.clip, bpm: bpm, bar: aligning ? heard.song.tempo?.firstBar : nil, semitones: Double(semitones)) }
+    }
+
+    /// The project takes over the tempo and the key, and the audio moves so
+    /// that its bars are on the grid.
+    func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool) {
+        self.heard = nil
+        change { project in
+            var tempo = project.tempo
+            tempo.bpm = bpm
+            project.setTempo(tempo)
+            project.key = key
+            if aligning, let bar = heard.song.tempo?.firstBar, let clip = project.clip(heard.clip) { project.alignAudio(barAt: clip.start + bar) }
+        }
+    }
+
+    func setKey(_ key: Key?) { change { $0.key = key } }
+    func moveAudio(beats: Int) { change { $0.moveAudio(beats: beats) } }
+
+    /// The clip that is meant without another word: the selected one, or the
+    /// longest.
+    var clipToHear: UUID? {
+        selectedAudioClip ?? project.clips.filter { !$0.hasNotes }.max { $0.length < $1.length }?.id
     }
 
     /// What plays a part of a MIDI file: the sound of macOS that it asks for.
@@ -367,8 +477,8 @@ final class Session: ObservableObject {
 
     /// Mixes the project as it would be with a change that is only for this.
     func mix(_ other: Project, to file: URL) throws {
-        engine.apply(other)
-        defer { engine.apply(project) }
+        engine.apply(stretcher.baked(other))
+        defer { engine.apply(stretcher.baked(project)) }
         try engine.exportWAV(to: file)
     }
 
@@ -376,6 +486,14 @@ final class Session: ObservableObject {
         change { project in
             project.addParts(files.compactMap { url in engine.length(of: url).map { project.addFile(url.path, length: $0) } }, name: name, start: start)
         }
+    }
+
+    /// Adds what the AI wrote from words, and listens to it if the project has
+    /// no tempo of its own yet.
+    func addSongs(_ files: [URL]) {
+        let isFirst = project.clips.isEmpty && project.tempo == Tempo()
+        addParts(files, name: L("Yeni şarkı"), start: 0)
+        if isFirst, let clip = project.clips.first { listen(to: clip.id, asking: false) }
     }
 
     func addTrack() { change { $0.tracks.append(Project.Track(name: newTrackName)) } }
@@ -452,11 +570,32 @@ final class Session: ObservableObject {
     func normalizeSelection() {
         change {
             $0.setGain({ [waveforms] clip in
-                guard let peak = clip.file.flatMap({ waveforms[$0] })?.peak(from: clip.offset, to: clip.offset + clip.length), peak > 0 else { return clip.gain }
+                guard let peak = clip.file.flatMap({ waveforms[$0] })?.peak(from: clip.heardPart.lowerBound, to: clip.heardPart.upperBound), peak > 0 else { return clip.gain }
                 return -1 - 20 * log10(Double(peak))
             }, clips: selection)
         }
     }
+
+    /// The clips that the window asks about, and what it begins with.
+    struct StretchQuestion: Identifiable {
+        let id = UUID()
+        let clips: Set<UUID>
+        let first: Project.Clip
+    }
+
+    /// The selected audio clips, or this one if it is not among them.
+    func stretchQuestion(for id: UUID? = nil) -> StretchQuestion? {
+        let ids = id.map { selection.contains($0) ? selection : [$0] } ?? selection
+        let clips = project.clips.filter { ids.contains($0.id) && !$0.hasNotes }
+        guard let first = id.flatMap({ id in clips.first { $0.id == id } }) ?? clips.first else { return nil }
+        return StretchQuestion(clips: Set(clips.map(\.id)), first: first)
+    }
+
+    func stretch(_ clips: Set<UUID>, speed: Double, pitch: Double, following own: Double?) {
+        change { $0.stretchClips(clips, speed: speed, pitch: pitch, following: own) }
+    }
+
+    func stretch(_ clip: UUID, toEnd time: Double) { change { $0.stretchClip(clip, toEnd: time) } }
 
     func selectAll() {
         selectedNotes = []
@@ -559,6 +698,62 @@ final class Session: ObservableObject {
         changeNotes { NoteEditing.moved($0, selectedNotes, by: 0, semitones: semitones, first: -.infinity) }
     }
 
+    // MARK: - Clipboard
+
+    private static let clipsType = NSPasteboard.PasteboardType("net.sunnetci.gumusay.clips")
+    private static let notesType = NSPasteboard.PasteboardType("net.sunnetci.gumusay.notes")
+
+    /// The selected notes, or else the selected clips.
+    func copySelection() {
+        let data: Data?, type: NSPasteboard.PasteboardType
+        if let clip = editedClip.flatMap(project.clip), !selectedNotes.isEmpty {
+            (data, type) = (try? JSONEncoder().encode(clip.notes.filter { selectedNotes.contains($0.id) }), Self.notesType)
+        } else if let copy = engine.withEffectStates(project).copy(of: selection) {
+            (data, type) = (try? JSONEncoder().encode(copy), Self.clipsType)
+        } else {
+            return NSSound.beep()
+        }
+        guard let data else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setData(data, forType: type)
+    }
+
+    func cutSelection() {
+        guard !isRecording, !selection.isEmpty || !selectedNotes.isEmpty else { return NSSound.beep() }
+        copySelection()
+        deleteSelection()
+    }
+
+    /// Clips go to the playhead, on the tracks of the selected clips or where
+    /// they come from; notes to the playhead in the clip that is open. The
+    /// playhead goes on to their end, so that the next ones follow.
+    func paste() {
+        let board = NSPasteboard.general
+        if let data = board.data(forType: Self.notesType), let copied = try? JSONDecoder().decode([Note].self, from: data) {
+            guard let clip = editedClip.flatMap(project.clip) else { return NSSound.beep() }
+            let inside = playback.position >= clip.start - 0.001 && playback.position < clip.end
+            let time = ((inside ? playback.position - clip.start : 0) + clip.offset) / project.tempo.quarter
+            var new: Set<UUID> = []
+            changeNotes { notes in
+                let result = NoteEditing.pasted(notes, copied, at: time)
+                new = result.new
+                return result.notes
+            }
+            selectedNotes = new
+        } else if let data = board.data(forType: Self.clipsType), let copy = try? JSONDecoder().decode(ClipCopy.self, from: data) {
+            let track = project.tracks.first { $0.clips.contains { selection.contains($0.id) } }?.id
+            var new: Set<UUID> = []
+            change { new = $0.paste(copy, at: playback.position, onto: track) }
+            guard !new.isEmpty else { return }
+            selection = new
+            if !playback.isPlaying, let end = project.clips.filter({ new.contains($0.id) }).map(\.end).max() { seek(end) }
+        } else if let files = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL], !files.isEmpty {
+            add(files) // copied in the Finder
+        } else {
+            NSSound.beep()
+        }
+    }
+
     // MARK: - Tempo and loop
 
     func setTempo(_ tempo: Tempo) { change(gesture: "tempo") { $0.setTempo(tempo) } }
@@ -618,8 +813,8 @@ final class Session: ObservableObject {
         let effect = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         var new = project
         new.update(track: id) { $0.effects.append(effect) }
-        guard engine.apply(new).isEmpty else {
-            engine.apply(project) // without it again
+        guard engine.apply(stretcher.baked(new)).isEmpty else {
+            engine.apply(stretcher.baked(project)) // without it again
             errorMessage = L("%@ eklentisi açılamadı.", plugin.name)
             return
         }
@@ -820,6 +1015,7 @@ final class Session: ObservableObject {
         if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
         takes = []
         let clips = addTakes(finished)
+        playStretched()
         if !clips.isEmpty { selection = clips }
         scheduleRecovery()
     }
@@ -848,6 +1044,7 @@ final class Session: ObservableObject {
     // MARK: - Projects
 
     static let projectType = UTType(exportedAs: "net.sunnetci.gumusay.project", conformingTo: .package)
+    static let exchangeType = UTType(importedAs: "com.bitwig.dawproject", conformingTo: .data)
 
     var name: String { package?.name ?? L("Adsız") }
     var isEdited: Bool { !project.isSameSong(as: saved) }
@@ -855,6 +1052,8 @@ final class Session: ObservableObject {
     /// Shows a project in place of the open one.
     private func replace(with new: Project, saved: Project, package: ProjectPackage?) {
         StemSplitter.shared.cancel()
+        listeningTask?.cancel()
+        (listening, heard) = (nil, nil)
         stop()
         seek(0)
         removeRecordings()
@@ -881,12 +1080,58 @@ final class Session: ObservableObject {
 
     func openProject() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [Self.projectType]
+        panel.allowedContentTypes = [Self.projectType, Self.exchangeType]
         if panel.runModal() == .OK, let url = panel.url { open([url]) }
+    }
+
+    /// A project of another program becomes a new one.
+    private func openExchanged(_ url: URL) {
+        guard confirmClosing() else { return }
+        let folder = StemStore().imports.appending(path: UUID().uuidString)
+        // A name often says that something is a drum kit.
+        let drums = Project.Effect(plugin: "Gumusay:drums", name: plugins.first { $0.identifier == "Gumusay:drums" }?.name ?? "")
+        let piano = Project.Effect(plugin: "Gumusay:electric-piano", name: plugins.first { $0.identifier == "Gumusay:electric-piano" }?.name ?? "")
+        let instrument: @Sendable (String) -> Project.Effect = { name in
+            let effect = name.range(of: "drum|davul|kit|beat", options: [.regularExpression, .caseInsensitive]) == nil ? piano : drums
+            return Project.Effect(plugin: effect.plugin, name: effect.name) // each has its own identity
+        }
+        Task {
+            do {
+                let result = try await Task.detached { try DAWProjectFile.read(url, into: folder, instrument: instrument) }.value
+                replace(with: result.project, saved: Project(), package: nil)
+                let losses = DAWProject.Loss.allCases.filter(result.losses.contains).map(\.text)
+                if !losses.isEmpty { errorMessage = L("Proje açıldı, ama şunlar aktarılamadı: %@", losses.joined(separator: ", ")) }
+            } catch {
+                errorMessage = L("Şu dosyalar açılamadı: %@", url.lastPathComponent)
+            }
+        }
+    }
+
+    func exportExchanged() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [Self.exchangeType]
+        panel.nameFieldStringValue = name
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        exportExchanged(to: file)
+    }
+
+    func exportExchanged(to file: URL) {
+        let title = file.deletingPathExtension().lastPathComponent
+        Task {
+            do {
+                try await finishStretching()
+                let project = stretcher.baked(project)
+                try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, to: file) }.value
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            } catch {
+                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+            }
+        }
     }
 
     /// Opens a project, or adds audio files to the open one.
     func open(_ urls: [URL]) {
+        if let url = urls.first(where: { $0.pathExtension.lowercased() == DAWProjectFile.fileExtension }) { return openExchanged(url) }
         guard let url = urls.first(where: { $0.pathExtension == ProjectPackage.fileExtension }) else { return add(urls) }
         // It is open already, perhaps with work that was just recovered.
         if url.resolvingSymlinksInPath() == package?.url.resolvingSymlinksInPath() { return }
@@ -1009,17 +1254,93 @@ final class Session: ObservableObject {
         if panel.runModal() == .OK { add(panel.urls) }
     }
 
-    func export() {
-        guard !isRecording else { return NSSound.beep() }
+    /// Asks where to, and writes the song there: as it is, or as loud as the
+    /// target wants it.
+    func export(as format: SoundFile.Format, target: Mastering.Target?) {
+        guard !isRecording, exportProgress == nil else { return NSSound.beep() }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.wav]
-        panel.nameFieldStringValue = (package?.name ?? L("Miks")) + ".wav"
+        panel.allowedContentTypes = [format == .wav ? .wav : .mpeg4Audio]
+        panel.nameFieldStringValue = "\(package?.name ?? L("Miks")).\(format.rawValue)"
         guard panel.runModal() == .OK, let file = panel.url else { return }
+        Task { await export(to: file, as: format, target: target) }
+    }
+
+    func export(to file: URL, as format: SoundFile.Format, target: Mastering.Target?) async {
+        exportProgress = 0
+        defer { exportProgress = nil }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
         do {
-            try engine.exportWAV(to: file)
-            NSWorkspace.shared.activateFileViewerSelecting([file])
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let mix = folder.appending(path: "mix.wav")
+            try await finishStretching()
+            try engine.exportWAV(to: mix)
+            exported = try await Task.detached {
+                let result = try SoundFile.export(mix, to: file, as: format, target: target) { done in
+                    Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
+                }
+                return Exported(file: file, target: target, result: result)
+            }.value
         } catch {
             errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
         }
     }
+}
+
+extension Session {
+    /// Asks for a folder and writes a file of each track that is heard there.
+    func exportTracks(as format: SoundFile.Format) {
+        guard !isRecording, exportProgress == nil else { return NSSound.beep() }
+        let panel = NSOpenPanel()
+        (panel.canChooseFiles, panel.canChooseDirectories, panel.canCreateDirectories) = (false, true, true)
+        panel.message = L("Kanalların dosyaları için bir klasör seçin")
+        panel.prompt = L("Dışa aktar")
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        // In a folder of their own, so that nothing is replaced.
+        let title = "\(name) – \(L("Kanallar"))"
+        let place = (1...).lazy.map { folder.appending(path: $0 == 1 ? title : "\(title) \($0)") }.first { !FileManager.default.fileExists(atPath: $0.path) }!
+        Task { await exportTracks(to: place, as: format) }
+    }
+
+    func exportTracks(to folder: URL, as format: SoundFile.Format) async {
+        exportProgress = 0
+        defer { exportProgress = nil }
+        let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: mix) }
+        do {
+            try await finishStretching()
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let song = project, tracks = song.heardTracks
+            var files: [URL] = []
+            for (index, track) in tracks.enumerated() {
+                try self.mix(song.alone(track.id), to: mix)
+                let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.rawValue)")
+                _ = try await Task.detached { try SoundFile.export(mix, to: file, as: format, target: nil) }.value
+                files.append(file)
+                exportProgress = Double(index + 1) / Double(tracks.count)
+            }
+            NSWorkspace.shared.activateFileViewerSelecting(files)
+        } catch {
+            errorMessage = L("%@ dışa aktarılamadı.", folder.lastPathComponent)
+        }
+    }
+}
+
+extension DAWProject.Loss {
+    var text: String {
+        switch self {
+        case .effects: L("efektler ve enstrümanlar")
+        case .tempoChanges: L("tempo değişiklikleri")
+        case .stretchedClips: L("tempoya uydurulmuş ses (kendi hızında çalar)")
+        case .files: L("bulunamayan ses dosyaları")
+        }
+    }
+}
+
+/// A song that was written, and how loud it became.
+struct Exported: Identifiable {
+    let id = UUID()
+    let file: URL
+    let target: Mastering.Target?
+    let result: Mastering.Result
 }

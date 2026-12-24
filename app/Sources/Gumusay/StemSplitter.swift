@@ -45,6 +45,7 @@ final class StemSplitter: ObservableObject {
     @Published var asking: StemRequest?
     @Published var askingNotes: NoteRequest?
     @Published var askingPart: PartQuestion?
+    @Published var askingSong = false
     @Published private(set) var work: Work?
     let store = StemStore()
     private var task: Task<Void, Never>?
@@ -76,6 +77,7 @@ final class StemSplitter: ObservableObject {
         start(L("“%@” yazılıyor…", name)) {
             let song = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
             defer { try? FileManager.default.removeItem(at: song) }
+            try await Session.shared.finishStretching()
             try Session.shared.engine.exportWAV(to: song)
             var parts: [URL] = []
             for number in 0..<count {
@@ -91,6 +93,23 @@ final class StemSplitter: ObservableObject {
         }
     }
 
+    /// Adds new songs that nobody has to play along with.
+    func writeSong(_ wish: SongWish, count: Int, download: Bool) {
+        start(L("Şarkı yazılıyor…")) {
+            var songs: [URL] = []
+            for number in 0..<count {
+                if count > 1 { self.work?.title = L("Şarkı yazılıyor… (%ld/%ld)", number + 1, count) }
+                var wish = wish
+                wish.seed &+= UInt32(number)
+                let file = self.store.parts.appending(path: "song \(wish.seed) \(UUID().uuidString.prefix(8)).wav")
+                try await self.run(ServiceJob(song: wish, store: self.store, output: file, download: download))
+                songs.append(file)
+            }
+            try Task.checkCancellation()
+            Session.shared.addSongs(songs)
+        }
+    }
+
     /// Lets a track play something new in a passage. The AI hears the others,
     /// and what the track plays before and after it.
     func rewrite(_ request: PartRequest, on track: UUID, name: String, download: Bool) {
@@ -100,6 +119,7 @@ final class StemSplitter: ObservableObject {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let song = folder.appending(path: "song.wav"), old = folder.appending(path: "part.wav")
             let session = Session.shared
+            try await session.finishStretching()
             try session.mix(session.project.without(track), to: song)
             try session.mix(session.project.dry(track), to: old)
             let file = self.store.parts.appending(path: "\(request.instrument.rawValue) \(request.seed) \(UUID().uuidString.prefix(8)).wav")
@@ -278,11 +298,7 @@ struct PartDialog: View {
                     }
                     .pickerStyle(.segmented)
                 }
-                Picker(L("Ton"), selection: $key) {
-                    Text(L("Şarkıdan duysun")).tag(Key?.none)
-                    Divider()
-                    ForEach(Key.all, id: \.self) { Text($0.name).tag(Key?.some($0)) }
-                }
+                KeyPicker(key: $key, none: L("Şarkıdan duysun"))
                 if question.rewriting == nil {
                     Picker(L("Kaç deneme"), selection: $count) {
                         ForEach(1...3, id: \.self) { Text(String($0)).tag($0) }
@@ -328,6 +344,7 @@ struct PartDialog: View {
         .padding(20)
         .frame(width: 520)
         .onAppear {
+            key = Session.shared.project.key
             // The tracks that the AI has made are named like this.
             guard let name = question.rewriting?.name else { return }
             instrument = PartInstrument.allCases.first { name.hasPrefix($0.name) } ?? instrument
@@ -335,7 +352,7 @@ struct PartDialog: View {
     }
 }
 
-private struct ModelNotice: View {
+struct ModelNotice: View {
     let size: Int64
     let author, license: String
     let source, licenseSource: URL

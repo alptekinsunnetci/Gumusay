@@ -29,6 +29,7 @@ Rewritten in Swift:
 | 0.3.2 | `app/Sources/GumusayCore/NoteFinder.swift`: notes from what the model hears | [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache-2.0), `note_creation.py` |
 | 0.4 | `ai/Sources/ACEStep/Accompaniment.swift`: asking the model for one more part, and its guidance | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), `acestep/core/generation/handler`, `modeling_acestep_v15_base.py` and `apg_guidance.py` |
 | 0.4.1 | The same file: a new passage in an old part | ACE-Step 1.5, `repaint_step_injection.py` |
+| 0.10 | The same file: a song from a description and lyrics | ACE-Step 1.5, its `text2music` task |
 
 Ideas:
 
@@ -40,12 +41,11 @@ Ideas:
 | 0.0.4 | A project carries its audio with it | openDAW |
 | 0.0.4 | A copy for recovery next to the saved project, offered after a crash | Majiks Music Studio |
 | 0.3.2 | Audio to MIDI with Basic Pitch, a model small enough to need no graphics processor | OpenStudio, openDAW |
+| 0.8 | Audio that follows the tempo has the tempo it was played in, and the project says how fast that makes it | openDAW |
+| 0.7 | Tempo from how well the rhythm repeats, fitted to the whole song and measured with sounds whose tempo is known | Majiks Music Studio, `engine/media/src/tempo.rs` |
+| 0.7 | Key profiles from popular music, with a small advantage for minor keys | StemDeck, `app/pipeline/analyze.py` |
+| 0.6 | An audio clip keeps its time in seconds within an arrangement in beats, so that no program stretches it | openDAW's `DawProjectExporter.ts` |
+| 0.5 | Mastering starts from where the song is for, and the export says how loud it became | Majiks' `StudioExportModel.swift` |
 | 0.4 | A part is written in answer to the song that is heard, and one model after the other is in memory | Majiks' `gen_protocol.py` (its "layer"), Remiqora, ACE-Step-DAW |
 | 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |
-
-## Planned
-
-| Version | Work | Start with |
-| --- | --- | --- |
-| 1.0 | DAWproject exchange | openDAW's `dawproject` |

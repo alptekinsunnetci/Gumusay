@@ -1579,7 +1579,12 @@ final class Session: ObservableObject {
             do { try await finishStretching() } catch { return errorMessage = L("Kayıt başlatılamadı.") }
             guard !isRecording else { return }
         }
-        if recordsInside, let part = project.loop, part.isValid {
+        if recordsInside {
+            // Without one, everything would be recorded, over the clips.
+            if project.loop == nil { toggleLoop() }
+            guard project.loop?.isValid ?? false else { return NSSound.beep() }
+        }
+        if recordsInside, let part = project.loop {
             if engine.isPlaying { engine.stop() }
             (recordedLoop, recordedPart) = (nil, (part, armed))
             playStretched()

@@ -6,16 +6,16 @@ import XCTest
 
 final class SongListenerTests: XCTestCase {
     /// Kick, snare, hi-hat and one chord in each bar, from a time on.
-    private func song(bpm: Double, first: Double, bars: Int, rate: Double, chords: [[Int]]) -> [Float] {
+    private func song(bpm: Double, first: Double, bars: Int, rate: Double, chords: [[Int]], warp: (Double) -> Double = { $0 }) -> [Float] {
         let beat = 60 / bpm
-        var sound = [Float](repeating: 0, count: Int((first + Double(bars) * 4 * beat + 0.5) * rate))
+        var sound = [Float](repeating: 0, count: Int((warp(first + Double(bars) * 4 * beat) + 0.5) * rate))
         var random = UInt32(1)
         func noise() -> Double {
             random = random &* 1_664_525 &+ 1_013_904_223
             return Double(random >> 8) / Double(1 << 23) - 1
         }
         func add(_ time: Double, _ length: Double, _ value: (Double) -> Double) {
-            let start = Int((time * rate).rounded())
+            let start = Int((warp(time) * rate).rounded())
             for index in 0..<Int(length * rate) where start + index < sound.count { sound[start + index] += Float(value(Double(index) / rate)) }
         }
         for bar in 0..<bars {
@@ -78,6 +78,57 @@ final class SongListenerTests: XCTestCase {
                 XCTAssertEqual(chord.time, first + Double(number) * bar, accuracy: 0.03)
             }
         }
+    }
+
+    func testFollowsASongThatGetsFaster() throws {
+        // From 100 to 125 beats per minute and back within a minute.
+        func warp(_ time: Double) -> Double { time - 0.1 * 60 / (2 * .pi) * (1 - cos(2 * .pi * time / 60)) }
+        let rate = 22050.0, bar = 2.4
+        let song = heard(song(bpm: 100, first: 1, bars: 25, rate: rate, chords: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], warp: warp), rate: rate)
+        let tempo = try XCTUnwrap(song.tempo)
+        XCTAssertFalse(tempo.isSteady)
+        XCTAssertGreaterThan(tempo.bars.count, 22)
+        XCTAssertEqual(tempo.bars[0], tempo.firstBar)
+        for heard in tempo.bars.dropFirst() {
+            let nearest = (0...26).map { warp(1 + Double($0) * bar) }.min { abs($0 - heard) < abs($1 - heard) }!
+            XCTAssertEqual(heard, nearest, accuracy: 0.03)
+        }
+        XCTAssertEqual(song.chords.compactMap { $0.chord?.name() }.prefix(8), ["Am", "F", "C", "G", "Am", "F", "C", "G"])
+
+        var project = Project()
+        project.addTrack(name: "Song", file: project.addFile("/song.wav", length: 60))
+        let id = project.clips[0].id, notes = project.addTrack(name: "N", instrument: .init(plugin: "p", name: "p"))
+        project.follow(tempo.bars, ofClip: id, bpm: tempo.bpm)
+        let map = project.tempoMap, start = project.clips[0].start
+        XCTAssertGreaterThan(map.parts.count, 3)
+        for bar in tempo.bars { XCTAssertEqual(map.nearestBar(to: start + bar), start + bar, accuracy: 0.045) }
+        XCTAssertNotNil(project.addClip(on: notes, start: 0, length: 4))
+    }
+
+    func testBarsOfAnotherTempo() {
+        let tempo = HeardTempo(bpm: 100, firstBar: 1, isSteady: false, bars: [1, 3, 6, 8])
+        XCTAssertEqual(tempo.bars(at: 100), [1, 3, 6, 8])
+        XCTAssertEqual(tempo.bars(at: 50), [1, 6])
+        XCTAssertEqual(tempo.bars(at: 200), [1, 2, 3, 4.5, 6, 7, 8])
+        XCTAssertNil(tempo.bars(at: 90))
+        XCTAssertNil(HeardTempo(bpm: 100, firstBar: 1, isSteady: true).bars(at: 100))
+        XCTAssertEqual([-4, -1, 0, 2, 4, 5, 12, 16].map { tempo.place(ofBeat: $0, perBar: 4) }, [-1, 0.5, 1, 2, 3, 3.75, 8, 10])
+    }
+
+    func testTheGridTakesOverTheBars() {
+        var project = Project()
+        project.addTrack(name: "Song", file: project.addFile("/song.wav", length: 60), start: 0)
+        let id = project.clips[0].id
+        // Two bars of 2 seconds, then two of 3, and a last one of 2.
+        project.follow([0.5, 2.5, 4.5, 7.5, 10.5, 12.5], ofClip: id, bpm: 120)
+        XCTAssertEqual(project.clips[0].start, 1.5, accuracy: 1e-9)
+        XCTAssertEqual(project.tempoMap.parts.map(\.bar), [0, 3, 5])
+        XCTAssertEqual(project.tempoMap.parts.map(\.tempo.bpm), [120, 80, 120])
+        for (part, time) in zip(project.tempoMap.parts, [0, 6, 12]) { XCTAssertEqual(part.time, Double(time), accuracy: 1e-9) }
+        // A second time nothing changes.
+        let before = project.tempoMap
+        project.follow([0.5, 2.5, 4.5, 7.5, 10.5, 12.5], ofClip: id, bpm: 120)
+        XCTAssertEqual(project.tempoMap, before)
     }
 
     func testChordsOfAPadAreOnTheGridOfTheProject() {

@@ -148,20 +148,24 @@ struct LyricStrip: View {
         ZStack(alignment: .topLeading) {
             Color.black.opacity(0.15)
             ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
-                let end = index + 1 < lines.count ? min(line.end, lines[index + 1].start) : line.end
-                Text(verbatim: line.text).font(.caption).lineLimit(1).truncationMode(.tail).foregroundStyle(Theme.silver)
-                    .padding(.horizontal, 4)
-                    .frame(width: max(2, (end - line.start) * scale - 1), height: Theme.chordHeight - 2, alignment: .leading)
-                    .background(Theme.loop.opacity(0.14), in: .rect(cornerRadius: 3))
-                    .contentShape(Rectangle())
-                    .gesture(drag(line))
-                    .help(line.text)
-                    .accessibilityAddTraits(.isButton)
-                    .offset(x: line.start * scale, y: 1)
+                let next: Double = index + 1 < lines.count ? lines[index + 1].start : .infinity
+                let length: Double = (min(line.end, next) - line.start) * scale - 1
+                label(line, width: max(2, length)).offset(x: line.start * scale, y: 1)
             }
         }
         .frame(width: width, height: Theme.chordHeight, alignment: .topLeading)
         .clipped()
+    }
+
+    private func label(_ line: Project.LyricLine, width: Double) -> some View {
+        Text(verbatim: line.text).font(.caption).lineLimit(1).truncationMode(.tail).foregroundStyle(Theme.silver)
+            .padding(.horizontal, 4)
+            .frame(width: width, height: Theme.chordHeight - 2, alignment: .leading)
+            .background(Theme.loop.opacity(0.14), in: .rect(cornerRadius: 3))
+            .contentShape(Rectangle())
+            .gesture(drag(line))
+            .help(line.text)
+            .accessibilityAddTraits(.isButton)
     }
 
     /// While one is dragged, as it will be.

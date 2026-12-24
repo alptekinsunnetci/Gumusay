@@ -14,7 +14,8 @@ MODELS="$2"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 fail() { echo "FAIL: $1"; exit 1; }
-part() { "$AI" part --instrument bass --description "warm electric bass guitar that follows the root notes of the chords" --tempo 120 --beats 4 --seed 7 "$@"; }
+PART=("$AI" part --instrument bass --description "warm electric bass guitar that follows the root notes of the chords" --tempo 120 --beats 4 --seed 7)
+part() { "${PART[@]}" "$@"; }
 
 python3 scripts/make-demo.py "$WORK/song"
 SONG="$WORK/song/Pad.wav"
@@ -26,7 +27,8 @@ grep '"failed"' "$WORK/log"
 
 if [ ! -e "$MODELS/ace-step/config.json" ]; then
 	echo "==> a download that is interrupted goes on"
-	part --models "$MODELS" --download --output "$WORK/part.wav" "$SONG" >"$WORK/log" &
+	# Not the function: $! is to be the service itself.
+	"${PART[@]}" --models "$MODELS" --download --output "$WORK/part.wav" "$SONG" >"$WORK/log" &
 	JOB=$!
 	for _ in $(seq 600); do [ "$(grep -c '"downloading"' "$WORK/log")" -gt 20 ] && break; sleep 0.1; done
 	kill "$JOB"
@@ -55,7 +57,7 @@ part --models "$MODELS" --from 4 --length 3.5 --output "$WORK/short.wav" "$SONG"
 python3 scripts/check-part.py "$WORK/short.wav" 3.5 0 2
 
 echo "==> cancelling"
-part --models "$MODELS" --output "$WORK/cancelled/part.wav" "$SONG" >"$WORK/log" &
+"${PART[@]}" --models "$MODELS" --output "$WORK/cancelled/part.wav" "$SONG" >"$WORK/log" &
 JOB=$!
 for _ in $(seq 600); do [ "$(grep -c '"playing"' "$WORK/log")" -gt 5 ] && break; sleep 0.1; done
 kill "$JOB"

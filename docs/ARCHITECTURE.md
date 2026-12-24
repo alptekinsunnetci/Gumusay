@@ -65,11 +65,11 @@ On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tem
 
 `SongListener` already knows which of the twelve notes sound, and how much, about eleven times a second, for all of the sound and for the bass. `ChordFinder` adds this up for each beat and compares it with what sounds when each of the 24 major and minor chords is played, including the overtones. The best way through the song is found with the Viterbi algorithm: a chord goes on unless another one fits clearly better, and it changes more easily at the beginning of a bar. Chords of the key get a small advantage; this also decides whether two notes without a third are major or minor. Where the notes are as even as in the noise of drums, there is no chord.
 
-The numbers were chosen with half of the recordings that are listed below and checked with the other half, in which the results were no worse. The share of the time with the right chord is 88% for 26 mixes of the AAM dataset and 71% for 20 accompaniments of GuitarSet; diminished and augmented chords were left out. Clips with notes go the same way, with the notes instead of what is heard. Sevenths are not told apart, but can be typed.
+The numbers were chosen with the recordings that are listed below: most of them with one half, those for the key and for silence and drums with all. So other music may give worse results. The share of the time with the right chord is 88% for 26 mixes of the AAM dataset and 71% for 20 accompaniments of GuitarSet; diminished and augmented chords were left out. Clips with notes go the same way, with the notes instead of what is heard. Sevenths are not told apart, but can be typed.
 
 If a tempo has been chosen for the project, chords change on the beats of the project. Otherwise the listener uses the beats it hears.
 
-- [AAM: Artificial Audio Multitracks](https://zenodo.org/records/5794629) by Ostermann, Vatolkin and Ebeling (CC BY 4.0)
+- [AAM: Artificial Audio Multitracks](https://zenodo.org/records/5794629) by Ostermann and Vatolkin (CC BY 4.0)
 - [GuitarSet](https://zenodo.org/records/3371780) by Xi, Bittner, Pauwels, Ye and Bello (CC BY 4.0)
 
 Neither is part of the repository or the app. In a project a `ChordMark` has a chord, or none, and a start, like a section; it is saved by its name, so that a chord which only a later version knows is simply left out.

@@ -89,8 +89,8 @@ public struct HeardChord: Equatable, Sendable {
 /// Finds the chords that explain best which notes sound in each beat, if they
 /// do not change more often than music does.
 ///
-/// Its numbers were chosen with half of 72 annotated recordings and checked
-/// with the others; see docs/ARCHITECTURE.md.
+/// Its numbers were chosen with 46 annotated recordings; see
+/// docs/ARCHITECTURE.md.
 enum ChordFinder {
     /// How much of each of the twelve notes sounds in a beat, of all and of
     /// the bass.

@@ -29,7 +29,7 @@ extension Project {
             ClipCopy.Row(track: tracks[row].id, place: row - top, name: tracks[row].name, instrument: tracks[row].instrument,
                          clips: tracks[row].clips.filter { ids.contains($0.id) })
         }
-        let used = Set(rows.flatMap(\.clips).compactMap(\.file))
+        let used = Set(rows.flatMap(\.clips).flatMap(\.files))
         return ClipCopy(rows: rows, files: files.filter { used.contains($0.id) }, tempo: tempo)
     }
 

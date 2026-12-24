@@ -448,6 +448,7 @@ private struct ClipView: View {
         .gesture(moving)
         .overlay(alignment: .leading) { handle(.leading) }
         .overlay(alignment: .trailing) { handle(.trailing) }
+        .overlay(alignment: .bottomLeading) { takeMenu(clip, width: width) }
         .overlay(alignment: .topLeading) { fadeHandle(.leading, clip, width: width) }
         .overlay(alignment: .topTrailing) { fadeHandle(.trailing, clip, width: width) }
         .onHover { hovering = $0 }
@@ -473,6 +474,30 @@ private struct ClipView: View {
         } else if session.selection.remove(clip.id) == nil {
             session.selection.insert(clip.id)
         }
+    }
+
+    /// Which of the takes is heard, and the others to choose from.
+    @ViewBuilder private func takeMenu(_ clip: Project.Clip, width: Double) -> some View {
+        if !clip.takes.isEmpty, width > 60 {
+            Menu { takeItems } label: { Text(verbatim: "\(clip.take + 1)/\(clip.takes.count)").font(.caption2.monospacedDigit()) }
+                .menuStyle(.button).buttonStyle(.plain).fixedSize()
+                .padding(.horizontal, 5).padding(.vertical, 1)
+                .background(.black.opacity(0.45), in: .capsule)
+                .foregroundStyle(Theme.silver)
+                .padding(.leading, Self.handle + 1).padding(.bottom, 4)
+                .disabled(session.isRecording)
+                .help(L("Hangi kaydın duyulacağını seçin. Bölünmüş bir klibin her parçasında başka bir kayıt duyulabilir."))
+                .accessibilityLabel(L("Kayıtlar"))
+        }
+    }
+
+    @ViewBuilder private var takeItems: some View {
+        ForEach(clip.takes.indices, id: \.self) { index in
+            Toggle(L("%ld. kayıt", index + 1), isOn: Binding(get: { clip.take == index }, set: { _ in perform { session.chooseTake(index) } }))
+                .disabled(!session.project.sounds(take: index, in: clip))
+        }
+        Divider()
+        Button(L("Yalnızca seçili kayıt kalsın")) { perform { session.keepTakesOfSelection() } }
     }
 
     private var moving: some Gesture {
@@ -547,6 +572,7 @@ private struct ClipView: View {
     @ViewBuilder private var menu: some View {
         Button(L("Çalma çizgisinde böl")) { perform { session.splitAtPlayhead() } }
         Button(L("Çoğalt")) { perform { session.duplicateSelection() } }
+        if !clip.takes.isEmpty { Menu(L("Kayıtlar")) { takeItems }.disabled(session.isRecording) }
         Button(clip.mute ? L("Klibin sesini aç") : L("Klibi sustur")) { perform { session.toggleMuteOfSelection() } }
         if clip.hasNotes {
             Button(L("Notaları düzenle")) { session.edit(clip.id) }
@@ -607,6 +633,9 @@ private struct LiveTakeView: View {
             }
             .frame(width: width, height: Theme.trackHeight - 12)
             .background(Color.red.opacity(0.45))
+            .overlay(alignment: .bottomLeading) {
+                if take.rounds > 0 { Text(L("%ld. kayıt", take.rounds + 1)).font(.caption2).fixedSize().padding(5) }
+            }
             .clipShape(.rect(cornerRadius: 6))
             .offset(x: take.start * pointsPerSecond, y: 6)
             .allowsHitTesting(false)

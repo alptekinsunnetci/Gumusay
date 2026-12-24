@@ -8,6 +8,8 @@ public struct Take: Codable, Equatable, Sendable {
     public let track: UUID
     public let path: String
     public let start: Double
+    /// If it goes round and round.
+    public var loop: Loop?
 
     public init(track: UUID, path: String, start: Double) {
         (self.track, self.path, self.start) = (track, path, start)

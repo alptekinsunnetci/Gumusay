@@ -43,6 +43,10 @@ public struct Project: Codable, Equatable, Sendable {
         /// The bpm of the file. If there is one, the clip follows the tempo of
         /// the project.
         public internal(set) var tempo: Double?
+        /// The recordings to choose from, and which of them is heard. None if
+        /// there is only one.
+        public internal(set) var takes: [Take] = []
+        public internal(set) var take = 0
         public static let gainRange = -24.0...24.0
 
         public init(id: UUID = UUID(), file: UUID, start: Double, offset: Double = 0, length: Double, mute: Bool = false) {
@@ -74,10 +78,16 @@ public struct Project: Codable, Equatable, Sendable {
             pitch = try values.decodeIfPresent(Double.self, forKey: .pitch) ?? 0
             tempo = try values.decodeIfPresent(Double.self, forKey: .tempo).flatMap { $0 > 0 ? $0 : nil }
             if !Stretch.possible.contains(speed) { speed = 1 }
+            // New in version 0.15.
+            takes = try values.decodeIfPresent([Take].self, forKey: .takes) ?? []
+            take = try values.decodeIfPresent(Int.self, forKey: .take) ?? 0
+            if !takes.indices.contains(take) || takes[take].file != file { (takes, take) = ([], 0) }
         }
 
         public var end: Double { start + length }
         public var hasNotes: Bool { file == nil }
+        /// With those of its takes.
+        var files: [UUID] { [file].compactMap(\.self) + takes.compactMap(\.file) }
 
         /// The same part of another file, or a copy for elsewhere.
         func copy(of other: UUID? = nil) -> Clip {
@@ -86,6 +96,13 @@ public struct Project: Codable, Equatable, Sendable {
                 ?? Clip(id: id, notes: notes, start: start, offset: offset, length: length)
             (copy.mute, copy.gain, copy.fadeIn, copy.fadeOut) = (mute, gain, fadeIn, fadeOut)
             (copy.speed, copy.pitch, copy.tempo) = (speed, pitch, tempo)
+            // The other file, such as a stem, is as long as all takes together.
+            if let other, takes.allSatisfy({ $0.file == file }) {
+                copy.takes = takes.map { Take(file: other, origin: $0.origin) }
+            } else if other == nil {
+                copy.takes = takes
+            }
+            copy.take = copy.takes.isEmpty ? 0 : take
             return copy
         }
 
@@ -301,9 +318,9 @@ public struct Project: Codable, Equatable, Sendable {
     public func trackIndex(ofClip id: UUID) -> Int? { tracks.firstIndex { $0.clips.contains { $0.id == id } } }
     public func clip(_ id: UUID) -> Clip? { clips.first { $0.id == id } }
 
-    /// The files that clips use.
+    /// The files that clips use, also for takes that are not heard.
     public var usedFiles: [AudioFile] {
-        let used = Set(clips.compactMap(\.file))
+        let used = Set(clips.flatMap(\.files))
         return files.filter { used.contains($0.id) }
     }
 
@@ -583,7 +600,7 @@ public struct Project: Codable, Equatable, Sendable {
         updateClips(ids) { if !$0.hasNotes { $0.gain = min(max(Clip.gainRange.lowerBound, gain($0)), Clip.gainRange.upperBound) } }
     }
 
-    private mutating func updateClips(_ ids: Set<UUID>, _ change: (inout Clip) -> Void) {
+    mutating func updateClips(_ ids: Set<UUID>, _ change: (inout Clip) -> Void) {
         for row in tracks.indices {
             for index in tracks[row].clips.indices where ids.contains(tracks[row].clips[index].id) { change(&tracks[row].clips[index]) }
         }

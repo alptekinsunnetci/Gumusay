@@ -853,6 +853,7 @@ final class Session: ObservableObject {
     // MARK: - Projects
 
     static let projectType = UTType(exportedAs: "net.sunnetci.gumusay.project", conformingTo: .package)
+    static let exchangeType = UTType(importedAs: "com.bitwig.dawproject", conformingTo: .data)
 
     var name: String { package?.name ?? L("Adsız") }
     var isEdited: Bool { !project.isSameSong(as: saved) }
@@ -886,12 +887,56 @@ final class Session: ObservableObject {
 
     func openProject() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [Self.projectType]
+        panel.allowedContentTypes = [Self.projectType, Self.exchangeType]
         if panel.runModal() == .OK, let url = panel.url { open([url]) }
+    }
+
+    /// A project of another program becomes a new one.
+    private func openExchanged(_ url: URL) {
+        guard confirmClosing() else { return }
+        let folder = StemStore().imports.appending(path: UUID().uuidString)
+        // A name often says that something is a drum kit.
+        let drums = Project.Effect(plugin: "Gumusay:drums", name: plugins.first { $0.identifier == "Gumusay:drums" }?.name ?? "")
+        let piano = Project.Effect(plugin: "Gumusay:electric-piano", name: plugins.first { $0.identifier == "Gumusay:electric-piano" }?.name ?? "")
+        let instrument: @Sendable (String) -> Project.Effect = { name in
+            let effect = name.range(of: "drum|davul|kit|beat", options: [.regularExpression, .caseInsensitive]) == nil ? piano : drums
+            return Project.Effect(plugin: effect.plugin, name: effect.name) // each has its own identity
+        }
+        Task {
+            do {
+                let result = try await Task.detached { try DAWProjectFile.read(url, into: folder, instrument: instrument) }.value
+                replace(with: result.project, saved: Project(), package: nil)
+                let losses = DAWProject.Loss.allCases.filter(result.losses.contains).map(\.text)
+                if !losses.isEmpty { errorMessage = L("Proje açıldı, ama şunlar aktarılamadı: %@", losses.joined(separator: ", ")) }
+            } catch {
+                errorMessage = L("Şu dosyalar açılamadı: %@", url.lastPathComponent)
+            }
+        }
+    }
+
+    func exportExchanged() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [Self.exchangeType]
+        panel.nameFieldStringValue = name
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        exportExchanged(to: file)
+    }
+
+    func exportExchanged(to file: URL) {
+        let project = project, title = file.deletingPathExtension().lastPathComponent
+        Task {
+            do {
+                try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, to: file) }.value
+                NSWorkspace.shared.activateFileViewerSelecting([file])
+            } catch {
+                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+            }
+        }
     }
 
     /// Opens a project, or adds audio files to the open one.
     func open(_ urls: [URL]) {
+        if let url = urls.first(where: { $0.pathExtension.lowercased() == DAWProjectFile.fileExtension }) { return openExchanged(url) }
         guard let url = urls.first(where: { $0.pathExtension == ProjectPackage.fileExtension }) else { return add(urls) }
         // It is open already, perhaps with work that was just recovered.
         if url.resolvingSymlinksInPath() == package?.url.resolvingSymlinksInPath() { return }
@@ -1042,6 +1087,17 @@ final class Session: ObservableObject {
             }.value
         } catch {
             errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+        }
+    }
+}
+
+extension DAWProject.Loss {
+    var text: String {
+        switch self {
+        case .effects: L("efektler ve enstrümanlar")
+        case .tempoChanges: L("tempo değişiklikleri")
+        case .stretchedClips: L("tempoya uydurulmuş ses (kendi hızında çalar)")
+        case .files: L("bulunamayan ses dosyaları")
         }
     }
 }

@@ -46,6 +46,7 @@ private struct ProjectCommands: Commands {
             Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
             Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
             Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
+            Button(L("DAWproject olarak dışa aktar…")) { session.exportExchanged() }.disabled(session.project.clips.isEmpty)
         }
         CommandGroup(before: .saveItem) {
             Button(L("Kaydet")) { session.save() }.keyboardShortcut("s")
@@ -150,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }
             if arguments.contains("--export") { session.exporting = true }
+            if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
                 Task { await session.export(to: file, as: SoundFile.Format(rawValue: file.pathExtension) ?? .wav, target: target) }

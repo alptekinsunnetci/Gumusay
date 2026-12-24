@@ -316,3 +316,9 @@
 "%@ dB kısıldı" = "by up to %@ dB";
 "Miks tam ölçeği aşıyor ve bozuk duyulabilir. Kanalları kısın veya bir mastering seçin." = "The mix goes over full scale and may sound distorted. Turn the tracks down or choose a mastering.";
 "Şarkı hedeften sessiz kaldı: daha yükseği, tepeleri duyulur biçimde bozardı. Vurgulu kanalları mikste kısmak yardımcı olur." = "The song stayed quieter than the target: more would audibly distort the peaks. It helps to turn down percussive tracks in the mix.";
+"DAWproject olarak dışa aktar…" = "Export as DAWproject…";
+"Proje açıldı, ama şunlar aktarılamadı: %@" = "The project is open, but this could not be taken over: %@";
+"efektler ve enstrümanlar" = "effects and instruments";
+"tempo değişiklikleri" = "tempo changes";
+"tempoya uydurulmuş ses (kendi hızında çalar)" = "audio stretched to the tempo (it plays at its own speed)";
+"bulunamayan ses dosyaları" = "missing audio files";

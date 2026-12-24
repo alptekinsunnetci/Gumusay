@@ -377,7 +377,8 @@ final class Session: ObservableObject {
         }
         stretcher.prepare(played(new))
         playStretched()
-        armed.formIntersection(new.tracks.map(\.id))
+        // Going back can freeze a track again that was to be recorded.
+        armed.formIntersection(new.tracks.filter { $0.frozen == nil }.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
         for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
@@ -1814,7 +1815,11 @@ final class Session: ObservableObject {
         Task {
             do {
                 try await finishStretching()
-                let project = stretcher.baked(project), presets = engine.presets(of: project)
+                let project = stretcher.baked(project), hasFrozen = project.tracks.contains { $0.frozen != nil }
+                // Those of frozen tracks are not in the engine otherwise.
+                if hasFrozen { engine.apply(project) }
+                let presets = engine.presets(of: project)
+                if hasFrozen { playStretched() }
                 try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, presets: presets, to: file) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } catch {

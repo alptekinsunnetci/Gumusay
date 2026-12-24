@@ -367,6 +367,8 @@ public struct Project: Codable, Equatable, Sendable {
     public static let loudest = 6.0
 
     public var length: Double { tracks.flatMap(\.clips).map(\.end).max() ?? 0 }
+    /// With the film, which can be longer than its sound.
+    public var end: Double { max(length, video?.end ?? 0) }
     public var clips: [Clip] { tracks.flatMap(\.clips) }
     /// Everything with a fader.
     public var strips: [Track] { tracks + buses + [master] }
@@ -570,6 +572,8 @@ public struct Project: Codable, Equatable, Sendable {
         }
         for index in buses.indices { buses[index].moveAutomation(by: seconds) }
         master.moveAutomation(by: seconds)
+        // What is seen stays with what is heard.
+        video = video?.arranged([(part: max(0, -seconds)..<Double.infinity, shift: seconds)])
         // They are in the bars of the notes already.
         if !hasNotes {
             for index in sections.indices { sections[index].start = max(0, sections[index].start + seconds) }

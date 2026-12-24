@@ -185,11 +185,11 @@ for name in Forwards Backwards; do
 done
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Forwards.wav" "$WORK/exported/Backwards.wav" 15 --reversed
 picture harmony-ask-tr tr 9 "--open=$WORK/song/Voice.wav" --harmony
+picture rhythm-tr tr 9 --rhythm=aksak
 picture harmony-en en "$WORK/exported/Voices/03*.wav" "--open=$WORK/song/Voice.wav" --harmony=now "--export-tracks=$WORK/exported/Voices"
 ls "$WORK/exported/Voices"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"02*.wav 2
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Voices/"03*.wav -2
-picture rhythm-tr tr 9 --rhythm=aksak
 picture timing-ask-en en 9 "--open=$WORK/song/Loose.wav" --timing
 picture timed-tr tr "$WORK/exported/Timed.wav" "--open=$WORK/song/Loose.wav" --timing=now "--export=$WORK/exported/Timed.wav"
 python3 "$(dirname "$0")/check-timing.py" "$WORK/exported/Timed.wav"
@@ -206,7 +206,6 @@ picture notes-ask-en en 6 "--open=$WORK/song/Pad.wav" --notes
 "$WORK/Gumusay.app/Contents/Helpers/GumusayAI.app/Contents/MacOS/gumusay-ai" notes \
 	--models "$DATA/Models" --download --output "$WORK/pad.pitch" "$WORK/song/Pad.wav" | tail -n 1
 picture heard-en en "$HOME/Library/Caches/Gumusay/Notes/*.pitch" "--open=$WORK/song/Pad.wav" --notes
-# The last one, because the window of the Finder stays open.
 picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
 python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"
 rm -rf "$WORK"

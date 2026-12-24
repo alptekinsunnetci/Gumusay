@@ -86,24 +86,46 @@ struct SamplerPlugin final : Sampler
         if (! held.isLocked() || sound.getNumSamples() < 8)
             return;
         if (silent.exchange (false))
+        {
             voices = {};
+            pedal = false;
+            bend = 0;
+        }
+        const double bentBefore = bend;
 
         const auto now = [this] (int setting) { return value (setting, parameters[(size_t) setting]->getCurrentValue()); };
         const bool whole = now (wholeSound) > 0.5;
         if (auto* midi = context.bufferForMidiMessages)
         {
             if (midi->isAllNotesOff)
+            {
                 for (auto& voice : voices)
                     voice.end = jmin (voice.end, 0);
+                pedal = false;
+                bend = 0;
+            }
             for (auto& message : *midi)
             {
                 const int place = jlimit (0, jmax (0, context.bufferNumSamples - 1), roundToInt (message.getTimeStamp() * rate));
                 if (message.isNoteOn())
                     start (message.getNoteNumber(), message.getFloatVelocity(), place);
                 else if (message.isNoteOff() && ! whole)
+                {
                     for (auto& voice : voices)
                         if (voice.note == message.getNoteNumber() && voice.end == never)
-                            voice.end = place;
+                            pedal ? (void) (voice.held = true) : letGo (voice, place);
+                }
+                else if (message.isSustainPedalOn())
+                    pedal = true;
+                else if (message.isSustainPedalOff())
+                {
+                    pedal = false;
+                    for (auto& voice : voices)
+                        if (voice.held)
+                            letGo (voice, place);
+                }
+                else if (message.isPitchWheel())
+                    bend = 2 * (message.getPitchWheelValue() - 8192) / 8192.0;
             }
         }
 
@@ -115,7 +137,8 @@ struct SamplerPlugin final : Sampler
             if (voice.note >= 0)
             {
                 const double higher = pads.empty() ? voice.note - pitch : -now (fine) / 100;
-                play (voice, audio, context.bufferStartSample, context.bufferNumSamples, std::pow (2.0, higher / 12) * soundRate / rate, gain, rise, fall, pace);
+                const auto speed = [&] (double bent) { return std::pow (2.0, (higher + bent) / 12) * soundRate / rate; };
+                play (voice, audio, context.bufferStartSample, context.bufferNumSamples, speed (bentBefore), speed (bend), gain, rise, fall, pace);
             }
     }
 
@@ -128,10 +151,17 @@ private:
         int delay = 0;     // samples until it starts
         int end = never;   // samples until it is let go
         int last = 0;      // where its part of the sound ends
+        bool held = false; // only by the pedal
         int64 age = 0;
         double position = 0, loudness = 0, rise = 0, fall = 1;
         std::array<std::array<double, 2>, 2> filter {};
     };
+
+    static void letGo (Voice& voice, int place)
+    {
+        voice.end = place;
+        voice.held = false;
+    }
 
     void start (int note, float velocity, int delay)
     {
@@ -143,7 +173,7 @@ private:
         for (auto& voice : voices)
         {
             if (voice.note == note && voice.end == never)
-                voice.end = delay;
+                letGo (voice, delay);
             if (chosen->note >= 0 && (voice.note < 0 || voice.age > chosen->age))
                 chosen = &voice;
         }
@@ -160,7 +190,7 @@ private:
         }
     }
 
-    void play (Voice& voice, AudioBuffer<float>& audio, int first, int count, double speed, double gain, double rise, double fall, double pace) const
+    void play (Voice& voice, AudioBuffer<float>& audio, int first, int count, double speed, double nextSpeed, double gain, double rise, double fall, double pace) const
     {
         // A part goes on for a moment into the next one, while it fades.
         const int length = sound.getNumSamples(), over = jmax (1, (int) (0.002 * soundRate)), channels = jmin (2, sound.getNumChannels(), audio.getNumChannels());
@@ -189,7 +219,7 @@ private:
                         sample = state += pace * (sample - state);
                 audio.addSample (channel, first + i, (float) (sample * loud));
             }
-            voice.position += speed;
+            voice.position += speed + (nextSpeed - speed) * i / count;
             ++voice.age;
         }
         voice.delay = jmax (0, voice.delay - count);
@@ -202,6 +232,8 @@ private:
     std::vector<int> pads;
     double soundRate = 48000, rate = 48000;
     std::array<Voice, 32> voices {};
+    bool pedal = false;
+    double bend = 0; // in semitones
     std::atomic<bool> silent { false };
 };
 

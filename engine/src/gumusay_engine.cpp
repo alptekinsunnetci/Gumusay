@@ -667,6 +667,7 @@ struct GMEngine
         File file;
         double start = 0, length = 0;
         std::vector<GMNote> notes = {};
+        std::vector<GMControl> controls = {};
     };
 
     struct Installed
@@ -1082,6 +1083,28 @@ bool gm_notes_set (GMEngine* e, const char* id, const char* trackID, double star
     return true;
 }
 
+bool gm_controls_set (GMEngine* e, const char* id, const GMControl* controls, int count)
+{
+    const auto found = e->noteClips.find (id);
+    if (found == e->noteClips.end())
+        return e->fail ({});
+    auto& clip = *found->second;
+    auto& sequence = clip.getSequence();
+    for (int i = sequence.getNumControllerEvents(); --i >= 0;)
+        sequence.removeControllerEvent (*sequence.getControllerEvent (i), nullptr);
+    const auto from = clip.getPosition().getStart();
+    const auto& tempo = e->edit->tempoSequence;
+    for (auto& control : Span (controls, (size_t) jmax (0, count)))
+    {
+        const auto beat = te::BeatPosition() + (tempo.toBeats (from + te::TimeDuration::fromSeconds (jmax (0.0, control.time))) - tempo.toBeats (from));
+        if (control.kind == GM_PITCH_WHEEL)
+            sequence.addControllerEvent (beat, te::MidiControllerEvent::pitchWheelType, jlimit (0, 16383, control.value), nullptr);
+        else if (isPositiveAndBelow (control.kind, 128))
+            sequence.addControllerEvent (beat, control.kind, jlimit (0, 127, control.value) << 7, nullptr);
+    }
+    return true;
+}
+
 void gm_note_play (GMEngine* e, const char* id, int pitch, int velocity)
 {
     auto* track = e->track (id);
@@ -1151,6 +1174,17 @@ void gm_set_loop (GMEngine* e, bool on, double start, double end)
 //==============================================================================
 void gm_play (GMEngine* e) { e->edit->getTransport().play (false); }
 
+/// A pedal that was down when the playing ended would keep every note that is
+/// played afterwards.
+static void letPedalsUp (GMEngine* e)
+{
+    for (auto& [id, track] : e->tracks)
+    {
+        track->injectLiveMidiMessage (MidiMessage::controllerEvent (1, 64, 0), {});
+        track->injectLiveMidiMessage (MidiMessage::pitchWheel (1, 8192), {});
+    }
+}
+
 void gm_stop (GMEngine* e)
 {
     auto& transport = e->edit->getTransport();
@@ -1168,6 +1202,7 @@ void gm_stop (GMEngine* e)
         transport.stop (false, false);
     }
     transport.looping = e->looping;
+    letPedalsUp (e);
 }
 
 bool gm_is_playing (GMEngine* e) { return e->edit->getTransport().isPlaying(); }
@@ -1238,6 +1273,13 @@ static GMEngine::Take takeOf (te::MidiClip& clip, const std::string& track)
         if (end > 0 && start < take.length)
             take.notes.push_back ({ jmax (0.0, start), end - jmax (0.0, start), note->getNoteNumber(), note->getVelocity() });
     }
+    for (auto* control : clip.getSequence().getControllerEvents())
+    {
+        const double time = (tempo.toTime (origin + toDuration (control->getBeatPosition())) - range.getStart()).inSeconds();
+        const bool wheel = control->getType() == te::MidiControllerEvent::pitchWheelType;
+        if (time < take.length && (wheel || isPositiveAndBelow (control->getType(), 128)))
+            take.controls.push_back ({ jmax (0.0, time), wheel ? GM_PITCH_WHEEL : control->getType(), control->getControllerValue() >> (wheel ? 0 : 7) });
+    }
     return take;
 }
 
@@ -1292,6 +1334,21 @@ GMNote gm_take_note (GMEngine* e, int index, int note)
 {
     const auto take = takeAt (e, index);
     return isPositiveAndBelow (note, (int) take.notes.size()) ? take.notes[(size_t) note] : GMNote();
+}
+
+int gm_take_controls (GMEngine* e, int index) { return (int) takeAt (e, index).controls.size(); }
+
+GMControl gm_take_control (GMEngine* e, int index, int control)
+{
+    const auto take = takeAt (e, index);
+    return isPositiveAndBelow (control, (int) take.controls.size()) ? take.controls[(size_t) control] : GMControl();
+}
+
+/// Only for the test: a pedal or a wheel of the keyboard moves.
+extern "C" void gm_test_control (GMEngine* e, int kind, int value)
+{
+    if (auto* keys = e->keyboard())
+        keys->handleIncomingMidiMessage (kind == GM_PITCH_WHEEL ? MidiMessage::pitchWheel (1, value) : MidiMessage::controllerEvent (1, kind, value), {});
 }
 
 /// Only for the test, in an engine without a device: `frames` samples come in

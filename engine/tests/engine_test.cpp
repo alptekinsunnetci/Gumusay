@@ -28,6 +28,7 @@
 namespace fs = std::filesystem;
 
 extern "C" void gm_test_process (GMEngine*, float* left, float* right, int frames);
+extern "C" void gm_test_control (GMEngine*, int kind, int value);
 
 static int failures = 0;
 
@@ -774,6 +775,21 @@ static void testInstruments (const fs::path& folder)
     check (peak (w, 2.3, 2.45) < 0.01, "silent between them");
     check (w.tone (440, 0, 3.6, 3.9) > 0.1 && peak (w, 4.5, w.seconds()) < 1e-3, "the end of the clip ends the note");
 
+    // The pedal keeps a note, a wheel makes it higher by a semitone, and both
+    // are as they were where the playing starts.
+    const GMNote brief[] = { { 0.5, 0.5, 69, 127 } };
+    gm_notes_set (e, "notes", "a", 0, 4, false, brief, 1);
+    const GMControl held[] = { { 0.75, 64, 127 }, { 2, 64, 0 }, { 1.2, GM_PITCH_WHEEL, 8192 + 4096 }, { 1.6, GM_PITCH_WHEEL, 8192 } };
+    check (gm_controls_set (e, "notes", held, 4) && ! gm_controls_set (e, "nothing", held, 4), "a pedal and a wheel");
+    w = render();
+    const double higher = 440 * std::pow (2, 1 / 12.0);
+    check (w.tone (440, 0, 1.0, 1.15) > 0.1 && w.tone (440, 0, 1.7, 1.95) > 0.1, "the pedal keeps the note: " + std::to_string (w.tone (440, 0, 1.7, 1.95)));
+    check (peak (w, 2.6, 3) < 1e-3, "until it goes up");
+    check (w.tone (higher, 0, 1.3, 1.55) > 5 * w.tone (440, 0, 1.3, 1.55), "the wheel: " + std::to_string (w.tone (higher, 0, 1.3, 1.55)));
+    gm_controls_set (e, "notes", held, 0);
+    w = render();
+    check (peak (w, 1.4, 2) < 1e-3, "without them the note is short");
+
     setTempo (e, { { 0, 90, 3, 4 } });
     gm_notes_set (e, "notes", "a", 0, 3, false, tones, 4);
     w = render();
@@ -802,6 +818,22 @@ static void testInstruments (const fs::path& folder)
         }
         return highest;
     };
+    // Stopped while the pedal is down: the next note is as short as it is.
+    const GMNote two[] = { { 0, 2, 69, 127 } };
+    const GMControl down[] = { { 0, 64, 127 } };
+    gm_notes_set (e, "notes", "a", 0, 3, false, two, 1);
+    gm_controls_set (e, "notes", down, 1);
+    gm_set_position (e, 0);
+    gm_play (e);
+    check (live() > 0.05, "play with the pedal down");
+    gm_stop (e);
+    live(); live(); live();
+    check (live() < 1e-3, "stopping ends it");
+    gm_note_play (e, "a", 69, 100);
+    live();
+    gm_note_play (e, "a", 69, 0);
+    live(); live(); live();
+    check (live() < 1e-3, "the pedal is up again");
     gm_note_play (e, "a", 69, 0);
     live();
     check (live() < 1e-3, "nothing is played");
@@ -982,11 +1014,15 @@ static void testInstruments (const fs::path& folder)
     check (gm_take_count (e) == 2, "two takes of notes");
     run (0.5);
     gm_keys_play (e, 60, 100);
-    run (0.5);
+    run (0.25);
+    gm_test_control (e, 64, 127);
+    run (0.25);
     gm_keys_play (e, 60, 0);
     gm_keys_play (e, 64, 50);
+    gm_test_control (e, GM_PITCH_WHEEL, 10000);
     run (0.25);
     gm_keys_play (e, 64, 0);
+    gm_test_control (e, 64, 0);
     run (0.75);
     gm_stop (e);
     check (gm_takes_finish (e) == 2, "two finished takes: " + std::to_string (gm_take_count (e)));
@@ -1001,6 +1037,11 @@ static void testInstruments (const fs::path& folder)
         checkNear (note.length, 0.5, 0.06, "its length");
         checkNear (next.start, 1.0, 0.06, "the second note");
         checkNear (next.length, 0.25, 0.06, "its length");
+        check (gm_take_controls (e, 0) == 3 && gm_take_controls (e, 1) == 3, "the pedal and the wheel: " + std::to_string (gm_take_controls (e, 0)));
+        const auto down = gm_take_control (e, 0, 0), wheel = gm_take_control (e, 0, 1), up = gm_take_control (e, 0, 2);
+        check (down.kind == 64 && down.value == 127 && wheel.kind == GM_PITCH_WHEEL && wheel.value == 10000 && up.kind == 64 && up.value == 0, "what they did");
+        checkNear (down.time, 0.75, 0.06, "when the pedal goes down");
+        checkNear (up.time, 1.25, 0.06, "and up");
         check (note.pitch == 60 && note.velocity == 100 && next.pitch == 64 && next.velocity == 50, "their pitch and velocity");
     }
     check (! gm_export_wav (e, out.string().c_str()), "takes of notes are not in the project by themselves");
@@ -1409,6 +1450,15 @@ static void testSampler (const fs::path& folder)
     checkNear (w.tone (440, 0, 2.1, 2.4), 0.5, 0.01, "an octave higher");
     check (w.tone (700, 0, 0.5, 0.7) < 0.01, "nothing from before the part");
     check (w.tone (220, 0, 1.7, 1.9) < 1e-3 && w.tone (440, 0, 2.7, 2.9) < 1e-3, "it ends with the note");
+    const GMControl held[] = { { 0.75, 64, 127 }, { 1.4, 64, 0 }, { 1.1, GM_PITCH_WHEEL, 0 } };
+    gm_notes_set (e, "notes", "a", 0, 4, false, std::vector<GMNote> { { 0.5, 0.4, 57, 127 } }.data(), 1);
+    gm_controls_set (e, "notes", held, 3);
+    check (gm_export_wav (e, out.string().c_str()), "export with a pedal");
+    w = readWav (out);
+    checkNear (w.tone (220, 0, 0.95, 1.05), 0.5, 0.02, "the pedal keeps it");
+    checkNear (w.tone (220 * std::pow (2, -2 / 12.0), 0, 1.15, 1.35), 0.5, 0.02, "the wheel lets it down by a tone");
+    check (w.tone (196, 0, 1.6, 1.8) < 1e-3, "until the pedal goes up");
+    gm_controls_set (e, "notes", held, 0);
     gm_effect_settings (e, "sampler", "root=57;fine=20;whole=1");
     w = render ({ { 0.5, 0.1, 57, 127 } });
     check (w.tone (220, 0, 1.6, 1.9) > 0.45 && w.tone (220, 0, 2.1, 2.4) < 1e-3, "or plays to the end of the sound");

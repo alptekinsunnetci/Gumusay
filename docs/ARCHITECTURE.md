@@ -77,6 +77,8 @@ A clip has either a file or notes, and a note has a time from the beginning of i
 
 Tracktion Engine has a virtual device that gets the notes of all MIDI keyboards, and the keys of the Mac go into the same one. An armed instrument track listens to it. A take of notes comes back from `gm_takes_finish` like one of audio, but with notes in place of a file. Until the recording ends it exists only in the engine, so after a crash it is gone, unlike audio.
 
+Pedals and wheels are in `Clip.controls`: a controller of MIDI, or the pitch wheel, with a time like a note and the value it has from then on. Only those that belong to the playing are kept, not the level or the bank that some keyboards send. `heardControls` says what a clip sends: if a pedal was down before the part that is heard, it is down from the beginning, and at the end of the clip everything is let go, so that no clip changes how the next one sounds. For the same reason the engine lets all pedals go when the playing stops. The sampler of Gümüşay follows the pedal and bends by two semitones, as 4OSC does; drums ignore both.
+
 `MidiFile` reads and writes Standard MIDI Files. It takes damaged files as far as they go. A track of a file gets the General MIDI sound it asks for.
 
 ### Tempo and key of a song

@@ -11,9 +11,10 @@ public struct MidiFile: Equatable, Sendable {
         public var program: Int?
         public var isDrums: Bool
         public var notes: [Note]
+        public var controls: [Control]
 
-        public init(name: String, program: Int? = nil, isDrums: Bool = false, notes: [Note]) {
-            (self.name, self.program, self.isDrums, self.notes) = (name, program, isDrums, notes)
+        public init(name: String, program: Int? = nil, isDrums: Bool = false, notes: [Note], controls: [Control] = []) {
+            (self.name, self.program, self.isDrums, self.notes, self.controls) = (name, program, isDrums, notes, controls)
         }
     }
 
@@ -127,6 +128,7 @@ public struct MidiFile: Equatable, Sendable {
         var programs: [Int: Int] = [:]
         var open: [Int: [(tick: Int, velocity: Int)]] = [:]
         var notes: [Int: [Note]] = [:]
+        var controls: [Int: [Control]] = [:]
         func end(_ channel: Int, _ pitch: Int) {
             guard let start = open[channel << 7 | pitch]?.first else { return }
             open[channel << 7 | pitch]?.removeFirst()
@@ -138,7 +140,7 @@ public struct MidiFile: Equatable, Sendable {
             for (key, starts) in open { for _ in starts { end(key >> 7, key & 0x7f) } }
             for (channel, notes) in notes.sorted(by: { $0.key < $1.key }) {
                 parts.append(Part(name: name, program: programs[channel], isDrums: channel == drumChannel,
-                                  notes: notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }))
+                                  notes: notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }, controls: controls[channel] ?? []))
             }
         }
         while track.at < track.end {
@@ -165,7 +167,11 @@ public struct MidiFile: Equatable, Sendable {
                 let program = try track.byte() & 0x7f
                 if programs[channel] == nil { programs[channel] = program }
             case 0xd0: _ = try track.byte()
-            case 0xa0, 0xb0, 0xe0: _ = try track.number(2)
+            case 0xa0: _ = try track.number(2)
+            case 0xb0, 0xe0:
+                let low = try track.byte() & 0x7f, high = try track.byte() & 0x7f
+                let isWheel = first & 0xf0 == 0xe0, kind = isWheel ? Control.Kind.bend : Control.Kind(rawValue: low)
+                if kind.isKept { controls[channel, default: []].append(Control(kind, at: Double(tick) / Double(division), isWheel ? high << 7 | low : high)) }
             default:
                 guard first == 0xff else {
                     _ = try track.take(track.variable())
@@ -225,14 +231,20 @@ public struct MidiFile: Equatable, Sendable {
                 events.append((start, [0x90 | UInt8(channel), UInt8(note.pitch), UInt8(note.velocity)]))
                 events.append((end, [0x80 | UInt8(channel), UInt8(note.pitch), 0]))
             }
+            for control in part.controls {
+                let time = max(0, Int((control.time * Double(Self.ticks)).rounded()))
+                events.append((time, control.kind == .bend ? [0xe0 | UInt8(channel), UInt8(control.value & 0x7f), UInt8(control.value >> 7)]
+                    : [0xb0 | UInt8(channel), UInt8(control.kind.rawValue), UInt8(control.value)]))
+            }
             file += Self.track(&events)
         }
         return Data(file)
     }
 
     private static func track(_ events: inout [(Int, [UInt8])]) -> [UInt8] {
-        // At one time a note ends before the next one begins.
-        let order = { (event: [UInt8]) in event[0] >= 0xc0 ? 0 : event[0] < 0x90 ? 1 : 2 }
+        // At one time a note ends before a pedal goes down, and that before the
+        // next note begins.
+        let order = { (event: [UInt8]) in event[0] >= 0xf0 || event[0] & 0xf0 == 0xc0 ? 0 : event[0] < 0x90 ? 1 : event[0] >= 0xb0 ? 2 : 3 }
         events.sort { ($0.0, order($0.1)) < ($1.0, order($1.1)) }
         var bytes: [UInt8] = [], tick = 0
         for (time, event) in events {
@@ -269,7 +281,10 @@ extension Project {
                     Note(start: map.quarters(at: clip.start + $0.start), length: quarters($0.length, after: clip.start + $0.start, map), pitch: $0.pitch, velocity: $0.velocity)
                 }
             }
-            return notes.isEmpty ? nil : MidiFile.Part(name: track.name, program: instrument.generalMidi, isDrums: instrument.isDrums, notes: notes)
+            let controls = track.clips.filter { !$0.mute }.flatMap { clip in
+                clip.heardControls(map).map { Control($0.kind, at: map.quarters(at: clip.start + $0.time), $0.value) }
+            }
+            return notes.isEmpty ? nil : MidiFile.Part(name: track.name, program: instrument.generalMidi, isDrums: instrument.isDrums, notes: notes, controls: controls)
         }, tempo: tempo, tempoChanges: tempoChanges, marks: sections.map { .init(time: map.quarters(at: $0.start), name: $0.name) })
     }
 
@@ -287,12 +302,13 @@ extension Project {
             guard let end = part.notes.map(\.end).max(),
                   let clip = addClip(on: id, start: 0, length: max(map.start(ofBar: 1), map.barEnd(at: map.seconds(at: end)))) else { continue }
             setNotes(part.notes, of: clip)
+            setControls(part.controls, of: clip)
         }
     }
 
     /// Puts recorded notes on a track; their times are from `start` on, in
     /// quarter notes of the tempo at the beginning. Returns the clip.
-    public mutating func addTake(_ notes: [Note], on track: UUID, start: Double, length: Double) -> UUID? {
+    public mutating func addTake(_ notes: [Note], controls: [Control] = [], on track: UUID, start: Double, length: Double) -> UUID? {
         guard let clip = addClip(on: track, start: start, length: length) else { return nil }
         let map = tempoMap
         setNotes(map.isConstant ? notes : notes.map { note in
@@ -301,6 +317,7 @@ extension Project {
             (note.start, note.length) = (quarters(from, after: start, map), quarters(long, after: start + from, map))
             return note
         }, of: clip)
+        setControls(map.isConstant ? controls : controls.map { Control($0.kind, at: quarters($0.time * tempo.quarter, after: start, map), $0.value) }, of: clip)
         return clip
     }
 }

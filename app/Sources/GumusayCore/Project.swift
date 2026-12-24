@@ -27,6 +27,8 @@ public struct Project: Codable, Equatable, Sendable {
         /// nil if the clip has notes.
         public internal(set) var file: UUID?
         public var notes: [Note] = []
+        /// The pedals and wheels, in the order of their times.
+        public internal(set) var controls: [Control] = []
         public var start: Double
         public var offset: Double
         public var length: Double
@@ -54,8 +56,9 @@ public struct Project: Codable, Equatable, Sendable {
             (self.offset, self.length, self.mute) = (offset, length, mute)
         }
 
-        public init(id: UUID = UUID(), notes: [Note], start: Double, offset: Double = 0, length: Double) {
+        public init(id: UUID = UUID(), notes: [Note], controls: [Control] = [], start: Double, offset: Double = 0, length: Double) {
             (self.id, self.notes, self.start, self.offset, self.length) = (id, notes, start, offset, length)
+            self.controls = ControlEditing.sorted(controls)
             file = nil
         }
 
@@ -65,6 +68,7 @@ public struct Project: Codable, Equatable, Sendable {
             // Notes are new in version 0.3; until then every clip had a file.
             file = try values.decodeIfPresent(UUID.self, forKey: .file)
             notes = try values.decodeIfPresent([Note].self, forKey: .notes) ?? []
+            controls = try ControlEditing.sorted(values.decodeIfPresent([Control].self, forKey: .controls) ?? []) // new in version 0.45
             start = try values.decode(Double.self, forKey: .start)
             offset = try values.decode(Double.self, forKey: .offset)
             length = try values.decode(Double.self, forKey: .length)
@@ -93,7 +97,7 @@ public struct Project: Codable, Equatable, Sendable {
         func copy(of other: UUID? = nil) -> Clip {
             let id = UUID()
             var copy = (other ?? file).map { Clip(id: id, file: $0, start: start, offset: offset, length: length) }
-                ?? Clip(id: id, notes: notes, start: start, offset: offset, length: length)
+                ?? Clip(id: id, notes: notes, controls: controls, start: start, offset: offset, length: length)
             (copy.mute, copy.gain, copy.fadeIn, copy.fadeOut) = (mute, gain, fadeIn, fadeOut)
             (copy.speed, copy.pitch, copy.tempo) = (speed, pitch, tempo)
             // The other file, such as a stem, is as long as all takes together.

@@ -32,6 +32,8 @@ struct PianoRollPanel: View {
     let track: Project.Track
     /// For drums, which have another view as well.
     var showsNotes: Binding<Bool>?
+    /// What the lane at the bottom shows; nil for how hard the notes are.
+    @State private var lane: Control.Kind?
     static let height = 330.0
 
     var body: some View {
@@ -40,6 +42,17 @@ struct PianoRollPanel: View {
                 Text(track.name).fontWeight(.medium).lineLimit(1)
                 InstrumentMenu(track: track)
                 Spacer()
+                if let lane, clip.controls.contains(where: { $0.kind == lane }) {
+                    Button(L("Temizle")) { session.changeControls(clip.controls.filter { $0.kind != lane }) }
+                        .help(L("Bu klipteki bütün hareketlerini sil"))
+                }
+                Picker(L("Alttaki şerit"), selection: $lane) {
+                    Text(L("Vuruş gücü")).tag(Control.Kind?.none)
+                    ForEach(kinds, id: \.self) { Text($0.name).tag(Control.Kind?.some($0)) }
+                }
+                .labelsHidden()
+                .fixedSize()
+                .help(L("Alttaki şeritte ne görünsün: vuruş gücü, pedal veya tekerlekler"))
                 ShapeButton(clip: clip)
                 Button(L("Izgaraya oturt")) { session.quantizeNotes() }
                     .disabled(session.selectedNotes.isEmpty)
@@ -53,9 +66,26 @@ struct PianoRollPanel: View {
             .padding(.horizontal, 10)
             .frame(height: 30)
             .background(Theme.panel)
-            PianoRoll(session: session, clip: clip, track: track, map: session.project.tempoMap, grid: session.grid, selected: session.selectedNotes)
+            PianoRoll(session: session, clip: clip, track: track, map: session.project.tempoMap, grid: session.grid, selected: session.selectedNotes, lane: lane)
         }
         .frame(height: Self.height)
+    }
+
+    private var kinds: [Control.Kind] {
+        let usual: [Control.Kind] = [.sustain, .bend, .modulation]
+        return usual + Set(clip.controls.map(\.kind) + [lane].compactMap(\.self)).subtracting(usual).sorted { $0.rawValue < $1.rawValue }
+    }
+}
+
+extension Control.Kind {
+    var name: String {
+        switch self {
+        case .sustain: L("Pedal")
+        case .bend: L("Pitch bend")
+        case .modulation: L("Modülasyon")
+        case .expression: L("Ekspresyon")
+        default: "CC \(rawValue)"
+        }
     }
 }
 
@@ -66,15 +96,18 @@ private struct PianoRoll: NSViewRepresentable {
     let map: TempoMap
     let grid: SnapGrid
     let selected: Set<UUID>
+    let lane: Control.Kind?
 
     func makeNSView(context: Context) -> PianoRollView { PianoRollView(session: session) }
     func updateNSView(_ view: PianoRollView, context: Context) {
-        view.show(clip, on: track.id, map: map, selected: selected)
+        view.show(clip, on: track.id, map: map, selected: selected, lane: lane)
     }
 }
 
 /// Double-click in the grid for a new note, drag notes and their ends, and
-/// drag in the lane at the bottom for how hard they are played. Everything is
+/// drag in the lane at the bottom for how hard they are played. The lane can
+/// also show a pedal, where a drag presses it down, or a wheel, which is drawn
+/// with the mouse; a double click lets go. Everything is
 /// drawn where PianoRollLayout says, which also finds the note under the
 /// mouse. Until the mouse is released, only the picture changes.
 final class PianoRollView: NSView {
@@ -87,6 +120,8 @@ final class PianoRollView: NSView {
     private var selected: Set<UUID> = []
     /// The notes while something is dragged.
     private var preview: [Note]?
+    private var previewControls: [Control]?
+    private var lane: Control.Kind?
     private var drag: Drag?
     private var layout = PianoRollLayout(pointsPerQuarter: 60, rowHeight: 13, first: 0)
     private var top = 0.0 // how far it is scrolled down
@@ -103,6 +138,10 @@ final class PianoRollView: NSView {
         case lengthen(Note, from: CGPoint)
         case add(Note)
         case velocity(Set<UUID>, from: CGPoint)
+        /// From here to where the mouse is the pedal is down. What was there
+        /// before is in `without`.
+        case press(from: Double, without: [Control])
+        case turn(time: Double, value: Int)
         case keys
     }
 
@@ -129,6 +168,7 @@ final class PianoRollView: NSView {
     // MARK: What is shown
 
     private var notes: [Note] { preview ?? clip.notes }
+    private var controls: [Control] { previewControls ?? clip.controls }
     /// The beginning and the end of the clip in the time of its notes.
     private var first = 0.0, last = 1.0
     /// Where that time begins, in quarter notes of the song.
@@ -141,9 +181,10 @@ final class PianoRollView: NSView {
                height: max(1, bounds.height - Self.rulerHeight - Self.velocityHeight))
     }
 
-    func show(_ clip: Project.Clip, on track: UUID, map: TempoMap, selected: Set<UUID>) {
+    func show(_ clip: Project.Clip, on track: UUID, map: TempoMap, selected: Set<UUID>, lane: Control.Kind?) {
         let other = clip.id != self.clip.id
-        (self.clip, self.track, self.map, self.selected) = (clip, track, map, selected)
+        (self.clip, self.track, self.map, self.selected, self.lane) = (clip, track, map, selected, lane)
+        if drag == nil || other { previewControls = nil }
         let heard = session.project.heardQuarters(of: clip)
         (first, last, origin) = (heard.lowerBound, heard.upperBound, session.project.origin(of: clip))
         if other {
@@ -210,7 +251,7 @@ final class PianoRollView: NSView {
         grid.union(CGRect(x: grid.minX, y: 0, width: grid.width, height: bounds.height)).clip()
         drawRows()
         drawLines()
-        drawVelocities()
+        if let lane { draw(lane) } else { drawVelocities() }
         NSGraphicsContext.saveGraphicsState()
         grid.clip()
         for note in notes { draw(note) }
@@ -303,10 +344,47 @@ final class PianoRollView: NSView {
         }
     }
 
+    private static let laneHeight = velocityHeight - 8
+
+    /// Where a value is in the lane, from its bottom.
+    private func height(_ value: Int, of kind: Control.Kind) -> Double { Self.laneHeight * Double(value) / Double(kind.highest) }
+
+    private func value(at y: Double, of kind: Control.Kind) -> Int {
+        let value = Int(((bounds.maxY - y) / Self.laneHeight * Double(kind.highest)).rounded())
+        // The wheel springs back to its middle.
+        if kind == .bend, abs(value - kind.neutral) < 700 { return kind.neutral }
+        return min(max(0, value), kind.highest)
+    }
+
+    private func draw(_ kind: Control.Kind) {
+        let base = bounds.maxY - (kind == .bend ? height(kind.neutral, of: kind) : 0)
+        if kind == .bend {
+            NSColor.white.withAlphaComponent(0.15).setFill()
+            CGRect(x: grid.minX, y: base, width: grid.width, height: 1).fill(using: .sourceOver)
+        }
+        NSColor(Theme.loop).withAlphaComponent(0.75).setFill()
+        if kind.isPedal {
+            for span in ControlEditing.spans(of: kind, in: controls) {
+                let from = grid.minX + layout.x(span.lowerBound), to = min(bounds.maxX + 10, grid.minX + layout.x(min(span.upperBound, last)))
+                guard to > grid.minX, from < bounds.maxX else { continue }
+                NSBezierPath(roundedRect: CGRect(x: from, y: bounds.maxY - 26, width: max(2, to - from), height: 18), xRadius: 3, yRadius: 3).fill()
+            }
+            return
+        }
+        let mine = controls.filter { $0.kind == kind }
+        for (index, control) in mine.enumerated() {
+            let from = grid.minX + layout.x(control.time), to = grid.minX + layout.x(index + 1 < mine.count ? mine[index + 1].time : last)
+            guard to > grid.minX, from < bounds.maxX else { continue }
+            let y = bounds.maxY - height(control.value, of: kind)
+            CGRect(x: from, y: min(y, base), width: max(1, to - from), height: max(1, abs(y - base))).fill(using: .sourceOver)
+            CGRect(x: from, y: y - 1, width: max(1, to - from), height: 2).fill()
+        }
+    }
+
     private func drawKeys() {
         NSColor(Theme.panel).setFill()
         CGRect(x: 0, y: 0, width: Self.keysWidth, height: bounds.height).fill()
-        text(L("Vuruş gücü"), at: CGPoint(x: 6, y: grid.maxY + 6), size: 9.5, color: .secondaryLabelColor)
+        text(lane?.name ?? L("Vuruş gücü"), at: CGPoint(x: 6, y: grid.maxY + 6), size: 9.5, color: .secondaryLabelColor)
         NSGraphicsContext.saveGraphicsState()
         CGRect(x: 0, y: grid.minY, width: Self.keysWidth, height: grid.height).clip()
         for pitch in visiblePitches {
@@ -334,6 +412,8 @@ final class PianoRollView: NSView {
             if grid.minY <= place.y, place.y < grid.maxY { play(layout.pitch(point.y)) }
         } else if place.y < grid.minY {
             session.seekSnapping(to: map.seconds(at: origin + layout.time(point.x)))
+        } else if let lane, place.y >= grid.maxY {
+            touch(lane, at: place, time: max(first, layout.time(point.x)), event)
         } else if place.y >= grid.maxY {
             guard let near = notes.min(by: { abs(layout.x($0.start) - point.x) < abs(layout.x($1.start) - point.x) }),
                   abs(layout.x(near.start) - point.x) < 12 else { return }
@@ -353,6 +433,27 @@ final class PianoRollView: NSView {
             if !adding { select([]) }
             drag = .select(from: point, before: adding ? selected : [], to: point)
         }
+    }
+
+    private func touch(_ kind: Control.Kind, at place: CGPoint, time: Double, _ event: NSEvent) {
+        if event.clickCount == 2 {
+            previewControls = ControlEditing.removed(kind, at: time, in: clip.controls)
+            drag = .keys // nothing more until the mouse is released
+        } else if kind.isPedal {
+            let near = 6 / layout.pointsPerQuarter
+            if let span = ControlEditing.spans(of: kind, in: clip.controls).first(where: { min(abs($0.lowerBound - time), abs($0.upperBound - time)) < near }) {
+                // One of its ends moves, and the other one stays.
+                let without = ControlEditing.set(kind, kind.neutral, from: span.lowerBound, to: span.upperBound, in: clip.controls)
+                drag = .press(from: abs(span.lowerBound - time) < near ? min(span.upperBound, last) : span.lowerBound, without: without)
+            } else if !ControlEditing.spans(of: kind, in: clip.controls).contains(where: { $0.contains(time) }) {
+                drag = .press(from: max(first, snapped(time, event)), without: clip.controls)
+            }
+        } else {
+            let value = value(at: place.y, of: kind)
+            previewControls = ControlEditing.drawn(kind, from: (time, value), to: (time, value), step: 1, in: clip.controls)
+            drag = .turn(time: time, value: value)
+        }
+        needsDisplay = true
     }
 
     private func add(at point: CGPoint) {
@@ -382,7 +483,16 @@ final class PianoRollView: NSView {
         let place = convert(event.locationInWindow, from: nil), point = inGrid(place)
         switch drag {
         case .keys:
-            if grid.minY <= place.y, place.y < grid.maxY, layout.pitch(point.y) != sounding { play(layout.pitch(point.y)) }
+            if place.x < grid.minX, grid.minY <= place.y, place.y < grid.maxY, layout.pitch(point.y) != sounding { play(layout.pitch(point.y)) }
+        case .press(let from, let without):
+            guard let lane else { return }
+            let time = max(first, snapped(layout.time(point.x), event))
+            previewControls = ControlEditing.set(lane, lane.highest, from: min(from, time), to: max(from, time), in: without)
+        case .turn(let time, let value):
+            guard let lane else { return }
+            let now = (time: max(first, layout.time(point.x)), value: self.value(at: place.y, of: lane))
+            previewControls = ControlEditing.drawn(lane, from: (time, value), to: now, step: max(1.0 / 32, 2 / layout.pointsPerQuarter), in: controls)
+            drag = .turn(time: now.time, value: now.value)
         case .select(let from, let before, _):
             drag = .select(from: from, before: before, to: point)
             let area = CGRect(x: min(from.x, point.x), y: min(from.y, point.y), width: max(1, abs(from.x - point.x)), height: max(1, abs(from.y - point.y)))
@@ -423,6 +533,8 @@ final class PianoRollView: NSView {
             }
         }
         (preview, drag) = (nil, nil)
+        // It stays until the project comes back with it.
+        if let new = previewControls, new != clip.controls { session.changeControls(new) } else { previewControls = nil }
         needsDisplay = true
     }
 
@@ -446,7 +558,7 @@ final class PianoRollView: NSView {
     override func mouseMoved(with event: NSEvent) {
         let place = convert(event.locationInWindow, from: nil)
         let atEnd = grid.contains(place) && layout.hit(notes, inGrid(place))?.part == .end
-        (atEnd ? NSCursor.resizeLeftRight : place.y >= grid.maxY && place.x >= grid.minX ? .resizeUpDown : .arrow).set()
+        (atEnd ? NSCursor.resizeLeftRight : place.y >= grid.maxY && place.x >= grid.minX ? (lane == nil ? .resizeUpDown : .crosshair) : .arrow).set()
     }
 
     override func scrollWheel(with event: NSEvent) {

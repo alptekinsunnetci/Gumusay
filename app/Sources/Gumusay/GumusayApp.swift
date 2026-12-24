@@ -288,7 +288,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let folder = CommandLineTool.value(of: "--export-tracks", arguments) {
                 Task {
                     while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
-                    await session.exportTracks(to: URL(filePath: folder), as: .wav)
+                    await session.exportTracks(to: URL(filePath: folder), as: .wav, showing: false)
                 }
             }
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {

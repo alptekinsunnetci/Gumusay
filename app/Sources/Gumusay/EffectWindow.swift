@@ -79,7 +79,8 @@ private struct EffectPanel: View {
             Spacer(minLength: 20)
             let presets = EffectSettings.presets(of: effect.plugin)
             if presets.isEmpty {
-                Button(L("Sıfırla")) { session.setState("", of: id) }
+                // Drums play to the end from the beginning.
+                Button(L("Sıfırla")) { session.setState(effect.sample?.pads == nil ? "" : "whole=1", of: id) }
             } else {
                 Menu(L("Hazır ayarlar")) {
                     ForEach(presets, id: \.self) { preset in
@@ -101,7 +102,8 @@ private struct SettingsList: View {
     let strip: Project.Track
 
     var body: some View {
-        let settings = session.engine.settings(of: effect.id)
+        // Every key of the pads plays its sound as it is.
+        let settings = session.engine.settings(of: effect.id).filter { $0.id != "root" || effect.sample?.pads == nil }
         let hasNote = settings.contains { $0.id == "note" && $0.value > 0 }
         Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 9) {
             ForEach(settings) { setting in

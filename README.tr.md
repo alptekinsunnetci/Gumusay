@@ -77,6 +77,8 @@ Enstrümanın menüsündeki **Sesini ayarla…** ayarlarını açar. Bir synth'i
 
 Ses klibinin menüsündeki **Bu sesten enstrüman yap** klibi tuşlara yerleştirir: söylenen bir nota, bir bardak sesi, tek bir davul vuruşu olabilir. Gümüşay hangi nota olduğunu duyar, böylece enstrüman akortlu çalar; isterseniz düzeltebilir, tuş bırakılınca sesin kesilip kesilmeyeceğini seçebilirsiniz. Klibi önce duymak istediğiniz yere kadar kısaltın. Yalnız ilk dakikası kullanılır.
 
+**Vuruşlarını tuşlara dağıt** bir davul döngüsünü vuruş yerlerinden keser, en çok 64 parçaya. Her vuruş, yeni bir kanalda C1'den başlayarak bir tuşa yerleşir. Oradaki notalar aynı ritmi çalar, klibin kendisi susturulur. Artık tek tek vuruşları taşıyabilir, çıkarabilir, döngünün sesleriyle kendi ritminizi yazabilir veya hiçbir sesi esnetmeden tempoyu değiştirebilirsiniz. Çok kısık bir vuruş kendinden öncekiyle birlikte kalabilir.
+
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
@@ -154,6 +156,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.21 | Enstrümanların sesini ayarlama; davul setinde her grup için ayrı düzey | Yayımlandı |
 | 0.22 | Her sesten enstrüman yapma | Yayımlandı |
 | 0.23 | DAWproject dosyalarında ekolayzer, kompresör ve gate | Yayımlandı |
+| 0.24 | Davul döngüsünün vuruşlarını tuşlara dağıtma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

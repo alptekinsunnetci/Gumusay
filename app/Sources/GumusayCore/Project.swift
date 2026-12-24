@@ -146,6 +146,10 @@ public struct Project: Codable, Equatable, Sendable {
         public let file: UUID
         public let offset: Double
         public let length: Double
+        /// Where its pieces begin, from `offset` on. The keys from C1 up play
+        /// one each. nil if every key plays all of it, higher or lower; also
+        /// before version 0.24.
+        public var pads: [Double]?
     }
 
     public struct Effect: Codable, Equatable, Identifiable, Sendable {
@@ -347,6 +351,8 @@ public struct Project: Codable, Equatable, Sendable {
 
     /// Whether versions before 0.22 can play it.
     var hasSamples: Bool { effects.contains { $0.sample != nil } }
+    /// Whether versions before 0.24 would play it wrongly.
+    var hasPads: Bool { effects.contains { $0.sample?.pads != nil } }
 
     /// The files that clips and instruments use, also for takes that are not
     /// heard.
@@ -395,10 +401,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// clip does. `pitch` is the note that is heard in it, or 0. Returns the
     /// track.
     public mutating func addSampler(from clip: UUID, name: String, instrument: String, pitch: Double) -> UUID? {
-        guard let row = trackIndex(ofClip: clip), let source = self.clip(clip), let file = source.file else { return nil }
-        let part = source.heardPart
-        var sampler = Effect(plugin: "Gumusay:sampler", name: instrument)
-        sampler.sample = Sample(file: file, offset: part.lowerBound, length: part.upperBound - part.lowerBound)
+        guard let row = trackIndex(ofClip: clip), var sampler = sampler(of: clip, name: instrument) else { return nil }
         if (24...96).contains(pitch.rounded()) {
             let root = pitch.rounded()
             sampler.state = "root=\(Int(root));fine=\(Int(((pitch - root) * 100).rounded()))"
@@ -406,6 +409,44 @@ public struct Project: Codable, Equatable, Sendable {
         var track = Track(name: name)
         track.instrument = sampler
         tracks.insert(track, at: row + 1)
+        return track.id
+    }
+
+    private func sampler(of clip: UUID, name: String) -> Effect? {
+        guard let source = self.clip(clip), let file = source.file else { return nil }
+        let part = source.heardPart
+        var sampler = Effect(plugin: "Gumusay:sampler", name: name)
+        sampler.sample = Sample(file: file, offset: part.lowerBound, length: min(Self.longestSample, part.upperBound - part.lowerBound))
+        return sampler
+    }
+
+    /// The sampler takes no more of a file.
+    static let longestSample = 60.0
+    /// The key of the first pad, C1.
+    static let firstPad = 36
+
+    /// A new track below that of a clip, with a key for every hit in it and the
+    /// notes that play the same as the clip, which is muted. `hits` are in
+    /// seconds of the file from where the clip begins in it. Returns the track.
+    public mutating func addPads(from clip: UUID, name: String, instrument: String, hits: [Double]) -> UUID? {
+        guard let row = trackIndex(ofClip: clip), let source = self.clip(clip), var sampler = sampler(of: clip, name: instrument),
+              let heard = sampler.sample?.length else { return nil }
+        let hits = hits.filter { $0 >= 0 && $0 < heard }.sorted()
+        guard !hits.isEmpty else { return nil }
+        sampler.sample?.pads = hits
+        sampler.state = "whole=1" // as drums do
+        let map = tempoMap, length = heard / source.speed, begin = map.quarters(at: source.start)
+        func place(_ hit: Double) -> Double { map.quarters(at: source.start + hit / source.speed) - begin }
+        let notes = Clip(notes: zip(hits, hits.dropFirst() + [heard]).enumerated().map { index, hit in
+            Note(start: place(hit.0), length: place(hit.1) - place(hit.0), pitch: Self.firstPad + index, velocity: 127)
+        }, start: source.start, length: length)
+        var track = Track(name: name)
+        track.instrument = sampler
+        // As loud as the clip was.
+        (track.volume, track.pan) = (tracks[row].volume, tracks[row].pan)
+        track.clips = [notes]
+        tracks.insert(track, at: row + 1)
+        updateClips([clip]) { $0.mute = true }
         return track.id
     }
 

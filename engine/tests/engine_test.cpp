@@ -1270,8 +1270,8 @@ static void testSampler (const fs::path& folder)
 
     gm_track_add (e, "a");
     check (gm_effect_add (e, "sampler", "a", 0, "Gumusay:sampler", "root=57;fine=20"), "a sampler");
-    check (! gm_effect_sample (e, "sampler", "/nowhere.wav", 0, 1), "no sound to play");
-    check (gm_effect_sample (e, "sampler", source.string().c_str(), 1, 1.5), "its sound");
+    check (! gm_effect_sample (e, "sampler", "/nowhere.wav", 0, 1, nullptr, 0), "no sound to play");
+    check (gm_effect_sample (e, "sampler", source.string().c_str(), 1, 1.5, nullptr, 0), "its sound");
     const auto render = [&] (const std::vector<GMNote>& notes) {
         gm_notes_set (e, "notes", "a", 0, 4, false, notes.data(), (int) notes.size());
         check (gm_export_wav (e, out.string().c_str()), std::string ("export: ") + gm_last_error (e));
@@ -1290,6 +1290,58 @@ static void testSampler (const fs::path& folder)
     gm_effect_settings (e, "sampler", "root=57;fine=20;tone=100;level=6");
     w = render ({ { 0.5, 1, 81, 127 } });
     check (w.tone (880, 0, 0.7, 0.8) < 0.05, "darker");
+
+    // A loop of drums: where its hits are, and one key for each.
+    const auto loop = folder / "loop.wav", kick = folder / "kick.wav", again = folder / "again.wav", part = folder / "pad.wav";
+    gm_effect_remove (e, "sampler");
+    gm_effect_add (e, "kit", "a", 0, "Gumusay:drums", "");
+    const std::vector<GMNote> beat { { 0.2, 0.1, 36, 110 }, { 0.45, 0.1, 42, 80 }, { 0.7, 0.1, 38, 110 }, { 0.95, 0.1, 42, 80 }, { 1.075, 0.1, 36, 90 },
+                                     { 1.2, 0.1, 36, 110 }, { 1.2, 0.1, 42, 80 }, { 1.45, 0.1, 46, 90 }, { 1.7, 0.1, 38, 110 }, { 1.95, 0.1, 42, 90 } };
+    std::vector<double> wanted;
+    for (auto& note : beat)
+        if (wanted.empty() || note.start > wanted.back())
+            wanted.push_back (note.start);
+    const auto drums = [&] (const std::vector<GMNote>& notes, const fs::path& file) {
+        gm_notes_set (e, "notes", "a", 0, 2.5, false, notes.data(), (int) notes.size());
+        check (gm_export_wav (e, file.string().c_str()), std::string ("export: ") + gm_last_error (e));
+    };
+    drums (beat, loop);
+    drums ({ { 0, 0.1, 36, 110 } }, kick);
+    double hits[64];
+    int count = gm_file_hits (e, loop.string().c_str(), 0, 2.4, hits);
+    check (count == (int) wanted.size(), "hits: " + std::to_string (count));
+    for (int i = 0; i < count && i < (int) wanted.size(); ++i)
+        checkNear (hits[i], wanted[(size_t) i], 0.004, "hit " + std::to_string (i));
+    check (gm_file_pitch (e, loop.string().c_str(), 0, 2.4) == 0, "drums have no note");
+    check (gm_file_pitch (e, kick.string().c_str(), 0, 0.5) == 0, "nor has a kick: " + std::to_string (gm_file_pitch (e, kick.string().c_str(), 0, 0.5)));
+    check (gm_file_hits (e, empty.string().c_str(), 0, 1, hits + 32) == 0, "no hits where there is no sound");
+    check (gm_file_hits (e, source.string().c_str(), 0, 0.9, hits + 32) == 1 && hits[32] == 0, "a tone is one part");
+
+    gm_effect_remove (e, "kit");
+    gm_effect_add (e, "sampler", "a", 0, "Gumusay:sampler", "whole=1");
+    check (gm_effect_sample (e, "sampler", loop.string().c_str(), 0, 2.4, hits, count), "pads");
+    std::vector<GMNote> pads;
+    for (int i = 0; i < count; ++i)
+        pads.push_back ({ hits[i], (i + 1 < count ? hits[i + 1] : 2.4) - hits[i], 36 + i, 127 });
+    drums (pads, again);
+    const auto one = readWav (loop), two = readWav (again);
+    double all = 0, other = 0;
+    for (size_t i = 0; i < one.samples.size() && i < two.samples.size() && i < (size_t) (2.3 * one.rate * 2); ++i)
+    {
+        all += one.samples[i] * one.samples[i];
+        other += std::pow (one.samples[i] - two.samples[i], 2);
+    }
+    check (other < all * 0.01, "the pads play the loop again; different: " + std::to_string (other / all));
+    drums ({ { 0.5, 0.1, 38, 127 }, { 1.5, 0.1, 35, 127 }, { 1.5, 0.1, 36 + count, 127 } }, part);
+    w = readWav (part);
+    const auto energy = [&] (const Wav& wav, double from, double to) {
+        double sum = 0;
+        for (size_t i = (size_t) (from * wav.rate) * 2; i < (size_t) (to * wav.rate) * 2 && i < wav.samples.size(); ++i)
+            sum += wav.samples[i] * wav.samples[i];
+        return sum;
+    };
+    checkNear (energy (w, 0.5, 0.73) / energy (one, 0.7, 0.93), 1, 0.03, "a pad plays its hit to the end");
+    check (energy (w, 0.76, 2.5) < 1e-6, "and only that; no sound from keys without a part");
     gm_destroy (e);
 }
 

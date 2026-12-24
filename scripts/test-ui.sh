@@ -281,7 +281,7 @@ ui click 330 200
 ui key 34 command option
 sleep 2
 screencapture -x "$OUT/sampler-en.png"
-sampler "make an instrument from a clip" "document['format'] == 4 and i['plugin'] == 'Gumusay:sampler' and i['sample']['length'] > 1 and 'root=' in i['state']"
+sampler "make an instrument from a clip" "document['format'] == 4 and i['plugin'] == 'Gumusay:sampler' and i['sample']['length'] > 1 and 'root=60' in i['state']"
 ui key 53
 undo
 sampler "undo the instrument" "document['format'] == 1 and not i"

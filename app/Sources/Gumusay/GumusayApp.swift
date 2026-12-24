@@ -63,6 +63,9 @@ private struct ProjectCommands: Commands {
             Button(L("Farklı kaydet…")) { session.saveAs() }.keyboardShortcut("s", modifiers: [.command, .shift])
             Button(L("Eski hâlleri…")) { session.showsVersions = true }.keyboardShortcut("s", modifiers: [.command, .option]).disabled(session.package == nil)
         }
+        CommandGroup(replacing: .printItem) {
+            Button(L("Şarkı kâğıdı…")) { session.showsSongSheet = true }.keyboardShortcut("p").disabled(!session.hasSongSheet)
+        }
         CommandGroup(before: .toolbar) {
             Button(L("Yakınlaştır")) { session.zoom(to: session.pointsPerSecond * 1.5) }.keyboardShortcut("+")
             Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
@@ -302,6 +305,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                let heard = try? JSONDecoder().decode(HeardLyrics.self, from: words) {
                 session.setLyrics(heard)
             }
+            if arguments.contains("--sheet") { session.showsSongSheet = true }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }

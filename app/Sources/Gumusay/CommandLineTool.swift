@@ -56,6 +56,7 @@ import GumusayEngine
 ///   --lyrics[=<file>]          asks which voice the words are to be written
 ///                              down from, or shows those that the AI service
 ///                              wrote into a file
+///   --sheet                    shows the words and the chords as on paper
 ///   --chords                   finds the chords of the song
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that

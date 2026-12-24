@@ -117,6 +117,12 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which knows about 100 languages. Gümüşay downloads it once if you agree (1.6 GB) and runs it on your Mac; your song is not sent anywhere. Singing is harder to understand than speech: with a clear voice nearly every word is right, with shouting or a loud band many are not. [How many](docs/ARCHITECTURE.md#lyrics) was measured. So read the lines before you use them.
 
+### Song sheets
+
+**File > Song Sheet…** (⌘P) writes the lyrics on paper, with the chords above the words where they change and the names of the sections. Choose a capo and the chords become those that your hands play; Gümüşay says which fret makes the song easiest on a guitar. Print the sheet, or save it as a PDF, as ChordPro for apps on a tablet, or as plain text.
+
+![A song sheet](docs/images/sheet-en.png)
+
 ### Sections
 
 Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a section at the playhead, and its name is a double click away. From then on you can work with whole sections. Repeat the chorus (⇧⌘D), let two sections change places, or delete one, always with the clips, notes and automation of all tracks. A click on a section goes there, and **Loop the Section** also makes it the passage that the AI writes its next part for. Sections go to other programs in DAWproject and MIDI files, and come from there.
@@ -281,6 +287,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.50 | A guitar amp, a limiter, a tremolo, a phaser and stereo width | Released |
 | 0.51 | Songs in another key, and an assistant that knows more | Released |
 | 0.52 | Lyrics: heard from a voice, shown word by word | Released |
+| 0.53 | Song sheets: words, chords and the capo on paper | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

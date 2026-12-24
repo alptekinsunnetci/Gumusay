@@ -105,6 +105,7 @@ final class Session: ObservableObject {
     /// The sliders over the notes.
     @Published var showsShape = false
     @Published var isWritingLyrics = false
+    @Published var showsSongSheet = false
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -1134,6 +1135,9 @@ final class Session: ObservableObject {
         change { $0.setLyrics(heard, in: 0..<max($0.length, heard.lines.last?.last?.end ?? 0) + 1) }
         LyricsWindow.show(session: self)
     }
+
+    /// There is something to write on it.
+    var hasSongSheet: Bool { !project.lyrics.isEmpty || !project.chords.isEmpty }
 
     func setLyrics(text: String) { change { $0.setLyrics(text: text) } }
     func moveLyrics(_ id: UUID, to time: Double) { change { $0.moveLyrics(id, to: time) } }

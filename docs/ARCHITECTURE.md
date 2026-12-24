@@ -157,6 +157,10 @@ While the tuner is open, `InputMeter` in the engine keeps the loudest channel of
 
 `Project.transpose` changes the pitch of audio clips, which `Stretcher` then writes as for any stretched clip, and the keys of notes, in takes that are not heard too. It does all of the chosen tracks or nothing: if one of them would leave the range of 24 semitones or of the 128 keys, the song would no longer be in tune with itself. Drums are left out, whether they are a kit or a recording that is called one (`MixBalance.namedRole`). The key, the chord marks and the makam only follow when no track with a pitch stays behind. A makam keeps its cents: they move to the new notes with their tonic.
 
+### Song sheet
+
+`SongSheet` turns the lyrics, chords and sections of a project into rows, and rows into text, ChordPro or pages. A chord goes to the last word that has begun when it does, or begins 0.2 seconds later at most: singers and chords do not meet exactly. The layout only needs to know how wide a text is, so it is tested without fonts; `SongPaper` in the app draws it as a PDF, which is also what is shown and printed.
+
 ### Practice speed
 
 `Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.

@@ -188,9 +188,14 @@ public final class Whisper {
     /// after the end.
     private func spectrogram(_ samples: [Float]) -> MLXArray {
         let bins = Self.size / 2 + 1, frames = samples.count / Self.hop + Self.window
-        let shape = (0..<Self.size).map { 0.5 - 0.5 * cos(2 * Double.pi * Double($0) / Double(Self.size)) }
+        let turn = 2 * Double.pi / Double(Self.size)
         func wave(_ function: (Double) -> Double) -> MLXArray {
-            MLXArray((0..<Self.size).flatMap { n in (0..<bins).map { Float(function(2 * .pi * Double(n * $0 % Self.size) / Double(Self.size)) * shape[n]) } }, [Self.size, bins])
+            var values: [Float] = []
+            for sample in 0..<Self.size {
+                let shape = 0.5 - 0.5 * cos(turn * Double(sample))
+                for bin in 0..<bins { values.append(Float(function(turn * Double(sample * bin % Self.size)) * shape)) }
+            }
+            return MLXArray(values, [Self.size, bins])
         }
         let (cosine, sine) = (wave(cos), wave(sin))
         let filters = MLXArray(Self.bands(configuration.n_mels), [bins, configuration.n_mels])
@@ -224,8 +229,9 @@ public final class Whisper {
         return (0..<bins).flatMap { bin in
             let here = Double(bin) * Double(rate) / Double(size)
             return (0..<count).map { band in
-                let (low, middle, high) = (edges[band], edges[band + 1], edges[band + 2])
-                return Float(max(0, min((here - low) / (middle - low), (high - here) / (high - middle))) * 2 / (high - low))
+                let low = edges[band], middle = edges[band + 1], high = edges[band + 2]
+                let share: Double = min((here - low) / (middle - low), (high - here) / (high - middle))
+                return Float(max(0, share) * 2 / (high - low))
             }
         }
     }

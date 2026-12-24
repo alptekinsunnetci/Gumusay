@@ -221,6 +221,7 @@ extension Session {
 
     func choose(_ word: WordPlace, extending: Bool) {
         if !selection.isEmpty { selection = [] }
+        if !selectedNotes.isEmpty { selectedNotes = [] }
         if extending, let chosen = chosenWords {
             chosenWords = min(chosen.lowerBound, word)...max(chosen.upperBound, word)
         } else {

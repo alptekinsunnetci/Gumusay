@@ -157,7 +157,7 @@ struct ArrangeView: View {
     }
 
     private func timeline(width: Double) -> some View {
-        let end = session.project.length + (session.isRecording ? 600 : 5) // room for what comes
+        let end = session.project.end + (session.isRecording ? 600 : 5) // room for what comes
         let content = max(width, end * session.pointsPerSecond)
         return ScrollView(.vertical) {
             HStack(alignment: .top, spacing: 0) {

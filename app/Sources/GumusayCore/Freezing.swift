@@ -31,15 +31,24 @@ extension Project {
     }
 
     /// Frozen tracks whose notes, clips or effects are not those of before any
-    /// more thaw, since they would sound different.
+    /// more thaw, since they would sound different. So do those that make room
+    /// for a track that changed.
     public mutating func thawChanged(since old: Project) {
-        let before = Dictionary(old.tracks.map { ($0.id, $0) }) { first, _ in first }
-        let isTuned = intonation == old.intonation && tempo == old.tempo && tempoChanges == old.tempoChanges
+        guard tracks.contains(where: { $0.frozen != nil }) else { return }
+        let before = Dictionary(old.tracks.map { ($0.id, $0) }) { first, _ in first }, now = Dictionary(tracks.map { ($0.id, $0) }) { first, _ in first }
+        let isTimed = tempo == old.tempo && tempoChanges == old.tempoChanges, isTuned = intonation == old.intonation
+        /// Up to its fader, or behind it for those that follow it.
+        func isSame(_ id: UUID, withFader: Bool, _ seen: Set<UUID>) -> Bool {
+            guard let a = before[id], let b = now[id] else { return before[id] == nil && now[id] == nil }
+            guard a.clips == b.clips, a.chain == b.chain, a.effectAutomation == b.effectAutomation else { return false }
+            // Echoes and tremolos can go with the tempo, as notes do.
+            guard isTimed || b.chain.isEmpty, isTuned || b.instrument == nil else { return false }
+            if withFader, a.volume != b.volume || a.pan != b.pan || a.automation != b.automation { return false }
+            return Set(b.effects.compactMap(\.key)).subtracting(seen).allSatisfy { isSame($0, withFader: true, seen.union([$0])) }
+        }
         for row in tracks.indices where tracks[row].frozen != nil {
-            guard let track = before[tracks[row].id], track.frozen == tracks[row].frozen else { continue }
-            let same = track.clips == tracks[row].clips && track.chain == tracks[row].chain
-                && track.effectAutomation == tracks[row].effectAutomation && (isTuned || track.instrument == nil)
-            if !same { tracks[row].frozen = nil }
+            guard before[tracks[row].id]?.frozen == tracks[row].frozen else { continue }
+            if !isSame(tracks[row].id, withFader: false, [tracks[row].id]) { tracks[row].frozen = nil }
         }
     }
 }

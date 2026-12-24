@@ -317,6 +317,15 @@ screencapture -x "$OUT/ducker-en.png"
 effect "add a ducker" "e['plugin'] == 'Gumusay:ducker' and s['range'] == -8"
 undo
 effect "undo the ducker" "not effects"
+ui click 28 206
+sleep 1
+ui type "Guitar"
+ui key 36
+sleep 2
+screencapture -x "$OUT/amp-en.png"
+effect "add a guitar amp" "e['plugin'] == 'Gumusay:amp' and s['drive'] == 18 and s['cabinet'] == 0"
+undo
+effect "undo the guitar amp" "not effects"
 
 # An instrument from the sound of a clip: a new track below it that is armed,
 # and its window. An A on the keys of the computer plays it.

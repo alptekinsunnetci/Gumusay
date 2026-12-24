@@ -178,13 +178,13 @@ One model after the other is in memory, and the VAE works on windows of ten seco
 
 ### Assistant
 
-The assistant never touches the project. [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), with weights of 4 bits, gets a request and a short description of the project (names, levels, effects, sections and the tempo, but no audio), and answers with a list of commands in JSON. `Assistant` in `GumusayCore` checks each one, the window shows in words what it would do, and `Project.apply` does it when the user agrees, all as one step to undo. What needs a decision, such as a new part, only opens its usual window.
+The assistant never touches the project. [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), with weights of 4 bits, gets a request and a short description of the project (names, levels, effects, sections and the tempo, but no audio), and answers with a list of commands in JSON. `Assistant` in `GumusayCore` checks each one, the window shows in words what it would do, and `Project.apply` does it when the user agrees, all as one step to undo. What needs a decision, such as a new part or the correction of a voice, only opens its usual window.
 
 The model cannot write anything else. `Assistant.forms` lists the forms that a command can have in this project, with the names of its tracks and sections in them. For every token the service (`LanguageModel`) takes the best one that these forms allow (`Forms`), so there is no broken JSON, no command that does not exist, and no track that is not there. The model writes names and not numbers because it mixed the numbers up.
 
 It is asked without its thinking aloud, which would take many times as long, and always gives the same answer to the same question. The service ends afterwards and gives back its memory.
 
-`AssistantExamTests` asks it 99 requests about four projects. 59 of them were there while the text for the model was written. Of the 40 that were written afterwards, 35 were right the first time: 15 of 17 in English and 20 of 23 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
+`AssistantExamTests` asks it 114 requests about four projects. 64 of them were there while the text for the model was written; 58 of these are right. Of the other 50, 43 are right: 21 of 22 in English and 22 of 28 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
 
 ## Exporting
 

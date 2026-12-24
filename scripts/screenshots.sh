@@ -96,9 +96,6 @@ for _ in $(seq 60); do [ -e "$WORK/exported/Mix.wav" ] && break; sleep 1; done
 sleep 2
 kill $! && wait $! || true
 forget
-picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
-forget
-python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"
 picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
 forget
 picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen
@@ -133,4 +130,8 @@ forget
 	--models "$DATA/Models" --download --output "$WORK/pad.pitch" "$WORK/song/Pad.wav" | tail -n 1
 picture heard-en en "$HOME/Library/Caches/Gumusay/Notes/*.pitch" "--open=$WORK/song/Pad.wav" --notes
 forget
+# The last one, because the window of the Finder stays open.
+picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
+forget
+python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"
 rm -rf "$WORK"

@@ -6,11 +6,32 @@ import Combine
 import GumusayCore
 import SwiftUI
 
-/// The notes of one clip, below the arrangement.
+/// The notes of one clip, below the arrangement: in a grid with the names of
+/// the drums, or in the piano roll.
+struct NotesPanel: View {
+    let clip: Project.Clip
+    let track: Project.Track
+    @AppStorage("drumsAsNotes") private var showsNotes = false
+
+    var body: some View {
+        if let rows = track.instrument.flatMap({ Drum.rows(of: $0, notes: clip.notes) }) {
+            if showsNotes {
+                PianoRollPanel(clip: clip, track: track, showsNotes: $showsNotes)
+            } else {
+                BeatGridPanel(clip: clip, track: track, rows: rows, showsNotes: $showsNotes).id(clip.id)
+            }
+        } else {
+            PianoRollPanel(clip: clip, track: track)
+        }
+    }
+}
+
 struct PianoRollPanel: View {
     @EnvironmentObject private var session: Session
     let clip: Project.Clip
     let track: Project.Track
+    /// For drums, which have another view as well.
+    var showsNotes: Binding<Bool>?
     static let height = 330.0
 
     var body: some View {
@@ -22,6 +43,7 @@ struct PianoRollPanel: View {
                 Button(L("Izgaraya oturt")) { session.quantizeNotes() }
                     .disabled(session.selectedNotes.isEmpty)
                     .help(L("Seçili notaların başını en yakın çizgiye taşı (Q)"))
+                if let showsNotes { NotesToggle(showsNotes: showsNotes) }
                 Button { session.edit(nil) } label: { Image(systemName: "xmark") }
                     .buttonStyle(.borderless)
                     .help(L("Piano roll'u kapat"))

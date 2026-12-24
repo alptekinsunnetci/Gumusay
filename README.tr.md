@@ -107,6 +107,14 @@ Ses klibinin menüsündeki **Bu sesten enstrüman yap** klibi tuşlara yerleşti
 
 **Vuruşlarını tuşlara dağıt** bir davul döngüsünü vuruş yerlerinden keser, en çok 64 parçaya. Her vuruş, yeni bir kanalda C1'den başlayarak bir tuşa yerleşir. Oradaki notalar aynı ritmi çalar, klibin kendisi susturulur. Artık tek tek vuruşları taşıyabilir, çıkarabilir, döngünün sesleriyle kendi ritminizi yazabilir veya hiçbir sesi esnetmeden tempoyu değiştirebilirsiniz. Çok kısık bir vuruş kendinden öncekiyle birlikte kalabilir.
 
+### Davul ritimleri
+
+**+** düğmesinin menüsündeki **Davul ritmi**, hemen çalan bir davul kanalı ekler: rock, pop, funk, disko, house, hip-hop, trap, reggae, bossa nova, caz ve ötekiler; Türk usullerinden de düyek, 9/8 aksak, 7/8 devr-i hindî ve 10/8 aksak semai vardır. Boş proje seçtiğiniz ritmin ölçüsünü alır.
+
+Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutudur. Tıklayınca davul orada çalar veya susar, sürükleyince birkaç kutu birden değişir, ⌥ ile tıklamak vuruşu sert, normal veya hafif yapar. Adımı sekizlikten 1/32'ye kadar, üçlemeler dahil seçebilir, ritme swing verebilirsiniz. Izgara kendi çaldıklarınızı da gösterir ve zamanlamalarına dokunmaz. Sağdaki klavye simgesi piano roll'a geçirir.
+
+### Notalar
+
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
@@ -213,6 +221,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.34 | Beğendiğiniz bir şarkının tınısı | Yayımlandı |
 | 0.35 | Asistan gürültüyü azaltır, sessizlikleri çıkarır, kanalı sese çevirir, tınıyı yaklaştırır | Yayımlandı |
 | 0.36 | Sert “s” sesleri için de-esser | Yayımlandı |
+| 0.37 | Davullar için vuruş ızgarası ve hazır ritimler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

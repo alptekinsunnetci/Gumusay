@@ -684,6 +684,37 @@ final class Session: ObservableObject {
         if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
     }
 
+    /// Whether a rhythm can go on a new track: where the first bar is, or in a
+    /// project without clips, which then takes its signature.
+    func fits(_ rhythm: Rhythm) -> Bool { project.clips.isEmpty || rhythm.fits(project.tempo(at: rhythmStart)) }
+
+    /// The loop, or the beginning.
+    private var rhythmStart: Double { project.loop.flatMap { $0.on ? project.tempoMap.barStart(at: $0.start + 0.001) : nil } ?? 0 }
+
+    /// A new drum track that plays a rhythm: in the loop, for the whole song,
+    /// or eight bars in an empty project.
+    func addRhythm(_ rhythm: Rhythm) {
+        let plugin = instruments.first { $0.identifier == (rhythm.electronic ? "Gumusay:deep-drums" : "Gumusay:drums") }
+        guard let plugin, !isRecording else { return }
+        let names = Set(project.tracks.map(\.name))
+        let name = (1...).lazy.map { $0 == 1 ? plugin.name : "\(plugin.name) \($0)" }.first { !names.contains($0) }!
+        var clip: UUID?
+        change { project in
+            if project.clips.isEmpty, project.tempoChanges.isEmpty, !rhythm.fits(project.tempo) {
+                project.setTempo(Tempo(bpm: project.tempo.bpm, beats: rhythm.beats, unit: rhythm.unit), at: 0)
+            }
+            let map = project.tempoMap, start = rhythmStart
+            let end = project.loop.flatMap { $0.on ? map.barEnd(at: $0.end) : nil } ?? (project.clips.isEmpty ? map.start(ofBar: 8) : map.barEnd(at: project.length))
+            let track = project.addTrack(name: name, instrument: Project.Effect(plugin: plugin.identifier, name: plugin.name))
+            clip = project.addClip(on: track, start: start, length: end - start)
+            if let clip { project.fill(clip, with: rhythm) }
+        }
+        edit(clip)
+    }
+
+    /// The notes of a rhythm take the place of those in a clip.
+    func fill(_ clip: UUID, with rhythm: Rhythm) { change { $0.fill(clip, with: rhythm) } }
+
     /// A new track whose instrument plays the sound of a clip.
     func makeInstrument(from id: UUID) {
         guard let clip = project.clip(id), let file = clip.file.flatMap(project.file) else { return }

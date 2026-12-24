@@ -20,8 +20,18 @@ public struct MidiFile: Equatable, Sendable {
     public var parts: [Part]
     /// The first tempo and signature; nil if there is none.
     public var tempo: Tempo?
+    /// Where the sections of the song begin.
+    public var marks: [Mark]
 
-    public init(parts: [Part], tempo: Tempo? = nil) { (self.parts, self.tempo) = (parts, tempo) }
+    public struct Mark: Equatable, Sendable {
+        /// In quarter notes.
+        public var time: Double
+        public var name: String
+
+        public init(time: Double, name: String) { (self.time, self.name) = (time, name) }
+    }
+
+    public init(parts: [Part], tempo: Tempo? = nil, marks: [Mark] = []) { (self.parts, self.tempo, self.marks) = (parts, tempo, marks) }
 
     public struct Unreadable: Error {}
     private static let ticks = 480
@@ -74,6 +84,7 @@ public struct MidiFile: Equatable, Sendable {
         guard division > 0, division < 0x8000 else { throw Unreadable() }
 
         parts = []
+        marks = []
         var bpm: (tick: Int, value: Double)?
         var signature: (tick: Int, beats: Int, unit: Int)?
         while file.end - file.at >= 8 {
@@ -83,14 +94,15 @@ public struct MidiFile: Equatable, Sendable {
             var track = Reader(file.bytes)
             (track.at, track.end) = (file.at, file.at + length)
             file.at += length
-            if isTrack { try? Self.read(&track, division, &parts, &bpm, &signature) }
+            if isTrack { try? Self.read(&track, division, &parts, &marks, &bpm, &signature) }
         }
+        marks.sort { $0.time < $1.time }
         if bpm != nil || signature != nil {
             tempo = Tempo(bpm: bpm?.value ?? 120, beats: signature?.beats ?? 4, unit: signature?.unit ?? 4)
         }
     }
 
-    private static func read(_ track: inout Reader, _ division: Int, _ parts: inout [Part], _ bpm: inout (tick: Int, value: Double)?,
+    private static func read(_ track: inout Reader, _ division: Int, _ parts: inout [Part], _ marks: inout [Mark], _ bpm: inout (tick: Int, value: Double)?,
                              _ signature: inout (tick: Int, beats: Int, unit: Int)?) throws {
         var tick = 0, status = 0, name = ""
         var programs: [Int: Int] = [:]
@@ -142,10 +154,13 @@ public struct MidiFile: Equatable, Sendable {
                 }
                 let kind = try track.byte()
                 let data = Array(try track.take(track.variable()))
-                switch kind {
-                case 0x03 where name.isEmpty:
-                    name = (String(bytes: data, encoding: .utf8) ?? String(bytes: data, encoding: .isoLatin1) ?? "")
+                var text: String {
+                    (String(bytes: data, encoding: .utf8) ?? String(bytes: data, encoding: .isoLatin1) ?? "")
                         .trimmingCharacters(in: .whitespacesAndNewlines.union(.controlCharacters))
+                }
+                switch kind {
+                case 0x03 where name.isEmpty: name = text
+                case 0x06 where !text.isEmpty: marks.append(Mark(time: Double(tick) / Double(division), name: text))
                 case 0x51 where data.count == 3 && tick < bpm?.tick ?? .max:
                     let microseconds = data.reduce(0) { $0 << 8 | Int($1) }
                     if microseconds > 0 { bpm = (tick, (60_000_000_000 / Double(microseconds)).rounded() / 1000) }
@@ -168,6 +183,10 @@ public struct MidiFile: Equatable, Sendable {
             (0, [0xff, 0x51, 3] + Self.number(microseconds, 3)),
             (0, [0xff, 0x58, 4, UInt8(tempo.beats), UInt8(tempo.unit.trailingZeroBitCount), 24, 8]),
         ]
+        for mark in marks {
+            let name = Array(mark.name.utf8)
+            first.append((max(0, Int((mark.time * Double(Self.ticks)).rounded())), [0xff, 0x06] + Self.variable(name.count) + name))
+        }
         var file = Array("MThd".utf8) + Self.number(6, 4) + Self.number(1, 2) + Self.number(parts.count + 1, 2) + Self.number(Self.ticks, 2)
         file += Self.track(&first)
         // Every part has a channel, if there are enough.
@@ -229,13 +248,16 @@ extension Project {
                 }
             }
             return notes.isEmpty ? nil : MidiFile.Part(name: track.name, program: instrument.generalMidi, isDrums: instrument.isDrums, notes: notes)
-        }, tempo: tempo)
+        }, tempo: tempo, marks: sections.map { .init(time: $0.start / tempo.quarter, name: $0.name) })
     }
 
     /// Adds a track for each part. A project without tracks takes the tempo
     /// of the file.
     public mutating func add(_ midi: MidiFile, name: String, instrument: (MidiFile.Part) -> Effect) {
-        if tracks.isEmpty, let tempo = midi.tempo { setTempo(tempo) }
+        if tracks.isEmpty {
+            if let tempo = midi.tempo { setTempo(tempo) }
+            if sections.isEmpty { for mark in midi.marks { addSection(mark.name, at: mark.time * tempo.quarter) } }
+        }
         for part in midi.parts {
             let instrument = instrument(part)
             let id = addTrack(name: !part.name.isEmpty ? part.name : midi.parts.count == 1 ? name : instrument.name, instrument: instrument)

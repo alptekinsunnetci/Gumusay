@@ -17,6 +17,9 @@ enum Theme {
     static let trackHeight = 96.0
     static let rulerHeight = 40.0
     static let loopHeight = 14.0
+    static let sectionHeight = 18.0
+    /// Of the sections of a song; those with the same name have the same one.
+    static let sections = [(0.58, 0.45), (0.09, 0.6), (0.78, 0.4), (0.42, 0.4), (0.97, 0.45), (0.5, 0.15)].map { Color(hue: $0, saturation: $1, brightness: 0.62) }
 }
 
 /// The main window: track controls on the left, the timeline on the right.
@@ -90,6 +93,7 @@ struct ArrangeView: View {
         .onChange(of: session.renaming) { _, id in
             if let track = session.project.strips.first(where: { $0.id == id }) { newName = track.name }
         }
+        .modifier(SectionNaming())
         .navigationTitle(session.name)
         .navigationSubtitle(session.isEdited ? L("Kaydedilmedi") : "")
     }
@@ -113,14 +117,14 @@ struct ArrangeView: View {
                             .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("Yeni kanal"))
                     }
                     .padding(.trailing, 10)
-                    .frame(height: Theme.rulerHeight)
+                    .frame(height: session.rulerHeight)
                     ForEach(session.project.tracks) { TrackHeader(track: $0, playback: session.playback) }
                 }
                 .frame(width: Theme.headerWidth)
                 .background(Theme.panel)
                 ScrollView(.horizontal) {
                     ZStack(alignment: .topLeading) {
-                        GridLines(width: content).padding(.top, Theme.rulerHeight)
+                        GridLines(width: content).padding(.top, session.rulerHeight)
                         VStack(alignment: .leading, spacing: 0) {
                             Ruler(width: content)
                             ForEach(session.project.tracks) { track in

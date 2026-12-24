@@ -57,6 +57,12 @@ To fit a song or a loop to the project you have, choose **Find Tempo and Key…*
 
 ⌘C, ⌘X and ⌘V work on clips and, in the piano roll, on notes. What you paste begins at the playhead, on the track of the selected clip or else where it came from, and the playhead goes on to its end, so ⌘V again puts the next copy right behind it. Clips can also go to another project: they bring their audio and their instrument along. Audio files copied in the Finder can be pasted too.
 
+### Sections
+
+Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a section at the playhead, and its name is a double click away. From then on you can work with whole sections. Repeat the chorus (⇧⌘D), let two sections change places, or delete one, always with the clips, notes and automation of all tracks. A click on a section goes there, and **Loop the Section** also makes it the passage that the AI writes its next part for. Sections go to other programs in DAWproject and MIDI files, and come from there.
+
+![A song with sections](docs/images/sections-en.png)
+
 ## Instruments and notes
 
 **Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds and two drum kits of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
@@ -125,6 +131,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.8 | Other speeds and pitches; clips that follow the tempo | Released |
 | 0.9 | Copy and paste, a file of each track | Released |
 | 0.10 | Songs that the AI writes from a description and lyrics | Released |
+| 0.11 | The AI begins several takes and goes on with the one that fits the song | Released |
+| 0.12 | Sections of a song that can be repeated, moved and deleted | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

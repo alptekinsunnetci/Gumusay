@@ -35,6 +35,8 @@ final class DAWProjectTests: XCTestCase {
         let notes = project.addClip(on: piano, start: 2, length: 4)!
         project.setNotes([Note(start: 0, length: 1, pitch: 60, velocity: 100), Note(start: 1.5, length: 0.5, pitch: 64, velocity: 1)], of: notes)
         project.trimClip(notes, .leading, to: 3)
+        project.addSection("Giriş & <1>", at: 0)
+        project.addSection("Nakarat", at: 4)
         return project
     }
 
@@ -52,6 +54,8 @@ final class DAWProjectTests: XCTestCase {
         }
         XCTAssertEqual(result.losses, [])
         XCTAssertEqual(new.tempo, project.tempo)
+        XCTAssertEqual(new.sections.map(\.name), project.sections.map(\.name))
+        XCTAssertEqual(new.sections.map(\.start), project.sections.map(\.start))
         XCTAssertEqual(new.files.map(\.path), ["/in/audio/a.wav"])
         XCTAssertEqual(new.strips.map(\.name), project.strips.map(\.name))
         for (strip, old) in zip(new.strips, project.strips) {

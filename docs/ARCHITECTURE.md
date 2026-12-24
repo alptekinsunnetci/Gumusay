@@ -61,6 +61,10 @@ On the 1000 excerpts of GTZAN, songs of ten genres with 30 seconds each, the tem
 
 `Project.setTempo` keeps notes in their bars, and `alignAudio` moves the audio, with its automation, until its bars are there too.
 
+### Sections
+
+A section only has a name and a start; it ends where the next one begins. `Project.arrange` puts a song together anew from pieces of time, and repeating, moving and deleting a section are three lists of such pieces. Pieces that still follow each other stay in one, so that no clip is cut without need. Automation gets points at the seams only where its value jumps.
+
 ### The clipboard
 
 `ClipCopy` has the clips with the files, instruments and the tempo that another project needs for them. The menu commands go to the text if one is being typed, and otherwise to `Session`.

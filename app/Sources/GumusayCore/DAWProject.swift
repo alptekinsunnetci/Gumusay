@@ -131,7 +131,11 @@ public enum DAWProject {
                 XML("TimeSignature", [("denominator", String(project.tempo.unit)), ("numerator", String(project.tempo.beats)), ("id", id())]),
             ]),
             XML("Structure", [], structure),
-            XML("Arrangement", [("id", id())], [XML("Lanes", [("timeUnit", "beats"), ("id", id())], lanes)]),
+            XML("Arrangement", [("id", id())], [XML("Lanes", [("timeUnit", "beats"), ("id", id())], lanes)] + (project.sections.isEmpty ? [] : [
+                XML("Markers", [("timeUnit", "beats"), ("id", id())], project.sections.map {
+                    XML("Marker", [("time", number($0.start / quarter)), ("name", $0.name)])
+                }),
+            ])),
             XML("Scenes"),
         ]).text() + "\n"
     }
@@ -272,6 +276,13 @@ private final class Reader {
             let tempos = Set((arrangement["TempoAutomation"]?.children ?? []).compactMap { $0.number("value") })
             if tempos.count > 1 { result.losses.insert(.tempoChanges) }
             if let lanes = arrangement["Lanes"] { readLane(lanes, unit: .beats, source: nil) }
+            if let markers = arrangement["Markers"] {
+                let second = markers.attributes["timeUnit"] == "seconds" ? 1 : quarter
+                for marker in markers.children where marker.name == "Marker" {
+                    guard let time = marker.number("time"), time >= 0 else { continue }
+                    result.project.addSection(marker.attributes["name"].flatMap { $0.isEmpty ? nil : $0 }, at: time * second)
+                }
+            }
         }
         makeTracks()
         return result

@@ -254,6 +254,8 @@ public struct Project: Codable, Equatable, Sendable {
     /// nil if nobody has said it.
     public var key: Key?
     public var loop: Loop?
+    /// In order.
+    public internal(set) var sections: [Section] = []
 
     public init() {}
 
@@ -268,6 +270,8 @@ public struct Project: Codable, Equatable, Sendable {
         tempo = try values.decodeIfPresent(Tempo.self, forKey: .tempo) ?? Tempo()
         key = try values.decodeIfPresent(Key.self, forKey: .key)
         loop = try values.decodeIfPresent(Loop.self, forKey: .loop).flatMap { $0.isValid ? $0 : nil }
+        // New in version 0.12.
+        sections = try values.decodeIfPresent([Section].self, forKey: .sections)?.filter { $0.start >= 0 }.sorted { $0.start < $1.start } ?? []
     }
 
     public static let shortestClip = 0.01
@@ -290,6 +294,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// recorded or added meanwhile but are not used.
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
+            && sections == other.sections
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
@@ -380,12 +385,15 @@ public struct Project: Codable, Equatable, Sendable {
         return (start, min(length, next - start))
     }
 
-    /// Notes stay in their bars, and so do clips that follow the tempo. Other
-    /// audio stays where it is.
+    /// Notes stay in their bars, and so do clips that follow the tempo and,
+    /// with these, the sections. Other audio stays where it is.
     public mutating func setTempo(_ new: Tempo) {
         let ratio = tempo.bpm / new.bpm
         tempo = new
         guard ratio != 1 else { return }
+        if hasNotes || clips.contains(where: { $0.tempo != nil }) {
+            for index in sections.indices { sections[index].start *= ratio }
+        }
         for row in tracks.indices where tracks[row].instrument != nil {
             for index in tracks[row].clips.indices {
                 tracks[row].clips[index].start *= ratio
@@ -435,6 +443,10 @@ public struct Project: Codable, Equatable, Sendable {
         }
         for index in buses.indices { buses[index].moveAutomation(by: seconds) }
         master.moveAutomation(by: seconds)
+        // They are in the bars of the notes already.
+        if !hasNotes {
+            for index in sections.indices { sections[index].start = max(0, sections[index].start + seconds) }
+        }
     }
 
     /// Puts a recording on a track. Returns the clip.

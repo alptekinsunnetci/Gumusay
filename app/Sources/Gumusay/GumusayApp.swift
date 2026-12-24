@@ -67,16 +67,16 @@ private struct ProjectCommands: Commands {
             Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
             Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
             GridPicker(session: session)
-            Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.renaming != nil)
-            Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.renaming != nil)
+            Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.isNaming)
+            Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.isNaming)
             Divider()
         }
         // While a name is typed, these keys belong to the text.
         CommandGroup(replacing: .undoRedo) {
             Button(L("Geri al")) { session.undo() }.keyboardShortcut("z")
-                .disabled(!session.canUndo || session.renaming != nil)
+                .disabled(!session.canUndo || session.isNaming)
             Button(L("Yinele")) { session.redo() }.keyboardShortcut("z", modifiers: [.command, .shift])
-                .disabled(!session.canRedo || session.renaming != nil)
+                .disabled(!session.canRedo || session.isNaming)
         }
         CommandGroup(replacing: .pasteboard) {
             Button(L("Kes")) { edit(#selector(NSText.cut(_:))) { session.cutSelection() } }.keyboardShortcut("x")
@@ -108,7 +108,7 @@ private struct ProjectCommands: Commands {
                 Divider()
                 Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
             }
-            .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.renaming != nil || session.showsTempo)
+            .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.isNaming || session.showsTempo)
             Divider()
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
@@ -119,13 +119,25 @@ private struct ProjectCommands: Commands {
             Button(L("Tüm klipleri seç")) { session.selectAll() }.keyboardShortcut("a", modifiers: [.command, .option])
                 .disabled(session.project.tracks.isEmpty)
         }
+        CommandMenu(L("Bölüm")) {
+            Button(L("Çalma çizgisinden yeni bölüm")) { session.addSection() }.keyboardShortcut("m", modifiers: [.command, .shift])
+                .disabled(session.project.tracks.isEmpty)
+            Button(L("Önceki bölüme git")) { session.goToSection(later: false) }.keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                .disabled(session.project.sections.isEmpty)
+            Button(L("Sonraki bölüme git")) { session.goToSection(later: true) }.keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                .disabled(session.project.sections.isEmpty)
+            Divider()
+            // The one at the playhead.
+            SectionItems(session: session, hasKeys: true) { session.sectionAtPlayhead }
+                .disabled(session.project.sections.isEmpty)
+        }
         CommandMenu(L("Nota")) {
             Group {
                 Button(L("Izgaraya oturt")) { session.quantizeNotes() }.keyboardShortcut("q", modifiers: [])
                 Button(L("Bir oktav yukarı")) { session.transposeNotes(by: 12) }
                 Button(L("Bir oktav aşağı")) { session.transposeNotes(by: -12) }
             }
-            .disabled(session.selectedNotes.isEmpty || session.renaming != nil)
+            .disabled(session.selectedNotes.isEmpty || session.isNaming)
             Divider()
             Toggle(L("Bilgisayarın klavyesiyle çal"), isOn: $session.isTyping).keyboardShortcut("k")
         }
@@ -140,7 +152,7 @@ private struct ProjectCommands: Commands {
                     .keyboardShortcut("c", modifiers: [])
                 Toggle(L("Metronom"), isOn: $session.metronome).keyboardShortcut("k", modifiers: [])
             }
-            .disabled(session.renaming != nil)
+            .disabled(session.isNaming)
             Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
             Button(L("Tempoyu ve tonu şarkıdan bul…")) { if let clip = session.clipToHear { session.listen(to: clip) } }
                 .keyboardShortcut("t", modifiers: [.command, .shift])

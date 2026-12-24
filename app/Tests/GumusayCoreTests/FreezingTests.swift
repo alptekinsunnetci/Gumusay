@@ -39,6 +39,13 @@ final class FreezingTests: XCTestCase {
         XCTAssertEqual(project.soundOnly(of: track).tracks[0].chain.count, 2)
     }
 
+    func testTemplateHasNoMusic() throws {
+        let template = try song().project.asTemplate
+        XCTAssertEqual(template.tracks.map(\.frozen), [nil, nil])
+        XCTAssertEqual(template.usedFiles, [])
+        XCTAssertEqual(template.tracks[0].effects.count, 1)
+    }
+
     func testChangesThaw() throws {
         let (project, track, effect) = try song()
         func thaws(_ change: (inout Project) -> Void) -> Bool {
@@ -57,5 +64,33 @@ final class FreezingTests: XCTestCase {
         XCTAssertTrue(thaws { $0.setTempo(Tempo(bpm: 90)) })
         XCTAssertTrue(thaws { $0.intonation = Intonation(Makam.all[3], tonic: 9) })
         XCTAssertTrue(thaws { $0.thaw(track) })
+    }
+
+    /// What an echo in time with the song and a ducker depend on.
+    func testWhatEffectsFollow() throws {
+        var project = Project()
+        project.addTrack(name: "Kick", file: project.addFile("/k.wav", length: 10))
+        project.addTrack(name: "Bass", file: project.addFile("/b.wav", length: 10))
+        project.addTrack(name: "Pad", file: project.addFile("/p.wav", length: 10))
+        let (kick, bass, pad) = (project.tracks[0].id, project.tracks[1].id, project.tracks[2].id)
+        project.duck([bass], under: kick)
+        project.duck([pad], under: bass)
+        for track in [bass, pad] { project.freeze(track, into: .init(path: "/\(track).wav", length: 9)) }
+        func frozen(_ change: (inout Project) -> Void) -> [Bool] {
+            var new = project
+            change(&new)
+            new.thawChanged(since: project)
+            return [bass, pad].map { id in new.tracks.first { $0.id == id }?.frozen != nil }
+        }
+        XCTAssertEqual(frozen { $0.update(track: kick) { $0.mute = true } }, [true, true], "it is followed while it is muted")
+        XCTAssertEqual(frozen { $0.update(track: kick) { $0.volume = -3 } }, [false, false])
+        XCTAssertEqual(frozen { $0.moveClips([$0.tracks[0].clips[0].id], by: 1, tracks: 0) }, [false, false])
+        XCTAssertEqual(frozen { $0.tracks.removeFirst() }, [false, false])
+        XCTAssertEqual(frozen { $0.update(track: bass) { $0.volume = -3 } }, [true, false])
+        XCTAssertEqual(frozen { $0.setTempo(Tempo(bpm: 90)) }, [false, false])
+        // Without effects the tempo changes nothing.
+        project.update(track: bass) { $0.effects = [] }
+        project.update(track: pad) { $0.effects = [] }
+        XCTAssertEqual(frozen { $0.setTempo(Tempo(bpm: 90)) }, [true, true])
     }
 }

@@ -1227,3 +1227,4 @@
 "%@ açılamadı." = "%@ could not be opened.";
 "Görüntü, projenin sesiyle birlikte kaydedilir. Ses yayın platformlarının istediği yüksekliğe getirilir." = "The pictures are saved with the sound of the project, as loud as streaming services want it.";
 "Videoyu dışa aktar…" = "Export Video…";
+"Ayıkla" = "Clean Up";

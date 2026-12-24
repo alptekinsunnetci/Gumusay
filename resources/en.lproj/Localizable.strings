@@ -459,7 +459,6 @@
 "Bölümler: gitmek için tıklayın, başlangıcını değiştirmek için sürükleyin, adı için çift tıklayın" = "Sections: click to go there, drag to change the beginning, double-click for the name";
 
 /* Singing */
-"Geri vokal" = "Backing Vocals";
 "Yalnızca bu aralıkta söylenecek sözleri yazın; bir dakikaya kabaca 12 ile 16 satır sığar." = "Write only the lyrics for this range; about 12 to 16 lines fit into a minute.";
 
 /* The effects of the app */
@@ -556,3 +555,21 @@
 "Vuruşlarını tuşlara dağıt" = "Put Its Hits on the Keys";
 "Vuruşlar" = "Hits";
 "“%@” içinde birbirinden ayrı vuruşlar duyulmadı. Bütün klibi tek bir enstrüman yapabilirsiniz." = "No separate hits were heard in “%@”. You can make one instrument from the whole clip instead.";
+
+/* A first mix */
+"Kanalları dengele…" = "Balance the Tracks…";
+"Kanalları dengele" = "Balance the Tracks";
+"Gümüşay kanalları dinledi. Her birinin ne çaldığını düzeltebilirsiniz; faderler ona göre ayarlanır. Bu bir başlangıçtır, son sözü kulağınız söyler." = "Gümüşay has listened to the tracks. You can correct what each one plays, and the faders follow. This is a beginning; your ears have the last word.";
+"Eşlik kanallarını sağa ve sola yay" = "Spread the accompaniment to the left and right";
+"Ne çalıyor?" = "What does it play?";
+"Otomasyonu var, olduğu gibi kalır" = "Has automation, stays as it is";
+"Kanallar dinleniyor…" = "Listening to the tracks…";
+"Dengelenecek ses duyulmadı." = "No sound was heard that could be balanced.";
+"Kanallar dinlenemedi." = "The tracks could not be listened to.";
+"Eşlik" = "Accompaniment";
+"Olduğu gibi kalsın" = "Leave as it is";
+"Sol %ld" = "Left %ld";
+"Sağ %ld" = "Right %ld";
+"Orta" = "Center";
+"Yön" = "Pan";
+"Geri vokal" = "Backing Vocals";

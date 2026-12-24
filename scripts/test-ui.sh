@@ -294,6 +294,26 @@ screencapture -x "$OUT/pads-en.png"
 sampler "put the hits on the keys" "document['format'] == 5 and len(i['sample']['pads']) == len(tracks[1]['clips'][0]['notes']) == 8 and tracks[0]['clips'][0]['mute']"
 undo
 sampler "undo the keys" "document['format'] == 1 and not i and not tracks[0]['clips'][0]['mute']"
+
+# A first mix: it listens to the three tracks, then the window asks.
+faders() { soon "$1" has_faders "$2"; }
+has_faders() {
+	python3 - "$PROJECT/project.json" "$1" <<'END'
+import json, sys
+v = [round(t["volume"], 1) for t in json.load(open(sys.argv[1]))["project"]["tracks"]]
+print("     ", v)
+assert eval(sys.argv[2])
+END
+}
+ui key 37 command option
+sleep 12
+screencapture -x "$OUT/balance-en.png"
+ui key 36
+sleep 1
+screencapture -x "$OUT/balanced-en.png"
+faders "balance the tracks" "len(v) == 3 and v != [-3, -3, -3] and max(v) <= 6 and min(v) > -40"
+undo
+faders "undo the balance" "v == [-3, -3, -3]"
 expect "the song is still as it was" "$EDITED"
 
 # An instrument: a new track from the menu of the plus, a clip of four bars,

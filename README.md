@@ -99,6 +99,8 @@ Press X for the mixer: every track with its effects, pan, fader and meter, and t
 
 Gümüşay brings seven effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus and a drive. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
 
+**Track > Balance the Tracks…** (⌥⌘L) makes a first mix. Gümüşay listens to every track you hear, tells vocals, drums, bass and accompaniment apart by their names, instruments and sound, and shows where it would put the faders. Correct what a track plays, and the levels follow. If you like, the accompaniment is spread to the left and right. Drum tracks keep their balance among each other, and tracks whose level you automated stay as they are. It is a place to start from, and one ⌘Z brings the old mix back.
+
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
 ## Exporting and mastering
@@ -165,6 +167,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.22 | An instrument from any sound | Released |
 | 0.23 | Equalizer, compressor and gate in DAWproject files | Released |
 | 0.24 | The hits of a drum loop on the keys | Released |
+| 0.25 | A first mix: levels and pan by what the tracks play | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

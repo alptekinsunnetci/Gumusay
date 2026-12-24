@@ -53,6 +53,8 @@ The sampler (`engine/src/sampler.cpp`) is one more `Adjustable`, but not in the 
 
 Unlike a plug-in, they have their settings in the project all the time. So a slider goes through `Session.change` like everything else and can be undone, and `AudioEngine.apply` gives the engine the settings that are different. Their windows are SwiftUI (`EffectWindow.swift`), and what the engine alone knows it is asked for: the text of a value, the curve of the equalizer, how much a compressor lowers the sound. `scripts/check-presets.py` makes sure that the presets have only settings and values that exist.
 
+`MixBalance` makes the first mix from numbers alone, so all of it has tests. The app renders every track once without its fader, pan, sends and master (`Project.beforeFader`), and `TrackSound.Listener` measures its loudness after BS.1770, its share of lows and its width. Every role has a level beside the vocals, tracks of one role share it, and all together come to −18 LUFS. The levels are a convention and were not learned from data.
+
 The engine would end an export at the first silence after the last clip, which can be before a late echo. So `gm_export_wav` mixes ten seconds more and cuts the silence off itself.
 
 ### Instruments and notes

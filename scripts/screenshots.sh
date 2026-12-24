@@ -82,6 +82,8 @@ picture stems-en en "$DATA/Stems/Song */vocals.wav" "--open=$WORK/song/Song.wav"
 forget
 picture part-ask-en en 6 "--open=$WORK/song/Pad.wav" --part
 forget
+picture part-again-en en 6 "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav" --again
+forget
 picture notes-ask-en en 6 "--open=$WORK/song/Pad.wav" --notes
 forget
 "$WORK/Gumusay.app/Contents/Helpers/GumusayAI.app/Contents/MacOS/gumusay-ai" notes \

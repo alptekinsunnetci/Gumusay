@@ -75,9 +75,10 @@ public final class ServiceJob: @unchecked Sendable {
     }
 
     /// Writes a part for a song, as long as the request says. The file `output`
-    /// is a WAV file.
-    public convenience init(part: PartRequest, for song: URL, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
-        self.init(part.arguments, store: store, output: output, download: download, song, service: service)
+    /// is a WAV file. With `old`, a file as long as the song, it is that part
+    /// with something new in the passage of the request.
+    public convenience init(part: PartRequest, for song: URL, old: URL? = nil, store: StemStore, output: URL, download: Bool, service: URL = ServiceJob.service) {
+        self.init(part.arguments + (old.map { ["--part", $0.path] } ?? []), store: store, output: output, download: download, song, service: service)
     }
 
     /// Returns when the output is there. Cancelling the task

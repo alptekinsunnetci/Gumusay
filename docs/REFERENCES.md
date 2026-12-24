@@ -28,6 +28,7 @@ Rewritten in Swift:
 | --- | --- | --- |
 | 0.3.2 | `app/Sources/GumusayCore/NoteFinder.swift`: notes from what the model hears | [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache-2.0), `note_creation.py` |
 | 0.4 | `ai/Sources/ACEStep/Accompaniment.swift`: asking the model for one more part, and its guidance | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), `acestep/core/generation/handler`, `modeling_acestep_v15_base.py` and `apg_guidance.py` |
+| 0.4.1 | The same file: a new passage in an old part | ACE-Step 1.5, `repaint_step_injection.py` |
 
 Ideas:
 
@@ -47,5 +48,4 @@ Ideas:
 
 | Version | Work | Start with |
 | --- | --- | --- |
-| 0.4.x | Writing a passage again, continuing a song | Majiks' `gen_protocol.py`, ACE-Step-DAW |
 | 1.0 | DAWproject exchange | openDAW's `dawproject` |

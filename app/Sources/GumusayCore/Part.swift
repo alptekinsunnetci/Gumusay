@@ -75,6 +75,9 @@ public struct PartRequest: Equatable, Sendable {
     public var tempo: Tempo
     /// Another number gives another part.
     public var seed: UInt32
+    /// In a part that is there already only this is to be new, in seconds.
+    /// The rest between `start` and the end is what the model goes by.
+    public private(set) var passage: Range<Double>?
 
     public init(instrument: PartInstrument, description: String = "", key: Key? = nil, start: Double, length: Double, tempo: Tempo, seed: UInt32) {
         self.instrument = instrument
@@ -86,6 +89,18 @@ public struct PartRequest: Equatable, Sendable {
         self.seed = seed
     }
 
+    /// Rewrites a passage of a part. The model hears this much before and
+    /// after it, if the song is as long.
+    public static let surroundings = 16.0
+
+    public static func rewriting(_ passage: Range<Double>, songLength: Double, instrument: PartInstrument, description: String = "",
+                                 key: Key? = nil, tempo: Tempo, seed: UInt32) -> PartRequest {
+        let start = max(0, passage.lowerBound - surroundings), end = max(passage.upperBound, min(songLength, passage.upperBound + surroundings))
+        var request = PartRequest(instrument: instrument, description: description, key: key, start: start, length: end - start, tempo: tempo, seed: seed)
+        request.passage = passage
+        return request
+    }
+
     /// For the AI service.
     var arguments: [String] {
         let words = description.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -94,6 +109,7 @@ public struct PartRequest: Equatable, Sendable {
         // The model knows only these, and what they are beats of does not matter.
         if [2, 3, 4, 6].contains(tempo.beats) { arguments += ["--beats", String(tempo.beats)] }
         if let key { arguments += ["--key", key.text] }
+        if let passage { arguments += ["--new-from", String(passage.lowerBound), "--new-length", String(passage.upperBound - passage.lowerBound)] }
         return arguments
     }
 }
@@ -110,6 +126,22 @@ public enum PartModel {
 }
 
 extension Project {
+    /// This much before and after a new passage is of the new file too. The
+    /// AI service lets the old sound turn into the new one there.
+    static let seam = 0.75
+
+    /// Puts a part whose passage is new in the place of the old one. The file
+    /// begins at the start of the request. Returns the new clip.
+    public mutating func rewrite(_ request: PartRequest, on track: UUID, with file: AudioFile) -> UUID? {
+        guard let passage = request.passage, let row = tracks.firstIndex(where: { $0.id == track }), tracks[row].instrument == nil else { return nil }
+        let start = max(request.start, passage.lowerBound - Self.seam)
+        let end = min(request.start + file.length, passage.upperBound + Self.seam)
+        guard end - start >= Self.shortestClip else { return nil }
+        let clip = Clip(file: file.id, start: start, offset: start - request.start, length: end - start)
+        place(clip, on: row)
+        return clip.id
+    }
+
     /// Puts what the AI wrote on new tracks at the end. If it wrote several,
     /// only the first is heard. Returns the new clips.
     @discardableResult

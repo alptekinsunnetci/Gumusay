@@ -91,6 +91,10 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.renaming != nil || session.showsTempo)
             Divider()
+            Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }
+                .keyboardShortcut("r", modifiers: [.command, .option])
+                .disabled(splitter.work != nil || session.selectedAudioClip == nil || session.isRecording)
+            Divider()
             Button(L("Tüm klipleri seç")) { session.selectAll() }.keyboardShortcut("a", modifiers: [.command, .option])
                 .disabled(session.project.tracks.isEmpty)
         }
@@ -160,6 +164,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let instrument, StemSplitter.shared.store.hasPartModel {
                     let request = PartRequest(instrument: instrument, start: 0, length: question.song.upperBound, tempo: session.project.tempo, seed: 7)
                     StemSplitter.shared.writeParts(request, count: 1, download: false)
+                } else {
+                    StemSplitter.shared.askingPart = question
+                }
+            }
+            if let instrument = CommandLineTool.part(arguments, option: "--again"),
+               let question = session.rewriteQuestion(for: session.project.clips.first?.id), let track = question.rewriting, let passage = question.loop {
+                if let instrument, StemSplitter.shared.store.hasPartModel {
+                    let request = PartRequest.rewriting(passage, songLength: question.song.upperBound, instrument: instrument, tempo: session.project.tempo, seed: 7)
+                    StemSplitter.shared.rewrite(request, on: track.track, name: track.name, download: false)
                 } else {
                     StemSplitter.shared.askingPart = question
                 }

@@ -346,6 +346,32 @@ final class Session: ObservableObject {
         return PartQuestion(loop: loop, song: 0..<length)
     }
 
+    /// The loop, or else the clip, on the track of the clip that is to play
+    /// something new there; nil if it has no sound of its own.
+    func rewriteQuestion(for id: UUID?) -> PartQuestion? {
+        guard let clip = id.flatMap(project.clip), !clip.hasNotes, let row = project.trackIndex(ofClip: clip.id) else { return nil }
+        let loop = project.loop.flatMap { $0.on ? $0.start..<$0.end : nil }
+        let track = project.tracks[row]
+        return PartQuestion(loop: loop ?? clip.start..<clip.end, song: 0..<project.length, rewriting: (track.id, track.name))
+    }
+
+    /// The clip that the menu works on.
+    var selectedAudioClip: UUID? { project.clips.first { selection.contains($0.id) && !$0.hasNotes }?.id }
+
+    func rewrite(_ request: PartRequest, on track: UUID, with url: URL) {
+        guard let length = engine.length(of: url) else { return }
+        var clip: UUID?
+        change { project in clip = project.rewrite(request, on: track, with: project.addFile(url.path, length: length)) }
+        if let clip { selection = [clip] }
+    }
+
+    /// Mixes the project as it would be with a change that is only for this.
+    func mix(_ other: Project, to file: URL) throws {
+        engine.apply(other)
+        defer { engine.apply(project) }
+        try engine.exportWAV(to: file)
+    }
+
     func addParts(_ files: [URL], name: String, start: Double) {
         change { project in
             project.addParts(files.compactMap { url in engine.length(of: url).map { project.addFile(url.path, length: $0) } }, name: name, start: start)

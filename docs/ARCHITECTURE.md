@@ -82,6 +82,8 @@ Parts are written by the base model of [ACE-Step 1.5](https://github.com/ace-ste
 3. The diffusion model starts with noise and removes it in 50 steps. At each step it is asked with and without the text, and the difference is made larger (adaptive projected guidance).
 4. The decoder of the VAE turns the result into sound. It is made quieter if it is louder than the song.
 
+A passage of a track is rewritten in the same way. The model hears the song without that track, for the passage and up to 16 seconds on both sides. During the first half of the steps, everything outside of the passage is set back to the old part with as much noise as that step has, so that the new passage grows between what is there. At the end the old sound is put back, except for half a second at each side, where the two turn into each other. The old part goes to the service without the effects of its track (`Project.dry`), because the new clip will go through them again.
+
 One model after the other is in memory, and the VAE works on windows of ten seconds that overlap by more than it can hear. On a Mac with less than 16 GB the diffusion model is used with 8 bits per weight. ACE-Step's planner, a language model, is not needed for this task. The download goes on where it stopped if it was interrupted.
 
 `scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.

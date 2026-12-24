@@ -22,6 +22,9 @@ import GumusayEngine
 ///   --play                     starts playing
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there
+///   --part[=<instrument>]      asks what the AI is to play along, or lets it
+///                              play if the model is there
+///   --again[=<instrument>]     the same for the first clip
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that
 ///   --save=<project>           saves the project there
@@ -71,9 +74,9 @@ enum CommandLineTool {
     }
 
     /// nil without the option; .some(nil) if the user is to be asked.
-    static func part(_ arguments: [String]) -> PartInstrument?? {
-        guard let option = arguments.first(where: { $0.hasPrefix("--part") }) else { return nil }
-        return .some(PartInstrument(rawValue: String(option.dropFirst("--part=".count))))
+    static func part(_ arguments: [String], option name: String = "--part") -> PartInstrument?? {
+        guard let option = arguments.first(where: { $0.hasPrefix(name) }) else { return nil }
+        return .some(PartInstrument(rawValue: String(option.dropFirst(name.count + 1))))
     }
 
     private static func selfUpdate(relaunch: Bool) async throws {

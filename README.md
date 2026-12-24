@@ -29,6 +29,8 @@ The models do not come with the app. Before the first use, Gümüşay shows the 
 
 **Let the AI Play…** in the menu of the + button adds an instrument to your song. The AI listens to the tracks you hear at that moment, and plays a new part to them: drums, percussion, bass, guitar, keyboard, synth, strings, brass or woodwinds, for the loop or for the whole song. Say in your own words how it is to play, and let it try up to three times. Each attempt is an audio track like any other.
 
+If one passage is not good, put the loop over it, right-click the clip and choose **Let the AI Play It Again…** The AI then listens to the other tracks and to what this one plays before and after the passage, and plays something new that joins them. The rest of the track stays exactly as it is. This works with your own recordings too, and a loop that goes on after the end of a clip lets the AI continue it.
+
 The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), which according to its authors was trained on licensed, royalty-free and synthetic music. Gümüşay downloads it once if you agree (6.7 GB) and runs it on your Mac; your song is not sent anywhere.
 
 ## Recording

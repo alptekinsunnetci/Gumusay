@@ -26,6 +26,8 @@ struct PartQuestion: Identifiable {
     /// Where in the song, in seconds.
     let loop: Range<Double>?
     let song: Range<Double>
+    /// The track that is to play something new in the loop, instead of one more.
+    var rewriting: (track: UUID, name: String)?
 }
 
 /// Splits songs into stems, hears notes and writes parts, one at a time: the work needs
@@ -86,6 +88,24 @@ final class StemSplitter: ObservableObject {
             }
             try Task.checkCancellation()
             Session.shared.addParts(parts, name: name, start: request.start)
+        }
+    }
+
+    /// Lets a track play something new in a passage. The AI hears the others,
+    /// and what the track plays before and after it.
+    func rewrite(_ request: PartRequest, on track: UUID, name: String, download: Bool) {
+        start(L("“%@” yeniden çalınıyor…", name)) {
+            let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
+            defer { try? FileManager.default.removeItem(at: folder) }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let song = folder.appending(path: "song.wav"), old = folder.appending(path: "part.wav")
+            let session = Session.shared
+            try session.mix(session.project.without(track), to: song)
+            try session.mix(session.project.dry(track), to: old)
+            let file = self.store.parts.appending(path: "\(request.instrument.rawValue) \(request.seed) \(UUID().uuidString.prefix(8)).wav")
+            try await self.run(ServiceJob(part: request, for: song, old: old, store: self.store, output: file, download: download))
+            try Task.checkCancellation()
+            session.rewrite(request, on: track, with: file)
         }
     }
 
@@ -231,19 +251,27 @@ struct PartDialog: View {
 
     var body: some View {
         let downloaded = splitter.store.hasPartModel
-        let length = range.upperBound - range.lowerBound, tooLong = length > PartRequest.longest
+        let length = range.upperBound - range.lowerBound
+        let tooLong = length + (question.rewriting == nil ? 0 : 2 * PartRequest.surroundings) > PartRequest.longest
         let missing = downloaded ? 0 : PartModel.downloadSize + 1_000_000_000 - (splitter.store.freeSpace ?? .max / 2)
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("Şarkıya bir enstrüman eklensin mi?")).font(.headline)
-            Text(L("Yapay zekâ şu an duyulan kanalları dinler ve onlara uyan yeni bir parti çalar. Sonuç yeni bir ses kanalına gelir; susturduğunuz kanalları duymaz."))
-                .fixedSize(horizontal: false, vertical: true)
+            if let rewriting = question.rewriting {
+                Text(L("“%@” bu bölümü yeniden çalsın mı?", rewriting.name)).font(.headline).lineLimit(2)
+                Text(L("Yapay zekâ duyulan öbür kanalları ve bu kanalın bölümden önce ve sonra çaldığını dinler, %@ – %@ arasında yeni bir şey çalar. Kanalın gerisi değişmez; beğenmezseniz geri alıp yeniden deneyin.",
+                       Timecode.text(range.lowerBound), Timecode.text(range.upperBound)))
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(L("Şarkıya bir enstrüman eklensin mi?")).font(.headline)
+                Text(L("Yapay zekâ şu an duyulan kanalları dinler ve onlara uyan yeni bir parti çalar. Sonuç yeni bir ses kanalına gelir; susturduğunuz kanalları duymaz."))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Form {
                 Picker(L("Enstrüman"), selection: $instrument) {
                     ForEach(PartInstrument.allCases) { Text($0.name).tag($0) }
                 }
                 TextField(L("Nasıl çalsın"), text: $description, prompt: Text(instrument.description), axis: .vertical)
                     .lineLimit(2...4)
-                if question.loop != nil {
+                if question.loop != nil, question.rewriting == nil {
                     Picker(L("Nerede"), selection: $wholeSong) {
                         Text(L("Döngü aralığında")).tag(false)
                         Text(L("Tüm şarkıda")).tag(true)
@@ -255,12 +283,16 @@ struct PartDialog: View {
                     Divider()
                     ForEach(Key.all, id: \.self) { Text($0.name).tag(Key?.some($0)) }
                 }
-                Picker(L("Kaç deneme"), selection: $count) {
-                    ForEach(1...3, id: \.self) { Text(String($0)).tag($0) }
+                if question.rewriting == nil {
+                    Picker(L("Kaç deneme"), selection: $count) {
+                        ForEach(1...3, id: \.self) { Text(String($0)).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
                 }
-                .pickerStyle(.segmented)
             }
-            Text(L("Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok denemede yalnızca ilki duyulur, öbürlerinin kanalı susturulmuş gelir."))
+            Text(question.rewriting == nil
+                ? L("Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok denemede yalnızca ilki duyulur, öbürlerinin kanalı susturulmuş gelir.")
+                : L("Açıklamayı İngilizce yazarsanız model daha iyi anlar."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             if !downloaded {
                 ModelNotice(size: PartModel.downloadSize, author: PartModel.author, license: PartModel.license,
@@ -278,9 +310,16 @@ struct PartDialog: View {
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(downloaded ? L("Çal") : L("İndir ve çal")) {
                     dismiss()
-                    let request = PartRequest(instrument: instrument, description: description, key: key, start: range.lowerBound, length: length,
-                                              tempo: Session.shared.project.tempo, seed: .random(in: 0..<1_000_000))
-                    splitter.writeParts(request, count: count, download: !downloaded)
+                    let tempo = Session.shared.project.tempo, seed = UInt32.random(in: 0..<1_000_000)
+                    if let rewriting = question.rewriting {
+                        let request = PartRequest.rewriting(range, songLength: question.song.upperBound, instrument: instrument,
+                                                            description: description, key: key, tempo: tempo, seed: seed)
+                        splitter.rewrite(request, on: rewriting.track, name: rewriting.name, download: !downloaded)
+                    } else {
+                        let request = PartRequest(instrument: instrument, description: description, key: key, start: range.lowerBound, length: length,
+                                                  tempo: tempo, seed: seed)
+                        splitter.writeParts(request, count: count, download: !downloaded)
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(tooLong || missing > 0)
@@ -288,6 +327,11 @@ struct PartDialog: View {
         }
         .padding(20)
         .frame(width: 520)
+        .onAppear {
+            // The tracks that the AI has made are named like this.
+            guard let name = question.rewriting?.name else { return }
+            instrument = PartInstrument.allCases.first { name.hasPrefix($0.name) } ?? instrument
+        }
     }
 }
 

@@ -15,6 +15,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -168,6 +169,12 @@ void gm_set_tempo(GMEngine *, const GMTempo *tempos, int count);
 /// The metronome, and how many bars it counts before a recording starts (0 to
 /// 2; also when it is off). It is not in the export.
 void gm_set_metronome(GMEngine *, bool on, int count_in);
+/// How loud it is, 0 to 1, and which beats of a bar with this signature begin a
+/// group: bit 0 is the first beat. They are louder than the others, which are
+/// silent if `only_groups` is true. Without groups all beats after the first are
+/// the same. For all engines.
+void gm_metronome_volume(float volume);
+void gm_metronome_groups(int beats, int unit, uint32_t starts, bool only_groups);
 
 /// Keeps what is heard at the end of the master, for a window that measures it.
 void gm_master_listen(GMEngine *, bool on);

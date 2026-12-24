@@ -1299,6 +1299,41 @@ void gm_set_tempo (GMEngine* e, const GMTempo* tempos, int count)
     }
 }
 
+namespace
+{
+    std::atomic<float> clickVolume { 1.0f };
+    /// For the signatures n/2 to n/16. The highest bit silences the other beats.
+    std::atomic<uint32_t> clickGroups[4][33] {};
+
+    std::atomic<uint32_t>* clicksOf (int beats, int unit)
+    {
+        const int row = unit == 2 ? 0 : unit == 4 ? 1 : unit == 8 ? 2 : unit == 16 ? 3 : -1;
+        return row >= 0 && beats > 0 && beats <= 32 ? &clickGroups[row][beats] : nullptr;
+    }
+}
+
+/// How loud a beat is, for click_groups.cmake. Less than 0 is the sound of the
+/// first beat.
+float gumusayClickLevel (int beat, int beats, int unit)
+{
+    const float volume = clickVolume;
+    const auto* clicks = clicksOf (beats, unit);
+    const uint32_t starts = clicks == nullptr ? 0 : clicks->load();
+    if (beat <= 0 || (starts & 0x7fffffff) == 0)
+        return volume;
+    if (beat < 31 && (starts >> beat & 1) != 0)
+        return -0.5f * volume;
+    return (starts >> 31) != 0 ? 0 : 0.7f * volume;
+}
+
+void gm_metronome_volume (float volume) { clickVolume = juce::jlimit (0.0f, 1.0f, volume); }
+
+void gm_metronome_groups (int beats, int unit, uint32_t starts, bool onlyGroups)
+{
+    if (auto* clicks = clicksOf (beats, unit))
+        *clicks = (starts & 0x7fffffff) | (onlyGroups ? 0x80000000 : 0);
+}
+
 void gm_set_metronome (GMEngine* e, bool on, int countIn)
 {
     e->edit->clickTrackEnabled = on;

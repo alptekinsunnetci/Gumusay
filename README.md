@@ -137,7 +137,9 @@ The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which
 
 **File > Sheet Music…** (⇧⌘P) writes the notes of your tracks on staves, with the chords, the lyrics and the names of the sections: a part for one player or a score for all. Print it, save it as a PDF file, or save it as MusicXML and go on in MuseScore, Sibelius, Dorico or Finale. For clarinet, trumpet, alto saxophone or horn it writes what they read. In 9/8 the beams show how the beats are grouped.
 
-What was played freely goes to the nearest sixteenth or triplet; your notes in the project stay as they are. For a recording, let Gümüşay turn the track into notes first. Each staff has one voice, so a long note under moving ones is written shorter, and the quarter tones of a makam are not marked.
+What was played freely goes to the nearest sixteenth or triplet; your notes in the project stay as they are. For a recording, let Gümüşay turn the track into notes first. Each staff has one voice, so a long note under moving ones is written shorter.
+
+If the project has a makam, its notes get the signs that scores of Turkish music use, with the signature of the makam: a B in uşşak is one comma lower, one in hicaz four. The last note stands where readers expect it, rast on G and hicaz on A, whatever the pitch at which you play.
 
 ### Finding sounds
 
@@ -321,6 +323,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.58 | A browser for loops and sounds that fit the song | Released |
 | 0.59 | A metronome for 9/8 and other usuls, and loops that get faster | Released |
 | 0.60 | Sheet music: scores and parts to print, and MusicXML | Released |
+| 0.61 | Makams in sheet music, with the signs for commas | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

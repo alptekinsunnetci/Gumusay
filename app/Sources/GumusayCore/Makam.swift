@@ -13,6 +13,9 @@ public struct Makam: Identifiable, Hashable, Sendable {
     public let commas: [Int]
     /// The karar as it is written: 7 for rast, 9 for dügâh, 11 for segâh.
     public let written: Int
+    /// The signs at the beginning of a staff, in commas: "B-1" is a B that is
+    /// one comma lower.
+    let signature: String
 
     public static let comma = 1200.0 / 53
 
@@ -20,24 +23,24 @@ public struct Makam: Identifiable, Hashable, Sendable {
     /// 17 commas above it, which is a little less than four semitones.
     var lift: Double { written == 11 ? 17 * Self.comma - 400 : 0 }
 
-    private init(_ id: String, _ name: String, _ written: Int, _ commas: [Int]) {
-        (self.id, self.name, self.written, self.commas) = (id, name, written, commas)
+    private init(_ id: String, _ name: String, _ written: Int, _ signature: String, _ commas: [Int]) {
+        (self.id, self.name, self.written, self.signature, self.commas) = (id, name, written, signature, commas)
     }
 
     public static let all = [
-        Makam("rast", "Rast", 7, [0, 9, 17, 22, 26, 31, 40, 44, 48]),
-        Makam("ussak", "Uşşak", 9, [0, 7, 13, 22, 31, 35, 44]),
-        Makam("huseyni", "Hüseyni", 9, [0, 8, 13, 22, 31, 35, 39, 44]),
-        Makam("hicaz", "Hicaz", 9, [0, 5, 17, 22, 31, 35, 39, 44]),
-        Makam("hicazkar", "Hicazkâr", 7, [0, 5, 17, 22, 31, 36, 44, 48]),
-        Makam("kurdi", "Kürdi", 9, [0, 4, 13, 22, 31, 35, 44]),
-        Makam("nihavent", "Nihavent", 7, [0, 9, 13, 22, 31, 35, 44, 48]),
-        Makam("segah", "Segâh", 11, [0, 5, 14, 22, 27, 31, 36, 45, 49]),
-        Makam("huzzam", "Hüzzam", 11, [0, 5, 14, 19, 31, 36, 45, 49]),
-        Makam("saba", "Saba", 9, [0, 7, 13, 19, 27, 31, 35, 44]),
-        Makam("karcigar", "Karcığar", 9, [0, 7, 13, 22, 28, 38, 44]),
-        Makam("nikriz", "Nikriz", 7, [0, 9, 14, 22, 26, 31, 40, 44]),
-        Makam("mahur", "Mahur", 7, [0, 9, 18, 22, 31, 40, 49]),
+        Makam("rast", "Rast", 7, "B-1 F+4", [0, 9, 17, 22, 26, 31, 40, 44, 48]),
+        Makam("ussak", "Uşşak", 9, "B-1", [0, 7, 13, 22, 31, 35, 44]),
+        Makam("huseyni", "Hüseyni", 9, "B-1 F+4", [0, 8, 13, 22, 31, 35, 39, 44]),
+        Makam("hicaz", "Hicaz", 9, "B-4 F+4 C+4", [0, 5, 17, 22, 31, 35, 39, 44]),
+        Makam("hicazkar", "Hicazkâr", 7, "B-1 E-4 A-4 F+4", [0, 5, 17, 22, 31, 36, 44, 48]),
+        Makam("kurdi", "Kürdi", 9, "B-5", [0, 4, 13, 22, 31, 35, 44]),
+        Makam("nihavent", "Nihavent", 7, "B-5 E-5", [0, 9, 13, 22, 31, 35, 44, 48]),
+        Makam("segah", "Segâh", 11, "B-1 E-1 F+4", [0, 5, 14, 22, 27, 31, 36, 45, 49]),
+        Makam("huzzam", "Hüzzam", 11, "B-1 E-4 F+4", [0, 5, 14, 19, 31, 36, 45, 49]),
+        Makam("saba", "Saba", 9, "B-1 D-4", [0, 7, 13, 19, 27, 31, 35, 44]),
+        Makam("karcigar", "Karcığar", 9, "B-1 E-4 F+4", [0, 7, 13, 22, 28, 38, 44]),
+        Makam("nikriz", "Nikriz", 7, "B-4 F+4 C+4", [0, 9, 14, 22, 26, 31, 40, 44]),
+        Makam("mahur", "Mahur", 7, "F+5", [0, 9, 18, 22, 31, 40, 49]),
     ]
 }
 

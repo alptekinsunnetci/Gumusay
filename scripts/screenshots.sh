@@ -142,7 +142,7 @@ picture metronome-en en 8 --rhythm=aksak --tempo
 picture trainer-en en 8 "--open=$WORK/song/Bass.wav" --trainer
 # Notes on staves, drawn by Verovio.
 picture score-en en 14 --band-now=pop --score
-picture score-tr tr 14 --band-now=aksak --score
+picture score-tr tr 14 --band-now=aksak --makam=hicaz --score
 picture score-file-en en "$WORK/exported/score.pdf" --band-now=pop "--score=$WORK/exported/score.pdf"
 cp "$WORK/exported/score.pdf" "$WORK/exported/score.musicxml" "$OUT/"
 grep -q "<harmony>" "$OUT/score.musicxml" || { echo "FAIL: no chords above the notes"; exit 1; }

@@ -179,6 +179,8 @@ While the tuner is open, `InputMeter` in the engine keeps the loudest channel of
 
 `Score` turns the notes of tracks into bars, in twelfths of a quarter so that sixteenths and triplets are whole numbers: for each quarter it takes the grid that is nearer to what was played, closes short gaps, splits what goes over beats and bars into tied notes, and gives a piano two staves. `MusicXML.swift` writes that down, with accidentals that fit the key, beams for each group of beats, and other pitches for instruments that read them. `ScoreTests` plays hundreds of random notes in six signatures and checks that every bar is full and each length has a sign.
 
+`MakamWriting` finds the letter and the sign for each note of a makam: one of 1, 4 or 5 commas, up or down, on a letter that no other note of the scale has. The signatures are those of 314 scores of the 13 makams in SymbTr; within each makam all of them agree, and `ScoreTests` checks that the scales fit them.
+
 [Verovio](https://www.verovio.org) draws it. `ScoreEngraver` loads its WebAssembly build into a `WKWebView` that is never shown; `Score.html` forbids it any connection. Each page becomes a page of a PDF file, which is what the dialog shows, prints and saves.
 
 ### Song sheet

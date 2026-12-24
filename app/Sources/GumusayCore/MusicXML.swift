@@ -15,11 +15,13 @@ extension Key {
 struct WrittenPitch: Hashable {
     /// 0 is C, 6 is B.
     let step: Int
-    /// 1 is a sharp.
+    /// 1 is a sharp. In a makam it counts commas.
     let alter: Int
     let octave: Int
     static let steps = ["C", "D", "E", "F", "G", "A", "B"]
     var name: String { Self.steps[step] }
+
+    init(step: Int, alter: Int, octave: Int) { (self.step, self.alter, self.octave) = (step, alter, octave) }
 
     /// The notes that are not in the key become what is usual there: in C
     /// major an F# and a C#, but a Bb and an Eb.
@@ -66,21 +68,29 @@ extension Score {
 
     private var fifths: Int { key?.fifths ?? 0 }
 
+    private var signature: String {
+        guard let makam else { return "<key><fifths>\(fifths)</fifths>\(key.map { "<mode>\($0.minor ? "minor" : "major")</mode>" } ?? "")</key>" }
+        return "<key>" + MakamWriting(makam).signature.map {
+            "<key-step>\(WrittenPitch.steps[$0.step])</key-step><key-alter>\(MakamWriting.alter($0.commas))</key-alter><key-accidental>\(MakamWriting.signs[$0.commas]!)</key-accidental>"
+        }.joined() + "</key>"
+    }
+
     private func measure(_ index: Int, of part: Part, isFirst: Bool) -> String {
         let bar = bars[index]
         var out = "<measure number=\"\(index + 1)\">\n"
         if bar.changesSignature {
             out += "<attributes>"
-            if index == 0 { out += "<divisions>\(Self.quarter)</divisions><key><fifths>\(fifths)</fifths>\(key.map { "<mode>\($0.minor ? "minor" : "major")</mode>" } ?? "")</key>" }
+            if index == 0 { out += "<divisions>\(Self.quarter)</divisions>\(signature)" }
             out += "<time><beats>\(bar.tempo.beats)</beats><beat-type>\(bar.tempo.unit)</beat-type></time>"
             if index == 0 {
                 if part.staves.count > 1 { out += "<staves>\(part.staves.count)</staves>" }
                 for (staff, line) in part.staves.enumerated() { out += Self.clef(line.clef, number: part.staves.count > 1 ? staff + 1 : nil) }
-                if reader != .concert, part.staves[0].clef != .drums { out += "<transpose><diatonic>\(reader.steps)</diatonic><chromatic>\(-reader.rawValue)</chromatic></transpose>" }
+                if up != 0, part.staves[0].clef != .drums { out += "<transpose><diatonic>\(-Int((Double(up) * 7 / 12).rounded()))</diatonic><chromatic>\(-up)</chromatic></transpose>" }
             }
             out += "</attributes>\n"
         }
         if isFirst {
+            if index == 0, let makam { out += "<direction placement=\"above\"><direction-type><words font-weight=\"bold\">\(Self.escaped(makam.name))</words></direction-type></direction>\n" }
             if let section = bar.section { out += "<direction placement=\"above\"><direction-type><rehearsal>\(Self.escaped(section))</rehearsal></direction-type></direction>\n" }
             if bar.changesSpeed {
                 let bpm = bar.tempo.bpm.formatted(.number.precision(.fractionLength(0...1)).locale(Locale(identifier: "en")).grouping(.never))
@@ -135,7 +145,7 @@ extension Score {
 
     private func notes(_ events: [Event], in bar: Bar, clef: Clef, staff: Int?, before: (Event) -> String) -> String {
         var out = "", signs: [Int: Int] = [:] // of each letter in its octave, since the beginning of the bar
-        let beams = Self.beams(events, in: bar)
+        let beams = Self.beams(events, in: bar), writing = makam.map(MakamWriting.init)
         for (index, event) in events.enumerated() {
             out += before(event)
             let (type, dots) = Self.sign(event)
@@ -172,14 +182,15 @@ extension Score {
                 }
             } else {
                 for (number, pitch) in event.pitches.enumerated() {
-                    let written = WrittenPitch(pitch, in: key), letter = written.octave * 7 + written.step
-                    let now = signs[letter] ?? WrittenPitch.alter(of: written.step, fifths: fifths)
+                    let written = writing?.written(pitch) ?? WrittenPitch(pitch, in: key), letter = written.octave * 7 + written.step
+                    let now = signs[letter] ?? writing?.usual(written.step) ?? WrittenPitch.alter(of: written.step, fifths: fifths)
                     var accidental = ""
                     if now != written.alter, !event.isHeld {
                         signs[letter] = written.alter
-                        accidental = "<accidental>\([-2: "flat-flat", -1: "flat", 0: "natural", 1: "sharp", 2: "double-sharp"][written.alter] ?? "natural")</accidental>"
+                        let sign = writing != nil ? MakamWriting.signs[written.alter] : [-2: "flat-flat", -1: "flat", 1: "sharp", 2: "double-sharp"][written.alter]
+                        accidental = "<accidental>\(sign ?? "natural")</accidental>"
                     }
-                    let alter = written.alter == 0 ? "" : "<alter>\(written.alter)</alter>"
+                    let alter = written.alter == 0 ? "" : "<alter>\(writing != nil ? MakamWriting.alter(written.alter) : String(written.alter))</alter>"
                     out += note("<pitch><step>\(written.name)</step>\(alter)<octave>\(written.octave)</octave></pitch>", number, accidental: accidental)
                 }
             }

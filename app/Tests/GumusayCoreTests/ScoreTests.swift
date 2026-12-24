@@ -178,6 +178,37 @@ final class ScoreTests: XCTestCase {
         XCTAssertFalse(Score(song, tracks: song.tracks.map(\.id)).musicXML.contains("<transpose>"))
     }
 
+    /// The signs of a scale agree with the signature that scores of the makam
+    /// have, but for notes that it has in two ways.
+    func testMakams() throws {
+        let expected = [
+            "rast": "G A B-1 C C+4 D E F F+4", "ussak": "A B-1 C D E F G", "huseyni": "A B-1 C D E F F+4 G", "hicaz": "A B-4 C+4 D E F F+4 G", "hicazkar": "G A-4 B-1 C D E-4 F F+4",
+            "kurdi": "A B-5 C D E F G", "nihavent": "G A B-5 C D E-5 F F+4", "segah": "B-1 C D E-1 F F+4 G A A+4", "huzzam": "B-1 C D E-4 F+4 G A A+4",
+            "saba": "A B-1 C D-4 E-4 E F G", "karcigar": "A B-1 C D E-4 F+4 G", "nikriz": "G A B-4 C C+4 D E F", "mahur": "G A B C D E F+5",
+        ]
+        for makam in Makam.all {
+            let writing = MakamWriting(makam), scale = Intonation(makam, tonic: makam.written)
+            func name(_ pitch: Int) -> String {
+                let note = writing.written(pitch)
+                return note.name + (note.alter == 0 ? "" : String(format: "%+d", note.alter))
+            }
+            let names = scale.scale(from: 5).dropLast().map(name), all = (60..<72).map(name)
+            XCTAssertEqual(names.joined(separator: " "), expected[makam.id])
+            for sign in writing.signature { XCTAssertTrue(all.contains(WrittenPitch.steps[sign.step] + String(format: "%+d", sign.commas)), makam.name) }
+        }
+        // A melody in uşşak whose karar is an E: written with an A, in the staff.
+        var song = project([("Ney", "Gumusay:pad", [(0, 1, 76), (1, 1, 78), (2, 1, 79), (3, 1, 77)])], key: Key(note: 4, minor: true))
+        song.intonation = Intonation(try XCTUnwrap(Makam.all.first { $0.id == "ussak" }), tonic: 4)
+        let score = Score(song, tracks: song.tracks.map(\.id), for: .makam), xml = score.musicXML
+        XCTAssertEqual(texts(score), ["69:12 71:12 72:12 70:12"])
+        XCTAssertTrue(xml.contains("<key><key-step>B</key-step><key-alter>-0.226</key-alter><key-accidental>quarter-flat</key-accidental></key>"))
+        XCTAssertTrue(xml.contains("<step>B</step><alter>-0.226</alter><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>quarter</type><lyric") || xml.contains("<step>B</step><alter>-0.226</alter><octave>4</octave></pitch><duration>12</duration><voice>1</voice><type>quarter</type></note>"))
+        // What is not in the makam gets a sign.
+        XCTAssertEqual(xml.components(separatedBy: "<accidental>").count - 1, 1)
+        XCTAssertTrue(xml.contains("<chromatic>7</chromatic>"))
+        XCTAssertNil(Score(song, tracks: song.tracks.map(\.id)).makam)
+    }
+
     func testNothingToWrite() {
         XCTAssertTrue(Score.tracks(of: Project()).isEmpty)
         XCTAssertEqual(Score(Project(), tracks: []).bars.count, 1)
@@ -213,6 +244,8 @@ final class ScoreTests: XCTestCase {
         var aksak = project([("Klarnet", "Gumusay:pad", [(0, 0.5, 69), (0.5, 0.5, 70), (1, 1, 73), (2, 0.5, 74), (2.5, 0.5, 73), (3, 0.5, 70), (3.5, 0.25, 73), (3.75, 0.25, 70), (4, 0.5, 69), (4.5, 1.5, 69), (6, 3, 67)])], tempo: nine, key: Key(note: 2, minor: true))
         aksak.setGroups([2, 2, 2, 3], of: nine)
         try write("aksak", aksak, "Aksak")
+        aksak.intonation = Intonation(Makam.all.first { $0.id == "hicaz" }!, tonic: 2)
+        try Score(aksak, tracks: Score.tracks(of: aksak), title: "Hicaz", for: .makam).musicXML.write(toFile: directory + "/hicaz.musicxml", atomically: true, encoding: .utf8)
         try Score(aksak, tracks: Score.tracks(of: aksak), title: "Klarnet", for: .bFlat).musicXML.write(toFile: directory + "/klarnet.musicxml", atomically: true, encoding: .utf8)
     }
 }

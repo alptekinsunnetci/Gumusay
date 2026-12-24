@@ -54,6 +54,7 @@ struct ScoreDialog: View {
         .padding(20)
         .onAppear {
             title = session.package?.name ?? ""
+            if session.project.intonation?.makam != nil { reader = .makam }
             let all = tracks.map(\.id)
             chosen = session.trackInHand.map { all.contains($0) ? [$0] : Set(all) } ?? Set(all)
         }
@@ -91,7 +92,8 @@ struct ScoreDialog: View {
             if !session.project.chords.isEmpty { Toggle(L("Akorları yaz"), isOn: $withChords) }
             if !session.project.lyrics.isEmpty { Toggle(L("Sözleri yaz"), isOn: $withLyrics) }
             Picker(L("Çalacak olan"), selection: $reader) {
-                ForEach(Score.Reader.allCases, id: \.self) { Text($0.name).tag($0) }
+                if let makam = session.project.intonation?.makam { Text(L("%@ makamı, koma işaretleriyle", makam.name)).tag(Score.Reader.makam) }
+                ForEach(Score.Reader.allCases.filter { $0 != .makam }, id: \.self) { Text($0.name).tag($0) }
             }
             Picker(L("Boy"), selection: $scale) {
                 Text(L("Küçük")).tag(0.7)
@@ -99,6 +101,10 @@ struct ScoreDialog: View {
                 Text(L("Büyük")).tag(1.15)
             }
             .pickerStyle(.segmented)
+            if reader == .makam {
+                Text(L("Makamın kararı Türk müziği notalarındaki yerine yazılır; duyulan ses başka bir perdedeyse nota ona göre kaydırılmıştır."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             Text(L("Notalar en yakın onaltılığa veya üçlemeye yazılır; projedeki notalar değişmez. Ses kanallarını önce Kanal > Kanalı notalara çevir… ile notaya dönüştürün."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
@@ -163,6 +169,7 @@ extension Score.Reader {
         case .bFlat: L("Si♭ klarnet, trompet")
         case .f: L("Fa korno")
         case .eFlat: L("Mi♭ alto saksafon")
+        case .makam: L("Makam")
         }
     }
 }

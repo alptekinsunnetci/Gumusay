@@ -65,14 +65,17 @@ extension Project {
 
     /// Puts what was recorded in a loop on a track: one clip that has a take
     /// for each round, and plays the last whole one. If a clip of the same
-    /// passage is there, its takes stay the first ones. Returns the clip.
-    public mutating func addTakes(_ recorded: [Recorded], on track: UUID, loop: Range<Double>) -> UUID? {
+    /// passage is there, its takes stay the first ones. If it was played `once`,
+    /// what was recorded before the passage is no round. Returns the clip.
+    public mutating func addTakes(_ recorded: [Recorded], on track: UUID, loop: Range<Double>, once: Bool = false) -> UUID? {
         guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
         let span = loop.upperBound - loop.lowerBound
         var new: [(take: Clip.Take, length: Double)] = []
         let map = tempoMap
         for part in recorded {
-            for round in Self.rounds(from: part.start, length: part.length, loop: loop) {
+            let before = loop.lowerBound - part.start
+            let rounds = once ? [(origin: before, length: part.length - before)] : Self.rounds(from: part.start, length: part.length, loop: loop)
+            for round in rounds {
                 let isWhole = round.length >= span - 0.05
                 if let file = part.file {
                     // A little of a new round comes with every recording.

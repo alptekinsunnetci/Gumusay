@@ -11,8 +11,12 @@ public struct HeardTempo: Equatable, Sendable {
     /// Whether the song keeps this tempo from beginning to end, as songs do
     /// that were recorded to a click.
     public var isSteady: Bool
+    /// If it does not: where each bar begins, the first of them at `firstBar`.
+    public var bars: [Double]
 
-    public init(bpm: Double, firstBar: Double, isSteady: Bool) { (self.bpm, self.firstBar, self.isSteady) = (bpm, firstBar, isSteady) }
+    public init(bpm: Double, firstBar: Double, isSteady: Bool, bars: [Double] = []) {
+        (self.bpm, self.firstBar, self.isSteady, self.bars) = (bpm, firstBar, isSteady, bars)
+    }
 }
 
 /// What is heard in a song. A song without a beat has no tempo, one without
@@ -293,8 +297,16 @@ public struct SongListener {
         // of the song is hardly moved by it.
         let whole = bpm.rounded()
         if abs(whole - bpm) / bpm * seconds < 0.03 { bpm = whole }
-        let first = firstBar(rhythm, sum, beat: 60 * Self.pace / bpm, beats: beats)
-        return HeardTempo(bpm: (bpm * 100).rounded() / 100, firstBar: first, isSteady: steady)
+        let heard = (bpm * 100).rounded() / 100
+        if !steady {
+            let places = BeatFollower.beats(sum, beat: rough)
+            if places.count > 2 * beats {
+                let bar = beats > 1 ? barBeat(rhythm, places, beats: beats) : 0
+                let bars = stride(from: bar, to: places.count, by: beats).map { max(0, places[$0] / Self.pace + Self.early) }
+                return HeardTempo(bpm: heard, firstBar: bars[0], isSteady: false, bars: bars)
+            }
+        }
+        return HeardTempo(bpm: heard, firstBar: firstBar(rhythm, sum, beat: 60 * Self.pace / bpm, beats: beats), isSteady: steady)
     }
 
     /// The same beat, measured over the whole song, and how well its beats are
@@ -360,13 +372,23 @@ public struct SongListener {
         let between = bend < 0 ? min(max(-0.5, 0.5 * (left - right) / bend), 0.5) : 0
         let phase = (Double(top) + between) / Double(parts) * beat
 
-        // Which of the beats begins a bar: there the lows and the chords change.
         let count = Int((Double(sum.count) - phase) / beat)
         guard beats > 1, count >= 2 * beats else { return phase / Self.pace + Self.early }
+        let bar = barBeat(rhythm, (0..<count).map { phase + Double($0) * beat }, beats: beats)
+        let time = (phase + Double(bar) * beat) / Self.pace + Self.early, whole = Double(beats) * beat / Self.pace
+        // Right at the beginning, and measured a hair before it.
+        return max(0, time > whole - 0.03 ? time - whole : time)
+    }
+
+    /// Which of the beats begins the first whole bar: there the lows and the
+    /// chords change.
+    private func barBeat(_ rhythm: Rhythm, _ places: [Double], beats: Int) -> Int {
+        let count = places.count
         var kicks: [Double] = [], changes: [Double?] = []
-        for number in 0..<count {
-            let at = phase + Double(number) * beat, moment = Int(at.rounded())
-            kicks.append((max(0, moment - 3)...min(sum.count - 1, moment + 3)).map { rhythm.low[$0] }.max() ?? 0)
+        for (number, at) in places.enumerated() {
+            let moment = min(Int(at.rounded()), rhythm.low.count - 1)
+            let beat = number + 1 < count ? places[number + 1] - at : at - places[number - 1]
+            kicks.append((max(0, moment - 3)...min(rhythm.low.count - 1, moment + 3)).map { rhythm.low[$0] }.max() ?? 0)
             changes.append(chordChange(at: at / Self.pace, reach: Double(beats) / 2 * beat / Self.pace))
         }
         func normal(_ values: [Double]) -> [Double] {
@@ -377,16 +399,13 @@ public struct SongListener {
         // A beat that nothing can be said about is like the others.
         let known = changes.compactMap { $0 }, usual = known.reduce(0, +) / Double(max(1, known.count))
         let scores = zip(normal(kicks), normal(changes.map { $0 ?? usual })).map { 0.25 * $0 + $1 }
-        let bar = (0..<beats).max { a, b in
+        return (0..<beats).max { a, b in
             func mean(_ first: Int) -> Double {
                 let own = stride(from: first, to: count, by: beats).map { scores[$0] }
                 return own.reduce(0, +) / Double(own.count)
             }
             return mean(a) < mean(b)
         }!
-        let time = (phase + Double(bar) * beat) / Self.pace + Self.early, whole = Double(beats) * beat / Self.pace
-        // Right at the beginning, and measured a hair before it.
-        return max(0, time > whole - 0.03 ? time - whole : time)
     }
 
     /// How different the notes are before and after a time; nil if too little
@@ -464,12 +483,15 @@ public struct SongListener {
             (0..<frames).map { Self.twelve(values[$0 * size..<($0 + 1) * size], tuning: tuning).map { $0.squareRoot() } }
         }
         let (all, low) = (notes(chroma), notes(bass))
-        let beat = tempo.map { 60 / $0.bpm } ?? 0.5, first = tempo?.firstBar ?? 0
-        let numbers = Int((-first / beat).rounded(.up))...max(0, Int(((seconds - first) / beat - 0.1).rounded(.down)))
+        let grid = tempo ?? HeardTempo(bpm: 120, firstBar: 0, isSteady: true)
+        func place(_ number: Int) -> Double { grid.place(ofBeat: number, perBar: beats) }
+        var numbers = 0...0
+        while place(numbers.lowerBound - 1) >= 0 { numbers = numbers.lowerBound - 1...numbers.upperBound }
+        while 0.9 * place(numbers.upperBound + 1) + 0.1 * place(numbers.upperBound + 2) <= seconds { numbers = numbers.lowerBound...numbers.upperBound + 1 }
         // What is before the first beat belongs to it.
-        let times = numbers.map { $0 == numbers.lowerBound ? 0 : first + Double($0) * beat }
+        let times = numbers.map { $0 == numbers.lowerBound ? 0 : place($0) }
         let parts = zip(numbers, times).map { number, time -> ChordFinder.Beat in
-            let end = first + Double(number + 1) * beat
+            let end = place(number + 1)
             let from = Int(((time + 0.03) / step).rounded(.up)), to = min(frames, Int((end / step).rounded(.up)))
             let own = from < to ? from..<to : { $0..<$0 + 1 }(min(frames - 1, Int(((time + end) / 2 / step).rounded())))
             func sum(_ values: [[Double]]) -> [Double] { (0..<12).map { note in own.reduce(0) { $0 + values[$1][note] } / Double(own.count) } }

@@ -379,8 +379,9 @@ final class Session: ObservableObject {
     }
 
     /// The project takes over the tempo and the key, and the audio moves so
-    /// that its bars are on the grid.
-    func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool, withChords: Bool) {
+    /// that its bars are on the grid. With `bars` the grid follows those of a
+    /// song without a steady tempo.
+    func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool, following bars: [Double]? = nil, withChords: Bool) {
         self.heard = nil
         change { project in
             let start = project.clip(heard.clip)?.start ?? 0
@@ -388,7 +389,11 @@ final class Session: ObservableObject {
             tempo.bpm = bpm
             project.setTempo(tempo, at: start)
             project.key = key
-            if aligning, let bar = heard.song.tempo?.firstBar, let clip = project.clip(heard.clip) { project.alignAudio(barAt: clip.start + bar) }
+            if let bars {
+                project.follow(bars, ofClip: heard.clip, bpm: bpm)
+            } else if aligning, let bar = heard.song.tempo?.firstBar, let clip = project.clip(heard.clip) {
+                project.alignAudio(barAt: clip.start + bar)
+            }
             if withChords { project.setChords(heard.song.chords, ofClip: heard.clip) }
         }
     }

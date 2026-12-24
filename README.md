@@ -49,6 +49,8 @@ To sing or play a passage until it is right, put the loop over it and record: th
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
 
+People who play without a click get faster and slower. If Gümüşay hears that, it offers to **let the grid follow the song**: each bar of the project then begins where it begins in the music, so the metronome, new notes and the grid go along with the recording, which itself stays untouched. This works best with a clear beat, such as that of drums.
+
 You can also click the tempo to type it or to tap it along with a song; the metronome (K) and the count-in follow it. Clips, the playhead and the loop snap to the grid you choose, and move freely while ⌘ is held. Drag in the strip above the ruler to repeat a part, and press C to turn the loop on and off. Audio stays as it is when the tempo changes, unless a clip follows the tempo.
 
 A song can change its tempo and its signature on the way. Put the playhead where the new part begins and choose **Playback > New Tempo from Here…** (⌥⇧⌘T), and type the tempo. The tempo window shows all changes, the ruler shows where they are, and the metronome, the grid and the notes follow them. When you move or repeat sections, they take their tempo along. The changes also go to other programs, and come from there, in MIDI and DAWproject files.
@@ -149,6 +151,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.16 | What the AI tried as takes, and seams without clicks | Released |
 | 0.17 | The chords of a song, found, corrected and played | Released |
 | 0.18 | Songs that change their tempo and signature | Released |
+| 0.19 | A grid that follows songs played without a click | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

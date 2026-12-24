@@ -27,6 +27,7 @@ struct HeardDialog: View {
     @State private var bpm: Double
     @State private var key: Key?
     @State private var aligning: Bool
+    @State private var following = true
     @State private var fits = false
     @State private var transposes = true
     @State private var withChords = true
@@ -69,7 +70,8 @@ struct HeardDialog: View {
                     Toggle(L("Perdesini projenin tonuna taşı: %@, %@ yarım ses", key.name, semitones.formatted(.number.sign(strategy: .always()))),
                            isOn: $transposes)
                 }
-                if heard.song.tempo != nil {
+                if !fits, bars != nil { Toggle(L("Izgara şarkıyı izlesin"), isOn: $following) }
+                if heard.song.tempo != nil, followed == nil {
                     Toggle(L("Sesi kaydır, ölçüleri ızgaraya otursun"), isOn: $aligning)
                 }
                 if !heard.song.chords.isEmpty {
@@ -85,7 +87,7 @@ struct HeardDialog: View {
                     if fits {
                         session.fit(heard, bpm: bpm, semitones: transposes ? semitones ?? 0 : 0, aligning: aligning, withChords: withChords)
                     } else {
-                        session.use(heard, bpm: bpm, key: key, aligning: aligning, withChords: withChords)
+                        session.use(heard, bpm: bpm, key: key, aligning: aligning, following: followed, withChords: withChords)
                     }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -99,7 +101,15 @@ struct HeardDialog: View {
     /// From the key of the song to that of the project.
     private var semitones: Int? { key.flatMap { key in session.project.key.map(key.semitones) } }
 
+    /// Where the bars of a song without a steady tempo begin.
+    private var bars: [Double]? { heard.song.tempo?.bars(at: bpm) }
+    /// If the grid is to go there.
+    private var followed: [Double]? { following && !fits ? bars : nil }
+
     private var note: String {
+        if followed != nil {
+            return L("Bu şarkının temposu sabit değil. Izgara onunla hızlanıp yavaşlar, metronom ve notalar da öyle. Ölçü yanlış vuruşta başlıyorsa tempo penceresindeki oklarla bir vuruş kaydırın.")
+        }
         if fits, heard.song.tempo?.isSteady == true {
             return L("Klip bundan sonra projenin temposunu izler: tempoyu değiştirirseniz o da hızlanır veya yavaşlar, perdesi değişmez.")
         }

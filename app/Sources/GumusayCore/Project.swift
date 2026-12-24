@@ -435,11 +435,13 @@ public struct Project: Codable, Equatable, Sendable {
 
     /// Moves all audio by so many beats; the first beat of its bars becomes
     /// another one.
-    public mutating func moveAudio(beats: Int) { moveAudio(by: Double(beats) * tempo.beat) }
+    public mutating func moveAudio(beats: Int) {
+        if !shiftBars(by: beats) { moveAudio(by: Double(beats) * tempo.beat) }
+    }
 
     /// At the beginning it goes on to the next bar, and with a whole empty bar
     /// back to the one before.
-    private mutating func moveAudio(by seconds: Double) {
+    mutating func moveAudio(by seconds: Double) {
         let audio = tracks.indices.filter { tracks[$0].instrument == nil }
         guard let first = audio.flatMap({ tracks[$0].clips.map(\.start) }).min() else { return }
         var seconds = seconds

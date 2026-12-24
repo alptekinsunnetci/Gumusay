@@ -21,7 +21,7 @@ hdiutil detach "$WORK/mount" >/dev/null
 
 APP="$WORK/Gumusay.app/Contents/MacOS/Gumusay"
 DATA="$HOME/Library/Application Support/Gumusay"
-python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --project
+python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --project
 
 # What the last picture left for recovery; a killed app counts as crashed.
 forget() { rm -rf "$DATA/Recovery"; }
@@ -100,7 +100,11 @@ picture tempo-heard-tr tr 8 "--open=$WORK/song/Song.wav"
 forget
 picture tempo-ask-en en 8 "--open=$WORK/song/Song.wav" --listen
 forget
-picture chords-en en 9 "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Song.wav" --chords
+picture chords-en en 9 "--open=$WORK/song/Song.wav" --chords
+forget
+picture follow-ask-en en 9 "--open=$WORK/song/Live.wav" --listen
+forget
+picture followed-en en 9 "--open=$WORK/song/Live.wav" --follow
 forget
 picture stretch-ask-en en 6 "--open=$WORK/song/Song.wav" --stretch
 forget

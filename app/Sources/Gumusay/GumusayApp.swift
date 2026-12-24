@@ -238,6 +238,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 if let model { StemSplitter.shared.split(song, with: model, download: false) } else { StemSplitter.shared.asking = song }
             }
             if arguments.contains("--listen"), let clip = session.clipToHear { session.listen(to: clip) }
+            if arguments.contains("--follow"), let id = session.clipToHear, let clip = session.project.clip(id) {
+                Task {
+                    guard let song = await session.hear(clip), let tempo = song.tempo else { return }
+                    session.use(.init(name: "", clip: id, song: song), bpm: tempo.bpm, key: song.key, aligning: true, following: tempo.bars(at: tempo.bpm), withChords: true)
+                }
+            }
             if arguments.contains("--chords") { session.findChords() }
             if arguments.contains("--notes"), let track = session.project.tracks.first, let request = session.noteRequest(for: track) {
                 if StemSplitter.shared.store.hasNoteModel {

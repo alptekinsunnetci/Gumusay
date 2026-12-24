@@ -29,6 +29,23 @@ final class BandTests: XCTestCase {
         XCTAssertEqual(ChordProgression.all.first?.line(in: Key(note: 7, minor: false)).text(in: Key(note: 7, minor: false)), "G | D | Em | C")
     }
 
+    func testFadersFollowTheInstruments() throws {
+        XCTAssertEqual(BandRole.pad.volume(for: TrackSound(loudness: -25)), -6)
+        XCTAssertEqual(BandRole.bass.volume(for: TrackSound(loudness: -12.3)), -12.5)
+        XCTAssertEqual(BandRole.arpeggio.volume(for: TrackSound(loudness: -50)), 6)
+        XCTAssertEqual(BandRole.drums.volume(for: TrackSound(loudness: LoudnessMeter.silence)), BandRole.drums.volume)
+        var project = Project()
+        project.tracks = [Project.Track(name: "Song")]
+        let line = try XCTUnwrap(ChordLine("Am F C G"))
+        let band = project.addBand(.init(style: try style("pop"), line: line, start: 20), instrument: effect)
+        let bass = try XCTUnwrap(band[.bass]), taste = project.tasting(bass.id, seconds: 3)
+        XCTAssertEqual(taste.clips.count, 1)
+        XCTAssertEqual(taste.clips.first?.start, 0)
+        XCTAssertEqual(taste.length, 3)
+        XCTAssertEqual(taste.tracks.first { $0.id == bass.id }?.volume, 0)
+        XCTAssertEqual(taste.tracks.map(\.id), project.tracks.map(\.id))
+    }
+
     func testStylesFitTheirBars() {
         // All of them are there: none had a rhythm that is not known.
         XCTAssertEqual(BandStyle.all.count, 24)

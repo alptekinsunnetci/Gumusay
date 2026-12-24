@@ -77,6 +77,8 @@ final class Session: ObservableObject {
     @Published var askingBand: BandQuestion?
     /// Those that were tried while the question is open.
     var players: [BandRole: Project.Track] = [:]
+    /// The tracks of them whose faders are set, and how instruments sounded.
+    var leveled: Set<UUID> = [], bandSounds: [String: TrackSound] = [:]
     /// While a name is typed, the keys belong to it.
     var isNaming: Bool { renaming != nil || renamingSection != nil || askingChord != nil || isWritingLyrics }
     /// The tracks that will be recorded.

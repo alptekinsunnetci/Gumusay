@@ -86,6 +86,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingHarmony) { HarmonyDialog(question: $0) }
         .sheet(item: $session.askingNoise) { NoiseDialog(question: $0) }
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
+        .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(

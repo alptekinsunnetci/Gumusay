@@ -121,6 +121,7 @@ final class Session: ObservableObject {
     @Published var askingHarmony: HarmonyQuestion?
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
+    @Published var askingTone: ToneQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
@@ -2076,6 +2077,61 @@ extension Session {
                 errorMessage = L("“%@” sese çevrilemedi.", track.name)
             }
         }
+    }
+
+    struct ToneQuestion: Identifiable {
+        let id = UUID()
+        /// Of the other song.
+        let name: String
+        var match: ToneMatch
+    }
+
+    /// Asks for a song whose tone the project is to have.
+    func chooseTone() {
+        guard tuning == nil, !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.audio]
+        panel.message = L("Tınısını beğendiğiniz bir şarkı seçin")
+        if panel.runModal() == .OK, let file = panel.url { askTone(like: file) }
+    }
+
+    /// Listens to the project as it sounds now and to the other song.
+    func askTone(like other: URL, asking: Bool = true) {
+        guard tuning == nil, !isRecording, exportProgress == nil, balanceProgress == nil, !project.heardTracks.isEmpty else { return NSSound.beep() }
+        let name = other.deletingPathExtension().lastPathComponent
+        let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task {
+            defer {
+                tuning = nil
+                try? FileManager.default.removeItem(at: mix)
+            }
+            let report = tuningReport
+            do {
+                guard let wanted = try await Task.detached(operation: { try ToneCurve.of(other) { report($0 / 2) } }).value else {
+                    errorMessage = L("“%@” içinde ses duyulmadı.", name)
+                    return
+                }
+                try await finishStretching()
+                try engine.exportWAV(to: mix)
+                guard let match = try await Task.detached(operation: { () -> ToneMatch? in
+                    try ToneCurve.of(mix) { report(0.5 + $0 / 2) }.map { ToneMatch(own: $0, wanted: wanted) }
+                }).value else {
+                    errorMessage = L("Şarkı henüz boş.")
+                    return
+                }
+                if asking { askingTone = ToneQuestion(name: name, match: match) } else { apply(match) }
+            } catch {
+                errorMessage = L("“%@” okunamadı.", name)
+            }
+        }
+    }
+
+    /// Puts an equalizer behind the other effects of the master.
+    func apply(_ match: ToneMatch) {
+        var effect = Project.Effect(plugin: "Gumusay:eq", name: Plugin.name(ofBuiltIn: "Gumusay:eq") ?? "Equalizer")
+        effect.state = match.settings.text
+        change { $0.update(track: Project.masterID) { $0.effects.append(effect) } }
     }
 
     private var tuningReport: @Sendable (Double) -> Void {

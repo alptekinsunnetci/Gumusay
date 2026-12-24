@@ -95,6 +95,8 @@ private struct ProjectCommands: Commands {
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
             Button(L("Kanalları dengele…")) { Task { await session.balanceTracks() } }.keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
+            Button(L("Tınıyı bir şarkıya yaklaştır…")) { session.chooseTone() }
+                .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Efektleriyle sese çevir")) { if let track = session.trackInHand { session.bounce(track) } }.keyboardShortcut("b", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.tuning != nil || session.isRecording)
             Divider()
@@ -260,6 +262,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.askSilence(for: song.id, asking: option != "--silence=now")
             }
             if arguments.contains("--reverse"), let song = session.project.clips.first(where: { !$0.hasNotes }) { session.reverse(song.id) }
+            if let file = CommandLineTool.value(of: "--tone", arguments) { session.askTone(like: URL(filePath: file)) }
+            if let file = CommandLineTool.value(of: "--tone-now", arguments) { session.askTone(like: URL(filePath: file), asking: false) }
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }

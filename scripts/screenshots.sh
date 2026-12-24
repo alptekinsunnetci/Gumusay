@@ -146,6 +146,11 @@ forget
 picture noise-tr tr "$WORK/exported/Quiet.wav" "--open=$WORK/song/Noisy.wav" --noise=now "--export=$WORK/exported/Quiet.wav"
 python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Quiet.wav"
 forget
+picture tone-ask-en en 9 "--open=$WORK/song/Song.wav" "--tone=$WORK/song/Voice.wav"
+forget
+picture tone-tr tr "$WORK/exported/Tone.wav" "--open=$WORK/song/Song.wav" "--tone-now=$WORK/song/Voice.wav" "--export=$WORK/exported/Tone.wav"
+python3 "$(dirname "$0")/check-tone.py" "$WORK/song/Song.wav" "$WORK/exported/Tone.wav" "$WORK/song/Voice.wav"
+forget
 picture silence-ask-en en 8 "--open=$WORK/song/Noisy.wav" --silence
 forget
 picture silence-tr tr "$WORK/exported/Cut.wav" "--open=$WORK/song/Noisy.wav" --silence=now "--export=$WORK/exported/Cut.wav"

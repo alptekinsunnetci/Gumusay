@@ -30,8 +30,9 @@ public struct AutomationPass: Sendable {
     public mutating func add(_ value: Double, at time: Double) {
         guard time >= end else { return }
         let last = points.last ?? first
-        // It was held until now, and did not glide here.
-        if time - last.time > 2 * Self.step { points.append(Automation.Point(time: time - Self.step, value: last.value)) }
+        // It was held until now, and did not glide here. On a busy Mac a glide
+        // is seen less often.
+        if time - last.time > 4 * Self.step { points.append(Automation.Point(time: time - Self.step, value: last.value)) }
         points.append(Automation.Point(time: time, value: value))
     }
 

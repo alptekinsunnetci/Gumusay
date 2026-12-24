@@ -275,6 +275,21 @@ It is asked without its thinking aloud, which would take many times as long, and
 
 `AssistantExamTests` asks it 168 requests about six projects. 125 of them were there while the text for the model was written; 114 of these are right. Of the other 43, 40 are right: 17 of 18 in English and 23 of 25 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
 
+### Lyrics
+
+The service hears a voice with [Whisper large-v3-turbo](https://github.com/openai/whisper), whose MLX version was carried over to Swift (`Whisper.swift`, `WhisperWords.swift`). It works through the recording in windows of 30 seconds. What it writes is compared with how loudly the model listened to each moment while it wrote a word, which gives the time of the word. If a window comes out as the same words again and again, it is heard once more with some chance in the choice. The window in the app separates the voice from the music first unless that is turned off.
+
+This was measured with 17 songs in English, German, French and Spanish from [JamendoLyrics](https://github.com/f90/jamendolyrics), whose words and times people wrote down. The files are not part of the repository or the app. A word error rate of 0.30 means that 30 words of 100 are wrong, missing or too many.
+
+| | Word error rate | Words within 0.3 s | Median distance |
+| --- | --- | --- | --- |
+| The whole song | 0.33 | 86 % | 0.07 s |
+| The separated voice | 0.30 | 87 % | 0.07 s |
+
+Songs differ a lot: eight of the 17 have a rate of at most 0.23, German with clear singing 0.13 to 0.15, fast rap and a loud band about 0.5. The separation helps little on average, but it saved two songs that were nearly lost: in one the language was heard wrongly, in the other the first words were repeated for minutes. There was no Turkish song among them, so for Turkish nothing is known.
+
+The model learned from films and videos. Where nobody sings it thanks for watching, or says who made the subtitles; `HeardLyrics.corrected` leaves such lines out, a "Thank you" only if it is 3 seconds away from other lines on one side. It also moves all words by 0.1 seconds, because they began too early by that much. Both were decided with the same 17 songs, so the numbers for other songs can be a little worse.
+
 ## Exporting
 
 The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.

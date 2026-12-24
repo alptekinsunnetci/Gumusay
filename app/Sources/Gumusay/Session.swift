@@ -1391,6 +1391,9 @@ final class Session: ObservableObject {
         showEffect(effect.id)
     }
 
+    /// Plug-ins are set in their own windows; the engine knows how.
+    func keepEffectStates() { project = engine.withEffectStates(project) }
+
     /// Lets the engine load a project before it takes the place of the open
     /// one. If that does not work, the open one is back; returns what is missing.
     func tryOut(_ new: Project) -> [String] {

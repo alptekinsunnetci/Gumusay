@@ -184,6 +184,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.clips.isEmpty || session.listening != nil || session.isRecording)
             Button(L("Çalma çizgisine akor yaz…")) { session.askChord() }.keyboardShortcut("k", modifiers: [.command, .option])
                 .disabled(session.project.tracks.isEmpty || session.isRecording)
+            Button(L("Eşlik eden orkestra…")) { session.askBand() }.keyboardShortcut("b", modifiers: [.command, .option, .shift])
+                .disabled(session.askingBand != nil || session.isRecording)
             Divider()
             Group {
                 // The one at the playhead.
@@ -302,6 +304,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.setIntonation(Intonation(makam, tonic: makam.written))
                 session.showsMakam = arguments.contains("--shows-makam")
             }
+            if let style = CommandLineTool.value(of: "--band", arguments) { session.askBand(style: style) }
+            if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
             if arguments.contains("--transpose") { session.showsTranspose = true }
             if arguments.contains("--lyrics") { StemSplitter.shared.askingLyrics = session.lyricsQuestion }
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),

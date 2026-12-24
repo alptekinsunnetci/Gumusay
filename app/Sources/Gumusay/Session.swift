@@ -63,6 +63,9 @@ final class Session: ObservableObject {
     @Published var renamingSection: UUID?
     /// The chord whose name is asked for.
     @Published var askingChord: ChordQuestion?
+    @Published var askingBand: BandQuestion?
+    /// Those that were tried while the question is open.
+    var players: [BandRole: Project.Track] = [:]
     /// While a name is typed, the keys belong to it.
     var isNaming: Bool { renaming != nil || renamingSection != nil || askingChord != nil || isWritingLyrics }
     /// The tracks that will be recorded.
@@ -280,6 +283,11 @@ final class Session: ObservableObject {
     func endGesture() {
         finishWriting()
         history.endGesture()
+    }
+
+    /// Takes back what is not finished yet as if it had never been.
+    func cancel(gesture: String) {
+        if let old = history.cancel(gesture: gesture) { show(old) }
     }
 
     var canUndo: Bool { history.canUndo && !isRecording }

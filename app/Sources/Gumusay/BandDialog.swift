@@ -1,0 +1,235 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import GumusayCore
+import SwiftUI
+
+/// Chooses chords and the band that plays them. The song has the band already
+/// while the window is open, so that it can be heard; giving up takes it away.
+struct BandDialog: View {
+    let question: Session.BandQuestion
+    @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
+    @State private var usesOwn: Bool
+    @State private var key: Key
+    @State private var progression: String?
+    @State private var text: String
+    @State private var repeats = 2
+    @State private var style: String
+    @State private var silent: Set<BandRole> = []
+
+    init(question: Session.BandQuestion) {
+        self.question = question
+        let key = question.base.key ?? Key(note: 0, minor: false), styles = question.styles
+        let first = ChordProgression.all.first { $0.minor == key.minor }
+        _usesOwn = State(initialValue: question.base.chordSpans.isEmpty)
+        _key = State(initialValue: key)
+        _progression = State(initialValue: first?.id)
+        _text = State(initialValue: first?.line(in: key).text(in: key) ?? "")
+        _style = State(initialValue: question.style ?? styles.first?.id ?? "")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Eşlik eden orkestra")).font(.headline)
+            if question.styles.isEmpty {
+                Text(L("Bu ölçü (%@) için bir tarz yok.", signature)).foregroundStyle(.secondary)
+            } else {
+                chords
+                Divider()
+                band
+                Text(L("Her çalan, notalarını sonradan değiştirebileceğiniz bir kanal olur. Kanallar şarkıya şimdiden eklendi: çalarken seçimlerinizi değiştirip dinleyebilirsiniz."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                ListenButton(playback: session.playback) { session.playBand(from: question) }
+                    .disabled(wish == nil)
+                Spacer()
+                Button(L("İptal")) { close(keeping: false) }.keyboardShortcut(.cancelAction)
+                Button(L("Ekle")) { close(keeping: true) }.keyboardShortcut(.defaultAction).disabled(wish == nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 560)
+        .onAppear { session.tryBand(wish, for: question) }
+        .onChange(of: wish) { _, wish in session.tryBand(wish, for: question) }
+        .interactiveDismissDisabled()
+    }
+
+    private var signature: String {
+        let tempo = session.project.tempo(at: question.start)
+        return "\(tempo.beats)/\(tempo.unit)"
+    }
+
+    // MARK: Chords
+
+    private var hasChords: Bool { !question.base.chordSpans.isEmpty }
+
+    @ViewBuilder private var chords: some View {
+        if hasChords {
+            Picker(L("Akorlar"), selection: $usesOwn) {
+                Text(L("Şarkının akorları")).tag(false)
+                Text(L("Yeni akorlar")).tag(true)
+            }
+            .pickerStyle(.segmented).fixedSize()
+        }
+        if usesOwn {
+            HStack(spacing: 12) {
+                Picker(L("Ton"), selection: Binding(get: { key }, set: { change(to: $0) })) {
+                    ForEach(Key.all.filter { !$0.minor }, id: \.self) { Text($0.name).tag($0) }
+                    Divider()
+                    ForEach(Key.all.filter(\.minor), id: \.self) { Text($0.name).tag($0) }
+                }
+                .fixedSize()
+                Picker(L("Yürüyüş"), selection: Binding(get: { progression }, set: { choose($0) })) {
+                    if progression == nil { Text(L("Kendi akorlarım")).tag(String?.none) }
+                    ForEach(ChordProgression.all.filter { $0.minor == key.minor }) { Text($0.title ?? $0.steps).tag(String?.some($0.id)) }
+                }
+            }
+            TextField(L("Akorlar"), text: Binding(get: { text }, set: { new in
+                guard new != text else { return }
+                (text, progression) = (new, nil)
+            }), axis: .vertical)
+                .lineLimit(1...3).textFieldStyle(.roundedBorder).labelsHidden()
+            HStack {
+                note.font(.callout)
+                Spacer()
+                Stepper(value: $repeats, in: 1...16) { Text(L("%d kez", repeats)).monospacedDigit() }.fixedSize()
+            }
+        }
+    }
+
+    @ViewBuilder private var note: some View {
+        if let line = ChordLine(text) {
+            let bar = session.project.tempoMap.rulerText(question.start)
+            Text(L("%d ölçü, %@. ölçüden başlar", line.bars.count * repeats, bar)).foregroundStyle(.secondary)
+        } else if let word = ChordLine.unknown(in: text) {
+            Text(L("“%@” bilinen bir akor değil.", word)).foregroundStyle(.orange)
+        } else {
+            Text(L("Her ölçüye bir akor yazın: Am F C G. Bir ölçüde ikisi için: Am | F G | C")).foregroundStyle(.secondary)
+        }
+    }
+
+    private func change(to new: Key) {
+        let old = key
+        key = new
+        if let id = progression, let same = ChordProgression.all.first(where: { $0.id == id }), same.minor == new.minor {
+            choose(id)
+        } else if progression != nil {
+            choose(ChordProgression.all.first { $0.minor == new.minor }?.id)
+        } else if let line = ChordLine(text), old.minor == new.minor {
+            text = line.transposed(by: new.note - old.note).text(in: new)
+        }
+    }
+
+    private func choose(_ id: String?) {
+        guard let found = ChordProgression.all.first(where: { $0.id == id }) else { return }
+        (progression, text) = (id, found.line(in: key).text(in: key))
+    }
+
+    // MARK: Band
+
+    private var chosen: BandStyle? { question.styles.first { $0.id == style } }
+
+    private var band: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker(L("Tarz"), selection: $style) {
+                ForEach(question.styles) { style in
+                    let signature = style.rhythm.signature
+                    Text(signature == "4/4" || style.name.contains(signature) ? style.name : "\(style.name) · \(signature)").tag(style.id)
+                }
+            }
+            .fixedSize()
+            if let chosen {
+                Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
+                    ForEach(chosen.roles) { role in
+                        GridRow {
+                            Toggle(role.name, isOn: Binding(get: { !silent.contains(role) }, set: { on in
+                                if on { silent.remove(role) } else { silent.insert(role) }
+                            }))
+                            Text(session.instrument(for: role, chosen.plugins(for: role)).name).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// nil if there is nothing to play.
+    private var wish: Project.BandWish? {
+        guard let chosen else { return nil }
+        let line = usesOwn ? ChordLine(text) : nil, roles = Set(chosen.roles).subtracting(silent)
+        guard !roles.isEmpty, line != nil || !usesOwn else { return nil }
+        return Project.BandWish(style: chosen, roles: roles, line: line, repeats: repeats, start: question.start, key: usesOwn ? key : nil)
+    }
+
+    private func close(keeping: Bool) {
+        session.finishBand(question, keeping: keeping)
+        dismiss()
+    }
+}
+
+private struct ListenButton: View {
+    @ObservedObject var playback: Session.Playback
+    let play: () -> Void
+
+    var body: some View {
+        Button { play() } label: { Label(playback.isPlaying ? L("Durdur") : L("Dinle"), systemImage: playback.isPlaying ? "stop.fill" : "play.fill") }
+    }
+}
+
+extension Session {
+    struct BandQuestion: Identifiable {
+        let id = UUID()
+        /// The project without the band.
+        let base: Project
+        let start: Double
+        let styles: [BandStyle]
+        var style: String?
+    }
+
+    func askBand(style: String? = nil) {
+        guard !isRecording else { return NSSound.beep() }
+        // Where the playhead is, and at the beginning of an empty song.
+        let start = project.clips.isEmpty ? 0 : project.tempoMap.barStart(at: playback.position)
+        players = [:]
+        askingBand = BandQuestion(base: project, start: start, styles: project.bandStyles(at: start), style: style)
+    }
+
+    /// The song with this band instead of the last one that was tried.
+    func tryBand(_ wish: Project.BandWish?, for question: BandQuestion) {
+        var new = question.base, band: [BandRole: Project.Track] = [:]
+        if let wish { band = new.addBand(wish, keeping: players, instrument: instrument) }
+        // One that is silent for now keeps its track for when it plays again.
+        players.merge(band) { $1 }
+        new.loop = project.loop
+        change(gesture: "band") { $0 = new }
+    }
+
+    func finishBand(_ question: BandQuestion, keeping: Bool) {
+        if !keeping {
+            if engine.isPlaying { stop() }
+            cancel(gesture: "band")
+        }
+        endGesture()
+        players = [:]
+    }
+
+    /// For pictures and checks: the first chords of a key in a style.
+    func addBandExample(style id: String) {
+        guard let style = project.bandStyles(at: 0).first(where: { $0.id == id }) else { return }
+        let key = project.key ?? Key(note: 9, minor: true), line = ChordProgression.all.first { $0.minor == key.minor }?.line(in: key)
+        change { $0.addBand(.init(style: style, line: line, key: key), instrument: instrument) }
+    }
+
+    func playBand(from question: BandQuestion) {
+        if !engine.isPlaying { seek(project.tempoMap.start(ofBar: question.base.tempoMap.bar(at: question.start))) }
+        togglePlay()
+    }
+
+    /// The first of these that there is; the last ones are our own.
+    func instrument(for role: BandRole, _ wanted: [String]) -> Project.Effect {
+        let plugin = wanted.lazy.compactMap { id in self.instruments.first { $0.identifier == id } }.first
+        return Project.Effect(plugin: plugin?.identifier ?? wanted.last ?? "", name: plugin?.name ?? role.name)
+    }
+}

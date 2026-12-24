@@ -110,6 +110,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
         .sheet(item: $desk.question) { KnobsDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
+        .sheet(item: $session.askingBand) { BandDialog(question: $0) }
         .sheet(isPresented: $session.showsMakam) { MakamDialog() }
         .sheet(isPresented: $session.showsTranspose) { TransposeDialog(session: session) }
         .sheet(isPresented: $session.showsVersions) { if let package = session.package { VersionsDialog(package: package) } }
@@ -145,6 +146,7 @@ struct ArrangeView: View {
                             Button(L("Ses kanalı")) { session.addTrack() }
                             Menu(L("Enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
                             Menu(L("Davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.disabled(session.isRecording)
+                            Button(L("Eşlik eden orkestra…")) { session.askBand() }.disabled(session.isRecording)
                             Divider()
                             Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.disabled(splitter.work != nil || session.isRecording)
                             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }
@@ -213,6 +215,7 @@ private struct EmptyProjectView: View {
                 Button(L("Kayda başla")) { session.toggleRecording() }
                 Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
                 Menu(L("Davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.fixedSize()
+                Button(L("Eşlik eden orkestra…")) { session.askBand() }
                 Button(L("Yapay zekâ şarkı yazsın…")) { StemSplitter.shared.askingSong = true }
             }
             .controlSize(.large)

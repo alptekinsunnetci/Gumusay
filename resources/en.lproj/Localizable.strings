@@ -35,8 +35,8 @@
 "Sürüm" = "Version";
 
 /* Project window */
-"Ses dosyalarını buraya bırakın" = "Drop audio files here";
-"Ses dosyası ekle…" = "Add Audio Files…";
+"Ses veya MIDI dosyalarını buraya bırakın" = "Drop audio or MIDI files here";
+"Ses veya MIDI ekle…" = "Add Audio or MIDI…";
 "Dışa aktar…" = "Export…";
 "Miks" = "Mix";
 "Çalma" = "Playback";
@@ -235,3 +235,13 @@
 "Solo synth" = "Lead";
 "Yaylılar" = "Strings";
 "Sıcak zemin (pad)" = "Warm Pad";
+"MIDI olarak dışa aktar…" = "Export as MIDI…";
+"Bilgisayarın klavyesiyle çal" = "Play with the Computer's Keyboard";
+"MIDI klavyeleri" = "MIDI keyboards";
+"Bağlı değil" = "None connected";
+"Oktav %ld" = "Octave %ld";
+"Bir oktav aşağı (Z)" = "Octave down (Z)";
+"Bir oktav yukarı (X)" = "Octave up (X)";
+"A'dan başlayan sıra beyaz, üstündeki sıra siyah tuşlar" = "The row from A has the white keys, the one above it the black keys";
+"Çalınan: %@" = "Playing: %@";
+"Çalmak için bir enstrüman kanalını R ile seçin" = "Choose an instrument track with R to play it";

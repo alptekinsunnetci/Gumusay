@@ -49,6 +49,10 @@ A clip has either a file or notes, and a note has a time from the beginning of i
 
 `NoteEditing` moves, lengthens and quantizes notes, and `PianoRollLayout` knows where each one is drawn and which one is under the mouse. Both are in `GumusayCore` and have tests, so the view only draws and passes on the mouse.
 
+Tracktion Engine has a virtual device that gets the notes of all MIDI keyboards, and the keys of the Mac go into the same one. An armed instrument track listens to it. A take of notes comes back from `gm_takes_finish` like one of audio, but with notes in place of a file. Until the recording ends it exists only in the engine, so after a crash it is gone, unlike audio.
+
+`MidiFile` reads and writes Standard MIDI Files. It takes damaged files as far as they go. A track of a file gets the General MIDI sound it asks for.
+
 ### Recording
 
 Tracktion Engine offers every input channel and every pair as a device of its own, writes the files, and makes up for the latency. When a recording ends, `gm_takes_finish` takes the new clips out of the engine again and hands over their files, starts and lengths; the project adds them like any other change, so undo works. The files are written to `Recordings` in `~/Library/Application Support/Gumusay` and copied into the package when the project is saved.

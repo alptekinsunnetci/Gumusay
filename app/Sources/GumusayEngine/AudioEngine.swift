@@ -291,7 +291,19 @@ public final class AudioEngine {
         gm_track_input(engine, track.uuidString, Int32(input?.channel ?? 0), Int32(input?.channels ?? 0), monitor)
     }
 
-    /// Records on all tracks with an input, into new files in the folder.
+    /// Whether a track plays and records what comes from the keyboards.
+    public func setKeys(_ on: Bool, of track: UUID) { gm_track_keys(engine, track.uuidString, on) }
+
+    /// A key of the computer; a velocity of 0 lets it go.
+    public func playKey(_ pitch: Int, velocity: Int) { gm_keys_play(engine, Int32(pitch), Int32(velocity)) }
+
+    /// The MIDI keyboards that are connected. Looks for new ones, unless
+    /// something is playing.
+    public func findKeyboards() -> [String] {
+        (0..<gm_keyboards_find(engine)).map { String(cString: gm_keyboard_name(engine, $0)) }
+    }
+
+    /// Records on all tracks with an input or with keys, into new files in the folder.
     public func record(into folder: URL) throws -> [Take] {
         if !gm_record(engine, folder.path) { throw lastError }
         return runningTakes
@@ -302,9 +314,27 @@ public final class AudioEngine {
 
     public var isRecording: Bool { gm_is_recording(engine) }
 
-    /// After the recording: its takes and how long they are.
-    public func finishTakes() -> [(take: Take, length: Double)] {
-        (0..<gm_takes_finish(engine)).compactMap { index in take(index).map { ($0, gm_take_length(engine, index)) } }
+    /// A take that is finished. One of a track with an instrument has no
+    /// file, but notes, whose times are quarter notes from its beginning.
+    public struct Recording {
+        public let take: Take
+        public let length: Double
+        public let notes: [Note]?
+
+        public init(take: Take, length: Double, notes: [Note]? = nil) { (self.take, self.length, self.notes) = (take, length, notes) }
+    }
+
+    /// After the recording: its takes.
+    public func finishTakes() -> [Recording] {
+        let quarter = project.tempo.quarter
+        return (0..<gm_takes_finish(engine)).compactMap { index in
+            guard let take = take(index) else { return nil }
+            let notes = (0..<gm_take_notes(engine, index)).map {
+                let note = gm_take_note(engine, index, $0)
+                return Note(start: note.start / quarter, length: max(note.length / quarter, Note.shortest), pitch: Int(note.pitch), velocity: Int(note.velocity))
+            }
+            return Recording(take: take, length: gm_take_length(engine, index), notes: take.path.isEmpty ? notes : nil)
+        }
     }
 
     private func take(_ index: Int32) -> Take? {

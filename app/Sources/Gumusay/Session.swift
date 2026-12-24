@@ -85,6 +85,18 @@ final class Session: ObservableObject {
     /// The effects of this Mac, and how many files are still to be looked into.
     @Published private(set) var plugins: [Plugin] = []
     @Published private(set) var pluginsLeft = 0
+    /// The MIDI keyboards that are connected.
+    @Published private(set) var keyboards: [String] = []
+    /// The keys of the computer play notes.
+    @Published var isTyping = false {
+        didSet {
+            guard isTyping != oldValue else { return }
+            typing.isOn = isTyping
+            if isTyping, armedInstruments.isEmpty, let track = trackToPlay { armOnly(track) }
+        }
+    }
+    @Published var typingOctave = 3 { didSet { typing.octave = typingOctave } }
+    private lazy var typing = TypingMonitor(session: self)
     let playback = Playback()
     let engine: AudioEngine
 
@@ -100,6 +112,7 @@ final class Session: ObservableObject {
     private var recordedTracks: Set<UUID> = []
     private var recoveryTask: Task<Void, Never>?
     private var timer: Timer?
+    private var searches = 0
 
     private init() {
         let folder = URL.applicationSupportDirectory.appending(path: "Gumusay")
@@ -157,10 +170,14 @@ final class Session: ObservableObject {
             stop()
         }
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
+        searches += 1
+        if searches % 90 == 0, !playing { findKeyboards() } // every 3 seconds
         var levels: [UUID: Double] = [:]
         for track in project.strips {
             var level = engine.level(of: track.id)
-            if armed.contains(track.id) {
+            if isRecording, track.instrument != nil {
+                playback.takes[track.id]?.add(level, at: position)
+            } else if armed.contains(track.id) {
                 let input = usedInput(of: track)
                 let heard = inputs.dropFirst(input.channel).prefix(input.channels).max() ?? -100
                 if isRecording { playback.takes[track.id]?.add(heard, at: position) }
@@ -239,9 +256,16 @@ final class Session: ObservableObject {
         var failed: [String] = []
         change { project in
             for file in files {
-                if let length = engine.length(of: file) {
+                let name = file.deletingPathExtension().lastPathComponent
+                if ["mid", "midi"].contains(file.pathExtension.lowercased()) {
+                    if let midi = try? MidiFile(data: Data(contentsOf: file)), !midi.parts.isEmpty {
+                        project.add(midi, name: name, instrument: instrument)
+                    } else {
+                        failed.append(file.lastPathComponent)
+                    }
+                } else if let length = engine.length(of: file) {
                     let audio = project.addFile(file.path, length: length)
-                    project.addTrack(name: file.deletingPathExtension().lastPathComponent, file: audio)
+                    project.addTrack(name: name, file: audio)
                 } else {
                     failed.append(file.lastPathComponent)
                 }
@@ -249,6 +273,26 @@ final class Session: ObservableObject {
         }
         if !failed.isEmpty {
             errorMessage = L("Şu dosyalar açılamadı: %@", failed.joined(separator: ", "))
+        }
+    }
+
+    /// What plays a part of a MIDI file: the sound of macOS that it asks for.
+    private func instrument(for part: MidiFile.Part) -> Project.Effect {
+        let wanted = part.isDrums ? ["GM:drums", "Gumusay:drums"] : ["GM:\(part.program ?? 0)", "Gumusay:electric-piano"]
+        let plugin = wanted.lazy.compactMap { id in self.plugins.first { $0.identifier == id } }.first
+        return Project.Effect(plugin: plugin?.identifier ?? wanted[1], name: plugin?.name ?? "")
+    }
+
+    func exportMidi() {
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [.midi]
+        panel.nameFieldStringValue = package?.name ?? L("Miks")
+        guard panel.runModal() == .OK, let file = panel.url else { return }
+        do {
+            try project.midiFile.data.write(to: file, options: .atomic)
+            NSWorkspace.shared.activateFileViewerSelecting([file])
+        } catch {
+            errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
         }
     }
 
@@ -395,7 +439,9 @@ final class Session: ObservableObject {
         let instrument = Project.Effect(plugin: plugin.identifier, name: plugin.name)
         let names = Set(project.tracks.map(\.name))
         let name = (1...).lazy.map { $0 == 1 ? plugin.name : "\(plugin.name) \($0)" }.first { !names.contains($0) }!
-        change { $0.addTrack(name: name, instrument: instrument) }
+        var track: UUID?
+        change { track = $0.addTrack(name: name, instrument: instrument) }
+        if let track { armOnly(track) } // to play it right away
         if !plugin.isBuiltIn { engine.showEffect(instrument.id) }
     }
 
@@ -572,7 +618,10 @@ final class Session: ObservableObject {
             monitored.remove(id)
             applyInput(of: id)
             // The sign of macOS for an open microphone goes away with it.
-            if armed.isEmpty, !engine.isPlaying { closeInput() }
+            if inputChannels > 0, !recordsSound, !engine.isPlaying { closeInput() }
+        } else if project.tracks.contains(where: { $0.id == id && $0.instrument != nil }) {
+            findKeyboards()
+            arm(id)
         } else {
             Task { if await openInput() { arm(id) } }
         }
@@ -581,6 +630,37 @@ final class Session: ObservableObject {
     private func arm(_ id: UUID) {
         armed.insert(id)
         applyInput(of: id)
+    }
+
+    private var armedInstruments: [UUID] { project.tracks.filter { $0.instrument != nil && armed.contains($0.id) }.map(\.id) }
+    /// Whether a track is armed that needs the input.
+    private var recordsSound: Bool { project.tracks.contains { $0.instrument == nil && armed.contains($0.id) } }
+
+    /// The keyboards play this track and no other one.
+    private func armOnly(_ id: UUID) {
+        guard !isRecording else { return }
+        for other in armedInstruments where other != id { toggleArmed(other) }
+        if !armed.contains(id) { toggleArmed(id) }
+    }
+
+    /// Which instrument the keys play if none is chosen: the one in the piano
+    /// roll or of the selected clip, or else the first.
+    private var trackToPlay: UUID? {
+        let clips = editedClip.map { [$0] } ?? selection
+        let tracks = project.tracks.filter { $0.instrument != nil }
+        return (tracks.first { $0.clips.contains { clips.contains($0.id) } } ?? tracks.first)?.id
+    }
+
+    func moveTypingOctave(by octaves: Int) {
+        typingOctave = min(max(TypingKeyboard.octaves.lowerBound, typingOctave + octaves), TypingKeyboard.octaves.upperBound)
+    }
+
+    /// The names of the tracks that the keyboards play.
+    var played: [String] { project.tracks.filter { $0.instrument != nil && armed.contains($0.id) }.map(\.name) }
+
+    private func findKeyboards() {
+        let now = engine.findKeyboards()
+        if now != keyboards { keyboards = now }
     }
 
     func toggleMonitored(_ id: UUID) {
@@ -595,6 +675,7 @@ final class Session: ObservableObject {
 
     private func applyInput(of id: UUID) {
         guard let track = project.tracks.first(where: { $0.id == id }) else { return }
+        if track.instrument != nil { return engine.setKeys(armed.contains(id), of: id) }
         engine.setInput(armed.contains(id) ? usedInput(of: track) : nil, of: id, monitor: monitored.contains(id))
     }
 
@@ -616,7 +697,7 @@ final class Session: ObservableObject {
         if direction == .input {
             guard await Microphone.ask() else { return }
         }
-        if use(direction, name), direction == .input, armed.isEmpty { closeInput() }
+        if use(direction, name), direction == .input, !recordsSound { closeInput() }
         objectWillChange.send()
     }
 
@@ -642,7 +723,9 @@ final class Session: ObservableObject {
 
     /// Records on the armed tracks, or on a new one if there are none.
     private func record() async {
-        guard await openInput(), !isRecording else { return }
+        if armed.isEmpty || recordsSound {
+            guard await openInput(), !isRecording else { return }
+        }
         if armed.isEmpty {
             addTrack()
             if let track = project.tracks.last { arm(track.id) }
@@ -653,8 +736,8 @@ final class Session: ObservableObject {
             errorMessage = L("Kayıt başlatılamadı.")
             return
         }
-        recordedTracks = Set(takes.map(\.track))
-        recorded += takes.map { URL(filePath: $0.path) }
+        recordedTracks = Set(takes.filter { !$0.path.isEmpty }.map(\.track))
+        recorded += takes.filter { !$0.path.isEmpty }.map { URL(filePath: $0.path) }
         playback.takes = Dictionary(takes.map { ($0.track, LiveTake(start: $0.start)) }) { first, _ in first }
         isRecording = true
         writeRecovery()
@@ -665,7 +748,7 @@ final class Session: ObservableObject {
         let new = engine.runningTakes.filter { !takes.contains($0) }
         if new.isEmpty { return }
         takes += new
-        recorded += new.map { URL(filePath: $0.path) }
+        recorded += new.filter { !$0.path.isEmpty }.map { URL(filePath: $0.path) }
         writeRecovery()
     }
 
@@ -680,12 +763,17 @@ final class Session: ObservableObject {
         scheduleRecovery()
     }
 
-    private func addTakes(_ finished: [(take: Take, length: Double)]) -> Set<UUID> {
+    private func addTakes(_ finished: [AudioEngine.Recording]) -> Set<UUID> {
         var clips: Set<UUID> = []
         change { project in
-            for (take, length) in finished {
-                let file = project.addFile(take.path, length: length)
-                if let clip = project.addTake(file, on: take.track, start: take.start) { clips.insert(clip) }
+            for recording in finished {
+                let take = recording.take
+                let clip = if let notes = recording.notes {
+                    project.addTake(notes, on: take.track, start: take.start, length: recording.length)
+                } else {
+                    project.addTake(project.addFile(take.path, length: recording.length), on: take.track, start: take.start)
+                }
+                if let clip { clips.insert(clip) }
             }
         }
         return clips
@@ -709,8 +797,9 @@ final class Session: ObservableObject {
         stop()
         seek(0)
         removeRecordings()
-        for id in armed { engine.setInput(nil, of: id, monitor: false) }
+        let wasArmed = armed
         armed = []
+        for id in wasArmed { applyInput(of: id) }
         if inputChannels > 0 { closeInput() }
         history = History()
         selection = []
@@ -819,7 +908,7 @@ final class Session: ObservableObject {
     }
 
     private func writeRecovery() {
-        try? recovery.write(engine.withEffectStates(project), package: package?.url, takes: takes)
+        try? recovery.write(engine.withEffectStates(project), package: package?.url, takes: takes.filter { !$0.path.isEmpty })
     }
 
     /// Offers what was open when the app ended unexpectedly, with what was
@@ -845,7 +934,7 @@ final class Session: ObservableObject {
         _ = addTakes(takes.compactMap { take in
             let file = URL(filePath: take.path)
             guard (try? WavRepair.repair(file)) == true, let length = engine.length(of: file) else { return nil }
-            return (take, length)
+            return AudioEngine.Recording(take: take, length: length)
         })
         recorded = (try? FileManager.default.contentsOfDirectory(at: recordings, includingPropertiesForKeys: nil)) ?? []
     }

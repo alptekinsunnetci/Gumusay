@@ -48,6 +48,7 @@ struct ArrangeView: View {
                 Divider()
                 MixerView()
             }
+            TypingBar()
             StemProgressBar()
         }
         .background(Theme.background)
@@ -140,9 +141,9 @@ private struct EmptyProjectView: View {
                 Image(nsImage: logo).resizable().scaledToFit().frame(maxWidth: 560)
                     .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 300))
             }
-            Text(L("Ses dosyalarını buraya bırakın")).font(.title2)
+            Text(L("Ses veya MIDI dosyalarını buraya bırakın")).font(.title2)
             HStack {
-                Button(L("Ses dosyası ekle…")) { session.chooseFiles() }
+                Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }
                 Button(L("Kayda başla")) { session.toggleRecording() }
                 Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
             }

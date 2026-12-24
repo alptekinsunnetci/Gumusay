@@ -42,8 +42,9 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.recentProjects.isEmpty)
             Divider()
-            Button(L("Ses dosyası ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
+            Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
             Button(L("Dışa aktar…")) { session.export() }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
+            Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
         }
         CommandGroup(before: .saveItem) {
             Button(L("Kaydet")) { session.save() }.keyboardShortcut("s")
@@ -96,6 +97,8 @@ private struct ProjectCommands: Commands {
                 Button(L("Bir oktav aşağı")) { session.transposeNotes(by: -12) }
             }
             .disabled(session.selectedNotes.isEmpty || session.renaming != nil)
+            Divider()
+            Toggle(L("Bilgisayarın klavyesiyle çal"), isOn: $session.isTyping).keyboardShortcut("k")
         }
         CommandMenu(L("Çalma")) {
             Group {

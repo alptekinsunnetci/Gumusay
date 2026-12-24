@@ -73,6 +73,17 @@ void gm_track_send(GMEngine *, const char *track, const char *bus, float db);
 /// track's effects. Not while recording.
 void gm_track_input(GMEngine *, const char *track, int channel, int channels, bool monitor);
 
+/// A track with an instrument plays and records what comes from all MIDI
+/// keyboards together. Not while recording.
+void gm_track_keys(GMEngine *, const char *track, bool on);
+/// Looks for keyboards that were connected or switched off, unless something
+/// is playing. Returns how many there are.
+int gm_keyboards_find(GMEngine *);
+const char *gm_keyboard_name(GMEngine *, int keyboard);
+/// A key of another keyboard, such as the one of the Mac; a velocity of 0 lets
+/// it go.
+void gm_keys_play(GMEngine *, int pitch, int velocity);
+
 /// Adds a clip, or moves and trims the one with this name; the file of a clip
 /// does not change. It plays `length` seconds of the file from `offset` on.
 bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *audio_file,
@@ -131,6 +142,10 @@ const char *gm_take_track(GMEngine *, int take);
 const char *gm_take_file(GMEngine *, int take);
 double gm_take_start(GMEngine *, int take);
 double gm_take_length(GMEngine *, int take);
+/// A take of a track with an instrument has no file, but notes. There is none
+/// if nothing was played.
+int gm_take_notes(GMEngine *, int take);
+GMNote gm_take_note(GMEngine *, int take, int note);
 
 /// Mixes everything into a 24-bit stereo WAV file.
 bool gm_export_wav(GMEngine *, const char *file);
@@ -175,6 +190,11 @@ const char *gm_effect_state(GMEngine *, const char *effect);
 int gm_parameter_count(GMEngine *, const char *effect);
 const char *gm_parameter_id(GMEngine *, const char *effect, int parameter);
 const char *gm_parameter_name(GMEngine *, const char *effect, int parameter);
+
+/// The value of a setting from 0 to 1, and as a text with its unit.
+float gm_parameter_value(GMEngine *, const char *effect, int parameter);
+const char *gm_parameter_text(GMEngine *, const char *effect, int parameter);
+void gm_parameter_set(GMEngine *, const char *effect, int parameter, float value);
 
 /// Lets a setting follow points in time: straight from one to the next, and
 /// without a change before the first and after the last. No points end it.

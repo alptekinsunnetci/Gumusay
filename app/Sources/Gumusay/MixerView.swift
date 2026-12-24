@@ -101,7 +101,7 @@ struct StripSwitches: View {
     var isBus = false
 
     var body: some View {
-        if !isBus, strip.instrument == nil {
+        if !isBus {
             toggle("R", on: session.armed.contains(strip.id), color: .red, help: L("Kayda hazırla")) { session.toggleArmed(strip.id) }
         }
         toggle("M", on: strip.mute, color: .orange, help: L("Sustur")) { session.toggleMute(strip.id) }

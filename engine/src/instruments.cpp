@@ -389,6 +389,50 @@ private:
     double builtFor = 0;
 };
 
+//==============================================================================
+struct ProgramPlugin final : te::Plugin
+{
+    explicit ProgramPlugin (te::PluginCreationInfo info)
+        : Plugin (info), channel (jlimit (1, 16, (int) state["channel"])), program (jlimit (0, 127, (int) state["program"])) {}
+    ~ProgramPlugin() override { notifyListenersOfDeletion(); }
+
+    static const char* getPluginName() { return "Program"; }
+    static constexpr const char* xmlTypeName = "gumusay-program";
+
+    String getName() const override { return getPluginName(); }
+    String getPluginType() override { return xmlTypeName; }
+    String getSelectableDescription() override { return getPluginName(); }
+    bool takesMidiInput() override { return true; }
+    int getNumOutputChannelsGivenInputs (int) override { return 0; }
+    BusLayout getBusses() const override { return {}; }
+    void initialise (const te::PluginInitialisationInfo&) override { chosen = false; }
+    void deinitialise() override {}
+    void reset() override { chosen = false; }
+
+    void applyToBuffer (const te::PluginRenderContext& context) override
+    {
+        auto* midi = context.bufferForMidiMessages;
+        if (midi == nullptr)
+            return;
+        for (auto& message : *midi)
+            message.setChannel (channel);
+        const bool plays = std::any_of (midi->begin(), midi->end(), [] (auto& message) { return message.isNoteOn(); });
+        if (chosen || ! plays)
+            return;
+        // Before the first note, also if that is at the same time.
+        te::MidiMessageArray all;
+        all.isAllNotesOff = midi->isAllNotesOff;
+        all.addMidiMessage (MidiMessage::programChange (channel, program), 0.0, {});
+        for (auto& message : *midi)
+            all.add (message);
+        midi->swapWith (all);
+        chosen = true;
+    }
+
+    const int channel, program;
+    bool chosen = false;
+};
+
 } // namespace
 
 //==============================================================================
@@ -403,7 +447,16 @@ const std::vector<BuiltInInstrument>& builtInInstruments()
     return list;
 }
 
-void registerInstruments (te::Engine& engine) { engine.getPluginManager().createBuiltInType<DrumPlugin>(); }
+void registerInstruments (te::Engine& engine)
+{
+    engine.getPluginManager().createBuiltInType<DrumPlugin>();
+    engine.getPluginManager().createBuiltInType<ProgramPlugin>();
+}
+
+ValueTree createProgram (int channel, int program)
+{
+    return { te::IDs::PLUGIN, { { te::IDs::type, ProgramPlugin::xmlTypeName }, { "channel", channel }, { "program", program } } };
+}
 
 ValueTree createInstrument (const std::string& id)
 {

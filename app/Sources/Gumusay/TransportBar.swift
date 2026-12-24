@@ -23,6 +23,7 @@ struct TransportBar: View {
             .help(session.isRecording ? L("Kaydı bitir") : L("Kayda başla"))
             toggle("repeat", on: session.project.loop?.on ?? false, color: Theme.loop, help: L("Döngü")) { session.toggleLoop() }
             toggle("metronome", on: session.metronome, color: Theme.loop, help: L("Metronom")) { session.metronome.toggle() }
+            toggle("pianokeys", on: session.isTyping, color: Theme.loop, help: L("Bilgisayarın klavyesiyle çal")) { session.isTyping.toggle() }
             position
             Button { session.showsTempo.toggle() } label: {
                 VStack(spacing: 1) {
@@ -52,7 +53,7 @@ struct TransportBar: View {
                 .frame(width: 140)
                 .help(L("Yakınlaştır"))
             Button { session.chooseFiles() } label: { Image(systemName: "square.and.arrow.down") }
-                .help(L("Ses dosyası ekle…"))
+                .help(L("Ses veya MIDI ekle…"))
             Button { session.export() } label: { Image(systemName: "square.and.arrow.up") }
                 .help(L("Dışa aktar…"))
                 .disabled(session.project.tracks.isEmpty)

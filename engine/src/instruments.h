@@ -22,5 +22,9 @@ const std::vector<BuiltInInstrument>& builtInInstruments();
 /// To be called before the first one is created.
 void registerInstruments (tracktion::Engine&);
 
+/// A plug-in for the place in front of a General MIDI synthesizer: it sends all
+/// notes to one channel and chooses the sound there.
+juce::ValueTree createProgram (int channel, int program);
+
 /// A Tracktion plug-in with the sound of one of them; not valid for others.
 juce::ValueTree createInstrument (const std::string& id);

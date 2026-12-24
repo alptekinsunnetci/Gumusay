@@ -216,6 +216,8 @@ It is asked without its thinking aloud, which would take many times as long, and
 
 The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.
 
+The system converts to the format of the file. For a CD it resamples with its best converter and adds triangular dither, so what is quieter than the last of the 16 bits fades into noise instead of breaking up; `SoundFileTests` finds a tone of 0.4 of that bit again. For a part of the song, the whole song is mixed and only the samples of the part are read, by the mastering too: so echoes from before the part are in it, and it is as loud as the target says by itself. There is no MP3, because macOS has no encoder for it.
+
 For a file of each track, the engine mixes the project once for every track that is heard, with `Project.alone`: the others are muted, and the master lets everything through. `scripts/check-tracks.py` adds the files up and compares them with the song.
 
 A track is turned into audio in the same way, but as loud as it comes to its fader (`Project.soundOnly`), and `Project.bounce` gives the new track the fader, the pan, the sends and their automation. `scripts/check-same.py` compares the song before and after.

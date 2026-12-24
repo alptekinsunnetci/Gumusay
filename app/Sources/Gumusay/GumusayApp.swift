@@ -286,7 +286,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
                 Task {
                     while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
-                    await session.export(to: file, as: SoundFile.Format(rawValue: file.pathExtension) ?? .wav, target: target)
+                    let format = CommandLineTool.value(of: "--format", arguments).flatMap(SoundFile.Format.init(rawValue:)) ?? .init(fileExtension: file.pathExtension)
+                    await session.export(to: file, as: format ?? .wav, target: target, part: arguments.contains("--loop-only") ? session.loopToExport : nil)
                 }
             }
             if let track = session.project.tracks.first, let song = session.stemRequest(for: track),

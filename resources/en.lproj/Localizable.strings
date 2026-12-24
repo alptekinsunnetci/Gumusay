@@ -310,8 +310,13 @@
 "Dışa aktarılıyor…" = "Exporting…";
 "Şarkıyı dışa aktar" = "Export the Song";
 "Biçim" = "Format";
-"WAV, 24 bit" = "WAV, 24 bit";
-"M4A, 256 kbit/sn" = "M4A, 256 kbit/s";
+"CD için WAV" = "WAV for CD";
+"24 bit, projenin örnekleme hızında. Başka programlar ve yayın hizmetleri için." = "24 bit, at the sample rate of the project. For other programs and streaming services.";
+"16 bit, 44,1 kHz." = "16 bit, 44.1 kHz.";
+"24 bit, WAV ile aynı ses, daha küçük dosya." = "24 bit, the same sound as WAV in a smaller file.";
+"AAC, saniyede 256 kbit. Göndermek ve telefonda dinlemek için küçük dosya." = "AAC with 256 kbit/s. A small file to send and to hear on a phone.";
+"Yalnızca döngü" = "Only the loop";
+"Dosya tam döngünün başında başlar ve sonunda biter." = "The file begins and ends exactly where the loop does.";
 "Mastering" = "Mastering";
 "Olduğu gibi" = "As it is";
 "Miksinize dokunulmaz, yalnızca ses yüksekliği ölçülür." = "Your mix is not touched, only its loudness is measured.";
@@ -381,7 +386,7 @@
 "Şarkı projeye uysun" = "Fit the song to the project";
 "Şarkıyı uydur" = "Fit the Song";
 "Dışa aktar" = "Export";
-"Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi şarkının başından başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz." = "Every track that is heard becomes a file, with its effects, its level and what it sends to the buses. All files begin where the song does, so they line up in another program. The effects of the master are left out.";
+"Duyulan her kanal, efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosya olur. Dosyaların hepsi aynı yerden başlar, böylece başka bir programda üst üste oturur. Ana çıkışın efektleri uygulanmaz." = "Every track that is heard becomes a file, with its effects, its level and what it sends to the buses. All files begin at the same place, so they line up in another program. The effects of the master are left out.";
 "Her kanal ayrı dosya" = "Each Track a File";
 "Kanallar" = "Tracks";
 "Kanalların dosyaları için bir klasör seçin" = "Choose a folder for the files of the tracks";

@@ -1573,18 +1573,21 @@ final class Session: ObservableObject {
         if panel.runModal() == .OK { add(panel.urls) }
     }
 
-    /// Asks where to, and writes the song there: as it is, or as loud as the
-    /// target wants it.
-    func export(as format: SoundFile.Format, target: Mastering.Target?) {
+    /// The loop, if the song has something there. It need not be on.
+    var loopToExport: Range<Double>? { project.loop.flatMap { $0.start < project.length ? $0.start..<$0.end : nil } }
+
+    /// Asks where to, and writes the song or a part of it there: as it is, or as
+    /// loud as the target wants it.
+    func export(as format: SoundFile.Format, target: Mastering.Target?, part: Range<Double>? = nil) {
         guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [format == .wav ? .wav : .mpeg4Audio]
-        panel.nameFieldStringValue = "\(package?.name ?? L("Miks")).\(format.rawValue)"
+        panel.allowedContentTypes = [UTType(filenameExtension: format.fileExtension) ?? .audio]
+        panel.nameFieldStringValue = "\(package?.name ?? L("Miks")).\(format.fileExtension)"
         guard panel.runModal() == .OK, let file = panel.url else { return }
-        Task { await export(to: file, as: format, target: target) }
+        Task { await export(to: file, as: format, target: target, part: part) }
     }
 
-    func export(to file: URL, as format: SoundFile.Format, target: Mastering.Target?) async {
+    func export(to file: URL, as format: SoundFile.Format, target: Mastering.Target?, part: Range<Double>? = nil) async {
         exportProgress = 0
         defer { exportProgress = nil }
         let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
@@ -1595,7 +1598,7 @@ final class Session: ObservableObject {
             try await finishStretching()
             try engine.exportWAV(to: mix)
             exported = try await Task.detached {
-                let result = try SoundFile.export(mix, to: file, as: format, target: target) { done in
+                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target) { done in
                     Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
                 }
                 return Exported(file: file, target: target, result: result)
@@ -2299,7 +2302,7 @@ extension Session {
     func apply(_ balance: MixBalance) { change { $0.apply(balance) } }
 
     /// Asks for a folder and writes a file of each track that is heard there.
-    func exportTracks(as format: SoundFile.Format) {
+    func exportTracks(as format: SoundFile.Format, part: Range<Double>? = nil) {
         guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
         let panel = NSOpenPanel()
         (panel.canChooseFiles, panel.canChooseDirectories, panel.canCreateDirectories) = (false, true, true)
@@ -2309,10 +2312,10 @@ extension Session {
         // In a folder of their own, so that nothing is replaced.
         let title = "\(name) – \(L("Kanallar"))"
         let place = (1...).lazy.map { folder.appending(path: $0 == 1 ? title : "\(title) \($0)") }.first { !FileManager.default.fileExists(atPath: $0.path) }!
-        Task { await exportTracks(to: place, as: format) }
+        Task { await exportTracks(to: place, as: format, part: part) }
     }
 
-    func exportTracks(to folder: URL, as format: SoundFile.Format) async {
+    func exportTracks(to folder: URL, as format: SoundFile.Format, part: Range<Double>? = nil) async {
         exportProgress = 0
         defer { exportProgress = nil }
         let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
@@ -2324,8 +2327,8 @@ extension Session {
             var files: [URL] = []
             for (index, track) in tracks.enumerated() {
                 try self.mix(song.alone(track.id), to: mix)
-                let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.rawValue)")
-                _ = try await Task.detached { try SoundFile.export(mix, to: file, as: format, target: nil) }.value
+                let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
+                _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil) }.value
                 files.append(file)
                 exportProgress = Double(index + 1) / Double(tracks.count)
             }

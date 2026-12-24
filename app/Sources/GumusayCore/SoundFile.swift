@@ -6,18 +6,32 @@ import Foundation
 
 /// Writes a mix as the file that leaves the app.
 public enum SoundFile {
-    /// The raw value is the extension.
     public enum Format: String, CaseIterable, Identifiable, Sendable {
         /// 24 bits.
         case wav
+        /// A WAV file as a CD needs it: 16 bits and 44.1 kHz.
+        case cd
+        /// 24 bits, without loss in about two thirds of the space.
+        case flac
         /// AAC with 256 kbit/s.
         case m4a
 
         public var id: String { rawValue }
+        public var fileExtension: String { self == .cd ? "wav" : rawValue }
+
+        /// The usual one for files with this extension.
+        public init?(fileExtension: String) {
+            guard let format = Format.allCases.first(where: { $0.fileExtension == fileExtension.lowercased() }) else { return nil }
+            self = format
+        }
     }
 
-    /// The source has two channels. The file appears when it is complete.
-    public static func export(_ mix: URL, to file: URL, as format: Format, target: Mastering.Target?, progress: (Double) throws -> Void = { _ in }) throws -> Mastering.Result {
+    /// The source has two channels. The file appears when it is complete. With a
+    /// part in seconds it has only that and is exactly so long, with silence
+    /// after the end of the mix.
+    public static func export(
+        _ mix: URL, part: Range<Double>? = nil, to file: URL, as format: Format, target: Mastering.Target?, progress: (Double) throws -> Void = { _ in }
+    ) throws -> Mastering.Result {
         let rate = try open(mix).rate
         let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: file, create: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -25,7 +39,7 @@ public enum SoundFile {
         let writer = try Writer(new, format: format, rate: rate)
         let result: Mastering.Result
         do {
-            result = try Mastering.master({ try read(mix, $0) }, rate: rate, target: target, progress: progress, write: writer.write)
+            result = try Mastering.master({ try read(mix, part: part, $0) }, rate: rate, target: target, progress: progress, write: writer.write)
         } catch {
             try? writer.close()
             throw error
@@ -103,17 +117,33 @@ public enum SoundFile {
         return handle
     }
 
-    private static func read(_ url: URL, _ block: (UnsafeBufferPointer<Float>) throws -> Void) throws {
+    private static func read(_ url: URL, part: Range<Double>? = nil, _ block: (UnsafeBufferPointer<Float>) throws -> Void) throws {
         let handle = try open(url), count = 16384
         var samples = [Float](repeating: 0, count: 2 * count)
-        while true {
-            var frames = UInt32(count)
+        var left = Int.max
+        if let part {
+            let start = Int((max(0, part.lowerBound) * handle.rate).rounded())
+            left = max(0, Int((part.upperBound * handle.rate).rounded()) - start)
+            var length: Int64 = 0, size = UInt32(MemoryLayout<Int64>.size)
+            try check(ExtAudioFileGetProperty(handle.file, kExtAudioFileProperty_FileLengthFrames, &size, &length))
+            try check(ExtAudioFileSeek(handle.file, min(Int64(start), length)))
+        }
+        while left > 0 {
+            var frames = UInt32(min(count, left))
             try samples.withUnsafeMutableBytes { bytes in
                 var list = AudioBufferList(mNumberBuffers: 1, mBuffers: AudioBuffer(mNumberChannels: 2, mDataByteSize: UInt32(bytes.count), mData: bytes.baseAddress))
                 try check(ExtAudioFileRead(handle.file, &frames, &list))
             }
-            if frames == 0 { return }
+            if frames == 0 { break }
+            left -= Int(frames)
             try samples.withUnsafeBufferPointer { try block(UnsafeBufferPointer(rebasing: $0[..<(2 * Int(frames))])) }
+        }
+        guard part != nil, left > 0 else { return }
+        samples = [Float](repeating: 0, count: 2 * count)
+        while left > 0 {
+            let frames = min(count, left)
+            left -= frames
+            try samples.withUnsafeBufferPointer { try block(UnsafeBufferPointer(rebasing: $0[..<(2 * frames)])) }
         }
     }
 
@@ -125,10 +155,17 @@ public enum SoundFile {
         init(_ url: URL, format: Format, rate: Double) throws {
             var form: AudioStreamBasicDescription, type = kAudioFileWAVEType
             switch format {
-            case .wav:
+            case .wav, .cd:
+                let bytes: UInt32 = format == .cd ? 2 : 3
                 form = AudioStreamBasicDescription(
-                    mSampleRate: rate, mFormatID: kAudioFormatLinearPCM, mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
-                    mBytesPerPacket: 6, mFramesPerPacket: 1, mBytesPerFrame: 6, mChannelsPerFrame: 2, mBitsPerChannel: 24, mReserved: 0)
+                    mSampleRate: format == .cd ? 44100 : rate, mFormatID: kAudioFormatLinearPCM,
+                    mFormatFlags: kAudioFormatFlagIsSignedInteger | kAudioFormatFlagIsPacked,
+                    mBytesPerPacket: 2 * bytes, mFramesPerPacket: 1, mBytesPerFrame: 2 * bytes, mChannelsPerFrame: 2, mBitsPerChannel: 8 * bytes, mReserved: 0)
+            case .flac:
+                form = AudioStreamBasicDescription()
+                (form.mSampleRate, form.mFormatID, form.mChannelsPerFrame) = (rate, kAudioFormatFLAC, 2)
+                form.mFormatFlags = kAppleLosslessFormatFlag_24BitSourceData
+                type = kAudioFileFLACType
             case .m4a:
                 // The encoder goes up to 48 kHz.
                 form = AudioStreamBasicDescription()
@@ -142,19 +179,26 @@ public enum SoundFile {
             handle = Handle(file, rate: rate)
             var sound = SoundFile.client(rate: rate)
             try SoundFile.check(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, UInt32(MemoryLayout.size(ofValue: sound)), &sound))
-            if format == .m4a {
-                var converter: AudioConverterRef?
-                var size = UInt32(MemoryLayout<AudioConverterRef?>.size)
-                try SoundFile.check(ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioConverter, &size, &converter))
-                if let converter {
-                    // Lower sample rates allow less; then the encoder decides.
-                    var bits: UInt32 = 256_000
-                    if AudioConverterSetProperty(converter, kAudioConverterEncodeBitRate, 4, &bits) == noErr {
-                        var changed: CFArray?
-                        try SoundFile.check(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ConverterConfig, UInt32(MemoryLayout<CFArray?>.size), &changed))
-                    }
-                }
+            switch format {
+            case .wav, .flac: break
+            case .cd:
+                // Noise below the 16 bits, so that quiet endings do not crackle.
+                try set([(kAudioConverterPropertyDithering, 1), (kAudioConverterPropertyDitherBitDepth, 16)], of: file)
+                if rate != 44100 { try set([(kAudioConverterSampleRateConverterQuality, UInt32(kAudioConverterQuality_Max))], of: file) }
+            case .m4a:
+                // Lower sample rates allow less; then the encoder decides.
+                try? set([(kAudioConverterEncodeBitRate, 256_000)], of: file)
             }
+        }
+
+        private func set(_ properties: [(id: AudioConverterPropertyID, value: UInt32)], of file: ExtAudioFileRef) throws {
+            var converter: AudioConverterRef?
+            var size = UInt32(MemoryLayout<AudioConverterRef?>.size)
+            try SoundFile.check(ExtAudioFileGetProperty(file, kExtAudioFileProperty_AudioConverter, &size, &converter))
+            guard let converter else { return }
+            for var property in properties { try SoundFile.check(AudioConverterSetProperty(converter, property.id, 4, &property.value)) }
+            var changed: CFArray?
+            try SoundFile.check(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ConverterConfig, UInt32(MemoryLayout<CFArray?>.size), &changed))
         }
 
         func write(_ samples: UnsafeBufferPointer<Float>) throws {

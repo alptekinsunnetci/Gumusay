@@ -39,6 +39,12 @@ Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve 
 
 Bir bölümü olana kadar söylemek veya çalmak için döngü aralığını üzerine getirip kayda başlayın: şarkı başa döne döne çalar, her tur ayrı bir kayıt olur. Klip hangisini duyduğunuzu gösterir (2/5 gibi); başka birini oradan veya ⌥↑ ve ⌥↓ ile seçersiniz. Klibi bölerseniz (⌘T) her parçasında başka bir kayıt duyulabilir, böylece her turun en iyi satırı tek kanalda birleşir. İki kaydın buluştuğu yerde ses çıtırtısız geçer. Aynı döngüde yeniden kaydederseniz yeni kayıtlar eskilerine eklenir. Seste de notalarda da çalışır.
 
+### Doğru perdeden söylemek
+
+Klip menüsündeki **Perdeyi düzelt…** (⌥⌘U) ne söylendiğini ve her notanın yerini gösterir. Vokaller ve aynı anda tek nota çalan enstrümanlar içindir. Tonu seçerseniz her nota o tonun en yakın notasına, seçmezseniz on iki notanın en yakınına gider. Ne kadar düzeltileceğine, vibrato ve kaymaların söylendiği gibi kalıp kalmayacağına siz karar verirsiniz. Başka bir nota olması gerekeni oraya sürükleyin.
+
+Düzeltilen sesin rengi, süresi ve nefesleri değişmez. Sonuç klibin yeni bir kaydı olur; ⌥↑ ve ⌥↓ onunla söylenen arasında geçer. Bir kayıttaki iki ses veya akorlar düzeltilemez, birkaç yarım tondan fazla taşınan nota da belli olur.
+
 ## Tempo ve döngü
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
@@ -171,6 +177,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.24 | Davul döngüsünün vuruşlarını tuşlara dağıtma | Yayımlandı |
 | 0.25 | İlk miks: kanalların çaldığına göre düzey ve yön | Yayımlandı |
 | 0.26 | Söylediğinizi projede yapan asistan | Yayımlandı |
+| 0.27 | Vokaller doğru perdede | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

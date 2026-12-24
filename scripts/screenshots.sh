@@ -21,7 +21,7 @@ hdiutil detach "$WORK/mount" >/dev/null
 
 APP="$WORK/Gumusay.app/Contents/MacOS/Gumusay"
 DATA="$HOME/Library/Application Support/Gumusay"
-python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --project
+python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --voice --project
 
 # What the last picture left for recovery; a killed app counts as crashed.
 forget() { rm -rf "$DATA/Recovery"; }
@@ -115,6 +115,11 @@ forget
 picture stretched-en en "$WORK/Stretched.gumusay/project.json" "--open=$WORK/song/Song.wav" --stretch=0.8,-3 "--save=$WORK/Stretched.gumusay"
 grep -q '"format" : 3' "$WORK/Stretched.gumusay/project.json" || { echo "FAIL: the format of a project with a stretched clip"; exit 1; }
 [ "$(ls "$WORK/Stretched.gumusay/Audio" | wc -l)" -eq 1 ] || { echo "FAIL: more than the original was saved"; exit 1; }
+forget
+picture tune-ask-en en 9 "--open=$WORK/song/Voice.wav" --tune
+forget
+picture tuned-tr tr "$WORK/exported/Tuned.wav" "--open=$WORK/song/Voice.wav" --tune=now "--export=$WORK/exported/Tuned.wav"
+python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Tuned.wav"
 forget
 picture split-tr tr 6 "--open=$WORK/song/Song.wav" --split
 forget

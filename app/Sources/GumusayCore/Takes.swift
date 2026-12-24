@@ -133,6 +133,19 @@ extension Project {
         }
     }
 
+    /// Lets a clip play a changed copy of its file, as one more take: what was
+    /// there stays the one before. The copy begins `start` seconds into the
+    /// file.
+    public mutating func addTake(_ copy: AudioFile, to id: UUID, startingAt start: Double) {
+        addFile(copy)
+        updateClips([id]) { clip in
+            guard let file = clip.file else { return }
+            if clip.takes.isEmpty { (clip.takes, clip.take) = ([Clip.Take(file: file, origin: clip.offset * clip.speed)], 0) }
+            clip.takes.append(Clip.Take(file: copy.id, origin: clip.takes[clip.take].origin - start))
+            clip.choose(take: clip.takes.count - 1)
+        }
+    }
+
     /// Forgets the takes that are not heard.
     public mutating func keepTakes(clips ids: Set<UUID>) { updateClips(ids) { ($0.takes, $0.take) = ([], 0) } }
 }

@@ -118,6 +118,17 @@ Where two clips meet that do not go on with the same sound, `Project.withSoftSea
 
 The recovery copy also names the takes that are being recorded. A WAV file that was never closed says that it is empty; `WavRepair` writes the lengths into its header. The engine never opens an input by itself, and the app closes it when no track is armed.
 
+### Correcting pitch
+
+This needs no model; all of it is in `GumusayCore` and runs in the app.
+
+- `SungPitch` finds the pitch every 10 ms. It follows YIN (de Cheveigné and Kawahara, 2002): it looks for the time after which the sound repeats itself. As in pYIN (Mauch and Dixon, 2014) it keeps several answers for each moment and then takes the path through all of them that jumps the least. Around 11 kHz are enough for that; the result is then refined with all samples.
+- `PitchCorrection` divides what was sung into notes, where that explains the pitch better than one longer note would, and chooses the note of the key that is nearest. In minor keys the raised seventh is allowed as well. From that comes a shift for every 10 ms. Without flattening, a whole note moves by the same amount, which keeps its vibrato.
+- `VoiceShifter` cuts the sound at the pulses of the voice and puts the pieces closer together or further apart (TD-PSOLA, Moulines and Charpentier, 1990). The pieces themselves do not change, so the vowels do not either. Where nothing has to move, the samples stay as they are.
+- `VoiceRecording` reads and writes the files. `Project.addTake` adds the result as a take, with one second more on both sides than the clip plays, so that its edges can still be moved.
+
+It was measured with the 40 solo vocals of [Vocadito](https://zenodo.org/records/5578807) (CC BY 4.0), which two people annotated and which are not part of this repository. Where Gümüşay heard a pitch, 99 % of the moments were within half a semitone of the annotation and less than 0.4 % an octave away; it found 96 % of what was sung. Of 1987 notes, 47 % were more than a quarter of a semitone beside their note before the correction and 0.7 % after it. These numbers say that the notes are in tune, not how natural it sounds.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.

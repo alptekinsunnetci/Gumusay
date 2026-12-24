@@ -49,4 +49,5 @@ Ideas:
 | 0.4 | A part is written in answer to the song that is heard, and one model after the other is in memory | Majiks' `gen_protocol.py` (its "layer"), Remiqora, ACE-Step-DAW |
 | 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.26 | The assistant answers with commands of the app, which checks them, and not with a changed project | MAGDA |
+| 0.27 | The pitch of a voice from how soon the sound repeats, the likeliest path through it, and moving it by its pulses | The papers on YIN, pYIN and PSOLA; no code was taken |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |

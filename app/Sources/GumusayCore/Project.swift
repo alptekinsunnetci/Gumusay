@@ -379,13 +379,25 @@ public struct Project: Codable, Equatable, Sendable {
     /// Whether versions before 0.8 can play it.
     var hasStretchedClips: Bool { clips.contains(where: \.isStretched) }
 
+    /// For going back to this one from another state of it: a plug-in that is
+    /// loaded keeps its settings, so one that had others counts as another
+    /// plug-in. Then going back to the first state brings those back, too.
+    public func loadedAnew(over now: Project) -> Project {
+        let states = Dictionary(now.effects.map { ($0.id, $0.state) }) { first, _ in first }
+        let changed = effects.filter { !Plugin.isOwn($0.plugin) && states[$0.id] != nil && states[$0.id] != $0.state }
+        guard !changed.isEmpty, let data = try? JSONEncoder().encode(self), var text = String(data: data, encoding: .utf8) else { return self }
+        // Automation and knobs name them too.
+        for effect in changed { text = text.replacingOccurrences(of: effect.id.uuidString, with: UUID().uuidString) }
+        return (try? JSONDecoder().decode(Project.self, from: Data(text.utf8))) ?? self
+    }
+
     /// Whether it sounds the same. Without the loop, and the files that were
     /// recorded or added meanwhile but are not used.
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
             && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video
-            && folders.map(\.id) == other.folders.map(\.id) && folders.map(\.name) == other.folders.map(\.name)
+            && folders.map(\.id) == other.folders.map(\.id) && folders.map(\.name) == other.folders.map(\.name) && knobs == other.knobs
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }

@@ -1,22 +1,32 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
-"""Compares two 24-bit WAV files that should sound the same:
+"""Compares two WAV files (32-bit float) that should sound the same:
 
     compare-audio.py <reference> <other> <least signal-to-noise ratio in dB>
 
 Prints how far apart they are in time and how much they differ, and fails if
 they are not in step or differ too much."""
 import math
+import struct
 import sys
-import wave
 
 
 def left(path):
-    with wave.open(path) as file:
-        assert file.getsampwidth() == 3
-        step, data = 3 * file.getnchannels(), file.readframes(file.getnframes())
-    return [int.from_bytes(data[i:i + 3], "little", signed=True) / 2**23 for i in range(0, len(data), step)]
+    # The module wave of Python does not read floating point.
+    data = open(path, "rb").read()
+    assert data[:4] == b"RIFF" and data[8:12] == b"WAVE", path
+    at, channels = 12, 0
+    while at + 8 <= len(data):
+        name, size = struct.unpack_from("<4sI", data, at)
+        if name == b"fmt ":
+            channels, bits = struct.unpack_from("<H10xH", data, at + 10)
+            assert bits == 32, f"{path}: {bits} bits"
+        elif name == b"data":
+            samples = struct.unpack_from(f"<{size // 4}f", data, at + 8)
+            return samples[::channels]
+        at += 8 + size + size % 2
+    raise ValueError(f"{path} has no sound")
 
 
 reference, other = left(sys.argv[1]), left(sys.argv[2])

@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor, projeleri kaydediyor ve miksi dışa aktarıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor, projeleri kaydediyor ve şarkıyı yayın platformlarına göre mastering yaparak dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -53,6 +53,10 @@ Mikser X tuşuyla açılır: her kanalın efektleri, sağ-solu, ses sürgüsü v
 
 Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
+## Dışa aktarma ve mastering
+
+**Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
+
 ## Projeler
 
 Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler içindedir; olduğu gibi başka bir Mac'e taşıyabilir veya yedekleyebilirsiniz. Kanal, klip ve efekt değişiklikleri geri alınabilir. Uygulama beklenmedik biçimde kapanırsa bir sonraki açılışta kaydedilmemiş işinizi kurtarmayı önerir.
@@ -87,6 +91,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.3.1 | MIDI klavyeden ve Mac'in tuşlarından kayıt, MIDI dosyaları | Yayımlandı |
 | 0.3.2 | Sesten MIDI'ye | Yayımlandı |
 | 0.4 | Projeyi dinleyen yapay zekânın yazdığı partiler | Yayımlandı |
-| 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
+| 0.5 | Hedef ses yüksekliğine göre mastering, M4A dışa aktarma | Yayımlandı |
+| 1.0 | DAWproject, Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

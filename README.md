@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song, saves projects, and exports the mix.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song, saves projects, and masters the song for streaming when it exports it.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -59,6 +59,10 @@ Press X for the mixer: every track with its effects, pan, fader and meter, and t
 
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
+## Exporting and mastering
+
+**File > Export…** (⌘E) writes the song as WAV with 24 bits or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
+
 ## Projects
 
 A project is one file in the Finder, `Name.gumusay`. It contains all of its audio, so you can move it to another Mac or back it up as it is. Changes to tracks, clips and effects can be undone, and if the app ever quits unexpectedly, it offers your unsaved work the next time you open it.
@@ -95,7 +99,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.3.1 | Recording from MIDI keyboards and the keys of the Mac, MIDI files | Released |
 | 0.3.2 | Audio to MIDI | Released |
 | 0.4 | Parts written by an AI that hears the project | Released |
-| 1.0 | Mastering, DAWproject exchange, notarized app | Planned |
+| 0.5 | Mastering to a target loudness, M4A export | Released |
+| 1.0 | DAWproject exchange, notarized app | Planned |
 
 ## Building
 

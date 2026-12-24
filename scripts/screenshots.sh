@@ -4,9 +4,9 @@
 #
 # Opens the app and takes pictures of the screen: in Turkish with an empty
 # project, in English with a small song playing, a project opened from the
-# Finder, the question after a crash, the questions before a song is split into
-# stems and before a part is written, and the stems. So it also tests that the
-# app opens, saves and recovers projects and splits songs.
+# Finder, the question after a crash, the export, the questions before a song is
+# split into stems and before a part is written, and the stems. So it also tests
+# that the app opens, saves, recovers and exports projects and splits songs.
 # The Build workflow uses it to show what a version looks like.
 #
 #   bash scripts/screenshots.sh <disk image of the app> <folder>
@@ -14,7 +14,7 @@
 set -euo pipefail
 WORK="$(mktemp -d)"
 OUT="$2"
-mkdir -p "$OUT" "$WORK/mount"
+mkdir -p "$OUT" "$WORK/mount" "$WORK/exported"
 hdiutil attach -nobrowse -readonly -mountpoint "$WORK/mount" "$1" >/dev/null
 ditto "$WORK/mount/Gumusay.app" "$WORK/Gumusay.app"
 hdiutil detach "$WORK/mount" >/dev/null
@@ -72,6 +72,13 @@ pkill -x Gumusay || { echo "FAIL: the app has quit"; exit 1; }
 sleep 1
 [ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: opening changed the project"; exit 1; }
 
+picture export-ask-en en 6 "--open=$WORK/song/Song.wav" --export
+forget
+for name in Song.wav Song.m4a; do
+	picture "exported-${name#*.}-en" en "$WORK/exported/$name" "--open=$WORK/song/Song.wav" "--export=$WORK/exported/$name" --target=loud
+	forget
+	afinfo "$WORK/exported/$name" | grep -E "Data format|duration|bit rate"
+done
 picture split-tr tr 6 "--open=$WORK/song/Song.wav" --split
 forget
 picture split-en en 6 "--open=$WORK/song/Song.wav" --split

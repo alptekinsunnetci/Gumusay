@@ -28,6 +28,8 @@ import GumusayEngine
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that
 ///   --save=<project>           saves the project there
+///   --export[=<file>]          exports the song as WAV or M4A, or asks how;
+///   --target=<name>            as loud as that: streaming, loud, broadcast
 ///
 /// The tests of the releases use them.
 enum CommandLineTool {
@@ -65,6 +67,10 @@ enum CommandLineTool {
 
     static func projectToSave(_ arguments: [String]) -> URL? {
         arguments.first { $0.hasPrefix("--save=") }.map { URL(filePath: String($0.dropFirst("--save=".count))) }
+    }
+
+    static func value(of option: String, _ arguments: [String]) -> String? {
+        arguments.first { $0.hasPrefix(option + "=") }.map { String($0.dropFirst(option.count + 1)) }
     }
 
     /// nil without the option; .some(nil) if the user is to be asked.

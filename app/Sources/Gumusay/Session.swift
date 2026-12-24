@@ -82,6 +82,11 @@ final class Session: ObservableObject {
     @Published var editedClip: UUID?
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
+    /// Whether the window asks how to export the song.
+    @Published var exporting = false
+    @Published private(set) var exportProgress: Double?
+    /// The song that was exported just now.
+    @Published var exported: Exported?
     /// The effects of this Mac, and how many files are still to be looked into.
     @Published private(set) var plugins: [Plugin] = []
     @Published private(set) var pluginsLeft = 0
@@ -1009,17 +1014,42 @@ final class Session: ObservableObject {
         if panel.runModal() == .OK { add(panel.urls) }
     }
 
-    func export() {
-        guard !isRecording else { return NSSound.beep() }
+    /// Asks where to, and writes the song there: as it is, or as loud as the
+    /// target wants it.
+    func export(as format: SoundFile.Format, target: Mastering.Target?) {
+        guard !isRecording, exportProgress == nil else { return NSSound.beep() }
         let panel = NSSavePanel()
-        panel.allowedContentTypes = [.wav]
-        panel.nameFieldStringValue = (package?.name ?? L("Miks")) + ".wav"
+        panel.allowedContentTypes = [format == .wav ? .wav : .mpeg4Audio]
+        panel.nameFieldStringValue = "\(package?.name ?? L("Miks")).\(format.rawValue)"
         guard panel.runModal() == .OK, let file = panel.url else { return }
+        Task { await export(to: file, as: format, target: target) }
+    }
+
+    func export(to file: URL, as format: SoundFile.Format, target: Mastering.Target?) async {
+        exportProgress = 0
+        defer { exportProgress = nil }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
         do {
-            try engine.exportWAV(to: file)
-            NSWorkspace.shared.activateFileViewerSelecting([file])
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let mix = folder.appending(path: "mix.wav")
+            try engine.exportWAV(to: mix)
+            exported = try await Task.detached {
+                let result = try SoundFile.export(mix, to: file, as: format, target: target) { done in
+                    Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
+                }
+                return Exported(file: file, target: target, result: result)
+            }.value
         } catch {
             errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
         }
     }
+}
+
+/// A song that was written, and how loud it became.
+struct Exported: Identifiable {
+    let id = UUID()
+    let file: URL
+    let target: Mastering.Target?
+    let result: Mastering.Result
 }

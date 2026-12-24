@@ -88,6 +88,12 @@ One model after the other is in memory, and the VAE works on windows of ten seco
 
 `scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
 
+## Exporting
+
+The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.
+
+The readings agree with the `ebur128` filter of FFmpeg to 0.1 dB, for tones, bursts of noise and a mix, at 22 to 96 kHz.
+
 ## Updates
 
 `UpdateClient` reads the newest release from GitHub and downloads its disk image. `UpdateInstaller` copies the app out of the image, checks it, and swaps it with the installed app in a single rename. `Updater` (the window) and `--self-update` (the command line) run the same steps.

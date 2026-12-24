@@ -360,6 +360,7 @@ public final class AudioEngine {
     }
 
     /// Mixes everything into a WAV file.
+    /// In floating point, so nothing is cut off.
     public func exportWAV(to file: URL) throws {
         if !gm_export_wav(engine, file.path) { throw lastError }
     }

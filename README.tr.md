@@ -117,6 +117,8 @@ Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutu
 
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 
+Notaların üstündeki **Şekillendir…** seçili notaların, seçim yoksa hepsinin nasıl çalındığını değiştirir: ızgaraya yakın veya serbest, swing'li, güçlü veya hafif, yumuşakla sert arasındaki fark az veya çok, uzun, kısa veya legato, gitar gibi tıngırdatılmış ya da bir tona oturtulmuş. Her sürgüyü şarkı çalarken duyarsınız, tek bir ⌘Z hepsini geri alır. **Nota > Akorları arpeje çevir** seçili akorların notalarını art arda çalar.
+
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
 
 MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz.
@@ -223,6 +225,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.36 | Sert “s” sesleri için de-esser | Yayımlandı |
 | 0.37 | Davullar için vuruş ızgarası ve hazır ritimler | Yayımlandı |
 | 0.38 | Darbuka, bendir ve öbür el davulları, yeni usuller | Yayımlandı |
+| 0.39 | Notaların çalınışını şekillendirme: ızgara, swing, dinamik, legato, tıngırdatma, arpej | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

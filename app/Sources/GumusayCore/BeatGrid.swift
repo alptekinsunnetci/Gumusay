@@ -241,3 +241,11 @@ public enum Drum {
         }
     }
 }
+
+extension Project {
+    /// The cells of what is heard of a clip.
+    public func beatGrid(for clip: Clip, step: BeatGrid.Step, swing: Double) -> BeatGrid {
+        let heard = heardQuarters(of: clip)
+        return BeatGrid(tempoMap, origin: origin(of: clip), first: heard.lowerBound, last: heard.upperBound, step: step, swing: swing)
+    }
+}

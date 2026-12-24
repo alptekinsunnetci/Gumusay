@@ -188,6 +188,9 @@ private struct ProjectCommands: Commands {
                 Button(L("Izgaraya oturt")) { session.quantizeNotes() }.keyboardShortcut("q", modifiers: [])
                 Button(L("Bir oktav yukarı")) { session.transposeNotes(by: 12) }
                 Button(L("Bir oktav aşağı")) { session.transposeNotes(by: -12) }
+                Menu(L("Akorları arpeje çevir")) {
+                    ForEach(Arpeggio.allCases, id: \.self) { arpeggio in Button(arpeggio.name) { session.arpeggiate(arpeggio) } }
+                }
             }
             .disabled(session.selectedNotes.isEmpty || session.isNaming)
             Divider()

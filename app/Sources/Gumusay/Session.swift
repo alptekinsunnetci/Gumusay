@@ -98,6 +98,8 @@ final class Session: ObservableObject {
     /// The clip in the piano roll, and the notes selected there. Either notes
     /// or clips are selected.
     @Published var editedClip: UUID?
+    /// The sliders over the notes.
+    @Published var showsShape = false
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -765,6 +767,11 @@ final class Session: ObservableObject {
         edit(clip)
     }
 
+    /// Closes the sliders over the notes first, and then the notes.
+    func escape() {
+        if showsShape { showsShape = false } else { edit(nil) }
+    }
+
     /// Opens a clip in the piano roll, or closes it.
     func edit(_ clip: UUID?) {
         selectedNotes = []
@@ -801,6 +808,19 @@ final class Session: ObservableObject {
                 map.line(nearQuarter: origin + $0, step: noteStep(map.part(atQuarter: origin + $0).tempo) ?? 0.25) - origin
             }
         }
+    }
+
+    /// The selected chords, one note after the other in the steps of the grid.
+    func arpeggiate(_ arpeggio: Arpeggio) {
+        guard let clip = editedClip.flatMap(project.clip) else { return }
+        let step = noteStep(in: clip, at: clip.notes.filter { selectedNotes.contains($0.id) }.map(\.start).min() ?? 0)
+        var new: Set<UUID> = []
+        changeNotes { notes in
+            let result = arpeggio.applied(to: notes, selectedNotes, step: step)
+            new = result.new
+            return result.notes
+        }
+        selectedNotes = new
     }
 
     func transposeNotes(by semitones: Int) {

@@ -361,6 +361,11 @@ ui doubleclick 125 520
 ui doubleclick 185 500
 screencapture -x "$OUT/notes-en.png"
 notes "write notes" "[x[:2] for x in n] == [(0, 1), (1, 1), (2, 1)] and n[0][2] < n[1][2] < n[2][2]"
+ui click 897 391
+sleep 1
+screencapture -x "$OUT/shape-en.png"
+ui key 53
+sleep 1
 ui drag 195 500 60 0
 notes "move a note" "n[2][:2] == (3, 1)"
 ui key 126

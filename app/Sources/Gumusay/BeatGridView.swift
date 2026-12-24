@@ -18,11 +18,7 @@ struct BeatGridPanel: View {
     /// For new notes while no other one says how much it swings.
     @State private var swing = 0.5
 
-    private func grid(swing: Double) -> BeatGrid {
-        let heard = session.project.heardQuarters(of: clip)
-        return BeatGrid(session.project.tempoMap, origin: session.project.origin(of: clip), first: heard.lowerBound, last: heard.upperBound,
-                        step: step ?? BeatGrid.likelyStep(of: clip.notes), swing: swing)
-    }
+    private func grid(swing: Double) -> BeatGrid { session.project.beatGrid(for: clip, step: step ?? BeatGrid.likelyStep(of: clip.notes), swing: swing) }
 
     var body: some View {
         let straight = grid(swing: 0.5), now = BeatGrid.swing(of: clip.notes, on: straight) ?? swing
@@ -50,11 +46,12 @@ struct BeatGridPanel: View {
                         swing = value
                         let grid = grid(swing: value)
                         session.changeNotes(gesture: "swing") { grid.swung($0) }
-                    }), in: BeatGrid.swings)
+                    }), in: BeatGrid.swings) { if !$0 { session.endGesture() } }
                         .frame(width: 80)
                         .help(L("Her ikinci adım gecikir: en solda düz, ortayı geçince üçleme gibi"))
                     Text(now, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
                 }
+                ShapeButton(clip: clip, forDrums: true)
                 NotesToggle(showsNotes: $showsNotes)
                 Button { session.edit(nil) } label: { Image(systemName: "xmark") }
                     .buttonStyle(.borderless)
@@ -375,7 +372,7 @@ final class BeatCellsView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { session.edit(nil) } else { super.keyDown(with: event) }
+        if event.keyCode == 53 { session.escape() } else { super.keyDown(with: event) }
     }
 
     // MARK: Sound

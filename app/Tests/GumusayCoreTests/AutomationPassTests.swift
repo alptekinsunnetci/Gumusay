@@ -19,6 +19,13 @@ final class AutomationPassTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(written.value(at: 9)), 0.8, accuracy: 1e-9)
     }
 
+    /// The same on a Mac that has little time to look.
+    func testASlowMac() {
+        var pass = AutomationPass(target: .volume, before: nil, value: 0.6, at: 2)
+        for step in 1...10 { pass.add(0.6 - 0.04 * Double(step), at: 2 + Double(step) * 0.12) }
+        XCTAssertEqual(pass.finished(at: 3.5).points.count, 3)
+    }
+
     /// Curves keep their shape with far fewer points.
     func testACurve() {
         func curve(_ time: Double) -> Double { 0.5 + 0.4 * sin(time * 3) }

@@ -359,4 +359,19 @@ final class DAWProjectTests: XCTestCase {
         XCTAssertThrowsError(try read("no project"))
         XCTAssertThrowsError(try read("<Song/>"))
     }
+
+    func testHugeNumbers() throws {
+        for (tempo, beats, time, key, value) in [("1e300", "1e300", "1e300", "1e300", "1e300"), ("120", "4", "9e8", "60", "-1e300"), ("120", "-7", "-9e8", "9e8", "9e8")] {
+            let result = try? read("""
+                <?xml version="1.0"?><Project version="1.0"><Transport><Tempo value="\(tempo)" id="t"/><TimeSignature denominator="\(beats)" numerator="\(beats)" id="s"/></Transport>
+                <Structure><Track contentType="notes" id="a" name="A"><Channel id="b"><Volume value="\(value)" id="v" unit="linear"/><Pan value="\(value)" id="p"/></Channel></Track></Structure>
+                <Arrangement id="c"><TempoAutomation unit="bpm" id="d"><Target parameter="t"/><RealPoint time="\(time)" value="90"/><RealPoint time="4" value="\(tempo)"/></TempoAutomation>
+                <TimeSignatureAutomation id="e"><Target parameter="s"/><TimeSignaturePoint time="\(time)" numerator="\(beats)" denominator="4"/></TimeSignatureAutomation>
+                <Lanes timeUnit="beats" id="f"><Lanes track="a" id="g"><Clips id="h"><Clip time="\(time)" duration="\(time)" playStart="\(time)"><Lanes id="l">
+                <Notes id="i"><Note time="0" duration="1" channel="0" key="\(key)" vel="\(value)"/></Notes>
+                <Points id="q"><Target expression="channelController" channel="0" controller="\(key)"/><RealPoint time="0" value="\(value)"/></Points></Lanes></Clip></Clips></Lanes></Lanes></Arrangement></Project>
+                """)
+            if let project = result?.project { _ = (project.tempoMap.parts, project.length, project.midiFile.data.count) }
+        }
+    }
 }

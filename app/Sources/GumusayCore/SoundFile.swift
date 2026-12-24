@@ -39,6 +39,13 @@ public enum SoundFile {
         return result
     }
 
+    /// What is in a file with two channels.
+    public static func listen(to file: URL) throws -> TrackSound {
+        var listener = TrackSound.Listener(rate: try open(file).rate)
+        try read(file) { listener.add($0) }
+        return listener.sound
+    }
+
     // MARK: Reading
 
     private static func check(_ status: OSStatus) throws {

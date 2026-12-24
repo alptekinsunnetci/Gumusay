@@ -93,6 +93,8 @@ private struct ProjectCommands: Commands {
             Button(L("Yeni ses kanalı")) { session.addTrack() }.keyboardShortcut("n", modifiers: [.command, .option])
             Menu(L("Yeni enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
             Button(L("Yeni bus")) { session.addBus() }.keyboardShortcut("b", modifiers: [.command, .option])
+            Button(L("Kanalları dengele…")) { Task { await session.balanceTracks() } }.keyboardShortcut("l", modifiers: [.command, .option])
+                .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
             Divider()
             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)

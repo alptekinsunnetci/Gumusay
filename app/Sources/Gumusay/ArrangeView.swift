@@ -55,9 +55,9 @@ struct ArrangeView: View {
             TypingBar()
             HeardBar()
             StemProgressBar()
-            if let progress = session.exportProgress {
+            if let progress = session.exportProgress ?? session.balanceProgress {
                 HStack(spacing: 12) {
-                    Text(L("Dışa aktarılıyor…"))
+                    Text(session.balanceProgress == nil ? L("Dışa aktarılıyor…") : L("Kanallar dinleniyor…"))
                     ProgressView(value: progress)
                 }
                 .font(.callout)
@@ -79,6 +79,7 @@ struct ArrangeView: View {
         .sheet(isPresented: $splitter.askingSong) { SongDialog() }
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }
         .sheet(item: $session.askingStretch) { StretchDialog(question: $0) }
+        .sheet(item: $session.askingBalance) { BalanceDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(

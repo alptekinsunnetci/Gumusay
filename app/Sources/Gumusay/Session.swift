@@ -111,6 +111,9 @@ final class Session: ObservableObject {
     /// Whether the window asks how to export the song.
     @Published var exporting = false
     @Published private(set) var exportProgress: Double?
+    /// The tracks are listened to one after the other, from 0 to 1.
+    @Published private(set) var balanceProgress: Double?
+    @Published var askingBalance: BalanceQuestion?
     /// The song that was exported just now.
     @Published var exported: Exported?
     /// The effects of this Mac, and how many files are still to be looked into.
@@ -1494,7 +1497,7 @@ final class Session: ObservableObject {
     /// Asks where to, and writes the song there: as it is, or as loud as the
     /// target wants it.
     func export(as format: SoundFile.Format, target: Mastering.Target?) {
-        guard !isRecording, exportProgress == nil else { return NSSound.beep() }
+        guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
         let panel = NSSavePanel()
         panel.allowedContentTypes = [format == .wav ? .wav : .mpeg4Audio]
         panel.nameFieldStringValue = "\(package?.name ?? L("Miks")).\(format.rawValue)"
@@ -1525,9 +1528,43 @@ final class Session: ObservableObject {
 }
 
 extension Session {
+    struct BalanceQuestion: Identifiable {
+        let id = UUID()
+        let balance: MixBalance
+    }
+
+    /// Listens to every track that is heard, and shows the mix that it would
+    /// make of them.
+    func balanceTracks() async {
+        guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
+        balanceProgress = 0
+        defer { balanceProgress = nil }
+        let file = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        do {
+            try await finishStretching()
+            let song = project, tracks = song.heardTracks
+            var heard: [MixBalance.Heard] = []
+            for (index, track) in tracks.enumerated() {
+                try mix(song.beforeFader(track.id), to: file)
+                heard.append(.init(track, sound: try await Task.detached { try SoundFile.listen(to: file) }.value))
+                balanceProgress = Double(index + 1) / Double(tracks.count)
+            }
+            guard heard.contains(where: { !$0.isFixed }) else {
+                errorMessage = L("Dengelenecek ses duyulmadı.")
+                return
+            }
+            askingBalance = BalanceQuestion(balance: MixBalance(heard))
+        } catch {
+            errorMessage = L("Kanallar dinlenemedi.")
+        }
+    }
+
+    func apply(_ balance: MixBalance) { change { $0.apply(balance) } }
+
     /// Asks for a folder and writes a file of each track that is heard there.
     func exportTracks(as format: SoundFile.Format) {
-        guard !isRecording, exportProgress == nil else { return NSSound.beep() }
+        guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
         let panel = NSOpenPanel()
         (panel.canChooseFiles, panel.canChooseDirectories, panel.canCreateDirectories) = (false, true, true)
         panel.message = L("Kanalların dosyaları için bir klasör seçin")

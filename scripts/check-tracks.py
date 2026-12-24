@@ -50,5 +50,14 @@ for sample in zip(song, *tracks):
         noise += (sample[0] - together) ** 2
 ratio = 10 * math.log10(signal / max(noise, 1e-20))
 print(f"together they are the song, except for noise {ratio:.0f} dB below it")
-# Synthesizers have noise and voices that drift, which are new every time.
-assert ratio > (10 if len(sys.argv) > 3 else 80), "FAIL: they are not the song"
+if len(sys.argv) <= 3:
+    assert ratio > 80, "FAIL: they are not the song"
+else:
+    # Every note of a synthesizer begins at another point of its wave, so that
+    # only the loudness can be the same: here that of each second.
+    def loudness(sound):
+        return [10 * math.log10(sum(value * value for value in sound[at:at + 96000]) / 96000 + 1e-6) for at in range(0, len(sound), 96000)]
+
+    distances = [abs(a - b) for a, b in zip(loudness(song), loudness([sum(sample) for sample in zip(*tracks)]))]
+    print(f"each second is as loud as in the song, except for {max(distances):.1f} dB")
+    assert max(distances) < 4 and sum(distances) / len(distances) < 1.5, "FAIL: they are not the song"

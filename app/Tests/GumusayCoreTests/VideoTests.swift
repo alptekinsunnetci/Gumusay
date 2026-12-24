@@ -50,6 +50,24 @@ final class VideoTests: XCTestCase {
         XCTAssertEqual(film.tracks[1].clips.count, 1)
     }
 
+    func testMovesWithTheSound() {
+        var film = film()
+        XCTAssertEqual(film.end, 20)
+        film.moveAudio(beats: 1)
+        XCTAssertEqual(pieces(film), [[0.5, 0, 20]])
+        XCTAssertEqual(film.tracks[0].clips.map(\.start), [0.5])
+        film.moveAudio(beats: -1)
+        XCTAssertEqual(pieces(film), [[0, 0, 20]])
+        // The sound begins later than the pictures: what would be before the
+        // song goes, and both stay together.
+        film.tracks[0].clips[0].start = 3
+        film.tracks[0].clips[0].length = 10
+        XCTAssertEqual(film.end, 20)
+        film.moveAudio(beats: -1)
+        XCTAssertEqual(pieces(film), [[0, 0.5, 19.5]])
+        XCTAssertEqual(film.tracks[0].clips.map(\.start), [2.5])
+    }
+
     func testSaving() throws {
         let film = film()
         XCTAssertEqual(film.usedFiles.map(\.path), ["/film.mov", "/film.wav"])

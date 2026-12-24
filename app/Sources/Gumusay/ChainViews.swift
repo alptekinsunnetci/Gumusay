@@ -35,7 +35,10 @@ extension Session {
     /// Puts it in place of the effects that are there.
     func setChain(_ chain: EffectChain, of id: UUID) {
         guard !isRecording else { return NSSound.beep() }
-        var new = engine.withEffectStates(project)
+        // So that going back, and a chain that does not load, bring the effects
+        // back as they were set.
+        keepEffectStates()
+        var new = project
         new.setChain(chain, of: id)
         let failed = tryOut(new)
         if !failed.isEmpty { return errorMessage = L("Şunlar yüklenemedi: %@", failed.joined(separator: ", ")) }

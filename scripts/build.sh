@@ -40,6 +40,7 @@ if [ "$PARTS" = 1 ]; then
 	bash scripts/build-engine.sh
 	bash scripts/build-ai.sh
 fi
+bash scripts/fetch-engraver.sh
 # SwiftPM does not notice a new engine: link again.
 rm -f app/.build/*/"$CONFIG"/Gumusay
 swift build -c "$CONFIG" --package-path app --product Gumusay
@@ -56,6 +57,8 @@ cp "$BIN/Gumusay" "$APP/Contents/MacOS/"
 cp -R build/ai/GumusayAI.app "$APP/Contents/Helpers/" # already signed
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" resources/Info.plist >"$APP/Contents/Info.plist"
 cp -R resources/AppIcon.icns resources/Logo.png resources/en.lproj resources/tr.lproj "$APP/Contents/Resources/"
+mkdir "$APP/Contents/Resources/Score"
+cp resources/Score.html build/score/verovio.js "$APP/Contents/Resources/Score/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp THIRD_PARTY.md "$APP/Contents/Resources/"
 cat LICENSES/*.txt build/engine/Licenses.txt build/ai/Licenses.txt >"$APP/Contents/Resources/Licenses.txt"

@@ -65,6 +65,7 @@ private struct ProjectCommands: Commands {
         }
         CommandGroup(replacing: .printItem) {
             Button(L("Şarkı kâğıdı…")) { session.showsSongSheet = true }.keyboardShortcut("p").disabled(!session.hasSongSheet)
+            Button(L("Nota kâğıdı…")) { session.showsScore = true }.keyboardShortcut("p", modifiers: [.command, .shift]).disabled(!session.hasScore)
         }
         CommandGroup(before: .toolbar) {
             Button(L("Yakınlaştır")) { session.zoom(to: session.pointsPerSecond * 1.5) }.keyboardShortcut("+")
@@ -332,6 +333,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try? text.joined(separator: "\n").write(to: URL(filePath: file), atomically: true, encoding: .utf8)
             }
             if arguments.contains("--sheet") { session.showsSongSheet = true }
+            if arguments.contains("--score") { session.showsScore = true }
+            if let file = CommandLineTool.value(of: "--score", arguments).map({ URL(filePath: $0) }) {
+                let music = Score(session.project, tracks: Score.tracks(of: session.project), title: "Gümüşay").musicXML
+                Task {
+                    do {
+                        try Data(music.utf8).write(to: file.deletingPathExtension().appendingPathExtension("musicxml"))
+                        try await ScoreEngraver.shared.pdf(of: music, paper: CGSize(width: 595, height: 842), scale: 0.9).write(to: file, options: .atomic)
+                    } catch { NSLog("Sheet music: \(error)") }
+                }
+            }
             if let knobs = CommandLineTool.value(of: "--knobs", arguments) { KnobDesk.shared.show(knobs, in: session) }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }

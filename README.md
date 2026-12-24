@@ -133,6 +133,12 @@ The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which
 
 ![A song sheet](docs/images/sheet-en.png)
 
+### Sheet music
+
+**File > Sheet Music…** (⇧⌘P) writes the notes of your tracks on staves, with the chords, the lyrics and the names of the sections: a part for one player or a score for all. Print it, save it as a PDF file, or save it as MusicXML and go on in MuseScore, Sibelius, Dorico or Finale. For clarinet, trumpet, alto saxophone or horn it writes what they read. In 9/8 the beams show how the beats are grouped.
+
+What was played freely goes to the nearest sixteenth or triplet; your notes in the project stay as they are. For a recording, let Gümüşay turn the track into notes first. Each staff has one voice, so a long note under moving ones is written shorter, and the quarter tones of a makam are not marked.
+
 ### Finding sounds
 
 **View > Sounds** (⌘L) searches the folders where you keep loops, drum sounds and MIDI files, and the Apple Loops if they are on your Mac. Select one to hear it: a loop plays at the tempo of your song and, while the song plays, waits for the next bar. Double-click it to put it at the playhead, or drag it to the track and the moment you want. Files from the Finder can be dropped there too. If the name of a loop says its tempo or its key, as in `Bass 120bpm Am.wav`, it follows those of your song; you can turn that off.
@@ -314,6 +320,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.57 | Chord progressions and a backing band in 24 styles | Released |
 | 0.58 | A browser for loops and sounds that fit the song | Released |
 | 0.59 | A metronome for 9/8 and other usuls, and loops that get faster | Released |
+| 0.60 | Sheet music: scores and parts to print, and MusicXML | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

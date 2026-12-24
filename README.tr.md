@@ -125,6 +125,12 @@ Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve ya
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.
 
+### Nota kâğıdı
+
+**Dosya > Nota kâğıdı…** (⇧⌘P) kanallarınızın notalarını dizeklere yazar; akorları, sözleri ve bölüm adlarını da ekler. Tek çalgı için parti de olur, hepsi için partisyon da. Yazdırın, PDF olarak kaydedin veya MusicXML olarak kaydedip MuseScore, Sibelius, Dorico ya da Finale'de sürdürün. Klarnet, trompet, alto saksafon ve korno için onların okuduğu sesten yazar. 9/8'de nota kirişleri vuruşların nasıl gruplandığını gösterir.
+
+Serbest çalınan notalar en yakın onaltılığa veya üçlemeye yazılır; projedeki notalarınız değişmez. Bir ses kaydı için önce kanalı notalara çevirtin. Her dizekte tek ses vardır: hareketli notaların altında uzayan bir nota kısa yazılır. Makamların koma sesleri işaretlenmez.
+
 ### Ses bulmak
 
 **Görünüm > Sesler** (⌘L) döngülerinizi, davul seslerinizi ve MIDI dosyalarınızı sakladığınız klasörlerde, Mac'inizde varsa Apple Loops içinde arama yapar. Dinlemek için birini seçin: döngüler şarkınızın temposunda çalar, şarkı çalıyorsa sıradaki ölçüyü bekler. Çift tıklamak sesi çalma çizgisine koyar; isterseniz istediğiniz kanala ve ana sürükleyin. Finder'daki dosyalar da oraya bırakılabilir. Bir döngünün adında temposu veya tonu yazıyorsa (`Bass 120bpm Am.wav` gibi) şarkınızınkine uyar; bunu kapatabilirsiniz.
@@ -304,6 +310,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.57 | Hazır akor yürüyüşleri ve 24 tarzda eşlik eden orkestra | Yayımlandı |
 | 0.58 | Döngü ve sesler için, onları şarkıya uyduran bir tarayıcı | Yayımlandı |
 | 0.59 | 9/8 ve başka usuller için metronom, hızlanan döngü | Yayımlandı |
+| 0.60 | Nota kâğıdı: yazdırılacak partisyon ve partiler, MusicXML | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

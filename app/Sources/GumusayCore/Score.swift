@@ -13,6 +13,13 @@ public struct Score: Equatable, Sendable {
 
     public enum Clef: Equatable, Sendable { case treble, trebleLow, bass, bassLow, drums }
 
+    /// Whoever will play it. Some instruments read other notes than they sound.
+    public enum Reader: Int, CaseIterable, Sendable {
+        case concert = 0, bFlat = 2, f = 7, eFlat = 9
+        /// The way back to what is heard, for programs that play the file.
+        var steps: Int { [.concert: 0, .bFlat: -1, .f: -4, .eFlat: -5][self]! }
+    }
+
     /// Notes that begin and end together, or a rest if there are none.
     public struct Event: Equatable, Sendable {
         /// From the beginning of the bar.
@@ -56,7 +63,9 @@ public struct Score: Equatable, Sendable {
     }
 
     public let title: String
+    /// Of what is written.
     public let key: Key?
+    public let reader: Reader
     public internal(set) var bars: [Bar]
     public let parts: [Part]
 
@@ -68,14 +77,14 @@ public struct Score: Equatable, Sendable {
         project.tracks.filter { track in track.instrument != nil && track.instrument?.sample?.pads == nil && track.clips.contains { !$0.notes.isEmpty && !$0.mute } }.map(\.id)
     }
 
-    public init(_ project: Project, tracks: [UUID], title: String = "", withChords: Bool = true, withLyrics: Bool = true) {
+    public init(_ project: Project, tracks: [UUID], title: String = "", withChords: Bool = true, withLyrics: Bool = true, for reader: Reader = .concert) {
         let map = project.tempoMap
         let chosen = project.tracks.filter { tracks.contains($0.id) }
         /// In quarters of the song.
         let played = chosen.map { track in
             track.clips.filter { !$0.mute }.flatMap { clip in
                 clip.heardNotes(map).map { note in
-                    Played(start: map.quarters(at: clip.start + note.start), end: map.quarters(at: clip.start + note.start + note.length), pitch: note.pitch)
+                    Played(start: map.quarters(at: clip.start + note.start), end: map.quarters(at: clip.start + note.start + note.length), pitch: track.isDrums ? note.pitch : min(127, note.pitch + reader.rawValue))
                 }
             }.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }
         }
@@ -99,7 +108,7 @@ public struct Score: Equatable, Sendable {
             for span in project.chordSpans {
                 guard let (bar, at) = place(span.start) else { continue }
                 bars[bar].chords.removeAll { $0.start == at }
-                bars[bar].chords.append((at, span.chord))
+                bars[bar].chords.append((at, Chord(root: span.chord.root + reader.rawValue, kind: span.chord.kind)))
             }
         }
         for section in project.sections {
@@ -116,7 +125,8 @@ public struct Score: Equatable, Sendable {
             staves[0] = Self.sung(project.lyrics.flatMap(\.words).map { ($0.text, map.quarters(at: $0.start)) }, on: staves[0], starts)
             parts[index] = Part(name: parts[index].name, staves: staves)
         }
-        (self.title, self.key, self.bars, self.parts) = (title, project.key, bars, parts)
+        (self.title, self.reader, self.bars, self.parts) = (title, reader, bars, parts)
+        key = project.key.map { Key(note: ($0.note + reader.rawValue) % 12, minor: $0.minor) }
     }
 
     // MARK: - Beats

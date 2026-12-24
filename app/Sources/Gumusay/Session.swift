@@ -134,6 +134,7 @@ final class Session: ObservableObject {
     @Published var showsShape = false
     @Published var isWritingLyrics = false
     @Published var showsSongSheet = false
+    @Published var showsScore = false
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -1237,6 +1238,7 @@ final class Session: ObservableObject {
 
     /// There is something to write on it.
     var hasSongSheet: Bool { !project.lyrics.isEmpty || !project.chords.isEmpty }
+    var hasScore: Bool { !Score.tracks(of: project).isEmpty }
 
     func setLyrics(text: String) { change { $0.setLyrics(text: text) } }
     func moveLyrics(_ id: UUID, to time: Double) { change { $0.moveLyrics(id, to: time) } }

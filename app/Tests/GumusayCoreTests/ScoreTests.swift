@@ -166,6 +166,18 @@ final class ScoreTests: XCTestCase {
         XCTAssertTrue(Score(project, tracks: []).parts.isEmpty)
     }
 
+    func testOtherReaders() {
+        var song = project([("Klarnet", "Gumusay:pad", [(0, 1, 60), (1, 3, 70)]), ("Davul", "Gumusay:drums", [(0, 0.1, 36)])], key: Key(note: 10, minor: false))
+        song.setChord(Chord("Bb")!, at: 0)
+        let score = Score(song, tracks: song.tracks.map(\.id), for: .bFlat)
+        XCTAssertEqual(texts(score), ["62:12 72:36"])
+        XCTAssertEqual(score.parts[1].staves[0].bars[0][0].pitches, [36])
+        XCTAssertEqual(score.key, Key(note: 0, minor: false))
+        XCTAssertEqual(score.bars[0].chords.map(\.chord), [Chord("C")!])
+        XCTAssertEqual(score.musicXML.components(separatedBy: "<transpose><diatonic>-1</diatonic><chromatic>-2</chromatic></transpose>").count, 2)
+        XCTAssertFalse(Score(song, tracks: song.tracks.map(\.id)).musicXML.contains("<transpose>"))
+    }
+
     func testNothingToWrite() {
         XCTAssertTrue(Score.tracks(of: Project()).isEmpty)
         XCTAssertEqual(Score(Project(), tracks: []).bars.count, 1)
@@ -201,5 +213,6 @@ final class ScoreTests: XCTestCase {
         var aksak = project([("Klarnet", "Gumusay:pad", [(0, 0.5, 69), (0.5, 0.5, 70), (1, 1, 73), (2, 0.5, 74), (2.5, 0.5, 73), (3, 0.5, 70), (3.5, 0.25, 73), (3.75, 0.25, 70), (4, 0.5, 69), (4.5, 1.5, 69), (6, 3, 67)])], tempo: nine, key: Key(note: 2, minor: true))
         aksak.setGroups([2, 2, 2, 3], of: nine)
         try write("aksak", aksak, "Aksak")
+        try Score(aksak, tracks: Score.tracks(of: aksak), title: "Klarnet", for: .bFlat).musicXML.write(toFile: directory + "/klarnet.musicxml", atomically: true, encoding: .utf8)
     }
 }

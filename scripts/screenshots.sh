@@ -140,6 +140,13 @@ picture sound-placed-tr tr "$WORK/Placed.gumusay/project.json" "--sound=$WORK/so
 python3 -c 'import json, sys; clip = json.load(open(sys.argv[1]))["project"]["tracks"][0]["clips"][0]; print(clip); assert clip["tempo"] == 120 and clip["length"] == 16' "$WORK/Placed.gumusay/project.json"
 picture metronome-en en 8 --rhythm=aksak --tempo
 picture trainer-en en 8 "--open=$WORK/song/Bass.wav" --trainer
+# Notes on staves, drawn by Verovio.
+picture score-en en 14 --band-now=pop --score
+picture score-tr tr 14 --band-now=aksak --score
+picture score-file-en en "$WORK/exported/score.pdf" --band-now=pop "--score=$WORK/exported/score.pdf"
+cp "$WORK/exported/score.pdf" "$WORK/exported/score.musicxml" "$OUT/"
+grep -q "<harmony>" "$OUT/score.musicxml" || { echo "FAIL: no chords above the notes"; exit 1; }
+
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
 # All keys on one page. None may call two commands.

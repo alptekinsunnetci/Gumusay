@@ -76,6 +76,7 @@ extension Score {
             if index == 0 {
                 if part.staves.count > 1 { out += "<staves>\(part.staves.count)</staves>" }
                 for (staff, line) in part.staves.enumerated() { out += Self.clef(line.clef, number: part.staves.count > 1 ? staff + 1 : nil) }
+                if reader != .concert, part.staves[0].clef != .drums { out += "<transpose><diatonic>\(reader.steps)</diatonic><chromatic>\(-reader.rawValue)</chromatic></transpose>" }
             }
             out += "</attributes>\n"
         }

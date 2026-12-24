@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import AppKit
+import GumusayCore
 import SwiftUI
 
 /// A command in the menus with the keys that call it.

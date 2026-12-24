@@ -166,7 +166,7 @@ public struct Project: Codable, Equatable, Sendable {
         public var input: Input?
         public var sends: [Send] = []
         /// At most one for each target, all with points.
-        public private(set) var automation: [Automation] = []
+        public fileprivate(set) var automation: [Automation] = []
 
         public init(id: UUID = UUID(), name: String, clips: [Clip] = []) {
             (self.id, self.name, self.clips) = (id, name, clips)
@@ -553,8 +553,32 @@ public struct Project: Codable, Equatable, Sendable {
         updateClips(ids) { $0.mute = mute }
     }
 
+    /// For the AI: only the clips of one track, as they sound before its
+    /// effects. Nothing is removed, so that no plug-in has to be loaded again.
+    public func dry(_ track: UUID) -> Project {
+        var project = self
+        func open(_ strip: inout Track) {
+            (strip.volume, strip.pan, strip.mute, strip.solo) = (0, 0, false, false)
+            (strip.sends, strip.automation) = ([], [])
+            for index in strip.effects.indices { strip.effects[index].on = false }
+        }
+        for row in project.tracks.indices {
+            if project.tracks[row].id == track { open(&project.tracks[row]) } else { (project.tracks[row].mute, project.tracks[row].solo) = (true, false) }
+        }
+        for row in project.buses.indices { (project.buses[row].mute, project.buses[row].solo) = (true, false) }
+        open(&project.master)
+        return project
+    }
+
+    /// For the AI: what is heard, without one track.
+    public func without(_ track: UUID) -> Project {
+        var project = self
+        project.update(track: track) { ($0.mute, $0.solo) = (true, false) }
+        return project
+    }
+
     /// Puts a clip on a track and cuts away what is under it.
-    private mutating func place(_ clip: Clip, on row: Int) {
+    mutating func place(_ clip: Clip, on row: Int) {
         for other in tracks[row].clips where other.start < clip.end && clip.start < other.end {
             cut(other, on: row, from: clip.start, to: clip.end)
         }

@@ -205,7 +205,6 @@
 "Açılamayanlar" = "Could not be opened";
 "Eklentiler taranıyor: %ld kaldı" = "Looking for plug-ins: %ld left";
 "Eklentileri yeniden tara" = "Look for Plug-ins Again";
-"Diğer" = "Other";
 
 /* Instruments and notes */
 "Ses kanalı" = "Audio Track";
@@ -218,7 +217,7 @@
 "Nota yazmak için çift tıklayın" = "Double-click to write notes";
 "Notaları düzenle" = "Edit Notes";
 "Nota" = "Notes";
-"Vuruş" = "Velocity";
+"Vuruş gücü" = "Velocity";
 "Piano roll" = "Piano roll";
 "Piano roll'u kapat" = "Close the piano roll";
 "Izgaraya oturt" = "Quantize";
@@ -261,3 +260,36 @@
 "Notalara çevir…" = "Turn into Notes…";
 "Kanalı notalara çevir…" = "Turn the Track into Notes…";
 "Sesten notaya (Basic Pitch)" = "Audio to notes (Basic Pitch)";
+
+/* Parts written by the AI */
+"Perküsyon" = "Percussion";
+"Klavye" = "Keyboard";
+"Synth" = "Synth";
+"Bakır üflemeliler" = "Brass";
+"Tahta üflemeliler" = "Woodwinds";
+"%@ minör" = "%@ minor";
+"%@ majör" = "%@ major";
+"“%@” yazılıyor…" = "Writing “%@”…";
+"“%@” yazılıyor… (%ld/%ld)" = "Writing “%@”… (%ld/%ld)";
+"Yapay zekâ çalsın…" = "Let the AI Play…";
+"Şarkıya bir enstrüman eklensin mi?" = "Add an instrument to the song?";
+"Yapay zekâ şu an duyulan kanalları dinler ve onlara uyan yeni bir parti çalar. Sonuç yeni bir ses kanalına gelir; susturduğunuz kanalları duymaz." = "The AI listens to the tracks that are heard now and plays a new part that fits them. The result comes on a new audio track; it does not hear tracks you have muted.";
+"Enstrüman" = "Instrument";
+"Nasıl çalsın" = "How to play";
+"Nerede" = "Where";
+"Döngü aralığında" = "In the Loop";
+"Tüm şarkıda" = "In the Whole Song";
+"Ton" = "Key";
+"Şarkıdan duysun" = "Hear it from the song";
+"Kaç deneme" = "Attempts";
+"Açıklamayı İngilizce yazarsanız model daha iyi anlar. Birden çok denemede yalnızca ilki duyulur, öbürlerinin kanalı susturulmuş gelir." = "The model understands descriptions best in English. Of several attempts only the first is heard; the tracks of the others are muted.";
+"En çok 5 dakikalık bir bölüm olabilir. Önce daha kısa bir döngü aralığı seçin." = "It can be 5 minutes at most. Choose a shorter loop first.";
+"Diskte yeterli yer yok: %@ daha gerekiyor." = "There is not enough space on the disk: %@ more is needed.";
+"Parti bu Mac'te yazılır; şarkınız hiçbir yere gönderilmez." = "The part is written on this Mac; your song is not sent anywhere.";
+"İndir ve çal" = "Download and Play";
+"Parti yazma (ACE-Step 1.5)" = "Writing parts (ACE-Step 1.5)";
+"Yapay zekâ yeniden çalsın…" = "Let the AI Play It Again…";
+"“%@” yeniden çalınıyor…" = "Playing “%@” again…";
+"“%@” bu bölümü yeniden çalsın mı?" = "Play this passage of “%@” again?";
+"Yapay zekâ duyulan öbür kanalları ve bu kanalın bölümden önce ve sonra çaldığını dinler, %@ – %@ arasında yeni bir şey çalar. Kanalın gerisi değişmez; beğenmezseniz geri alıp yeniden deneyin." = "The AI listens to the other tracks that are heard, and to what this track plays before and after the passage. Then it plays something new from %@ to %@. The rest of the track stays as it is; if you do not like the result, undo it and try again.";
+"Açıklamayı İngilizce yazarsanız model daha iyi anlar." = "The model understands descriptions in English best.";

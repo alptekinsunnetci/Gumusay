@@ -4,9 +4,9 @@
 #
 # Opens the app and takes pictures of the screen: in Turkish with an empty
 # project, in English with a small song playing, a project opened from the
-# Finder, the question after a crash, the question before a song is split into
-# stems, and the stems. So it also tests that the app opens, saves and recovers
-# projects and splits songs.
+# Finder, the question after a crash, the questions before a song is split into
+# stems and before a part is written, and the stems. So it also tests that the
+# app opens, saves and recovers projects and splits songs.
 # The Build workflow uses it to show what a version looks like.
 #
 #   bash scripts/screenshots.sh <disk image of the app> <folder>
@@ -79,6 +79,10 @@ forget
 "$WORK/Gumusay.app/Contents/Helpers/GumusayAI.app/Contents/MacOS/gumusay-ai" separate --model htdemucs_6s \
 	--models "$DATA/Models" --download --output "$WORK/out" "$WORK/song/Song.wav" | tail -n 1
 picture stems-en en "$DATA/Stems/Song */vocals.wav" "--open=$WORK/song/Song.wav" --split=htdemucs_6s
+forget
+picture part-ask-en en 6 "--open=$WORK/song/Pad.wav" --part
+forget
+picture part-again-en en 6 "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav" --again
 forget
 picture notes-ask-en en 6 "--open=$WORK/song/Pad.wav" --notes
 forget

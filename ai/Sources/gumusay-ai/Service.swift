@@ -15,7 +15,12 @@ import Foundation
 ///   gumusay-ai notes --models <folder> --output <file> [--download] <audio file>
 ///   gumusay-ai part --instrument <name> --description <text> --seed <number>
 ///                   [--tempo <number>] [--beats <number>] [--key <key>]
+///                   [--from <seconds>] [--length <seconds>]
+///                   [--part <audio file> --new-from <seconds> --new-length <seconds>]
 ///                   --models <folder> --output <file> [--download] <audio file>
+///
+/// With --part, that part is played again, with something new in the given
+/// passage. All times are those of the song.
 ///
 /// The model is read from the models folder. Only with --download, which the
 /// app adds after the user has agreed, is a missing one fetched. The output
@@ -78,7 +83,13 @@ struct Service {
         // need their share too.
         let bits = options.bits ?? (ProcessInfo.processInfo.physicalMemory < 15 << 30 ? 8 : 16)
         let rate = Double(Accompaniment.rate)
-        let part = try Accompaniment(folder: folder, bits: bits < 16 ? bits : nil).play(request, with: Sound.stereo(options.input, rate: rate)) {
+        let song = options.piece(of: try Sound.stereo(options.input, rate: rate), rate: rate)
+        let rewriting = try options.old.map { old in
+            let first = max(0, Int((old.from - options.from) * rate)), last = min(song.count / 2, Int((old.from + old.length - options.from) * rate))
+            guard first < last else { throw Problem("the passage is somewhere else") }
+            return Accompaniment.Rewriting(part: options.piece(of: try Sound.stereo(old.part, rate: rate), rate: rate), passage: first..<last)
+        }
+        let part = try Accompaniment(folder: folder, bits: bits < 16 ? bits : nil).play(request, with: song, rewriting: rewriting) {
             try Task.checkCancellation()
             report(["event": "playing", "fraction": $0])
         }
@@ -150,6 +161,10 @@ private struct Options {
     let job: Job
     /// How exact the model for parts is; what suits the Mac if nil.
     var bits: Int?
+    /// The part of the song that is wanted, in seconds.
+    var from = 0.0, length: Double?
+    /// A part that is there already, and its passage that is to be new.
+    var old: (part: URL, from: Double, length: Double)?
     let models, output, input: URL
     let download: Bool
 
@@ -162,7 +177,8 @@ private struct Options {
         while let argument = arguments.popFirst() {
             switch argument {
             case "--download": download = true
-            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
+            case "--model", "--models", "--output", "--instrument", "--description", "--seed", "--tempo", "--beats", "--key", "--from", "--length", "--part", "--new-from", "--new-length",
+                 "--steps", "--shift", "--bits": values[argument] = arguments.popFirst()
             default: files.append(argument)
             }
         }
@@ -180,7 +196,15 @@ private struct Options {
             request.key = values["--key"]
             if let steps = values["--steps"].flatMap(Int.init), steps > 0 { request.steps = steps }
             if let shift = values["--shift"].flatMap(Float.init), shift > 0 { request.shift = shift }
+            from = max(0, values["--from"].flatMap(Double.init) ?? 0)
+            length = values["--length"].flatMap(Double.init)
             bits = values["--bits"].flatMap(Int.init)
+            if let part = values["--part"] {
+                guard let from = values["--new-from"].flatMap(Double.init), let length = values["--new-length"].flatMap(Double.init) else {
+                    throw Problem("--new-from and --new-length are needed")
+                }
+                old = (URL(filePath: part), from, length)
+            }
             job = .part(request)
         default: throw Problem("unknown job")
         }
@@ -191,5 +215,14 @@ private struct Options {
         self.output = URL(filePath: output)
         input = URL(filePath: files[0])
         self.download = download
+    }
+
+    /// Of samples with two channels in turn; after the end of the song it is
+    /// silent.
+    func piece(of song: [Float], rate: Double) -> [Float] {
+        let first = min(Int(from * rate) * 2, song.count)
+        let count = length.map { Int(($0 * rate).rounded()) * 2 } ?? song.count - first
+        let piece = song[first..<min(first + count, song.count)]
+        return piece + [Float](repeating: 0, count: count - piece.count)
     }
 }

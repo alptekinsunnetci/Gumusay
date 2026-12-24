@@ -5,7 +5,7 @@
 
 > **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
 
-Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, projeleri kaydediyor ve miksi dışa aktarıyor.
+Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor, projeleri kaydediyor ve miksi dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
 
@@ -19,6 +19,14 @@ Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağı
 
 ![6 stem'e ayrılmış bir şarkı](docs/images/stems-en.png)
 
+## Yapay zekâ çalsın
+
+**+** düğmesinin menüsündeki **Yapay zekâ çalsın…** şarkınıza bir enstrüman ekler. Yapay zekâ o an duyduğunuz kanalları dinler ve onlara yeni bir parti çalar: davul, perküsyon, bas, gitar, klavye, synth, yaylılar, bakır veya tahta üflemeliler; döngü aralığında veya tüm şarkıda. Nasıl çalacağını kendi sözlerinizle anlatabilir, üç kez deneme yaptırabilirsiniz. Her deneme, öbürleri gibi bir ses kanalıdır.
+
+Bir bölümü beğenmediyseniz döngü aralığını onun üzerine getirin, klibe sağ tıklayıp **Yapay zekâ yeniden çalsın…** deyin. Yapay zekâ bu kez öbür kanalları ve kanalın bölümden önce ve sonra çaldığını dinler, araya onlara bağlanan yeni bir şey çalar. Kanalın gerisi olduğu gibi kalır. Kendi kayıtlarınızda da işe yarar; döngü aralığı klibin sonunu aşıyorsa yapay zekâ klibi sürdürür.
+
+Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara göre lisanslı, telifsiz ve sentetik müzikle eğitildi. Gümüşay onu onayınızla bir kez indirir (6,7 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez.
+
 ## Kayıt
 
 Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
@@ -29,7 +37,7 @@ Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom 
 
 ## Enstrümanlar ve notalar
 
-**+** düğmesinin menüsündeki **Enstrüman ekle**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
+**+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
 
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 
@@ -37,7 +45,7 @@ Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı b
 
 MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz.
 
-![Piano roll'da bir bas partisi](docs/images/notes-en.png)
+![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
 ## Mikser
 
@@ -78,7 +86,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.3 | Piano roll ve enstrümanlar | Yayımlandı |
 | 0.3.1 | MIDI klavyeden ve Mac'in tuşlarından kayıt, MIDI dosyaları | Yayımlandı |
 | 0.3.2 | Sesten MIDI'ye | Yayımlandı |
-| 0.4 | Projenin tonuna ve temposuna uyan parça üretimi | Sırada |
+| 0.4 | Projeyi dinleyen yapay zekânın yazdığı partiler | Yayımlandı |
 | 1.0 | Mastering, DAWproject, Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

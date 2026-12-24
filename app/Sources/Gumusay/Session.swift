@@ -102,6 +102,8 @@ final class Session: ObservableObject {
     /// The clip in the piano roll, and the notes selected there. Either notes
     /// or clips are selected.
     @Published var editedClip: UUID?
+    /// The sliders over the notes.
+    @Published var showsShape = false
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -814,6 +816,11 @@ final class Session: ObservableObject {
         var clip: UUID?
         change { clip = $0.addClip(on: track, start: place.start, length: place.length) }
         edit(clip)
+    }
+
+    /// Closes the sliders over the notes first, and then the notes.
+    func escape() {
+        if showsShape { showsShape = false } else { edit(nil) }
     }
 
     /// Opens a clip in the piano roll, or closes it.

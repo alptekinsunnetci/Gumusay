@@ -375,6 +375,39 @@ sleep 3
 screencapture -x "$OUT/recovered-take-en.png"
 recorded 2 "a crash does not lose a recording"
 
+# Round after round in the loop, which is at 4 to 8 seconds.
+# takes <what was done> <take>...: which one each clip there plays
+takes() { soon "$1" has_takes "$2"; }
+has_takes() {
+	same "$1" "$(python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+track = json.load(open(sys.argv[1]))["project"]["tracks"][-1]
+clips = [c for c in track["clips"] if c["takes"]]
+assert all(len(c["takes"]) in (2, 3) for c in clips), "FAIL: the number of takes"
+assert all(abs(c["offset"] - c["takes"][c["take"]]["origin"] - c["start"] + 4) < 0.01 for c in clips), "FAIL: a take is not where it was sung"
+assert clips and clips[0]["start"] == 4 and abs(clips[-1]["start"] + clips[-1]["length"] - 8) < 0.01, "FAIL: not the loop"
+print(" ".join(str(c["take"] + 1) for c in clips))
+END
+)"
+}
+ui key 8
+ui key 15
+sleep 11
+screencapture -x "$OUT/takes-recording-en.png"
+ui key 49
+takes "record round after round" 2
+ui key 126 option
+takes "choose the take before" 1
+ui key 36
+ui key 49
+sleep 6
+ui key 49
+ui key 17 command
+takes "cut it" "1 1"
+ui key 125 option
+takes "another take for one piece" "2 1"
+screencapture -x "$OUT/takes-en.png"
+
 ui key 12 command
 sleep 2
 ! pgrep -x Gumusay >/dev/null || { screencapture -x "$OUT/ui-failed.png"; echo "FAIL: the app did not quit"; exit 1; }

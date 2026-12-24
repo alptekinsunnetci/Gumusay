@@ -37,6 +37,8 @@ Model [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT); yapanlara 
 
 Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve kırmızı düğmeye (veya R tuşuna) basın. Hazır kanal yoksa Gümüşay yeni bir kanala kaydeder. Şarkı çalarken de kayda başlayabilirsiniz; kulaklık düğmesi girişi kanalın efektleriyle duymanızı sağlar. macOS ilk seferde mikrofon izni sorar; giriş yalnızca hazır bir kanal varken açıktır. Uygulama kayıt sırasında beklenmedik biçimde kapanırsa o kayıt da kurtarılabilir.
 
+Bir bölümü olana kadar söylemek veya çalmak için döngü aralığını üzerine getirip kayda başlayın: şarkı başa döne döne çalar, her tur ayrı bir kayıt olur. Klip hangisini duyduğunuzu gösterir (2/5 gibi); başka birini oradan veya ⌥↑ ve ⌥↓ ile seçersiniz. Klibi bölerseniz (⌘T) her parçasında başka bir kayıt duyulabilir, böylece her turun en iyi satırı tek kanalda birleşir. Aynı döngüde yeniden kaydederseniz yeni kayıtlar eskilerine eklenir. Seste de notalarda da çalışır.
+
 ## Tempo ve döngü
 
 Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, ölçüleri nerede başlıyor, hangi tonda. **Projede kullan…** bunları alır ve şarkıyı ölçüleri ızgaraya oturacak kadar kaydırır. Başka bir klip için menüsünden **Tempoyu ve tonu bul…** komutunu seçin. Bir şarkının 70 mi 140 vuruşlu mu olduğu çoğu zaman yoruma bağlıdır; yarısı ve iki katı bir tık uzaktadır. Ölçüler yanlış vuruşta başlıyorsa tempo penceresindeki oklar şarkıyı bir vuruş kaydırır. Eşlik eden yapay zekâ da artık tempoyu ve tonu bilir.
@@ -129,6 +131,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.12 | Çoğaltılabilen, taşınabilen ve silinebilen şarkı bölümleri | Yayımlandı |
 | 0.13 | Müziğinizin üstüne yapay zekânın söylediği sözler | Yayımlandı |
 | 0.14 | DAWproject dosyalarında ayarlarıyla eklentiler ve tempoya uydurulmuş döngüler | Yayımlandı |
+| 0.15 | Döngüde üst üste kayıt ve her satırın en iyisini seçme | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

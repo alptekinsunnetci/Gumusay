@@ -70,6 +70,7 @@ extension Project {
             copy.tracks[row].clips = copy.tracks[row].clips.compactMap { clip in
                 var plain = clip
                 (plain.speed, plain.pitch, plain.tempo) = (1, 0, nil)
+                (plain.takes, plain.take) = ([], 0)
                 guard let wanted = clip.stretched else { return plain }
                 guard let file = made(wanted) else { return nil }
                 copy.addFile(file)

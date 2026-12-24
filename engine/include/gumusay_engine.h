@@ -122,13 +122,15 @@ void gm_stop(GMEngine *);
 bool gm_is_playing(GMEngine *);
 double gm_position(GMEngine *);
 void gm_set_position(GMEngine *, double position);
-/// Repeats a part, but not while recording.
+/// Repeats a part. Is ignored while recording.
 void gm_set_loop(GMEngine *, bool on, double start, double end);
 
 /// Records on all tracks that have an input, each into a new WAV file in the
 /// folder. What is on these tracks is silent meanwhile. gm_stop ends it, but
 /// so can the engine itself, if the disk is full. With a count-in the position
 /// first runs up to the start, from before 0 if need be.
+/// With a loop of at least 2 seconds it begins there and goes round until it
+/// is stopped. A take then has all rounds, one after the other.
 bool gm_record(GMEngine *, const char *folder);
 bool gm_is_recording(GMEngine *);
 

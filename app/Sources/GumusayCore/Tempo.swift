@@ -87,6 +87,8 @@ public enum SnapGrid: String, CaseIterable, Sendable {
 /// The part of a song that is repeated.
 public struct Loop: Codable, Hashable, Sendable {
     public static let shortest = 0.1
+    /// The engine does not record round after round in a shorter one.
+    public static let shortestRecorded = 2.0
 
     public var start: Double
     public var end: Double

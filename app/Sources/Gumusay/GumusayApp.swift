@@ -115,6 +115,13 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.isNaming || session.showsTempo)
             Divider()
+            Group {
+                Button(L("Önceki kayıt")) { session.stepTake(-1) }.keyboardShortcut(.upArrow, modifiers: .option)
+                Button(L("Sonraki kayıt")) { session.stepTake(1) }.keyboardShortcut(.downArrow, modifiers: .option)
+                Button(L("Yalnızca seçili kayıt kalsın")) { session.keepTakesOfSelection() }
+            }
+            .disabled(!session.selectionHasTakes || session.isRecording || session.isNaming || session.showsTempo)
+            Divider()
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }

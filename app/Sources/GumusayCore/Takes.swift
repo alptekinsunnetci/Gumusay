@@ -1,0 +1,136 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+
+extension Project.Clip {
+    /// One of several recordings of the same passage. A clip that is cut has
+    /// all of them in each piece, so that every piece can play another one.
+    public struct Take: Codable, Equatable, Sendable {
+        /// nil if it has notes.
+        let file: UUID?
+        /// Those of the take that is heard are in the clip.
+        var notes: [Note] = []
+        /// Where the passage begins in the file, in its own seconds.
+        var origin = 0.0
+    }
+
+    /// Lets another take be heard at the same place, with the same fades.
+    mutating func choose(take index: Int) {
+        guard takes.indices.contains(index), index != take else { return }
+        takes[take].notes = notes // with what was changed in them
+        let new = takes[index]
+        offset += (new.origin - takes[take].origin) / speed
+        (file, notes, take) = (new.file, new.notes, index)
+        takes[index].notes = []
+        // The clip can begin before the passage, where this take has nothing.
+        if !hasNotes, offset < 0 {
+            (start, length, offset) = (start - offset, length + offset, 0)
+            fitFades()
+        }
+    }
+}
+
+extension Project {
+    /// Something that was recorded on a track.
+    public struct Recorded: Sendable {
+        public let file: AudioFile?
+        public let notes: [Note]
+        public let start, length: Double
+
+        public init(file: AudioFile, start: Double) { (self.file, notes, self.start, length) = (file, [], start, file.length) }
+        public init(notes: [Note], start: Double, length: Double) { (file, self.notes, self.start, self.length) = (nil, notes, start, length) }
+    }
+
+    /// Puts what was recorded in a loop on a track: one clip that has a take
+    /// for each round, and plays the last whole one. If a clip of the same
+    /// passage is there, its takes stay the first ones. Returns the clip.
+    public mutating func addTakes(_ recorded: [Recorded], on track: UUID, loop: Range<Double>) -> UUID? {
+        guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
+        let span = loop.upperBound - loop.lowerBound
+        var new: [(take: Clip.Take, length: Double)] = []
+        for part in recorded {
+            for round in Self.rounds(from: part.start, length: part.length, loop: loop) {
+                let isWhole = round.length >= span - 0.05
+                if let file = part.file {
+                    // A little of a new round comes with every recording.
+                    if round.length >= span / 2 { new.append((Clip.Take(file: file.id, origin: round.origin), isWhole ? span : round.length)) }
+                } else {
+                    let notes = part.notes.compactMap { note -> Note? in
+                        let start = note.start * tempo.quarter - round.origin
+                        guard start > -0.000_1, start < round.length - 0.000_1 else { return nil }
+                        var note = note
+                        note.start = max(0, start) / tempo.quarter
+                        note.length = min(note.length, round.length / tempo.quarter - note.start)
+                        return note
+                    }
+                    if !notes.isEmpty { new.append((Clip.Take(file: nil, notes: notes), isWhole ? span : round.length)) }
+                }
+            }
+        }
+        guard !new.isEmpty else {
+            // Less than half a round.
+            guard let part = recorded.first else { return nil }
+            return part.file.map { addTake($0, on: track, start: part.start) } ?? addTake(part.notes, on: track, start: part.start, length: part.length)
+        }
+
+        let isNotes = tracks[row].instrument != nil
+        let old = tracks[row].clips.first {
+            abs($0.start - loop.lowerBound) < 0.01 && abs($0.length - span) < 0.05 && $0.hasNotes == isNotes && !$0.isStretched
+        }
+        var takes = old?.takes ?? []
+        if let old, takes.isEmpty { takes = [Clip.Take(file: old.file, notes: old.notes, origin: old.offset)] }
+        // It was heard until now, so its notes are in the clip.
+        if let old, !old.takes.isEmpty { takes[old.take].notes = old.notes }
+        let chosen = new.lastIndex { $0.length == span } ?? new.count - 1
+        let index = takes.count + chosen, take = new[chosen]
+        takes += new.map(\.take)
+        // Without another round the rest of the clip stays free.
+        let length = takes.count > 1 ? span : take.length
+        var clip = take.take.file.map { Clip(file: $0, start: loop.lowerBound, offset: take.take.origin, length: length) }
+            ?? Clip(notes: take.take.notes, start: loop.lowerBound, length: length)
+        if takes.count > 1 {
+            takes[index].notes = []
+            (clip.takes, clip.take) = (takes, index)
+        }
+        place(clip, on: row)
+        return clip.id
+    }
+
+    /// The rounds of a recording that began in a loop: where in it they begin,
+    /// and how long they are. What was before the first beginning of the loop
+    /// is not one.
+    static func rounds(from start: Double, length: Double, loop: Range<Double>) -> [(origin: Double, length: Double)] {
+        let span = loop.upperBound - loop.lowerBound
+        guard span >= Loop.shortest else { return [] }
+        let late = (start - loop.lowerBound).truncatingRemainder(dividingBy: span)
+        let first = abs(late) < 0.01 ? 0 : late > 0 ? span - late : -late
+        return stride(from: first, to: length - 0.01, by: span).map { ($0, min(span, length - $0)) }
+    }
+
+    /// Whether a take plays anything where the clip is.
+    public func sounds(take index: Int, in clip: Clip) -> Bool {
+        guard clip.takes.indices.contains(index) else { return false }
+        let take = clip.takes[index]
+        guard let file = take.file else { return true }
+        let offset = clip.offset + (take.origin - clip.takes[clip.take].origin) / clip.speed
+        return offset + clip.length > Self.shortestClip && offset < (self.file(file)?.length ?? 0) / clip.speed - Self.shortestClip
+    }
+
+    public mutating func chooseTake(_ index: Int, clips ids: Set<UUID>) {
+        let possible = Set(clips.filter { ids.contains($0.id) && sounds(take: index, in: $0) }.map(\.id))
+        updateClips(possible) { $0.choose(take: index) }
+    }
+
+    /// The next take or the one before, in every one of the clips.
+    public mutating func stepTake(_ step: Int, clips ids: Set<UUID>) {
+        for clip in clips where ids.contains(clip.id) && !clip.takes.isEmpty {
+            var index = clip.take + step
+            while clip.takes.indices.contains(index), !sounds(take: index, in: clip) { index += step }
+            chooseTake(index, clips: [clip.id])
+        }
+    }
+
+    /// Forgets the takes that are not heard.
+    public mutating func keepTakes(clips ids: Set<UUID>) { updateClips(ids) { ($0.takes, $0.take) = ([], 0) } }
+}

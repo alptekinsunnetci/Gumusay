@@ -35,10 +35,13 @@ final class Session: ObservableObject {
         static let peaksPerSecond = 20.0
         let start: Double
         var peaks: [Float] = []
+        /// How often it went round the loop before.
+        var rounds = 0
 
         /// The input had this level until now.
         mutating func add(_ db: Double, at time: Double) {
             let count = Int((time - start) * Self.peaksPerSecond)
+            if count >= 0, count + Int(Self.peaksPerSecond) < peaks.count { (peaks, rounds) = ([], rounds + 1) }
             while peaks.count < count { peaks.append(Float(pow(10, db / 20))) }
         }
     }
@@ -137,6 +140,8 @@ final class Session: ObservableObject {
     private var recorded: [URL] = []
     private var takes: [Take] = []
     private var recordedTracks: Set<UUID> = []
+    /// If the recording goes round and round.
+    private var recordedLoop: Loop?
     private var recoveryTask: Task<Void, Never>?
     private var timer: Timer?
     private var searches = 0
@@ -701,6 +706,14 @@ final class Session: ObservableObject {
         changeNotes { NoteEditing.moved($0, selectedNotes, by: 0, semitones: semitones, first: -.infinity) }
     }
 
+    // MARK: - Takes
+
+    var selectionHasTakes: Bool { project.clips.contains { selection.contains($0.id) && !$0.takes.isEmpty } }
+
+    func chooseTake(_ index: Int) { change { $0.chooseTake(index, clips: selection) } }
+    func stepTake(_ step: Int) { change { $0.stepTake(step, clips: selection) } }
+    func keepTakesOfSelection() { change { $0.keepTakes(clips: selection) } }
+
     // MARK: - Clipboard
 
     private static let clipsType = NSPasteboard.PasteboardType("net.sunnetci.gumusay.clips")
@@ -768,6 +781,7 @@ final class Session: ObservableObject {
     /// Not a step of undo, like the position of the playhead.
     func setLoop(_ loop: Loop?) {
         guard loop != project.loop else { return }
+        guard !isRecording else { return NSSound.beep() }
         var new = project
         new.loop = loop
         show(new)
@@ -1019,8 +1033,9 @@ final class Session: ObservableObject {
             addTrack()
             if let track = project.tracks.last { arm(track.id) }
         }
+        recordedLoop = project.loop.flatMap { $0.on && $0.end - $0.start >= Loop.shortestRecorded ? $0 : nil }
         do {
-            takes = try engine.record(into: recordings)
+            takes = try engine.record(into: recordings).map(inLoop)
         } catch {
             errorMessage = L("Kayıt başlatılamadı.")
             return
@@ -1032,9 +1047,15 @@ final class Session: ObservableObject {
         writeRecovery()
     }
 
+    private func inLoop(_ take: Take) -> Take {
+        var take = take
+        take.loop = recordedLoop
+        return take
+    }
+
     /// Remembers the files that a recording goes on in.
     private func watchTakes() {
-        let new = engine.runningTakes.filter { !takes.contains($0) }
+        let new = engine.runningTakes.map(inLoop).filter { !takes.contains($0) }
         if new.isEmpty { return }
         takes += new
         recorded += new.filter { !$0.path.isEmpty }.map { URL(filePath: $0.path) }
@@ -1044,7 +1065,7 @@ final class Session: ObservableObject {
     private func finishRecording() {
         isRecording = false
         playback.takes = [:]
-        let finished = engine.finishTakes()
+        let finished = engine.finishTakes().map { AudioEngine.Recording(take: inLoop($0.take), length: $0.length, notes: $0.notes) }
         if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
         takes = []
         let clips = addTakes(finished)
@@ -1056,7 +1077,16 @@ final class Session: ObservableObject {
     private func addTakes(_ finished: [AudioEngine.Recording]) -> Set<UUID> {
         var clips: Set<UUID> = []
         change { project in
-            for recording in finished {
+            // Where it went round and round, a track gets one clip.
+            for (track, recordings) in Dictionary(grouping: finished.filter { $0.take.loop != nil }, by: \.take.track) {
+                guard let loop = recordings[0].take.loop else { continue }
+                let parts = recordings.map { recording in
+                    recording.notes.map { Project.Recorded(notes: $0, start: recording.take.start, length: recording.length) }
+                        ?? Project.Recorded(file: project.addFile(recording.take.path, length: recording.length), start: recording.take.start)
+                }
+                if let clip = project.addTakes(parts, on: track, loop: loop.start..<loop.end) { clips.insert(clip) }
+            }
+            for recording in finished where recording.take.loop == nil {
                 let take = recording.take
                 let clip = if let notes = recording.notes {
                     project.addTake(notes, on: take.track, start: take.start, length: recording.length)

@@ -142,6 +142,12 @@
 "Giriş %ld + %ld" = "Input %ld + %ld";
 "Girişi dinle (kulaklıkla)" = "Hear the input (use headphones)";
 "Kayıt başlatılamadı." = "The recording could not be started.";
+"Kayıtlar" = "Takes";
+"%ld. kayıt" = "Take %ld";
+"Önceki kayıt" = "Previous Take";
+"Sonraki kayıt" = "Next Take";
+"Yalnızca seçili kayıt kalsın" = "Keep Only the Chosen Take";
+"Hangi kaydın duyulacağını seçin. Bölünmüş bir klibin her parçasında başka bir kayıt duyulabilir." = "Choose which take is heard. Each piece of a clip that was split can play another one.";
 "Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik." = "A track has no recording, because no sound came in or the disk could not be written.";
 "Ses girişi açılamadı." = "The audio input could not be opened.";
 "Ses çıkışı açılamadı." = "The audio output could not be opened.";

@@ -43,6 +43,8 @@ The model is [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) (MIT), whi
 
 Arm the tracks you want with **R**, choose the input of each one, and press the red button (or the R key). Without an armed track Gümüşay records on a new one. You can record while the song plays; the headphones button lets you hear the input through the effects of its track. macOS asks for access to the microphone the first time, and the input is only open while a track is armed. If the app quits unexpectedly while it records, the take can be recovered as well.
 
+To sing or play a passage until it is right, put the loop over it and record: the song goes round and round, and every round is a take of its own. The clip then says which one you hear, such as 2/5; click there to choose another, or press ⌥↑ and ⌥↓. Split the clip (⌘T), and each piece can play a different take, so that the best line of each round makes one track. Record in the same loop again, and the new takes join the old ones. This works with audio and with notes.
+
 ## Tempo and loops
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
@@ -137,6 +139,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.12 | Sections of a song that can be repeated, moved and deleted | Released |
 | 0.13 | Lyrics sung by the AI over your music | Released |
 | 0.14 | Plug-ins with their settings, and stretched loops, in DAWproject files | Released |
+| 0.15 | Recording round after round in a loop, and choosing the best take of each line | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

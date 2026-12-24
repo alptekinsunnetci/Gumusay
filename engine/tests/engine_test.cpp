@@ -312,6 +312,26 @@ static void testRecording (const fs::path& folder)
     checkNear (gm_take_length (e, 0), 1, 0.05, "and is as long");
     check (std::string (gm_take_file (e, 0)).find ("Recording 4.wav") != std::string::npos, "in a new file");
     const auto mixed = folder / "recording mix.wav";
+
+    // Round and round: one file with everything.
+    gm_set_loop (e, true, 1, 3.5);
+    gm_set_position (e, 0);
+    check (gm_record (e, takes.string().c_str()) && gm_take_count (e) == 1, "record in a loop");
+    gm_set_loop (e, false, 0, 1); // is ignored now
+    run (6);
+    check (gm_is_recording (e), "it goes on after the end of the loop");
+    gm_stop (e);
+    checkNear (gm_position (e), 2, 0.05, "it stops in its third round");
+    check (gm_takes_finish (e) == 1, "one take of all rounds");
+    checkNear (gm_take_start (e, 0), 1, 0.001, "it begins with the loop");
+    checkNear (gm_take_length (e, 0), 6, 0.05, "all of it");
+    {
+        // The tone goes on without a gap where the loop begins again.
+        const auto wav = readWav (gm_take_file (e, 0));
+        checkNear (wav.seconds(), 6, 0.05, "in one file");
+        checkNear (wav.tone (440, 0, 0.5, 5.5), 0.25, 0.002, "without a gap");
+    }
+    gm_set_loop (e, false, 1, 3.5);
     gm_clip_remove (e, "clip");
     gm_clip_remove (e, "under");
     check (! gm_export_wav (e, mixed.string().c_str()), "takes are not in the project by themselves");
@@ -433,6 +453,17 @@ static void testTempo (const fs::path& folder)
     checkNear (gm_take_start (e, 0), 0, 0.001, "it starts after the count-in");
     checkNear (gm_take_length (e, 0), 3.1 - 1.125, 0.03, "its length");
     checkClicks (playFrom (0.5, 3.4), 0.5, 1, 3, "the loop is back");
+
+    // The bar is counted once, before the first round.
+    gm_set_loop (e, true, 1, 3);
+    gm_set_position (e, 0);
+    check (gm_record (e, (folder / "rounds").string().c_str()), "record in a loop with a count-in");
+    run (1.125 + 5);
+    gm_stop (e);
+    checkNear (gm_position (e), 2, 0.05, "it stops after two rounds and a half");
+    check (gm_takes_finish (e) == 1, "one take");
+    checkNear (gm_take_start (e, 0), 1, 0.001, "it begins with the loop");
+    checkNear (gm_take_length (e, 0), 5, 0.03, "without the bar that was counted");
     gm_destroy (e);
 }
 
@@ -830,6 +861,28 @@ static void testInstruments (const fs::path& folder)
         check (note.pitch == 60 && note.velocity == 100 && next.pitch == 64 && next.velocity == 50, "their pitch and velocity");
     }
     check (! gm_export_wav (e, out.string().c_str()), "takes of notes are not in the project by themselves");
+
+    // In a loop: a note in the first round and one in the second.
+    gm_track_keys (e, "b", false);
+    gm_set_loop (e, true, 1, 3);
+    check (gm_record (e, folder.string().c_str()), std::string ("record notes in a loop: ") + gm_last_error (e));
+    run (0.5);
+    gm_keys_play (e, 60, 100);
+    run (0.5);
+    gm_keys_play (e, 60, 0);
+    run (1.5);
+    gm_keys_play (e, 64, 100);
+    run (0.5);
+    gm_keys_play (e, 64, 0);
+    run (0.25);
+    gm_stop (e);
+    check (gm_takes_finish (e) == 1 && gm_take_notes (e, 0) == 2, "one take with the notes of both rounds");
+    checkNear (gm_take_start (e, 0), 1, 0.001, "from the start of the loop");
+    checkNear (gm_take_length (e, 0), 3.25, 0.05, "all of it");
+    checkNear (gm_take_note (e, 0, 0).start, 0.5, 0.06, "the note of the first round");
+    checkNear (gm_take_note (e, 0, 1).start, 2.5, 0.06, "the note of the second round");
+    checkNear (gm_take_note (e, 0, 1).length, 0.5, 0.06, "its length");
+    gm_set_loop (e, false, 0, 0);
     gm_track_keys (e, "a", false);
     gm_track_keys (e, "b", false);
     run (3);

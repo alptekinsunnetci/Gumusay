@@ -17,6 +17,38 @@ public struct HeardLyrics: Decodable, Equatable, Sendable {
     public let lines: [[Word]]
 
     public init(language: String, lines: [[Word]]) { (self.language, self.lines) = (language, lines) }
+
+    /// Without what the model writes where nobody sings: it learned from films
+    /// and videos, which thank for watching there and say who wrote the
+    /// subtitles. And its words begin about a tenth of a second too early.
+    public var corrected: HeardLyrics {
+        let kept = lines.indices.filter { index in
+            guard let first = lines[index].first, let last = lines[index].last else { return false }
+            let text = Self.plain(lines[index].map(\.text).joined())
+            if text.isEmpty || Self.credits.contains(where: text.contains) { return false }
+            guard Self.thanks.contains(text) else { return true }
+            // Somebody may sing it, but not far away from everything else.
+            let before = first.start - (index > 0 ? lines[index - 1].last?.end ?? 0 : 0)
+            let after = index + 1 < lines.count ? (lines[index + 1].first?.start ?? .infinity) - last.end : .infinity
+            return max(before, after) < Self.alone
+        }
+        return HeardLyrics(language: language, lines: kept.map { lines[$0].map { Word(text: $0.text, start: $0.start + Self.early, end: $0.end + Self.early) } })
+    }
+
+    static let early = 0.1
+    private static let alone = 3.0
+    private static let credits = [
+        "altyazı", "untertitel", "sous titr", "subtitles by", "subtítulos", "sottotitoli", "legendas", "amara org", "thanks for watching", "thank you for watching",
+        "izlediğiniz için teşekkür", "abone ol", "suscríbete al canal", "please subscribe", "merci d avoir regardé",
+    ]
+    private static let thanks: Set<String> = [
+        "thank you", "thank you very much", "thanks", "you", "bye", "music", "teşekkürler", "teşekkür ederim", "müzik", "gracias", "música", "merci", "musique", "danke",
+        "vielen dank", "musik", "grazie", "musica", "obrigado", "obrigada",
+    ]
+
+    private static func plain(_ text: String) -> String {
+        text.lowercased().split { !$0.isLetter }.joined(separator: " ")
+    }
 }
 
 extension Project {

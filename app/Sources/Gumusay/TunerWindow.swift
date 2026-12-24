@@ -5,50 +5,23 @@ import AppKit
 import GumusayCore
 import SwiftUI
 
-/// The window that tells whether a string is in tune. It floats over the main
-/// window, which keeps the keyboard. The input is open only as long as it is.
+/// The window that tells whether a string is in tune. The input is open only
+/// as long as it is.
 @MainActor
 enum TunerWindow {
-    private static var window: NSPanel?
+    private static let panel = SidePanel()
     private static var isOpening = false
-    private static let closer = Closer()
 
     /// `example`: a tone in Hz to show instead of the input, for pictures.
     static func toggle(session: Session, example: Double? = nil) {
-        if let window { return window.close() }
         guard !isOpening else { return }
         isOpening = true
         Task {
             defer { isOpening = false }
-            if example == nil { guard await session.startTuner() else { return } }
-            open(session: session, example: example)
-        }
-    }
-
-    private static func open(session: Session, example: Double?) {
-        let host = NSHostingView(rootView: TunerPanel(hearing: TunerHearing(session: session, example: example)).preferredColorScheme(.dark))
-        let new = NSPanel(contentRect: .zero, styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
-        new.contentView = host
-        new.setContentSize(host.fittingSize)
-        new.title = L("Akort aleti")
-        new.appearance = NSAppearance(named: .darkAqua)
-        new.becomesKeyOnlyIfNeeded = true
-        new.isReleasedWhenClosed = false
-        closer.session = session
-        new.delegate = closer
-        let main = NSApp.mainWindow?.frame ?? NSScreen.main?.visibleFrame ?? .zero
-        new.setFrameTopLeftPoint(NSPoint(x: main.midX - new.frame.width / 2, y: main.maxY - 160))
-        window = new
-        new.orderFront(nil)
-    }
-
-    private final class Closer: NSObject, NSWindowDelegate {
-        weak var session: Session?
-
-        func windowWillClose(_ notification: Notification) {
-            (notification.object as? NSWindow)?.contentView = nil
-            TunerWindow.window = nil
-            session?.stopTuner()
+            if example == nil, !panel.isOpen { guard await session.startTuner() else { return } }
+            panel.toggle(L("Akort aleti"), at: { NSPoint(x: $0.midX - $1.width / 2, y: $0.maxY - 160) }, closed: { [weak session] in session?.stopTuner() }) {
+                TunerPanel(hearing: TunerHearing(session: session, example: example))
+            }
         }
     }
 }

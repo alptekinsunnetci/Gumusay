@@ -48,6 +48,10 @@ A window that draws every clip anew after every click is slow long before a proj
 | Move a fader | 2.4 s | 0.08 s |
 | Copy for recovery | 2.9 s | 0.09 s |
 
+### Keys
+
+`Shortcut.all` reads the commands and their keys from the menus of the running app, so the window with all shortcuts needs no list of its own. The screenshots check for every version that no keys call two commands: macOS would only do the first, without a word.
+
 ## Audio engine
 
 The engine lives on the main thread, like JUCE's message loop, which runs inside the app's own run loop. Tracktion Engine creates the audio threads. `engine/tests/engine_test.cpp` mixes tones and measures the exported file: levels, panning, mute, solo, clip positions a VST3 plug-in made for it and, on a Mac, an Audio Unit. The C++ part also builds on Linux, which is enough to work on everything but Audio Units.

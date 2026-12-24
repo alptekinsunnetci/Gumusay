@@ -245,6 +245,7 @@ private struct ProjectCommands: Commands {
             Button(L("Makam ve perdeler…")) { session.showsMakam = true }.keyboardShortcut("m", modifiers: [.command, .option, .shift]).disabled(session.isRecording)
         }
         CommandGroup(replacing: .help) {
+            Button(L("Klavye kısayolları")) { ShortcutsWindow.toggle() }.keyboardShortcut("/")
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
         }
     }
@@ -306,6 +307,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),
                let heard = try? JSONDecoder().decode(HeardLyrics.self, from: words) {
                 session.setLyrics(heard)
+            }
+            if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
+            if let file = CommandLineTool.value(of: "--shortcuts", arguments) {
+                let all = Shortcut.all()
+                let text = all.map { "\($0.menu)\t\($0.title)\t\($0.keys)" } + Shortcut.doubles(all).map { "TWICE \($0)" }
+                try? text.joined(separator: "\n").write(to: URL(filePath: file), atomically: true, encoding: .utf8)
             }
             if arguments.contains("--sheet") { session.showsSongSheet = true }
             if let knobs = CommandLineTool.value(of: "--knobs", arguments) { KnobDesk.shared.show(knobs, in: session) }

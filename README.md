@@ -294,6 +294,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.53 | Song sheets: words, chords and the capo on paper | Released |
 | 0.54 | Knobs and faders of MIDI controllers | Released |
 | 0.55 | Automation written by moving faders and knobs | Released |
+| 0.56 | All keyboard shortcuts in a window | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

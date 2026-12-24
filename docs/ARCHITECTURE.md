@@ -286,7 +286,7 @@ This was measured with 17 songs in English, German, French and Spanish from [Jam
 | The whole song | 0.33 | 86 % | 0.07 s |
 | The separated voice | 0.30 | 87 % | 0.07 s |
 
-Songs differ a lot: eight of the 17 have a rate of at most 0.23, German with clear singing 0.13 to 0.15, fast rap and a loud band about 0.5. The separation helps little on average, but it saved two songs that were nearly lost: in one the language was heard wrongly, in the other the first words were repeated for minutes. There was no Turkish song among them, so for Turkish nothing is known.
+Songs differ a lot: ten of the 17 have a rate of at most 0.23, German with clear singing 0.13 to 0.15, fast rap and a loud band about 0.5. The separation helps little on average, but it saved two songs that were nearly lost: in one the language was heard wrongly, in the other the first words were repeated for minutes. There was no Turkish song among them, so for Turkish nothing is known.
 
 The model learned from films and videos. Where nobody sings it thanks for watching, or says who made the subtitles; `HeardLyrics.corrected` leaves such lines out, a "Thank you" only if it is 3 seconds away from other lines on one side. It also moves all words by 0.1 seconds, because they began too early by that much. Both were decided with the same 17 songs, so the numbers for other songs can be a little worse.
 

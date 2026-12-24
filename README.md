@@ -123,6 +123,8 @@ Drums open in a grid of their own, with a row for each drum and a cell for each 
 
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
 
+**Shape…** above the notes changes how the selected ones are played, or all of them if none is selected: nearer to the grid or looser, with swing, louder or softer, with more or less difference between soft and hard, longer, shorter or legato, strummed like a guitar, or in a key. You hear every slider while the song plays, and one ⌘Z takes all of it back. **Notes > Turn Chords into Arpeggios** plays the notes of the selected chords one after the other.
+
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
 MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one.
@@ -231,6 +233,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.36 | A de-esser for sharp s sounds | Released |
 | 0.37 | A beat grid for drums, with rhythms to start from | Released |
 | 0.38 | Darbuka, bendir and other hand drums, and more usuls | Released |
+| 0.39 | Shaping how notes are played: grid, swing, dynamics, legato, strumming, arpeggios | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -40,6 +40,7 @@ struct PianoRollPanel: View {
                 Text(track.name).fontWeight(.medium).lineLimit(1)
                 InstrumentMenu(track: track)
                 Spacer()
+                ShapeButton(clip: clip)
                 Button(L("Izgaraya oturt")) { session.quantizeNotes() }
                     .disabled(session.selectedNotes.isEmpty)
                     .help(L("Seçili notaların başını en yakın çizgiye taşı (Q)"))

@@ -794,3 +794,22 @@
 "Yürük Semai" = "Yürük Semai";
 "Ziller ve tef" = "Bells & Tambourine";
 "İnce kaşık" = "High Spoons";
+
+/* Shaping notes */
+"%ld nota" = "%ld Notes";
+"Akorları arpeje çevir" = "Turn Chords into Arpeggios";
+"Aşağı" = "Down";
+"Canlılık" = "Liveliness";
+"Hayır" = "No";
+"Izgaraya yaklaştır" = "To the Grid";
+"Klipteki bütün notalar" = "All Notes of the Clip";
+"Serbestlik" = "Looseness";
+"Seçili notaların, seçim yoksa hepsinin nasıl çalındığını değiştir" = "Change how the selected notes are played, or all if none is selected";
+"Sonraki notaya kadar uzat (legato)" = "Until the next note (legato)";
+"Tona oturt" = "Into the Key";
+"Tıngırdat" = "Strum";
+"Yukarı" = "Up";
+"Yukarı ve aşağı" = "Up and Down";
+"Yumuşak–sert farkı" = "Dynamics";
+"Çalarken deneyin; hepsi tek bir ⌘Z ile geri alınır." = "Try them while it plays; one ⌘Z undoes all of it.";
+"Şekillendir…" = "Shape…";

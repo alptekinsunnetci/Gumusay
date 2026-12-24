@@ -803,6 +803,19 @@ final class Session: ObservableObject {
         }
     }
 
+    /// The selected chords, one note after the other in the steps of the grid.
+    func arpeggiate(_ arpeggio: Arpeggio) {
+        guard let clip = editedClip.flatMap(project.clip) else { return }
+        let step = noteStep(in: clip, at: clip.notes.filter { selectedNotes.contains($0.id) }.map(\.start).min() ?? 0)
+        var new: Set<UUID> = []
+        changeNotes { notes in
+            let result = arpeggio.applied(to: notes, selectedNotes, step: step)
+            new = result.new
+            return result.notes
+        }
+        selectedNotes = new
+    }
+
     func transposeNotes(by semitones: Int) {
         changeNotes { NoteEditing.moved($0, selectedNotes, by: 0, semitones: semitones, first: -.infinity) }
     }

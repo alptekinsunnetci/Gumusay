@@ -107,6 +107,19 @@ END
 picture lyrics-tr tr 12 "--open=$WORK/Saved.gumusay" "--lyrics=$WORK/words.json" --play
 picture lyrics-ask-en en 6 "--open=$WORK/song/Song.wav" --lyrics
 
+# The same words with chords, on paper.
+cp -R "$WORK/Saved.gumusay" "$WORK/Sheet.gumusay"
+python3 - "$WORK/Sheet.gumusay/project.json" "$WORK/words.json" <<'END'
+import json, sys, uuid
+new = lambda: str(uuid.uuid4()).upper()
+document, heard = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
+project = document["project"]
+project["lyrics"] = [{"id": new(), "words": [{"text": w["text"].strip(), "start": w["start"]} for w in line], "end": line[-1]["end"]} for line in heard["lines"]]
+project["chords"] = [{"id": new(), "chord": chord, "start": start} for start, chord in ((0, "Bb"), (1, "F"), (2, "Gm"), (3.2, "Eb"), (4.6, "Bb"), (5.8, "F"), (8, "Eb"), (8.9, "F"), (11, "Gm"), (12.2, "Bb"))]
+json.dump(document, open(sys.argv[1], "w"))
+END
+picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
+
 # A track that is turned into audio sounds as before, with its effects, its
 # volume and its pan.
 cp -R "$WORK/Saved.gumusay" "$WORK/Echo.gumusay"

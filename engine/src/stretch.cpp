@@ -5,11 +5,6 @@
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
-#if JUCE_MAC
- #define SIGNALSMITH_USE_ACCELERATE 1
- #include <Accelerate/Accelerate.h>
-#endif
-
 #ifdef __GNUC__
  #pragma GCC diagnostic push
  #pragma GCC diagnostic ignored "-Wall"

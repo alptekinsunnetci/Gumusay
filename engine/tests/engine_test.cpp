@@ -373,6 +373,8 @@ static void checkClicks (const std::vector<double>& times, double first, double 
     check (ok, what + ": " + text (times));
 }
 
+static void setTempo (GMEngine* e, const std::vector<GMTempo>& tempos) { gm_set_tempo (e, tempos.data(), (int) tempos.size()); }
+
 static void testTempo (const fs::path& folder)
 {
     const auto tone = folder / "tempo.wav", out = folder / "tempo mix.wav";
@@ -406,9 +408,9 @@ static void testTempo (const fs::path& folder)
     checkClicks (playFrom (0, 1), 0, 1, 0, "no metronome");
     gm_set_metronome (e, true, 0);
     checkClicks (playFrom (0, 2.2), 0, 0.5, 5, "120 bpm");
-    gm_set_tempo (e, 90, 3, 4);
+    setTempo (e, { { 0, 90, 3, 4 } });
     checkClicks (playFrom (0, 2.2), 0, 60.0 / 90, 4, "90 bpm");
-    gm_set_tempo (e, 120, 6, 8);
+    setTempo (e, { { 0, 120, 6, 8 } });
     checkClicks (playFrom (0, 1.1), 0, 0.25, 5, "eighths at 120 bpm");
     // The first beat of a bar is louder or higher: it differs from the next.
     const auto beat = [&] (double at) { double sum = 0; for (size_t i = (size_t) (at * 48000) * 2; i < (size_t) ((at + 0.05) * 48000) * 2; ++i) sum += std::abs (played.samples[i]); return sum; };
@@ -416,11 +418,29 @@ static void testTempo (const fs::path& folder)
     checkNear (beat (0.25) / beat (0.5), 1, 0.05, "two ordinary beats");
     check (std::abs (beat (1.5) / beat (0.5) - 1) > 0.05, "the first beat of the second bar is another: " + std::to_string (beat (1.5) / beat (0.5)));
 
+    // One bar of 4/4 at 120, two of 3/8 at 90 and then 4/4 at 240.
+    const std::vector<GMTempo> changes { { 0, 120, 4, 4 }, { 1, 90, 3, 8 }, { 3, 240, 4, 4 } };
+    const auto checkChanges = [&] (const std::string& what) {
+        std::vector<double> expected { 0, 0.5, 1, 1.5 };
+        for (int i = 0; i < 6; ++i) expected.push_back (2 + i / 3.0);
+        for (int i = 0; i < 5; ++i) expected.push_back (4 + i * 0.25);
+        const auto heard = playFrom (0, 5.1);
+        check (heard.size() == expected.size(), what + ": " + std::to_string (heard.size()) + " beats");
+        for (size_t i = 0; i < std::min (heard.size(), expected.size()); ++i)
+            checkNear (heard[i], expected[i], 0.012, what + ", beat " + std::to_string (i));
+    };
+    setTempo (e, changes);
+    checkChanges ("the tempo changes");
+    check (std::abs (beat (2) / beat (2 + 1 / 3.0) - 1) > 0.05 && std::abs (beat (3) / beat (2 + 1 / 3.0) - 1) > 0.05, "bars begin where they should");
+    setTempo (e, { { 0, 60, 4, 4 }, { 2, 100, 5, 4 } });
+    setTempo (e, changes);
+    checkChanges ("the same after others");
+
     // Clips do not move or change their speed with the tempo.
     gm_set_metronome (e, false, 0);
     gm_track_add (e, "t");
     gm_clip_set (e, "c", "t", tone.string().c_str(), 1, 0, 2, false);
-    gm_set_tempo (e, 60, 4, 4);
+    setTempo (e, { { 0, 60, 4, 4 } });
     gm_set_metronome (e, true, 0);
     check (gm_export_wav (e, out.string().c_str()), "export with the metronome on");
     auto wav = readWav (out);
@@ -435,7 +455,7 @@ static void testTempo (const fs::path& folder)
     checkClicks (playFrom (0.5, 2.4), 0.5, 1, 1, "no loop");
 
     // One bar of count-in before the recording, also from the beginning.
-    gm_set_tempo (e, 240, 4, 4);
+    setTempo (e, { { 0, 240, 4, 4 } });
     gm_set_metronome (e, false, 1);
     gm_set_loop (e, true, 0.5, 1.5);
     gm_track_add (e, "r");
@@ -732,12 +752,18 @@ static void testInstruments (const fs::path& folder)
     check (peak (w, 2.3, 2.45) < 0.01, "silent between them");
     check (w.tone (440, 0, 3.6, 3.9) > 0.1 && peak (w, 4.5, w.seconds()) < 1e-3, "the end of the clip ends the note");
 
-    gm_set_tempo (e, 90, 3, 4);
+    setTempo (e, { { 0, 90, 3, 4 } });
     gm_notes_set (e, "notes", "a", 0, 3, false, tones, 4);
     w = render();
     check (peak (w, 0, 0.45) < 1e-4 && w.tone (440, 0, 0.6, 0.9) > 0.1 && peak (w, 1.3, 1.45) < 0.01 && w.tone (880, 0, 1.6, 1.9) > 0.1,
            "the same after a change of the tempo");
-    gm_set_tempo (e, 120, 4, 4);
+    // It changes while they play: the first note begins before that.
+    setTempo (e, { { 0, 240, 4, 4 }, { 1, 60, 3, 4 } });
+    gm_notes_set (e, "notes", "a", 0.3, 3, false, tones, 4);
+    w = render();
+    check (peak (w, 0, 0.75) < 1e-4 && w.tone (440, 0, 0.9, 1.2) > 0.1 && peak (w, 1.6, 1.75) < 0.01 && w.tone (880, 0, 1.9, 2.2) > 0.1,
+           "and with one between the notes");
+    setTempo (e, { { 0, 120, 4, 4 } });
     gm_notes_set (e, "notes", "a", 0, 3, true, tones, 4);
     w = render();
     check (peak (w, 0, w.seconds()) < 1e-4, "mute the clip");

@@ -45,6 +45,8 @@ Boş bir projeye şarkı ekleyince Gümüşay onu dinler: ne kadar hızlı, öl�
 
 İsterseniz tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom (K) ve ön sayım ona uyar. Klipler, çalma çizgisi ve döngü seçtiğiniz ızgaraya yaslanır, ⌘ basılıyken serbesttir. Bir bölümü yinelemek için cetvelin üstündeki şeritte sürükleyin; döngü C tuşuyla açılıp kapanır. Tempo değişince sesler olduğu gibi kalır; temponun peşinden giden klipler hariç.
 
+Şarkının temposu ve ölçüsü yolda değişebilir. Çalma çizgisini yeni bölümün başına koyun, **Çalma > Buradan sonra başka tempo…** (⌥⇧⌘T) komutunu seçin ve tempoyu yazın. Tempo penceresi bütün değişiklikleri, cetvel de yerlerini gösterir; metronom, ızgara ve notalar onlara uyar. Bölümleri taşır veya çoğaltırsanız tempoları da birlikte gider. Değişiklikler MIDI ve DAWproject dosyalarıyla başka programlara gider, oradan da gelir.
+
 ### Hız ve perde
 
 Bir klip perdesi değişmeden hızlanıp yavaşlayabilir, hızı değişmeden de incelip kalınlaşabilir: klibin menüsündeki **Hız ve perde…** (⌥⌘E) ikisini de ayarlar. ⌥ basılıyken klibin sağ kenarını sürüklerseniz ses yeni uzunluğa yayılır. Projenin temposuna uyan bir klibin vuruşları, tempoyu değiştirdiğinizde de ızgarada kalır.
@@ -138,6 +140,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.15 | Döngüde üst üste kayıt ve her satırın en iyisini seçme | Yayımlandı |
 | 0.16 | Yapay zekânın denemeleri kayıt olarak, çıtırtısız geçişler | Yayımlandı |
 | 0.17 | Şarkının akorları: bulma, düzeltme, çaldırma | Yayımlandı |
+| 0.18 | Yolda temposu ve ölçüsü değişen şarkılar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

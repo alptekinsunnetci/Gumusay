@@ -185,6 +185,12 @@ private struct ProjectCommands: Commands {
                 .keyboardShortcut("t", modifiers: [.command, .shift])
                 .disabled(session.clipToHear == nil || session.listening != nil || session.isRecording)
             Button(L("Tempo ve ölçü…")) { session.showsTempo = true }.keyboardShortcut("t", modifiers: [.command, .option])
+            Button(L("Buradan sonra başka tempo…")) {
+                session.addTempoChange()
+                session.showsTempo = true
+            }
+            .keyboardShortcut("t", modifiers: [.command, .option, .shift])
+            .disabled(session.isRecording)
         }
         CommandGroup(replacing: .help) {
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)

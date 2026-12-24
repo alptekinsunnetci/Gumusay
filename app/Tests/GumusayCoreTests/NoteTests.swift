@@ -16,7 +16,7 @@ final class NoteTests: XCTestCase {
     }
 
     private func heard(_ project: Project, _ clip: UUID) -> [String] {
-        project.clip(clip)!.heardNotes(project.tempo).map { "\($0.pitch) \(($0.start * 1000).rounded() / 1000)+\(($0.length * 1000).rounded() / 1000)" }
+        project.clip(clip)!.heardNotes(project.tempoMap).map { "\($0.pitch) \(($0.start * 1000).rounded() / 1000)+\(($0.length * 1000).rounded() / 1000)" }
     }
 
     func testHeardNotes() {

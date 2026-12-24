@@ -30,7 +30,7 @@ struct PianoRollPanel: View {
             .padding(.horizontal, 10)
             .frame(height: 30)
             .background(Theme.panel)
-            PianoRoll(session: session, clip: clip, track: track, tempo: session.project.tempo, step: session.noteStep, selected: session.selectedNotes)
+            PianoRoll(session: session, clip: clip, track: track, map: session.project.tempoMap, grid: session.grid, selected: session.selectedNotes)
         }
         .frame(height: Self.height)
     }
@@ -40,13 +40,13 @@ private struct PianoRoll: NSViewRepresentable {
     let session: Session
     let clip: Project.Clip
     let track: Project.Track
-    let tempo: Tempo
-    let step: Double?
+    let map: TempoMap
+    let grid: SnapGrid
     let selected: Set<UUID>
 
     func makeNSView(context: Context) -> PianoRollView { PianoRollView(session: session) }
     func updateNSView(_ view: PianoRollView, context: Context) {
-        view.show(clip, on: track.id, tempo: tempo, step: step, selected: selected)
+        view.show(clip, on: track.id, map: map, selected: selected)
     }
 }
 
@@ -60,8 +60,7 @@ final class PianoRollView: NSView {
     private let session: Session
     private var clip = Project.Clip(notes: [], start: 0, length: 1)
     private var track = UUID()
-    private var tempo = Tempo()
-    private var step: Double?
+    private var map = TempoMap(Tempo())
     private var selected: Set<UUID> = []
     /// The notes while something is dragged.
     private var preview: [Note]?
@@ -107,19 +106,23 @@ final class PianoRollView: NSView {
     // MARK: What is shown
 
     private var notes: [Note] { preview ?? clip.notes }
-    private var quarter: Double { tempo.quarter }
     /// The beginning and the end of the clip in the time of its notes.
-    private var first: Double { clip.offset / quarter }
-    private var last: Double { (clip.offset + clip.length) / quarter }
-    private var origin: Double { session.gridOrigin(of: clip) }
+    private var first = 0.0, last = 1.0
+    /// Where that time begins, in quarter notes of the song.
+    private var origin = 0.0
+    private func tempo(at time: Double) -> Tempo { map.part(atQuarter: origin + time).tempo }
+    /// The distance of the lines there; nil without a grid.
+    private func step(at time: Double) -> Double? { session.noteStep(tempo(at: time)) }
     private var grid: CGRect {
         CGRect(x: Self.keysWidth, y: Self.rulerHeight, width: max(1, bounds.width - Self.keysWidth),
                height: max(1, bounds.height - Self.rulerHeight - Self.velocityHeight))
     }
 
-    func show(_ clip: Project.Clip, on track: UUID, tempo: Tempo, step: Double?, selected: Set<UUID>) {
+    func show(_ clip: Project.Clip, on track: UUID, map: TempoMap, selected: Set<UUID>) {
         let other = clip.id != self.clip.id
-        (self.clip, self.track, self.tempo, self.step, self.selected) = (clip, track, tempo, step, selected)
+        (self.clip, self.track, self.map, self.selected) = (clip, track, map, selected)
+        let heard = session.project.heardQuarters(of: clip)
+        (first, last, origin) = (heard.lowerBound, heard.upperBound, session.project.origin(of: clip))
         if other {
             (preview, drag, shownOnce) = (nil, nil, false)
             stopSound()
@@ -143,12 +146,12 @@ final class PianoRollView: NSView {
         let pitches = clip.notes.map(\.pitch)
         let middle = ((pitches.min() ?? 54) + (pitches.max() ?? 66)) / 2
         top = layout.y(middle) - grid.height / 2
-        newLength = step.map { max($0, 0.25) } ?? 1
+        newLength = step(at: first).map { max($0, 0.25) } ?? 1
         scroll(x: 0, y: 0)
     }
 
     private func scroll(x: Double, y: Double) {
-        let room = 8 * tempo.bar / quarter
+        let tempo = tempo(at: last), room = 8 * tempo.bar / tempo.quarter
         layout.first = min(max(first - 1, layout.first + x / layout.pointsPerQuarter), max(first, last + room - grid.width / layout.pointsPerQuarter))
         top = min(max(0, top + y), max(0, layout.height - grid.height))
         needsDisplay = true
@@ -163,7 +166,7 @@ final class PianoRollView: NSView {
     }
 
     private func movePlayhead(to position: Double) {
-        let x = grid.minX + layout.x((position - clip.start + clip.offset) / quarter)
+        let x = grid.minX + layout.x(map.quarters(at: position) - origin)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         playhead.isHidden = x < grid.minX || x > bounds.width
@@ -223,26 +226,32 @@ final class PianoRollView: NSView {
     }
 
     private func drawLines() {
-        let bar = tempo.bar / quarter, beat = tempo.beat / quarter
-        var step = step ?? beat
+        for part in map.parts { drawLines(of: part) }
+        NSColor.white.withAlphaComponent(0.15).setFill()
+        CGRect(x: grid.minX, y: grid.maxY, width: grid.width, height: 1).fill(using: .sourceOver)
+        CGRect(x: grid.minX, y: grid.minY, width: grid.width, height: 1).fill(using: .sourceOver)
+    }
+
+    private func drawLines(of part: TempoMap.Part) {
+        let bar = part.tempo.bar / part.tempo.quarter, beat = part.tempo.beat / part.tempo.quarter
+        var step = session.noteStep(part.tempo) ?? beat
         while step * layout.pointsPerQuarter < 7 { step = step < beat ? beat : step < bar ? bar : step * 2 }
-        var line = ((layout.first - origin) / step).rounded(.up)
-        let end = layout.time(grid.width)
-        while origin + line * step <= end {
-            // From the beginning of the song.
+        let start = part.quarter - origin
+        var line = ((layout.first - start) / step).rounded(.up)
+        if part.bar > 0 { line = max(0, line) }
+        let end = min(layout.time(grid.width), map.end(of: part).map { $0.quarter - origin - step * 0.01 } ?? .infinity)
+        while start + line * step <= end {
+            // From the beginning of the part.
             let time = line * step
-            let x = grid.minX + layout.x(origin + time)
+            let x = grid.minX + layout.x(start + time)
             let isBar = abs((time / bar).rounded() * bar - time) < 1e-6, isBeat = abs((time / beat).rounded() * beat - time) < 1e-6
             NSColor.white.withAlphaComponent(isBar ? 0.28 : isBeat ? 0.13 : 0.06).setFill()
             CGRect(x: x, y: isBar ? 0 : grid.minY, width: 1, height: bounds.height).fill(using: .sourceOver)
             if isBar, time >= -1e-6 {
-                text(String(Int((time / bar).rounded()) + 1), at: CGPoint(x: x + 4, y: 3), size: 9.5, color: .secondaryLabelColor)
+                text(String(part.bar + Int((time / bar).rounded()) + 1), at: CGPoint(x: x + 4, y: 3), size: 9.5, color: .secondaryLabelColor)
             }
             line += 1
         }
-        NSColor.white.withAlphaComponent(0.15).setFill()
-        CGRect(x: grid.minX, y: grid.maxY, width: grid.width, height: 1).fill(using: .sourceOver)
-        CGRect(x: grid.minX, y: grid.minY, width: grid.width, height: 1).fill(using: .sourceOver)
     }
 
     private func draw(_ note: Note) {
@@ -301,7 +310,7 @@ final class PianoRollView: NSView {
             drag = .keys
             if grid.minY <= place.y, place.y < grid.maxY { play(layout.pitch(point.y)) }
         } else if place.y < grid.minY {
-            session.seekSnapping(to: clip.start - clip.offset + layout.time(point.x) * quarter)
+            session.seekSnapping(to: map.seconds(at: origin + layout.time(point.x)))
         } else if place.y >= grid.maxY {
             guard let near = notes.min(by: { abs(layout.x($0.start) - point.x) < abs(layout.x($1.start) - point.x) }),
                   abs(layout.x(near.start) - point.x) < 12 else { return }
@@ -325,7 +334,7 @@ final class PianoRollView: NSView {
 
     private func add(at point: CGPoint) {
         let time = layout.time(point.x)
-        let start = max(first, step.map { origin + ((time - origin) / $0 + 1e-6).rounded(.down) * $0 } ?? time)
+        let start = max(first, step(at: time).map { map.line(nearQuarter: origin + time + $0 * 1e-6, step: $0, .down) - origin } ?? time)
         let note = Note(start: start, length: newLength, pitch: layout.pitch(point.y))
         preview = clip.notes + [note]
         select([note.id])
@@ -342,8 +351,8 @@ final class PianoRollView: NSView {
 
     /// The nearest line, or the time itself while ⌘ is held.
     private func snapped(_ time: Double, _ event: NSEvent) -> Double {
-        guard let step, !event.modifierFlags.contains(.command) else { return time }
-        return origin + ((time - origin) / step).rounded() * step
+        guard let step = step(at: time), !event.modifierFlags.contains(.command) else { return time }
+        return map.line(nearQuarter: origin + time, step: step) - origin
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -364,13 +373,13 @@ final class PianoRollView: NSView {
             if let now = preview?.first(where: { $0.id == note.id }), now.pitch != sounding { play(now.pitch, velocity: note.velocity) }
         case .lengthen(let note, let from):
             let end = snapped(note.end + (point.x - from.x) / layout.pointsPerQuarter, event)
-            preview = NoteEditing.lengthened(clip.notes, selected, by: max(end, note.start + (step ?? Note.shortest)) - note.end)
+            preview = NoteEditing.lengthened(clip.notes, selected, by: max(end, note.start + (step(at: note.start) ?? Note.shortest)) - note.end)
         case .add(let note):
             let end = snapped(layout.time(point.x), event)
             // Only a clear drag makes it longer or shorter than the last one.
             if abs(layout.x(end) - layout.x(note.start)) > 4, point.x > layout.x(note.start) + 4 {
                 var note = note
-                note.length = max(end - note.start, step ?? Note.shortest)
+                note.length = max(end - note.start, step(at: note.start) ?? Note.shortest)
                 preview = clip.notes + [note]
             }
         case .velocity(let ids, let from):
@@ -440,7 +449,7 @@ final class PianoRollView: NSView {
             return
         }
         let octave = event.modifierFlags.contains(.shift) ? 12 : 1
-        let step = step ?? 0.25
+        let step = step(at: clip.notes.filter { selected.contains($0.id) }.map(\.start).min() ?? first) ?? 0.25
         switch key {
         case .upArrow: session.transposeNotes(by: octave)
         case .downArrow: session.transposeNotes(by: -octave)

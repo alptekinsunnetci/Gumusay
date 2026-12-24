@@ -3,8 +3,8 @@
 
 import Foundation
 
-/// How fast a song is and how its beats are counted. A project has one tempo
-/// from beginning to end, and its bars begin at 0.
+/// How fast music is and how its beats are counted. Its bars begin at 0; where
+/// they are in a song whose tempo changes says TempoMap.
 public struct Tempo: Codable, Hashable, Sendable {
     public static let range = 20.0...300.0
     public static let units = [2, 4, 8, 16]
@@ -36,14 +36,14 @@ public struct Tempo: Codable, Hashable, Sendable {
 
     /// Bar, beat and sixteenth, all counted from 1. The bars of a count-in
     /// are 0 and -1.
-    public func position(_ seconds: Double) -> String {
+    public func position(_ seconds: Double, firstBar: Int = 0) -> String {
         let sixteenth = quarter / 4
         // What is a hair before a line because of rounding belongs to it.
         let time = seconds + 0.000_01
         let bars = (time / bar).rounded(.down)
         let inBar = time - bars * bar
         let beats = (inBar / beat).rounded(.down)
-        return "\(Int(bars) + 1).\(Int(beats) + 1).\(Int((inBar - beats * beat) / sixteenth) + 1)"
+        return "\(firstBar + Int(bars) + 1).\(Int(beats) + 1).\(Int((inBar - beats * beat) / sixteenth) + 1)"
     }
 
     /// The distance in seconds between two marks of a ruler that are at
@@ -53,10 +53,10 @@ public struct Tempo: Codable, Hashable, Sendable {
     }
 
     /// "3" where the third bar begins, "3.2" at its second beat.
-    public func rulerText(_ seconds: Double) -> String {
+    public func rulerText(_ seconds: Double, firstBar: Int = 0) -> String {
         let beatsSoFar = Int((seconds / beat).rounded())
         let (bar, beat) = beatsSoFar.quotientAndRemainder(dividingBy: beats)
-        return beat == 0 ? "\(bar + 1)" : "\(bar + 1).\(beat + 1)"
+        return beat == 0 ? "\(firstBar + bar + 1)" : "\(firstBar + bar + 1).\(beat + 1)"
     }
 }
 

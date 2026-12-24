@@ -360,7 +360,7 @@ final class Session: ObservableObject {
     func hear(_ clip: Project.Clip, grid: HeardTempo? = nil) async -> HeardSong? {
         guard let url = clip.file.flatMap(project.file)?.url else { return nil }
         // The signature stays as it is; the beats of the music are quarters.
-        let quarters = project.tempo.bar / project.tempo.quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
+        let quarters = project.tempo(at: clip.start).bar / project.tempo(at: clip.start).quarter, beats = quarters == quarters.rounded() ? Int(quarters) : 1
         let part = clip.heardPart, stretch = clip.stretch
         return await Task.detached(priority: .userInitiated) {
             try? HeardSong(file: url, from: part.lowerBound, length: part.upperBound - part.lowerBound, beats: beats, grid: grid).stretched(stretch)
@@ -383,9 +383,10 @@ final class Session: ObservableObject {
     func use(_ heard: Heard, bpm: Double, key: Key?, aligning: Bool, withChords: Bool) {
         self.heard = nil
         change { project in
-            var tempo = project.tempo
+            let start = project.clip(heard.clip)?.start ?? 0
+            var tempo = project.tempo(at: start)
             tempo.bpm = bpm
-            project.setTempo(tempo)
+            project.setTempo(tempo, at: start)
             project.key = key
             if aligning, let bar = heard.song.tempo?.firstBar, let clip = project.clip(heard.clip) { project.alignAudio(barAt: clip.start + bar) }
             if withChords { project.setChords(heard.song.chords, ofClip: heard.clip) }
@@ -623,7 +624,7 @@ final class Session: ObservableObject {
         if !selectedNotes.isEmpty {
             var copies: Set<UUID> = []
             changeNotes { notes in
-                let (all, new) = NoteEditing.duplicated(notes, selectedNotes, step: noteStep ?? project.tempo.beat / project.tempo.quarter)
+                let (all, new) = NoteEditing.duplicated(notes, selectedNotes, step: editedClip.flatMap(project.clip).map { noteStep(in: $0, at: notes.filter { selectedNotes.contains($0.id) }.map(\.start).min() ?? 0) } ?? 1)
                 copies = new
                 return all
             }
@@ -644,9 +645,13 @@ final class Session: ObservableObject {
 
     private static var isFree: Bool { NSApp.currentEvent?.modifierFlags.contains(.command) ?? false }
 
-    /// The distance of the lines that a drag snaps to now.
-    var snapGrid: Double? { Self.isFree ? nil : gridStep }
-    var gridStep: Double? { grid.step(project.tempo, pointsPerSecond: pointsPerSecond) }
+    /// The line of the grid that is nearest to a time; nil if a drag does not
+    /// snap to it now.
+    var gridLine: ((Double) -> Double)? {
+        guard !Self.isFree, grid != .off else { return nil }
+        let map = project.tempoMap, grid = grid, scale = pointsPerSecond
+        return { map.line(near: $0) { grid.step($0, pointsPerSecond: scale) ?? $0.bar } }
+    }
 
     // MARK: - Notes
 
@@ -674,7 +679,8 @@ final class Session: ObservableObject {
 
     /// Makes an empty clip of up to four bars and opens it.
     func addNotesClip(on track: UUID, at time: Double) {
-        guard let place = project.freePlace(on: track, at: time, length: 4 * project.tempo.bar) else { return }
+        let map = project.tempoMap, bar = map.bar(at: time)
+        guard let place = project.freePlace(on: track, at: time, length: map.start(ofBar: bar + 4) - map.start(ofBar: bar)) else { return }
         var clip: UUID?
         change { clip = $0.addClip(on: track, start: place.start, length: place.length) }
         edit(clip)
@@ -697,18 +703,25 @@ final class Session: ObservableObject {
     }
 
     /// The grid for notes, in quarter notes; nil without one.
-    var noteStep: Double? {
+    func noteStep(_ tempo: Tempo) -> Double? {
         // Not coarser when the arrangement is small on the screen.
-        grid.step(project.tempo, pointsPerSecond: 10_000).map { $0 / project.tempo.quarter }
+        grid.step(tempo, pointsPerSecond: 10_000).map { $0 / tempo.quarter }
     }
 
-    /// Where a line of the grid is, in the time of the notes of a clip.
-    func gridOrigin(of clip: Project.Clip) -> Double { (clip.offset - clip.start) / project.tempo.quarter }
+    /// The same at a time in a clip, where a beat stands in for no grid.
+    private func noteStep(in clip: Project.Clip, at time: Double) -> Double {
+        let tempo = project.tempoMap.part(atQuarter: project.origin(of: clip) + time).tempo
+        return noteStep(tempo) ?? tempo.beat / tempo.quarter
+    }
 
     func quantizeNotes() {
         guard let clip = editedClip.flatMap(project.clip) else { return }
-        let step = noteStep ?? 0.25
-        changeNotes { NoteEditing.quantized($0, selectedNotes, step: step, origin: gridOrigin(of: clip)) }
+        let map = project.tempoMap, origin = project.origin(of: clip)
+        changeNotes {
+            NoteEditing.quantized($0, selectedNotes) {
+                map.line(nearQuarter: origin + $0, step: noteStep(map.part(atQuarter: origin + $0).tempo) ?? 0.25) - origin
+            }
+        }
     }
 
     func transposeNotes(by semitones: Int) {
@@ -757,7 +770,7 @@ final class Session: ObservableObject {
         if let data = board.data(forType: Self.notesType), let copied = try? JSONDecoder().decode([Note].self, from: data) {
             guard let clip = editedClip.flatMap(project.clip) else { return NSSound.beep() }
             let inside = playback.position >= clip.start - 0.001 && playback.position < clip.end
-            let time = ((inside ? playback.position - clip.start : 0) + clip.offset) / project.tempo.quarter
+            let time = project.tempoMap.quarters(at: inside ? playback.position : clip.start) - project.origin(of: clip)
             var new: Set<UUID> = []
             changeNotes { notes in
                 let result = NoteEditing.pasted(notes, copied, at: time)
@@ -781,7 +794,28 @@ final class Session: ObservableObject {
 
     // MARK: - Tempo and loop
 
-    func setTempo(_ tempo: Tempo) { change(gesture: "tempo") { $0.setTempo(tempo) } }
+    /// That at the playhead, which stays at its beat when the tempo changes in
+    /// the song: otherwise it could end up in the next part of it.
+    func setTempo(_ tempo: Tempo) {
+        let old = project.tempoMap, place = playback.position
+        change(gesture: "tempo \(old.part(at: place).bar)") { $0.setTempo(tempo, at: place) }
+        if !old.isConstant, !playback.isPlaying, project.tempoMap != old { seek(project.tempoMap.seconds(at: old.quarters(at: place))) }
+    }
+
+    /// The bar that another tempo would begin at now; nil if one does already.
+    var newTempoBar: Int? {
+        let map = project.tempoMap, bar = map.bar(at: map.nearestBar(to: playback.position))
+        return map.parts.contains { $0.bar == bar } ? nil : bar
+    }
+
+    /// The playhead goes there, where the new tempo can be set.
+    func addTempoChange() {
+        var start: Double?
+        change { start = $0.addTempoChange(at: playback.position) }
+        if let start { seek(start) }
+    }
+
+    func removeTempoChange(bar: Int) { change { $0.removeTempoChange(bar: bar) } }
 
     private func applyMetronome() { engine.setMetronome(metronome, countIn: countsIn ? 1 : 0) }
 
@@ -807,19 +841,18 @@ final class Session: ObservableObject {
         if let start = selected.map(\.start).min(), let end = selected.map(\.end).max(), end - start >= Loop.shortest {
             setLoop(Loop(start: start, end: end))
         } else {
-            let bar = project.tempo.bar
-            let start = (playback.position / bar + 0.001).rounded(.down) * bar
-            setLoop(Loop(start: start, end: start + 4 * bar))
+            let map = project.tempoMap, bar = map.bar(at: playback.position)
+            setLoop(Loop(start: map.start(ofBar: bar), end: map.start(ofBar: bar + 4)))
         }
     }
 
     /// Where an end of the loop goes: always to a line, if there is a grid.
     func loopLine(_ time: Double) -> Double {
-        if let step = snapGrid { return TimelineMath.line(time, step: step) }
+        if let gridLine { return gridLine(time) }
         return max(0, TimelineMath.snap(time, to: snapTargets(without: []), pointsPerSecond: pointsPerSecond))
     }
 
-    func snapped(_ time: Double) -> Double { TimelineMath.snap(time, to: [], grid: snapGrid, pointsPerSecond: pointsPerSecond) }
+    func snapped(_ time: Double) -> Double { TimelineMath.snap(time, to: [], line: gridLine, pointsPerSecond: pointsPerSecond) }
     func seekSnapping(to time: Double) { seek(snapped(time)) }
 
     // MARK: - Sections
@@ -924,10 +957,13 @@ final class Session: ObservableObject {
 
     // MARK: - View
 
-    /// The distance of the marks of the ruler.
-    var rulerStep: Double {
-        showsBars ? project.tempo.rulerStep(pointsPerSecond: pointsPerSecond) : Timecode.rulerStep(pointsPerSecond: pointsPerSecond)
+    /// The distance of the marks of the ruler where the tempo is this one.
+    func rulerStep(_ tempo: Tempo) -> Double {
+        showsBars ? tempo.rulerStep(pointsPerSecond: pointsPerSecond) : Timecode.rulerStep(pointsPerSecond: pointsPerSecond)
     }
+
+    /// Minutes go on whatever the tempo is.
+    var rulerMap: TempoMap { showsBars ? project.tempoMap : TempoMap(Tempo()) }
 
     static let zoomRange = 4.0...300.0
     func zoom(to scale: Double) { pointsPerSecond = min(max(Self.zoomRange.lowerBound, scale), Self.zoomRange.upperBound) }

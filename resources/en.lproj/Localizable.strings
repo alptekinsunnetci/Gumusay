@@ -161,6 +161,15 @@
 /* Tempo */
 "Tempo" = "Tempo";
 "Tempo ve ölçü…" = "Tempo and Time Signature…";
+"Buradan sonra başka tempo…" = "New Tempo from Here…";
+"Değişiklikler" = "Changes";
+"%1$ld.–%2$ld. ölçüler arasında:" = "Bars %1$ld to %2$ld:";
+"%ld. ölçüden başlayarak:" = "From bar %ld on:";
+"%ld. ölçüden başlayarak değiştir" = "Change from Bar %ld On";
+"Çalma çizgisinden başlayarak değiştir" = "Change from the Playhead On";
+"Şarkı çalma çizgisinin yanındaki ölçüden sonra başka bir tempo veya ölçüyle sürer" = "The song goes on with another tempo or signature from the bar nearest to the playhead";
+"Değişikliği kaldır: önceki tempo sürer" = "Remove the change: the tempo before it goes on";
+"Oraya git" = "Go there";
 "Ritmi tıkla" = "Tap";
 "Şarkının vuruşlarıyla birlikte birkaç kez tıklayın" = "Click a few times along with the beats of the song";
 "Ölçü" = "Bar";

@@ -25,25 +25,40 @@ struct Tiles: View {
     }
 }
 
+extension Tempo {
+    /// "♩ = 90  3/4".
+    var text: String { "♩ = \(bpm.formatted(.number.precision(.fractionLength(0...2))))  \(beats)/\(unit)" }
+}
+
 /// The sections, the chords, the loop, and bars or minutes. A click puts the playhead there.
 struct Ruler: View {
     @EnvironmentObject private var session: Session
     let width: Double
+    /// A mark with a new tempo.
+    private static let changeWidth = 104.0
 
     var body: some View {
         let scale = session.pointsPerSecond
-        let step = session.rulerStep
+        let map = session.rulerMap
         VStack(spacing: 0) {
             if !session.project.sections.isEmpty { SectionStrip(width: width) }
             if !session.project.chords.isEmpty { ChordStrip(width: width) }
             LoopStrip(width: width)
             Tiles(width: width) { context, size, from in
                 // The text of a mark can reach into the next tile.
-                for index in max(0, Int(from / (step * scale)) - 1)...Int((from + size.width) / (step * scale)) + 1 {
-                    let time = Double(index) * step, x = time * scale - from
-                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(Theme.line))
-                    let text = session.showsBars ? session.project.tempo.rulerText(time) : Timecode.rulerText(time, step: step)
-                    context.draw(Text(text).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
+                for time in map.lines(from: (from - Self.changeWidth) / scale, to: (from + size.width) / scale, step: session.rulerStep) {
+                    let x = time * scale - from, part = map.part(at: time), isChange = part.bar > 0 && time == part.time
+                    context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)), with: .color(isChange ? Theme.loop : Theme.line))
+                    // The new tempo needs the room of others.
+                    if part.bar > 0, !isChange, (time - part.time) * scale < Self.changeWidth { continue }
+                    if let next = map.end(of: part), (next.time - time) * scale < 30 { continue }
+                    let text = session.showsBars ? map.rulerText(time) : Timecode.rulerText(time, step: session.rulerStep(part.tempo))
+                    let mark = context.resolve(Text(text).font(.caption2).foregroundStyle(.secondary))
+                    context.draw(mark, at: CGPoint(x: x + 4, y: size.height / 2), anchor: .leading)
+                    if isChange {
+                        context.draw(Text(verbatim: part.tempo.text).font(.caption2).foregroundStyle(Theme.loop),
+                                     at: CGPoint(x: x + 9 + mark.measure(in: size).width, y: size.height / 2), anchor: .leading)
+                    }
                 }
             }
             .frame(height: Theme.rulerHeight - Theme.loopHeight)
@@ -104,17 +119,20 @@ struct GridLines: View {
 
     var body: some View {
         let scale = session.pointsPerSecond
-        let strong = session.showsBars ? max(session.project.tempo.bar, session.rulerStep) : session.rulerStep
+        let map = session.rulerMap, song = session.project.tempoMap
         ZStack(alignment: .topLeading) {
             if let loop = session.project.loop, loop.on {
                 Theme.loop.opacity(0.07).frame(width: (loop.end - loop.start) * scale).offset(x: loop.start * scale)
             }
             Tiles(width: width) { context, size, from in
-                for (step, opacity) in [(session.gridStep ?? strong, 0.045), (strong, 0.07)] {
+                let range = (from: (from - 1) / scale, to: (from + size.width) / scale)
+                let strong = map.lines(from: range.from, to: range.to) { session.showsBars ? max($0.bar, session.rulerStep($0)) : session.rulerStep($0) }
+                let weak = session.grid == .off ? strong : song.lines(from: range.from, to: range.to) {
+                    session.grid.step($0, pointsPerSecond: scale) ?? $0.bar
+                }
+                for (times, opacity) in [(weak, 0.045), (strong, 0.07)] {
                     var lines = Path()
-                    for line in Int(from / (step * scale))...Int((from + size.width) / (step * scale)) + 1 {
-                        lines.addRect(CGRect(x: Double(line) * step * scale - from, y: 0, width: 1, height: size.height))
-                    }
+                    for time in times { lines.addRect(CGRect(x: time * scale - from, y: 0, width: 1, height: size.height)) }
                     context.fill(lines, with: .color(.white.opacity(opacity)))
                 }
             }

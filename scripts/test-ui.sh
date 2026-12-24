@@ -330,6 +330,34 @@ undo
 chords "undo the chords" ""
 expect "the song is as it was" "$EDITED"
 
+# Another tempo from the fifth bar on, where the playhead is.
+tempos() { soon "$1" has_tempos "$2"; }
+has_tempos() { same "$1" "$(tempos_in "$PROJECT/project.json")"; }
+tempos_in() {
+	python3 - "$1" <<'END'
+import json, sys
+project = json.load(open(sys.argv[1]))["project"]
+print(f"{project['tempo']['bpm']:g}", *(f"{c['bar'] + 1}:{c['tempo']['bpm']:g}" for c in project["tempoChanges"]))
+END
+}
+ui click 570 129
+ui key 17 command option shift
+tempos "a new tempo from here on" "120 5:120"
+sleep 1
+ui key 0 command
+ui type "60"
+ui key 36
+sleep 1
+screencapture -x "$OUT/tempo-change-en.png"
+ui key 53
+tempos "choose it" "120 5:60"
+sleep 1
+screencapture -x "$OUT/tempo-changed-en.png"
+undo
+undo
+tempos "undo the tempos" "120"
+expect "the clips stay where they were" "$EDITED"
+
 ui key 7
 ui key 11 command option
 sleep 1

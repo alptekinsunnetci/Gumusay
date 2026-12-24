@@ -76,7 +76,12 @@ public enum NoteEditing {
     /// with them. `origin` is where a line of the grid is.
     public static func quantized(_ notes: [Note], _ ids: Set<UUID>, step: Double, origin: Double = 0) -> [Note] {
         guard step > 0 else { return notes }
-        return changed(notes, ids) { $0.start = origin + (($0.start - origin) / step).rounded() * step }
+        return quantized(notes, ids) { origin + (($0 - origin) / step).rounded() * step }
+    }
+
+    /// `line` is the line nearest to a time.
+    public static func quantized(_ notes: [Note], _ ids: Set<UUID>, line: (Double) -> Double) -> [Note] {
+        changed(notes, ids) { $0.start = line($0.start) }
     }
 
     /// Repeats notes right behind them, from the next line of the grid on.

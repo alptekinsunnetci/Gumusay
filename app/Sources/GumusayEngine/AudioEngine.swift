@@ -140,7 +140,8 @@ public final class AudioEngine {
         var failed: [String] = []
         let old = project
         project = new
-        if new.tempo != old.tempo { applyTempo() }
+        let tempo = new.tempoMap, sameTempo = tempo == old.tempoMap
+        if !sameTempo { applyTempo() }
         if new.loop != old.loop { gm_set_loop(engine, new.loop?.on ?? false, new.loop?.start ?? 0, new.loop?.end ?? 0) }
 
         let oldStrips = Dictionary(uniqueKeysWithValues: old.strips.map { ($0.id, $0) })
@@ -156,7 +157,7 @@ public final class AudioEngine {
                 let known = oldClips[clip.id].map { $0.0 == clip && $0.1 == track.id } ?? false
                 if clip.hasNotes {
                     // The engine keeps notes in beats.
-                    if !known || new.tempo != old.tempo { setNotes(of: clip, on: track.id, new.tempo) }
+                    if !known || !sameTempo { setNotes(of: clip, on: track.id, tempo) }
                     continue
                 }
                 if known { continue }
@@ -195,7 +196,7 @@ public final class AudioEngine {
         return Array(Set(failed)).sorted()
     }
 
-    private func setNotes(of clip: Project.Clip, on track: UUID, _ tempo: Tempo) {
+    private func setNotes(of clip: Project.Clip, on track: UUID, _ tempo: TempoMap) {
         let notes = clip.heardNotes(tempo).map { GMNote(start: $0.start, length: $0.length, pitch: Int32($0.pitch), velocity: Int32($0.velocity)) }
         _ = gm_notes_set(engine, clip.id.uuidString, track.uuidString, clip.start, clip.length, clip.mute, notes, Int32(notes.count))
     }
@@ -356,12 +357,14 @@ public final class AudioEngine {
 
     /// After the recording: its takes.
     public func finishTakes() -> [Recording] {
-        let quarter = project.tempo.quarter
+        let tempo = project.tempoMap
         return (0..<gm_takes_finish(engine)).compactMap { index in
             guard let take = take(index) else { return nil }
+            let first = tempo.quarters(at: take.start)
             let notes = (0..<gm_take_notes(engine, index)).map {
                 let note = gm_take_note(engine, index, $0)
-                return Note(start: note.start / quarter, length: max(note.length / quarter, Note.shortest), pitch: Int(note.pitch), velocity: Int(note.velocity))
+                let start = tempo.quarters(at: take.start + note.start), end = tempo.quarters(at: take.start + note.start + note.length)
+                return Note(start: start - first, length: max(end - start, Note.shortest), pitch: Int(note.pitch), velocity: Int(note.velocity))
             }
             return Recording(take: take, length: gm_take_length(engine, index), notes: take.path.isEmpty ? notes : nil)
         }
@@ -375,7 +378,10 @@ public final class AudioEngine {
 
     // MARK: Playback
 
-    private func applyTempo() { gm_set_tempo(engine, project.tempo.bpm, Int32(project.tempo.beats), Int32(project.tempo.unit)) }
+    private func applyTempo() {
+        let tempos = project.tempoMap.parts.map { GMTempo(bar: Int32($0.bar), bpm: $0.tempo.bpm, beats: Int32($0.tempo.beats), unit: Int32($0.tempo.unit)) }
+        gm_set_tempo(engine, tempos, Int32(tempos.count))
+    }
 
     /// Whether the beats are heard, and how many bars are counted before a
     /// recording.

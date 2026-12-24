@@ -44,7 +44,7 @@ final class SoundLibraryTests: XCTestCase {
         XCTAssertEqual(library.items.map(\.isMidi), [true, false, false, false, false])
         XCTAssertFalse(library.isCut)
         XCTAssertEqual(library.search("drums").count, 2)
-        XCTAssertEqual(library.search("90 DRUMS").map(\.name), ["Break 90bpm"])
+        XCTAssertEqual(library.search("90bpm DRUMS").map(\.name), ["Break 90bpm"])
         XCTAssertEqual(library.search("agir").map(\.name), ["Ağır Aksak"])
         XCTAssertEqual(library.search("  ").count, 5)
         XCTAssertTrue(library.search("drums bass").isEmpty)

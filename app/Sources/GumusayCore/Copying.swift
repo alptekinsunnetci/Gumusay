@@ -20,6 +20,13 @@ public struct ClipCopy: Codable, Equatable, Sendable {
     /// Where the first of them begins. The copy has no other one: what is in
     /// beats has its beats in this one.
     let tempo: Tempo
+
+    public var paths: [String] { files.map(\.path) }
+
+    /// With other places of the same files.
+    public func withFiles(_ path: (Project.AudioFile) -> String) -> ClipCopy {
+        ClipCopy(rows: rows, files: files.map { Project.AudioFile(id: $0.id, path: path($0), length: $0.length) }, tempo: tempo)
+    }
 }
 
 extension Project {

@@ -4,7 +4,9 @@
 """Checks that two songs (24-bit WAV) are the same, except for differences that
 are so many dB quieter:
 
-    python3 scripts/check-same.py <song> <other> <dB>"""
+    python3 scripts/check-same.py <song> <other> <dB> [--reversed]
+
+With --reversed the other one is played backwards."""
 import array
 import math
 import struct
@@ -30,6 +32,10 @@ def read(path):
 
 
 one, other = read(sys.argv[1]), read(sys.argv[2])
+if "--reversed" in sys.argv:
+    # Both end with the same silence, or none.
+    count = min(len(one), len(other))
+    one, other = one[:count], [other[index + side] for index in range(count - 2, -1, -2) for side in (0, 1)]
 print("lengths", len(one) // 2, len(other) // 2)
 for side in (0, 1):
     signal = sum(value * value for value in one[side::2])

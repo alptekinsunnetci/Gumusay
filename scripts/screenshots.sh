@@ -146,6 +146,17 @@ forget
 picture noise-tr tr "$WORK/exported/Quiet.wav" "--open=$WORK/song/Noisy.wav" --noise=now "--export=$WORK/exported/Quiet.wav"
 python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Quiet.wav"
 forget
+picture silence-ask-en en 8 "--open=$WORK/song/Noisy.wav" --silence
+forget
+picture silence-tr tr "$WORK/exported/Cut.wav" "--open=$WORK/song/Noisy.wav" --silence=now "--export=$WORK/exported/Cut.wav"
+python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Cut.wav"
+forget
+for name in Forwards Backwards; do
+	option=(); [ $name = Forwards ] || option=(--reverse)
+	picture "$name-tr" tr "$WORK/exported/$name.wav" "--open=$WORK/song/Pad.wav" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name.wav"
+	forget
+done
+python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Forwards.wav" "$WORK/exported/Backwards.wav" 15 --reversed
 picture harmony-ask-tr tr 9 "--open=$WORK/song/Voice.wav" --harmony
 forget
 picture harmony-en en "$WORK/exported/Voices/03*.wav" "--open=$WORK/song/Voice.wav" --harmony=now "--export-tracks=$WORK/exported/Voices"

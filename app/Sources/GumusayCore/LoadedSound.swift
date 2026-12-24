@@ -82,6 +82,10 @@ public struct LoadedSound: Sendable {
         channels = try VoiceShifter.voice(channels, rate: rate, part, number: number, progress: progress)
     }
 
+    public var sounds: SoundFinder { SoundFinder(channels, rate: rate) }
+
+    public mutating func reverse() { for channel in channels.indices { channels[channel].reverse() } }
+
     public func noise(progress: (Double) throws -> Void) throws -> NoiseReduction { try NoiseReduction(channels, rate: rate, progress: progress) }
 
     public mutating func reduce(_ noise: NoiseReduction, progress: (Double) throws -> Void) throws { channels = try noise.reduced(channels, progress: progress) }

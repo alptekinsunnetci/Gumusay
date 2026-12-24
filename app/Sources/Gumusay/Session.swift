@@ -120,6 +120,7 @@ final class Session: ObservableObject {
     @Published var askingTiming: TimingQuestion?
     @Published var askingHarmony: HarmonyQuestion?
     @Published var askingNoise: NoiseQuestion?
+    @Published var askingSilence: SilenceQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
@@ -1860,13 +1861,7 @@ extension Session {
     /// Listens for the noise that is all through a clip, and through those that
     /// are selected with it.
     func askNoise(for id: UUID, asking: Bool = true) {
-        let clips = project.clips.filter { !$0.hasNotes && ($0.id == id || selection.contains(id) && selection.contains($0.id)) }
-        guard tuning == nil, !isRecording, let row = project.trackIndex(ofClip: id) else { return NSSound.beep() }
-        let name = clips.count == 1 ? project.tracks[row].name : L("%ld klip", clips.count)
-        guard clips.reduce(0, { $0 + ($1.length + 2) * $1.speed }) <= LoadedSound.longest else {
-            errorMessage = L("Gürültü en çok 10 dakikalık kayıtta azaltılabilir. Klipleri önce bölün veya daha azını seçin.")
-            return
-        }
+        guard let (clips, name) = audioClips(around: id) else { return }
         let files = clips.compactMap { clip -> (clip: UUID, url: URL, start: Double, length: Double)? in
             guard let file = clip.file.flatMap(project.file) else { return nil }
             let start = max(0, clip.heardPart.lowerBound - 1)
@@ -1929,6 +1924,127 @@ extension Session {
                 selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
             } catch {
                 errorMessage = L("“%@” düzeltilemedi.", question.name)
+            }
+        }
+    }
+
+    /// Where one or more recordings have nothing but silence.
+    struct SilenceQuestion: Identifiable {
+        struct Part {
+            let clip: Project.Clip
+            /// Of what the clip plays.
+            let sound: SoundFinder
+        }
+
+        let id = UUID()
+        let name: String
+        let parts: [Part]
+        /// In dB, for all of them.
+        var threshold: Double
+
+        /// What stays of each, in seconds from its beginning in the file.
+        var kept: [[Range<Double>]] { parts.map { $0.sound.sounds(above: threshold) } }
+
+        /// What goes, in seconds of the song.
+        func silence(_ kept: [[Range<Double>]]) -> Double {
+            zip(parts, kept).reduce(0) { sum, one in
+                sum + max(0, one.0.clip.length - one.1.reduce(0) { $0 + $1.upperBound - $1.lowerBound } / one.0.clip.speed)
+            }
+        }
+    }
+
+    /// The audio clips that a command for one of them is for, and how to call
+    /// them.
+    private func audioClips(around id: UUID) -> (clips: [Project.Clip], name: String)? {
+        let clips = project.clips.filter { !$0.hasNotes && ($0.id == id || selection.contains(id) && selection.contains($0.id)) }
+        guard tuning == nil, !isRecording, !clips.isEmpty, let row = project.trackIndex(ofClip: id) else {
+            NSSound.beep()
+            return nil
+        }
+        guard clips.reduce(0, { $0 + ($1.length + 2) * $1.speed }) <= LoadedSound.longest else {
+            errorMessage = L("Bu en çok 10 dakikalık kayıtta yapılabilir. Klipleri önce bölün veya daha azını seçin.")
+            return nil
+        }
+        return (clips, clips.count == 1 ? project.tracks[row].name : L("%ld klip", clips.count))
+    }
+
+    /// Looks for the silence in a clip, and in those that are selected with it.
+    func askSilence(for id: UUID, asking: Bool = true) {
+        guard let (clips, name) = audioClips(around: id) else { return }
+        let files = clips.compactMap { clip in clip.file.flatMap(project.file).map { (clip: clip, url: $0.url) } }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task {
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> [SilenceQuestion.Part] in
+                try files.enumerated().map { index, file in
+                    let part = file.clip.heardPart
+                    let sound = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).sounds
+                    report(Double(index + 1) / Double(files.count))
+                    return .init(clip: file.clip, sound: sound)
+                }
+            }.value
+            tuning = nil
+            guard let heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            // The most careful one, so that nothing that was played goes.
+            guard let threshold = heard.compactMap(\.sound.guess).min() else {
+                errorMessage = L("“%@” içinde sessizlik duyulmadı.", name)
+                return
+            }
+            let question = SilenceQuestion(name: name, parts: heard, threshold: threshold)
+            if asking { askingSilence = question } else { removeSilence(question) }
+        }
+    }
+
+    /// Cuts the silence out of the clips. Nothing moves.
+    func removeSilence(_ question: SilenceQuestion) {
+        var kept: Set<UUID> = []
+        change { project in
+            for (part, sounds) in zip(question.parts, question.kept) {
+                // Not if it was changed in the meantime.
+                guard project.clip(part.clip.id) == part.clip, !sounds.isEmpty else { continue }
+                kept.formUnion(project.keep(sounds.map { sound in
+                    part.clip.start + sound.lowerBound / part.clip.speed..<part.clip.start + sound.upperBound / part.clip.speed
+                }, of: part.clip.id))
+            }
+        }
+        selection = kept
+    }
+
+    /// Lets the clips play backwards, each as a take beside the one that was
+    /// recorded.
+    func reverse(_ id: UUID) {
+        guard let (clips, name) = audioClips(around: id) else { return }
+        let folder = StemSplitter.shared.store.corrected
+        let jobs = clips.compactMap { clip -> (clip: UUID, from: URL, part: Range<Double>, to: URL)? in
+            guard let file = clip.file.flatMap(project.file), let part = project.mirror(of: clip.id) else { return nil }
+            return (clip.id, file.url, part, folder.appending(path: "\(file.url.deletingPathExtension().lastPathComponent) \(UUID().uuidString.prefix(8)).wav"))
+        }
+        tuning = (L("“%@” ters çevriliyor…", name), 0)
+        Task {
+            defer { tuning = nil }
+            let report = tuningReport
+            do {
+                try await Task.detached(priority: .userInitiated) {
+                    for (index, job) in jobs.enumerated() {
+                        var sound = try LoadedSound(job.from, from: job.part.lowerBound, length: job.part.upperBound - job.part.lowerBound)
+                        sound.reverse()
+                        try sound.write(to: job.to)
+                        report(Double(index + 1) / Double(jobs.count))
+                    }
+                }.value
+                let lengths = jobs.map { engine.length(of: $0.to) }
+                guard !lengths.contains(nil) else { throw CocoaError(.fileReadCorruptFile) }
+                change { project in
+                    for (index, job) in jobs.enumerated() {
+                        project.addTake(Project.AudioFile(path: job.to.path, length: lengths[index] ?? 0), to: job.clip, startingAt: job.part.lowerBound)
+                    }
+                }
+                selection = Set(jobs.map(\.clip)) // so that the keys choose between both
+            } catch {
+                errorMessage = L("“%@” ters çevrilemedi.", name)
             }
         }
     }

@@ -97,6 +97,16 @@ json.dump(document, open(sys.argv[1], "w"))
 END
 picture sections-en en 6 "--open=$WORK/Saved.gumusay"
 
+# Words that were sung, as the AI service writes them down.
+python3 - "$WORK/words.json" <<'END'
+import json, sys
+lines = ((2, "We were young and the night was long"), (4.6, "nobody knew where the road would go"), (8, "Come on home, come on home"), (11, "there is a light in the window"))
+heard = [[{"text": " " + word, "start": start + 0.3 * i, "end": start + 0.3 * i + 0.25} for i, word in enumerate(line.split())] for start, line in lines]
+json.dump({"language": "en", "lines": heard}, open(sys.argv[1], "w"))
+END
+picture lyrics-tr tr 12 "--open=$WORK/Saved.gumusay" "--lyrics=$WORK/words.json" --play
+picture lyrics-ask-en en 6 "--open=$WORK/song/Song.wav" --lyrics
+
 # A track that is turned into audio sounds as before, with its effects, its
 # volume and its pan.
 cp -R "$WORK/Saved.gumusay" "$WORK/Echo.gumusay"

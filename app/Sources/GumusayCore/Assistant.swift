@@ -153,7 +153,7 @@ public enum Assistant {
         {"do":"delete","tracks":["A"]} deletes whole tracks
         {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser; an echo is delay, distortion is drive, a room or hall is reverb
         {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
-        {"do":"duck","tracks":["A"],"under":"B"} makes A quieter only while B is heard, such as music under a voice or a bass under the kick (ducking, sidechain)
+        {"do":"duck","tracks":["A"],"under":"B"} makes A quieter only while B is heard, such as music under a voice or a bass under the kick: A is to make room for B, or to step back when B comes in (ducking, sidechain). It is never pan, louder or quieter
         {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
         {"do":"repeat_section","section":"B"} plays a section twice
         {"do":"delete_section","section":"B"} removes a section with its music
@@ -173,7 +173,7 @@ public enum Assistant {
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "referans" and "gibi tınlasın" about match_tone. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -226,6 +226,15 @@ public enum Assistant {
          Tempo: 90
          Selected track: "Piyano"
          """, "3. ölçüden 6. ölçüye kadar döngüye al", #"[{"do":"loop_bars","from":3,"to":6}]"#),
+        ("""
+         Tracks:
+         "Vokal", 0 dB
+         "Gitar", -5 dB
+         "Piyano", -6 dB
+         Sections: none
+         Tempo: 90
+         Selected track: none
+         """, "vokal girince gitar ve piyano kısılsın", #"[{"do":"duck","tracks":["Gitar","Piyano"],"under":"Vokal"}]"#),
         ("""
          Tracks:
          "Piyano", 0 dB

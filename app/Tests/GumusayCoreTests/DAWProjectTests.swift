@@ -224,6 +224,20 @@ final class DAWProjectTests: XCTestCase {
         XCTAssertEqual(new.effects.count, 1)
     }
 
+    func testOwnEffectsKeepTheirSettings() throws {
+        var project = project()
+        var effect = Project.Effect(plugin: "Gumusay:delay", name: "Delay")
+        effect.state = "note=5;mix=0.4"
+        project.update(track: Project.masterID) { $0.effects = [effect] }
+        let presets = [effect.id: Data(effect.state.utf8)], path = "plugins/\(effect.id.uuidString).txt"
+        XCTAssertEqual(DAWProject.path(ofPreset: effect, presets), path)
+        let text = DAWProject.xml(project, version: "1", audio: [:], presets: presets)
+        let result = try DAWProject.read(Data(text.utf8), plugins: [Plugin(identifier: "Gumusay:delay", name: "Delay", maker: "")],
+                                         instrument: { _ in effect }, preset: { $0 == path ? presets[effect.id] : nil }, audio: { path, _ in ("/in/" + path, 60) })
+        XCTAssertEqual(result.project.master.effects.map(\.plugin), ["Gumusay:delay"])
+        XCTAssertEqual(result.project.master.effects.map(\.state), ["note=5;mix=0.4"])
+    }
+
     func testLoops() throws {
         let audio = "<Audio channels=\"2\" duration=\"60\" sampleRate=\"48000\"><File path=\"a.wav\"/></Audio>"
         let clips = try read(arrangement("""

@@ -11,7 +11,7 @@
 
 > **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
 
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends and Audio Unit and VST3 effects, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
+Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends, effects of its own and your Audio Unit and VST3 ones, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -91,6 +91,8 @@ MIDI files can be dropped into the window, and **File > Export as MIDI…** writ
 
 Press X for the mixer: every track with its effects, pan, fader and meter, and the master for the whole song. Add a bus to send several tracks through the same effect, such as one reverb, and drag the name of the bus on a track to choose how much. Effects can be turned off, and moved within their chain.
 
+Gümüşay brings seven effects of its own: an equalizer whose curve you can drag, a compressor, a gate, a reverb, a delay that follows the tempo of the song, a chorus and a drive. Each has presets to start from, such as one for vocals and one for drums, and you can undo every change to their settings. Your Audio Unit and VST3 plug-ins are in the same menu.
+
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
 ## Exporting and mastering
@@ -152,6 +154,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.17 | The chords of a song, found, corrected and played | Released |
 | 0.18 | Songs that change their tempo and signature | Released |
 | 0.19 | A grid that follows songs played without a click | Released |
+| 0.20 | Effects of its own: equalizer, compressor, gate, reverb, delay, chorus and drive | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

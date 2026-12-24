@@ -217,7 +217,7 @@ public final class AudioEngine {
                 var state = effect.state
                 if loaded[effect.id] != nil {
                     let now = String(cString: gm_effect_state(engine, id))
-                    if !now.isEmpty { state = now }
+                    if !now.isEmpty, !Plugin.isOwnEffect(effect.plugin) { state = now }
                     gm_effect_remove(engine, id)
                     automation = automation.filter { if case .effect(effect.id, _) = $0.key.target { false } else { true } }
                     chain.removeAll { $0 == effect.id }
@@ -231,8 +231,9 @@ public final class AudioEngine {
                     failed.append(effect.name)
                 }
                 gm_effect_enable(engine, id, effect.on)
-            } else if loaded[effect.id]?.on != effect.on {
-                gm_effect_enable(engine, id, effect.on)
+            } else {
+                if loaded[effect.id]?.on != effect.on { gm_effect_enable(engine, id, effect.on) }
+                if loaded[effect.id]?.state != effect.state, Plugin.isOwnEffect(effect.plugin) { gm_effect_settings(engine, id, effect.state) }
             }
         }
         return failed
@@ -271,11 +272,58 @@ public final class AudioEngine {
 
     /// The settings of an effect that can be automated.
     public func parameters(of effect: UUID) -> [Parameter] {
-        (0..<gm_parameter_count(engine, effect.uuidString)).map {
+        let plugin = project.effects.first { $0.id == effect }?.plugin ?? ""
+        return (0..<gm_parameter_count(engine, effect.uuidString)).map {
             let id = String(cString: gm_parameter_id(engine, effect.uuidString, $0))
-            return Parameter(id: id, name: String(cString: gm_parameter_name(engine, effect.uuidString, $0)))
+            return Parameter(id: id, name: EffectSettings.name(of: id, in: plugin) ?? String(cString: gm_parameter_name(engine, effect.uuidString, $0)))
         }
     }
+
+    // MARK: The effects that come with the app
+
+    /// A setting as its window shows it, with a value from 0 to 1.
+    public struct Setting: Identifiable, Sendable {
+        public let id: String
+        public let name: String
+        public let value: Double
+        /// What a new effect has.
+        public let normal: Double
+        /// Empty for "off".
+        public let text: String
+        /// The texts of all values, if there are only some.
+        public let choices: [String]
+        let index: Int32
+    }
+
+    public func settings(of effect: UUID) -> [Setting] {
+        parameters(of: effect).enumerated().map { index, parameter in
+            let id = effect.uuidString, index = Int32(index), value = gm_parameter_value(engine, id, index)
+            let choices = gm_parameter_choices(engine, id, index)
+            return Setting(id: parameter.id, name: parameter.name, value: Double(value), normal: Double(gm_parameter_normal(engine, id, index)),
+                           text: String(cString: gm_parameter_text_for(engine, id, index, value)),
+                           choices: (0..<choices).map { String(cString: gm_parameter_text_for(engine, id, index, Float($0) / Float(choices - 1))) }, index: index)
+        }
+    }
+
+    public func text(of setting: Setting, _ value: Double, in effect: UUID) -> String {
+        String(cString: gm_parameter_text_for(engine, effect.uuidString, setting.index, Float(value)))
+    }
+
+    public func set(_ setting: Setting, to value: Double, of effect: UUID) { gm_parameter_set(engine, effect.uuidString, setting.index, Float(value)) }
+    public func setState(_ state: String, of effect: UUID) { gm_effect_settings(engine, effect.uuidString, state) }
+    /// The settings as the project keeps them.
+    public func state(of effect: UUID) -> String { String(cString: gm_effect_state(engine, effect.uuidString)) }
+
+    /// How much louder an equalizer makes these frequencies, in dB; empty for
+    /// other effects.
+    public func response(of effect: UUID, at frequencies: [Double]) -> [Double] {
+        var levels = [Double](repeating: 0, count: frequencies.count)
+        return gm_effect_response(engine, effect.uuidString, frequencies, &levels, Int32(frequencies.count)) ? levels : []
+    }
+
+    /// By how many dB a compressor or a gate has made the sound quieter, at
+    /// most, since the last call.
+    public func reduction(of effect: UUID) -> Double { Double(gm_effect_reduction(engine, effect.uuidString)) }
 
     /// What the engine calls a track, a bus or the master.
     private static func name(_ strip: UUID) -> String { strip == Project.masterID ? GM_MASTER : strip.uuidString }
@@ -286,7 +334,8 @@ public final class AudioEngine {
     /// The settings of the plug-ins as other programs know them, by effect.
     public func presets(of project: Project) -> [UUID: Data] {
         Dictionary(project.effects.compactMap { effect in
-            Data(base64Encoded: String(cString: gm_effect_preset(engine, effect.id.uuidString))).flatMap { $0.isEmpty ? nil : (effect.id, $0) }
+            if Plugin.isOwnEffect(effect.plugin) { return (effect.id, Data(state(of: effect.id).utf8)) }
+            return Data(base64Encoded: String(cString: gm_effect_preset(engine, effect.id.uuidString))).flatMap { $0.isEmpty ? nil : (effect.id, $0) }
         }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -294,6 +343,8 @@ public final class AudioEngine {
     public func withEffectStates(_ project: Project) -> Project {
         var project = project
         func update(_ effect: inout Project.Effect) {
+            // Of these the project knows it already.
+            if Plugin.isOwnEffect(effect.plugin), !effect.state.isEmpty { return }
             let state = String(cString: gm_effect_state(engine, effect.id.uuidString))
             // An effect that is not installed here keeps what it had.
             if !state.isEmpty { effect.state = state }
@@ -307,7 +358,7 @@ public final class AudioEngine {
         return project
     }
 
-    /// False if it has no window.
+    /// False if it has no window of its own.
     @discardableResult
     public func showEffect(_ id: UUID) -> Bool { gm_effect_show(engine, id.uuidString) }
 

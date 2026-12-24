@@ -1522,20 +1522,9 @@ bool gm_effect_add (GMEngine* e, const char* id, const char* trackID, int index,
     const auto settings = String::fromUTF8 (state != nullptr ? state : "");
     const bool isGeneralMidi = plugin->id.startsWith ("GM:");
     auto tree = createEffect (plugin->id.toStdString());
-    const bool isBuiltInEffect = tree.isValid();
-    if (! isBuiltInEffect)
+    if (! tree.isValid())
         tree = createInstrument (plugin->id.toStdString());
-    if (isBuiltInEffect)
-    {
-        // Its settings follow when it is there.
-    }
-    else if (tree.isValid())
-    {
-        // With the settings of the project, but the name of this plug-in.
-        if (const auto saved = ValueTree::fromXml (settings); saved.isValid() && saved[te::IDs::type] == tree[te::IDs::type])
-            tree = saved;
-    }
-    else
+    if (! tree.isValid()) // The others get their settings when they are there.
     {
         if (! plugin->description)
         {
@@ -1610,19 +1599,30 @@ void gm_effect_enable (GMEngine* e, const char* id, bool on)
         plugin->setEnabled (on);
 }
 
+static void setSetting (GMEngine* e, Adjustable& own, int index, double value)
+{
+    auto& setting = own.settings()[(size_t) index];
+    value = jlimit (setting.low, setting.high, value);
+    auto& parameter = own.parameter (index);
+    // The text is a little shorter than the value that it comes from.
+    if (std::abs (setting.position (value) - setting.position (own.value (index, e->valueByHand (parameter)))) > 1e-5)
+        e->setByHand (parameter, own.raw (index, value));
+    own.adjusted (index, value);
+}
+
 const char* gm_effect_state (GMEngine* e, const char* id)
 {
     auto* plugin = e->effect (id);
     if (plugin == nullptr)
         return e->text ({});
-    if (auto* own = dynamic_cast<EffectPlugin*> (plugin))
+    if (auto* own = dynamic_cast<Adjustable*> (plugin))
     {
         StringArray values;
         for (int i = 0; i < (int) own->settings().size(); ++i)
         {
             auto& setting = own->settings()[(size_t) i];
             char text[64];
-            double value = setting.value (e->valueByHand (*own->getAutomatableParameter (i)));
+            double value = own->value (i, e->valueByHand (own->parameter (i)));
             // Nothing between two numbers of a slider is meant.
             if (std::abs (value) < 1e-5 * (setting.high - setting.low))
                 value = 0;
@@ -1641,23 +1641,28 @@ const char* gm_effect_state (GMEngine* e, const char* id)
 
 void gm_effect_settings (GMEngine* e, const char* id, const char* state)
 {
-    auto* effect = dynamic_cast<EffectPlugin*> (e->effect (id));
-    if (effect == nullptr)
+    auto* own = dynamic_cast<Adjustable*> (e->effect (id));
+    if (own == nullptr)
         return;
+    const auto text = String::fromUTF8 (state);
     std::map<String, double> values;
-    for (auto& entry : StringArray::fromTokens (String::fromUTF8 (state), ";", {}))
-        if (entry.containsChar ('='))
-            values[entry.upToFirstOccurrenceOf ("=", false, false).trim()] = entry.fromFirstOccurrenceOf ("=", false, false).getDoubleValue();
-    for (int i = 0; i < (int) effect->settings().size(); ++i)
+    // Up to version 0.20 the instruments had XML.
+    if (const auto old = ValueTree::fromXml (text); old.isValid())
+        for (auto& setting : own->settings())
+        {
+            const int index = (int) (&setting - own->settings().data());
+            if (old.hasProperty (setting.id))
+                values[setting.id] = own->value (index, (float) old[setting.id]);
+        }
+    else
+        for (auto& entry : StringArray::fromTokens (text, ";", {}))
+            if (entry.containsChar ('='))
+                values[entry.upToFirstOccurrenceOf ("=", false, false).trim()] = entry.fromFirstOccurrenceOf ("=", false, false).getDoubleValue();
+    for (int i = 0; i < (int) own->settings().size(); ++i)
     {
-        auto& setting = effect->settings()[(size_t) i];
+        auto& setting = own->settings()[(size_t) i];
         const auto found = values.find (setting.id);
-        const double value = found != values.end() && std::isfinite (found->second) ? found->second : setting.normal;
-        auto& parameter = *effect->getAutomatableParameter (i);
-        const auto position = (float) setting.position (value);
-        // The text is a little shorter than the value that it comes from.
-        if (std::abs (position - e->valueByHand (parameter)) > 1e-5f)
-            e->setByHand (parameter, position);
+        setSetting (e, *own, i, found != values.end() && std::isfinite (found->second) ? found->second : own->normal (i));
     }
 }
 
@@ -1723,36 +1728,65 @@ const char* gm_parameter_text (GMEngine* e, const char* effect, int index)
     return e->text (parameter != nullptr ? parameter->getCurrentValueAsStringWithLabel() : String());
 }
 
-const char* gm_parameter_text_for (GMEngine* e, const char* effect, int index, float value)
-{
-    auto* parameter = parameterAt (e, effect, index);
-    return e->text (parameter != nullptr ? parameter->valueToString (parameter->valueRange.convertFrom0to1 (jlimit (0.0f, 1.0f, value))) : String());
-}
-
-static const EffectPlugin::Setting* settingAt (GMEngine* e, const char* effect, int index)
-{
-    auto* plugin = dynamic_cast<EffectPlugin*> (e->effect (effect));
-    return plugin != nullptr && isPositiveAndBelow (index, (int) plugin->settings().size()) ? &plugin->settings()[(size_t) index] : nullptr;
-}
-
-int gm_parameter_choices (GMEngine* e, const char* effect, int index)
-{
-    auto* setting = settingAt (e, effect, index);
-    return setting != nullptr ? setting->choices() : 0;
-}
-
-float gm_parameter_normal (GMEngine* e, const char* effect, int index)
-{
-    auto* setting = settingAt (e, effect, index);
-    return setting != nullptr ? (float) setting->position (setting->normal) : 0.0f;
-}
-
 void gm_parameter_set (GMEngine* e, const char* effect, int index, float value)
 {
     if (auto* parameter = parameterAt (e, effect, index))
         e->setByHand (*parameter, parameter->valueRange.convertFrom0to1 (jlimit (0.0f, 1.0f, value)));
 }
 
+//==============================================================================
+static Adjustable* ownSetting (GMEngine* e, const char* effect, int index)
+{
+    auto* own = dynamic_cast<Adjustable*> (e->effect (effect));
+    return own != nullptr && isPositiveAndBelow (index, (int) own->settings().size()) ? own : nullptr;
+}
+
+int gm_setting_count (GMEngine* e, const char* effect)
+{
+    auto* own = dynamic_cast<Adjustable*> (e->effect (effect));
+    return own != nullptr ? (int) own->settings().size() : 0;
+}
+
+const char* gm_setting_id (GMEngine* e, const char* effect, int index)
+{
+    auto* own = ownSetting (e, effect, index);
+    return e->text (own != nullptr ? own->settings()[(size_t) index].id : "");
+}
+
+float gm_setting_value (GMEngine* e, const char* effect, int index)
+{
+    auto* own = ownSetting (e, effect, index);
+    return own != nullptr ? (float) own->settings()[(size_t) index].position (own->value (index, own->parameter (index).getCurrentValue())) : 0.0f;
+}
+
+float gm_setting_normal (GMEngine* e, const char* effect, int index)
+{
+    auto* own = ownSetting (e, effect, index);
+    return own != nullptr ? (float) own->settings()[(size_t) index].position (own->normal (index)) : 0.0f;
+}
+
+const char* gm_setting_text (GMEngine* e, const char* effect, int index, float value)
+{
+    auto* own = ownSetting (e, effect, index);
+    if (own == nullptr)
+        return e->text ({});
+    auto& setting = own->settings()[(size_t) index];
+    return e->text (setting.text (setting.value (value)));
+}
+
+int gm_setting_choices (GMEngine* e, const char* effect, int index)
+{
+    auto* own = ownSetting (e, effect, index);
+    return own != nullptr ? own->settings()[(size_t) index].choices() : 0;
+}
+
+void gm_setting_set (GMEngine* e, const char* effect, int index, float value)
+{
+    if (auto* own = ownSetting (e, effect, index))
+        setSetting (e, *own, index, own->settings()[(size_t) index].value (value));
+}
+
+//==============================================================================
 bool gm_automation_set (GMEngine* e, const char* track, const char* effect, const char* name, const double* times, const float* values, int count)
 {
     te::AutomatableParameter::Ptr parameter;

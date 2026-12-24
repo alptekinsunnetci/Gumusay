@@ -514,8 +514,9 @@ struct InstrumentMenu: View {
     var body: some View {
         if let instrument = track.instrument {
             Menu {
-                if !Plugin(identifier: instrument.plugin, name: "", maker: "").isBuiltIn {
-                    Button(L("Penceresini aç")) { session.showEffect(instrument.id) }
+                // Those of macOS have no settings.
+                if !instrument.plugin.hasPrefix("GM:") {
+                    Button(Plugin.isOwn(instrument.plugin) ? L("Sesini ayarla…") : L("Penceresini aç")) { session.showEffect(instrument.id) }
                     Divider()
                 }
                 InstrumentList(instruments: session.instruments) { session.setInstrument($0, of: track.id) }

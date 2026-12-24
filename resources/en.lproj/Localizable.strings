@@ -532,3 +532,17 @@
 "Gitar amfisi" = "Guitar Amp";
 "Kırık" = "Broken";
 "Gitar uğultusu" = "Guitar Hum";
+
+/* The settings of the instruments of the app */
+"Sesini ayarla…" = "Shape the Sound…";
+"Rezonans" = "Resonance";
+"Filtre zarfı" = "Filter Envelope";
+"Filtre: sönme" = "Filter Decay";
+"Sönme" = "Decay";
+"Sürdürme" = "Sustain";
+"Reverb: oda" = "Reverb Size";
+"Trampet" = "Snare";
+"Hi-hat" = "Hi-Hat";
+"Tomlar" = "Toms";
+"Ziller" = "Cymbals";
+"Akort" = "Tuning";

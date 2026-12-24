@@ -21,11 +21,13 @@ final class EffectTests: XCTestCase {
     func testEveryOwnEffectHasANameAndPresets() {
         for name in ["eq", "compressor", "reverb", "delay", "chorus", "drive", "gate"] {
             let plugin = "Gumusay:" + name
-            XCTAssertTrue(Plugin.isOwnEffect(plugin))
+            XCTAssertTrue(Plugin.isOwn(plugin))
             XCTAssertNotNil(Plugin.name(ofBuiltIn: plugin))
             XCTAssertGreaterThan(EffectSettings.presets(of: plugin).count, 2)
         }
-        XCTAssertFalse(Plugin.isOwnEffect("Gumusay:organ"))
+        XCTAssertTrue(Plugin.isOwn("Gumusay:organ"))
+        XCTAssertFalse(Plugin.isOwn("GM:3"))
+        XCTAssertNil(EffectSettings.name(of: "lfoRate1", in: "Gumusay:organ"))
         XCTAssertNil(EffectSettings.name(of: "gain", in: "VST3:1a"))
     }
 
@@ -38,7 +40,8 @@ final class EffectTests: XCTestCase {
         project.setState("lowCut=80", ofEffect: first.id)
         project.setState("mix=1", ofEffect: second.id)
         project.setState("mix=1", ofEffect: UUID())
-        XCTAssertEqual(project.effects.map(\.state), ["", "lowCut=80", "mix=1"])
+        project.setState("ampAttack=1", ofEffect: project.tracks[0].instrument!.id)
+        XCTAssertEqual(project.effects.map(\.state), ["ampAttack=1", "lowCut=80", "mix=1"])
         XCTAssertEqual(try JSONDecoder().decode(Project.self, from: JSONEncoder().encode(project)), project)
     }
 }

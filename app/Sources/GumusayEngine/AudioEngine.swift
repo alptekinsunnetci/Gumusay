@@ -217,7 +217,7 @@ public final class AudioEngine {
                 var state = effect.state
                 if loaded[effect.id] != nil {
                     let now = String(cString: gm_effect_state(engine, id))
-                    if !now.isEmpty, !Plugin.isOwnEffect(effect.plugin) { state = now }
+                    if !now.isEmpty, !Plugin.isOwn(effect.plugin) { state = now }
                     gm_effect_remove(engine, id)
                     automation = automation.filter { if case .effect(effect.id, _) = $0.key.target { false } else { true } }
                     chain.removeAll { $0 == effect.id }
@@ -233,7 +233,7 @@ public final class AudioEngine {
                 gm_effect_enable(engine, id, effect.on)
             } else {
                 if loaded[effect.id]?.on != effect.on { gm_effect_enable(engine, id, effect.on) }
-                if loaded[effect.id]?.state != effect.state, Plugin.isOwnEffect(effect.plugin) { gm_effect_settings(engine, id, effect.state) }
+                if loaded[effect.id]?.state != effect.state, Plugin.isOwn(effect.plugin) { gm_effect_settings(engine, id, effect.state) }
             }
         }
         return failed
@@ -279,37 +279,36 @@ public final class AudioEngine {
         }
     }
 
-    // MARK: The effects that come with the app
+    // MARK: The effects and instruments that come with the app
 
     /// A setting as its window shows it, with a value from 0 to 1.
     public struct Setting: Identifiable, Sendable {
         public let id: String
         public let name: String
         public let value: Double
-        /// What a new effect has.
+        /// What a new one has.
         public let normal: Double
-        /// Empty for "off".
-        public let text: String
         /// The texts of all values, if there are only some.
         public let choices: [String]
         let index: Int32
     }
 
     public func settings(of effect: UUID) -> [Setting] {
-        parameters(of: effect).enumerated().map { index, parameter in
-            let id = effect.uuidString, index = Int32(index), value = gm_parameter_value(engine, id, index)
-            let choices = gm_parameter_choices(engine, id, index)
-            return Setting(id: parameter.id, name: parameter.name, value: Double(value), normal: Double(gm_parameter_normal(engine, id, index)),
-                           text: String(cString: gm_parameter_text_for(engine, id, index, value)),
-                           choices: (0..<choices).map { String(cString: gm_parameter_text_for(engine, id, index, Float($0) / Float(choices - 1))) }, index: index)
+        let plugin = project.effects.first { $0.id == effect }?.plugin ?? "", id = effect.uuidString
+        return (0..<gm_setting_count(engine, id)).map { index in
+            let name = String(cString: gm_setting_id(engine, id, index)), choices = gm_setting_choices(engine, id, index)
+            return Setting(id: name, name: EffectSettings.name(of: name, in: plugin) ?? name,
+                           value: Double(gm_setting_value(engine, id, index)), normal: Double(gm_setting_normal(engine, id, index)),
+                           choices: (0..<choices).map { String(cString: gm_setting_text(engine, id, index, Float($0) / Float(choices - 1))) }, index: index)
         }
     }
 
+    /// How a value is written; empty for "off".
     public func text(of setting: Setting, _ value: Double, in effect: UUID) -> String {
-        String(cString: gm_parameter_text_for(engine, effect.uuidString, setting.index, Float(value)))
+        String(cString: gm_setting_text(engine, effect.uuidString, setting.index, Float(value)))
     }
 
-    public func set(_ setting: Setting, to value: Double, of effect: UUID) { gm_parameter_set(engine, effect.uuidString, setting.index, Float(value)) }
+    public func set(_ setting: Setting, to value: Double, of effect: UUID) { gm_setting_set(engine, effect.uuidString, setting.index, Float(value)) }
     public func setState(_ state: String, of effect: UUID) { gm_effect_settings(engine, effect.uuidString, state) }
     /// The settings as the project keeps them.
     public func state(of effect: UUID) -> String { String(cString: gm_effect_state(engine, effect.uuidString)) }
@@ -334,7 +333,7 @@ public final class AudioEngine {
     /// The settings of the plug-ins as other programs know them, by effect.
     public func presets(of project: Project) -> [UUID: Data] {
         Dictionary(project.effects.compactMap { effect in
-            if Plugin.isOwnEffect(effect.plugin) { return (effect.id, Data(state(of: effect.id).utf8)) }
+            if Plugin.isOwn(effect.plugin) { return (effect.id, Data(state(of: effect.id).utf8)) }
             return Data(base64Encoded: String(cString: gm_effect_preset(engine, effect.id.uuidString))).flatMap { $0.isEmpty ? nil : (effect.id, $0) }
         }, uniquingKeysWith: { first, _ in first })
     }
@@ -344,7 +343,7 @@ public final class AudioEngine {
         var project = project
         func update(_ effect: inout Project.Effect) {
             // Of these the project knows it already.
-            if Plugin.isOwnEffect(effect.plugin), !effect.state.isEmpty { return }
+            if Plugin.isOwn(effect.plugin), !effect.state.isEmpty { return }
             let state = String(cString: gm_effect_state(engine, effect.id.uuidString))
             // An effect that is not installed here keeps what it had.
             if !state.isEmpty { effect.state = state }

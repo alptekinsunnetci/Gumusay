@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 #include "instruments.h"
+#include "effects.h"
 
 #include <array>
 #include <cmath>
@@ -275,10 +276,48 @@ std::map<int, DrumSound> buildDrums (double rate, bool deep)
     return kit;
 }
 
-/// Plays the drums above.
-struct DrumPlugin final : te::Plugin
+/// The drums that have a level together.
+enum DrumGroup { kick, snare, hats, toms, cymbals, others, drumGroups };
+
+DrumGroup drumGroup (int note)
 {
-    explicit DrumPlugin (te::PluginCreationInfo info) : Plugin (info) {}
+    switch (note)
+    {
+        case 35: case 36: return kick;
+        case 37: case 38: case 40: return snare;
+        case 42: case 44: case 46: return hats;
+        case 41: case 43: case 45: case 47: case 48: case 50: return toms;
+        case 49: case 51: case 52: case 53: case 55: case 57: case 59: return cymbals;
+        default: return others;
+    }
+}
+
+/// Plays the drums above.
+struct DrumPlugin final : EffectPlugin
+{
+    static constexpr double silence = -30;
+
+    explicit DrumPlugin (te::PluginCreationInfo info) : EffectPlugin (info) { addParameters(); }
+
+    const std::vector<Setting>& settings() const override
+    {
+        using Scale = Setting::Scale;
+        const auto level = [] (double value) { return value <= silence + 0.05 ? String() : decibels (value); };
+        // The first ones in the order of the groups.
+        static const std::vector<Setting> list {
+            { "kick", "Kick", silence, 6, 0, Scale::even, level },
+            { "snare", "Snare", silence, 6, 0, Scale::even, level },
+            { "hats", "Hi-Hats", silence, 6, 0, Scale::even, level },
+            { "toms", "Toms", silence, 6, 0, Scale::even, level },
+            { "cymbals", "Cymbals", silence, 6, 0, Scale::even, level },
+            { "others", "Percussion", silence, 6, 0, Scale::even, level },
+            { "tune", "Tuning", -12, 12, 0, Scale::even, [] (double value) { return (value >= 0.05 ? "+" : "") + String (std::abs (value) < 0.05 ? 0.0 : value, 1); } },
+            { "length", "Length", 0.1, 1, 1, Scale::even, percent },
+            { "room", "Room", 0, 1, 0, Scale::even, percent },
+        };
+        return list;
+    }
+
     ~DrumPlugin() override { notifyListenersOfDeletion(); }
 
     static const char* getPluginName() { return "Drums"; }
@@ -302,6 +341,10 @@ struct DrumPlugin final : te::Plugin
             builtFor = info.sampleRate;
         }
         voices = {};
+        reverb.setSampleRate (info.sampleRate);
+        reverb.reset();
+        for (int group = 0; group < drumGroups; ++group)
+            levels[(size_t) group] = level (group);
     }
 
     void deinitialise() override {}
@@ -323,18 +366,46 @@ struct DrumPlugin final : te::Plugin
                     start (message.getNoteNumber(), message.getFloatVelocity(),
                            jlimit (0, context.bufferNumSamples - 1, roundToInt (message.getTimeStamp() * builtFor)));
         }
+        const auto now = [this] (int setting) { return value (setting, parameters[(size_t) setting]->getCurrentValue()); };
+        speed = std::pow (2.0, now (drumGroups) / 12);
+        shorter = 1 / now (drumGroups + 1) - 1;
+        std::array<float, drumGroups> before = levels;
+        for (int group = 0; group < drumGroups; ++group)
+            levels[(size_t) group] = level (group);
         for (auto& voice : voices)
-            play (voice, audio, context.bufferStartSample, context.bufferNumSamples);
+            play (voice, audio, context.bufferStartSample, context.bufferNumSamples, before[(size_t) voice.group], levels[(size_t) voice.group]);
+
+        const auto room = (float) now (drumGroups + 2);
+        if (room > 0 && audio.getNumChannels() > 1)
+        {
+            Reverb::Parameters space;
+            space.roomSize = 0.55f;
+            space.damping = 0.4f;
+            space.wetLevel = room * 0.35f;
+            space.dryLevel = 0.5f; // which it doubles
+            reverb.setParameters (space);
+            reverb.processStereo (audio.getWritePointer (0, context.bufferStartSample), audio.getWritePointer (1, context.bufferStartSample), context.bufferNumSamples);
+            roomy = true;
+        }
+        else if (std::exchange (roomy, false))
+            reverb.reset();
     }
 
 private:
+    float level (int group) const
+    {
+        const double db = value (group, parameters[(size_t) group]->getCurrentValue());
+        return db <= silence + 0.05 ? 0.0f : (float) std::pow (10.0, db / 20);
+    }
+
     struct Voice
     {
         const DrumSound* sound = nullptr;
-        size_t position = 0;
+        double position = 0;
         int delay = 0; // samples until it starts
         int end = -1;  // samples until another sound ends it; -1 for never
         float gain = 0;
+        DrumGroup group = kick;
     };
 
     void start (int note, float velocity, int delay)
@@ -351,17 +422,21 @@ private:
             if (free->sound != nullptr && (voice.sound == nullptr || voice.position > free->position))
                 free = &voice;
         }
-        *free = { &found->second, 0, delay, -1, velocity * velocity * 0.7f };
+        *free = { &found->second, 0, delay, -1, velocity * velocity * 0.7f, drumGroup (note) };
     }
 
-    static void play (Voice& voice, AudioBuffer<float>& audio, int first, int count)
+    /// With the level of its group, which goes from one to the other.
+    void play (Voice& voice, AudioBuffer<float>& audio, int first, int count, float from, float to) const
     {
         if (voice.sound == nullptr)
             return;
         auto& samples = voice.sound->samples;
-        for (int i = voice.delay; i < count && voice.position < samples.size(); ++i)
+        const double fall = shorter * 4 / (double) samples.size();
+        for (int i = voice.delay; i < count && voice.position < (double) samples.size(); ++i)
         {
-            float gain = voice.gain;
+            float gain = voice.gain * (from + (to - from) * (float) i / (float) count);
+            if (shorter > 0)
+                gain *= (float) std::exp (-fall * voice.position);
             if (voice.end >= 0)
             {
                 if (i >= voice.end)
@@ -371,7 +446,11 @@ private:
                 }
                 gain *= jmin (1.0f, (float) (voice.end - i) / fade);
             }
-            const float sample = samples[voice.position++] * gain;
+            const auto whole = (size_t) voice.position;
+            const auto part = (float) (voice.position - (double) whole);
+            const float next = whole + 1 < samples.size() ? samples[whole + 1] : 0.0f;
+            const float sample = (samples[whole] + part * (next - samples[whole])) * gain;
+            voice.position += speed;
             audio.addSample (0, first + i, sample * voice.sound->left);
             if (audio.getNumChannels() > 1)
                 audio.addSample (1, first + i, sample * voice.sound->right);
@@ -379,14 +458,112 @@ private:
         voice.delay = jmax (0, voice.delay - count);
         if (voice.end >= 0)
             voice.end -= count;
-        if (voice.position >= samples.size())
+        if (voice.position >= (double) samples.size())
             voice = {};
     }
 
     static constexpr int fade = 200;
     std::map<int, DrumSound> kit;
     std::array<Voice, 32> voices {};
-    double builtFor = 0;
+    std::array<float, drumGroups> levels {};
+    double builtFor = 0, speed = 1, shorter = 0;
+    Reverb reverb;
+    bool roomy = false;
+};
+
+//==============================================================================
+/// Tracktion's synthesizer with the settings of it that matter most.
+struct SynthPlugin final : te::FourOscPlugin, Adjustable
+{
+    explicit SynthPlugin (te::PluginCreationInfo info) : FourOscPlugin (info)
+    {
+        for (int i = 0; i < (int) settings().size(); ++i)
+        {
+            auto& setting = settings()[(size_t) i];
+            normals.push_back (jlimit (setting.low, setting.high, value (i, parameter (i).getCurrentValue())));
+        }
+        if (filterTypeValue == 0)
+            normals[brightness] = open;
+    }
+
+    ~SynthPlugin() override { notifyListenersOfDeletion(); }
+
+    static const char* getPluginName() { return "Synthesizer"; }
+    static constexpr const char* xmlTypeName = "gumusay-synth";
+    String getName() const override { return getPluginName(); }
+    String getPluginType() override { return xmlTypeName; }
+
+    static constexpr double open = 20000;
+    enum { brightness, resonance, movement, movementTime, attack, decay, sustain, release, distortionAmount, chorusAmount, delayAmount, reverbAmount, reverbLength, level };
+
+    const std::vector<Setting>& settings() const override
+    {
+        using Scale = Setting::Scale;
+        const auto time = [] (double seconds) { return milliseconds (seconds * 1000); };
+        // In the order above, with the names that automation has always had.
+        static const std::vector<Setting> list {
+            { "filterFreq", "Brightness", 60, open, open, Scale::octaves, [] (double value) { return value >= open * 0.999 ? String() : hertz (value); } },
+            { "filterResonance", "Resonance", 0, 1, 0, Scale::even, percent },
+            { "filterAmount", "Filter Envelope", -1, 1, 0, Scale::even, percent },
+            { "filterDecay", "Filter Decay", 0.01, 10, 0.1, Scale::octaves, time },
+            { "ampAttack", "Attack", 0.001, 5, 0.1, Scale::octaves, time },
+            { "ampDecay", "Decay", 0.01, 10, 0.1, Scale::octaves, time },
+            { "ampSustain", "Sustain", 0, 1, 0.8, Scale::even, percent },
+            { "ampRelease", "Release", 0.01, 10, 0.1, Scale::octaves, time },
+            { "distortion", "Drive", 0, 1, 0, Scale::even, percent },
+            { "chorusMix", "Chorus", 0, 1, 0, Scale::even, percent },
+            { "delayMix", "Delay", 0, 1, 0, Scale::even, percent },
+            { "reverbMix", "Reverb", 0, 1, 0, Scale::even, percent },
+            { "reverbSize", "Room Size", 0, 1, 0, Scale::even, percent },
+            { "masterLevel", "Level", -40, 0, 0, Scale::even, decibels },
+        };
+        return list;
+    }
+
+    te::AutomatableParameter& parameter (int setting) override
+    {
+        const std::array all { filterFreq.get(), filterResonance.get(), filterAmount.get(), filterDecay.get(), ampAttack.get(), ampDecay.get(), ampSustain.get(),
+                               ampRelease.get(), distortion.get(), chorusMix.get(), delayMix.get(), reverbMix.get(), reverbSize.get(), masterLevel.get() };
+        return *all[(size_t) setting];
+    }
+
+    double value (int setting, float raw) const override
+    {
+        if (setting == brightness)
+            return filterTypeValue == 0 ? open : 440 * std::pow (2.0, (raw - 69) / 12);
+        return setting == resonance || setting == sustain ? raw / 100 : raw;
+    }
+
+    float raw (int setting, double value) const override
+    {
+        if (setting == brightness)
+            return (float) (69 + 12 * std::log2 (value / 440));
+        return (float) (setting == resonance || setting == sustain ? value * 100 : value);
+    }
+
+    double normal (int setting) const override { return normals[(size_t) setting]; }
+
+    /// What is at nothing is off.
+    void adjusted (int setting, double value) override
+    {
+        const auto put = [] (auto& property, auto wanted) { if (property.get() != wanted) property = wanted; };
+        switch (setting)
+        {
+            case brightness: put (filterTypeValue, value < open * 0.999 ? 1 : 0); break;
+            case distortionAmount: put (distortionOnValue, value > 0); break;
+            case chorusAmount: put (chorusOnValue, value > 0); break;
+            case delayAmount: put (delayOnValue, value > 0); break;
+            case reverbAmount:
+                if (value > 0 && ! reverbOnValue && reverbWidth->getCurrentValue() < 0.01f)
+                    reverbWidth->setParameter (1, sendNotification);
+                put (reverbOnValue, value > 0);
+                break;
+            default: break;
+        }
+    }
+
+private:
+    std::vector<double> normals;
 };
 
 //==============================================================================
@@ -451,6 +628,7 @@ void registerInstruments (te::Engine& engine)
 {
     engine.getPluginManager().createBuiltInType<DrumPlugin>();
     engine.getPluginManager().createBuiltInType<ProgramPlugin>();
+    engine.getPluginManager().createBuiltInType<SynthPlugin>();
 }
 
 ValueTree createProgram (int channel, int program)
@@ -470,7 +648,7 @@ ValueTree createInstrument (const std::string& id)
     for (auto& sound : sounds())
         if (id == std::string ("Gumusay:") + sound.id)
         {
-            tree.setProperty (te::IDs::type, te::FourOscPlugin::xmlTypeName, nullptr);
+            tree.setProperty (te::IDs::type, SynthPlugin::xmlTypeName, nullptr);
             for (auto& [name, value] : sound.settings)
                 tree.setProperty (name, value, nullptr);
             return tree;

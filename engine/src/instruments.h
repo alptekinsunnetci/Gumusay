@@ -3,6 +3,7 @@
 
 // The instruments that come with the app: sounds for Tracktion's synthesizer,
 // and drums that are calculated, so that no recordings have to be shipped.
+// They are Adjustable, see effects.h.
 
 #pragma once
 

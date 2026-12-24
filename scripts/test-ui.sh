@@ -290,7 +290,7 @@ ui type "Electric"
 screencapture -x "$OUT/instrument-menu-en.png"
 ui key 36
 sleep 1
-notes "a track with an instrument" "track['instrument']['plugin'] == 'Gumusay:electric-piano' and track['instrument']['state']"
+notes "a track with an instrument" "track['instrument']['plugin'] == 'Gumusay:electric-piano' and 'ampAttack=' in track['instrument']['state']"
 ui doubleclick 300 480
 sleep 1
 ui doubleclick 65 540
@@ -311,6 +311,12 @@ screencapture -x "$OUT/piano-roll-en.png"
 ui key 49
 ui key 51
 notes "delete the new notes" "len(n) == 3"
+ui click 150 391
+sleep 1
+ui type "Shape"
+ui key 36
+sleep 2
+screencapture -x "$OUT/instrument-window-en.png"
 ui key 53
 
 # The keys A and D of the computer are a C and an E. The new instrument is

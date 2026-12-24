@@ -11,7 +11,7 @@
 namespace te = tracktion;
 using namespace juce;
 
-using Setting = EffectPlugin::Setting;
+using Setting = Adjustable::Setting;
 using Scale = Setting::Scale;
 
 double Setting::value (double position) const
@@ -32,11 +32,17 @@ double Setting::position (double value) const
     return scale == Scale::octaves ? std::log (value / low) / std::log (high / low) : (value - low) / (high - low);
 }
 
-namespace
+void EffectPlugin::addParameters()
 {
-
-//==============================================================================
-// How the values are written. An empty text is for "off".
+    for (auto& setting : settings())
+    {
+        auto* parameter = addParam (setting.id, setting.name, { 0.0f, 1.0f },
+                                    [&setting] (float position) { return setting.text (setting.value (position)); },
+                                    [] (const String& text) { return text.getFloatValue(); });
+        parameter->setParameter ((float) setting.position (setting.normal), dontSendNotification);
+        parameters.push_back (parameter);
+    }
+}
 
 String hertz (double value)
 {
@@ -48,6 +54,10 @@ String milliseconds (double value)
     return value < 1000 ? String (value, value < 10 ? 1 : 0) + " ms" : String (value / 1000, 2) + " s";
 }
 String percent (double value) { return String (roundToInt (value * 100)) + " %"; }
+
+namespace
+{
+
 String number (double value) { return String (value, 2); }
 String onOff (double value) { return value < 0.5 ? "" : "1"; }
 
@@ -70,14 +80,7 @@ struct EffectOf final : EffectPlugin
 {
     explicit EffectOf (te::PluginCreationInfo info) : EffectPlugin (info)
     {
-        for (auto& setting : settings())
-        {
-            auto* parameter = addParam (setting.id, setting.name, { 0.0f, 1.0f },
-                                        [&setting] (float position) { return setting.text (setting.value (position)); },
-                                        [] (const String& text) { return text.getFloatValue(); });
-            parameter->setParameter ((float) setting.position (setting.normal), dontSendNotification);
-            parameters.push_back (parameter);
-        }
+        addParameters();
         values.resize (parameters.size());
     }
 
@@ -206,7 +209,6 @@ struct EffectOf final : EffectPlugin
 
 private:
     Kernel kernel;
-    std::vector<te::AutomatableParameter*> parameters;
     std::vector<double> values;
     std::unique_ptr<te::tempo::Sequence::Position> tempo;
     AudioBuffer<float> spare;

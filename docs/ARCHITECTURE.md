@@ -43,11 +43,13 @@ A bus is a track of Tracktion Engine that begins with an aux return, and a send 
 
 `Automation` has values from 0 to 1 for every setting, so that the lane, the project and the engine agree on what a straight line is; for the volume that is an even move of a fader. The engine remembers the value that was set by hand and returns to it when the last point is gone.
 
-### The effects of the app
+### The effects and instruments of the app
 
 `engine/src/effects.cpp` has seven effects. A `Kernel` calculates one of them, and `EffectOf` around it handles the settings: they glide to a new value within milliseconds, so that no slider clicks. For the engine every setting goes from 0 to 1, as automation is drawn. The project keeps them in their own units, as in `threshold=-20;ratio=4`, which stays readable and does not depend on the range of a slider; `EffectSettings` in the core reads the same text.
 
-Unlike a plug-in, these effects have their settings in the project all the time. So a slider goes through `Session.change` like everything else and can be undone, and `AudioEngine.apply` gives the engine the settings that are different. Their windows are SwiftUI (`EffectWindow.swift`), and what the engine alone knows it is asked for: the text of a value, the curve of the equalizer, how much a compressor lowers the sound. `scripts/check-presets.py` makes sure that the presets have only settings and values that exist.
+The instruments (`engine/src/instruments.cpp`) have settings of the same kind: both are `Adjustable`, which is all that the window and the project need to know. `SynthPlugin` is Tracktion's 4OSC with the fourteen settings of it that matter most. Its automation still uses Tracktion's parameters with their own ranges, so that curves from older versions sound the same. Up to version 0.20 a project had the state of an instrument as XML; `gm_effect_settings` reads that too.
+
+Unlike a plug-in, they have their settings in the project all the time. So a slider goes through `Session.change` like everything else and can be undone, and `AudioEngine.apply` gives the engine the settings that are different. Their windows are SwiftUI (`EffectWindow.swift`), and what the engine alone knows it is asked for: the text of a value, the curve of the equalizer, how much a compressor lowers the sound. `scripts/check-presets.py` makes sure that the presets have only settings and values that exist.
 
 The engine would end an export at the first silence after the last clip, which can be before a late echo. So `gm_export_wav` mixes ten seconds more and cuts the silence off itself.
 

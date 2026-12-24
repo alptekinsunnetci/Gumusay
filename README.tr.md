@@ -73,6 +73,8 @@ Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyi
 
 **+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
 
+Enstrümanın menüsündeki **Sesini ayarla…** ayarlarını açar. Bir synth'i parlaklaştırabilir, koyulaştırabilir, yumuşatabilir veya uzatabilir, chorus, delay ve reverb miktarını değiştirebilirsiniz. Davul setinde büyük davul, trampet, hi-hat, tomlar, ziller ve perküsyonun ayrı düzeyi, hepsinin de akordu, uzunluğu ve odası vardır.
+
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
@@ -147,6 +149,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.18 | Yolda temposu ve ölçüsü değişen şarkılar | Yayımlandı |
 | 0.19 | Metronomsuz çalınan şarkıları izleyen ızgara | Yayımlandı |
 | 0.20 | Kendi efektleri: ekolayzer, kompresör, gate, reverb, delay, chorus ve drive | Yayımlandı |
+| 0.21 | Enstrümanların sesini ayarlama; davul setinde her grup için ayrı düzey | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

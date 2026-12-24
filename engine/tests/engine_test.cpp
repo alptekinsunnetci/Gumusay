@@ -734,7 +734,7 @@ static void testInstruments (const fs::path& folder)
         check (gm_export_wav (e, out.string().c_str()), std::string ("export notes: ") + gm_last_error (e));
         return readWav (out);
     };
-    const auto peak = [] (Wav& w, double from, double to) {
+    const auto peak = [] (const Wav& w, double from, double to) {
         double highest = 0;
         for (size_t i = (size_t) (from * w.rate) * 2; i < std::min (w.samples.size(), (size_t) (to * w.rate) * 2); ++i)
             highest = std::max (highest, std::abs (w.samples[i]));
@@ -816,13 +816,87 @@ static void testInstruments (const fs::path& folder)
     }
     check (count == 11, "all instruments of the engine");
 
-    // What was changed comes back with the project.
-    const std::string before = gm_effect_state (e, "instrument");
-    check (before.find ("ampAttack") != std::string::npos && before.find ('\n') == std::string::npos, "the state of an instrument");
-    const auto changed = std::string (before).replace (before.find ("ampAttack=\"") + 11, 3, "1.5");
-    gm_effect_remove (e, "instrument");
-    check (gm_effect_add (e, "instrument", "a", 0, "Gumusay:pad", changed.c_str()), "load it with another state");
-    check (std::string (gm_effect_state (e, "instrument")).find ("ampAttack=\"1.5") != std::string::npos, "it has it");
+    // Every setting of every instrument, and what a new one has.
+    const auto load = [&] (const std::string& id, const std::string& state) {
+        gm_effect_remove (e, "instrument");
+        check (gm_effect_add (e, "instrument", "a", 0, id.c_str(), state.c_str()), "load " + id + " with " + state.substr (0, 40));
+        return std::string (gm_effect_state (e, "instrument"));
+    };
+    std::srand (3);
+    for (int i = 0; i < gm_plugin_count (e); ++i)
+    {
+        const std::string id = gm_plugin_identifier (e, i);
+        if (! gm_plugin_is_instrument (e, i) || id.rfind ("Gumusay:", 0) != 0)
+            continue;
+        const bool drums = id.find ("drums") != std::string::npos;
+        gm_notes_set (e, "notes", "a", 0, 2, false, drums ? bar : chord, drums ? 10 : 4);
+        const auto normal = load (id, "");
+        const auto single = [&] { gm_notes_set (e, "notes", "a", 0, 2, false, drums ? bar : chord, drums ? 10 : 1); };
+        single(); // the tones of a chord add up in another way each time
+        // Their waves begin anywhere, so no two times are the same.
+        const auto average = [&] {
+            const auto now = render();
+            double energy = 0;
+            for (size_t s = 0; s < (size_t) now.rate * 2 * 2 && s < now.samples.size(); ++s)
+                energy += now.samples[s] * now.samples[s];
+            return 10 * std::log10 (energy);
+        };
+        const double plain = average();
+        gm_notes_set (e, "notes", "a", 0, 2, false, drums ? bar : chord, drums ? 10 : 4);
+        bool fine = true, back = true;
+        double highest = 0;
+        for (int turn = 0; turn < 2; ++turn)
+        {
+            for (int s = 0; s < gm_setting_count (e, "instrument"); ++s)
+                gm_setting_set (e, "instrument", s, turn == 0 ? 1.0f : (float) std::rand() / (float) RAND_MAX);
+            const std::string state = gm_effect_state (e, "instrument");
+            back = back && load (id, state) == state;
+            w = render();
+            for (auto sample : w.samples)
+            {
+                fine = fine && std::isfinite (sample);
+                highest = std::max (highest, std::abs (sample));
+            }
+        }
+        check (fine && highest < 12, id + " with any settings: " + std::to_string (highest));
+        check (back, "it gets back the same settings");
+        gm_effect_settings (e, "instrument", "");
+        check (normal == gm_effect_state (e, "instrument"), "as new: " + normal);
+        single();
+        checkNear (average() - plain, 0, 4, "it sounds as before");
+        for (int s = 0; s < gm_setting_count (e, "instrument"); ++s)
+            if (std::abs (gm_setting_value (e, "instrument", s) - gm_setting_normal (e, "instrument", s)) > 1e-5)
+                check (false, std::string ("the value of ") + gm_setting_id (e, "instrument", s));
+    }
+
+    // The levels of a drum kit, and its tuning.
+    const GMNote kicks[] = { { 0.5, 0.1, 36, 110 } };
+    gm_notes_set (e, "notes", "a", 0, 2, false, kicks, 1);
+    load ("Gumusay:deep-drums", "");
+    w = render();
+    const double loud = peak (w, 0, 2), low = w.tone (42, 0, 0.8, 1.2);
+    load ("Gumusay:deep-drums", "kick=-12");
+    checkNear (20 * std::log10 (peak (render(), 0, 2) / loud), -12, 0.1, "a quieter kick");
+    load ("Gumusay:deep-drums", "kick=-30");
+    check (peak (render(), 0, 2) < 1e-6, "no kick at all");
+    load ("Gumusay:deep-drums", "snare=-30;tune=12");
+    w = render();
+    check (w.tone (84, 0, 0.8, 1.2) > low / 4 && w.tone (42, 0, 0.8, 1.2) < low / 10, "an octave higher");
+    load ("Gumusay:deep-drums", "length=0.2");
+    check (render().tone (42, 0, 0.8, 1.2) < low / 5, "and shorter");
+    load ("Gumusay:deep-drums", "room=1");
+    check (peak (render(), 2.2, 2.4) > 1e-3, "in a room");
+
+    // A darker synthesizer.
+    gm_notes_set (e, "notes", "a", 0, 2, false, chord, 1);
+    load ("Gumusay:organ", "");
+    const double bright = render().tone (130.8 * 4, 0, 0.5, 1.4);
+    load ("Gumusay:organ", "filterFreq=150");
+    check (render().tone (130.8 * 4, 0, 0.5, 1.4) < bright / 4, "a filter that it did not have");
+
+    // Before version 0.21 it was XML.
+    const auto old = load ("Gumusay:pad", "<PLUGIN type=\"4osc\" ampAttack=\"1.5\" ampSustain=\"50.0\" filterType=\"1\" filterFreq=\"74.0\"/>");
+    check (old.find ("ampAttack=1.5;") != std::string::npos && old.find ("ampSustain=0.5;") != std::string::npos, "the settings of an old project: " + old);
     check (gm_parameter_count (e, "instrument") > 20, "its parameters: " + std::to_string (gm_parameter_count (e, "instrument")));
 
     int attack = -1;
@@ -1130,13 +1204,13 @@ static void testEffects (const fs::path& folder)
         w = run (name, "", 1000, 0.25, 2);
         checkNear (rms (w, 1.5, 2.9), db (0.25), 4, "a new " + name + " keeps the level");
         const std::string normal = gm_effect_state (e, "effect");
-        const int settings = gm_parameter_count (e, "effect");
+        const int settings = gm_setting_count (e, "effect");
         bool fine = true, back = true;
         double highest = 0;
         for (int turn = 0; turn < 12; ++turn)
         {
             for (int p = 0; p < settings; ++p)
-                gm_parameter_set (e, "effect", p, turn == 0 ? 0.0f : turn == 1 ? 1.0f : (float) std::rand() / (float) RAND_MAX);
+                gm_setting_set (e, "effect", p, turn == 0 ? 0.0f : turn == 1 ? 1.0f : (float) std::rand() / (float) RAND_MAX);
             const std::string state = gm_effect_state (e, "effect");
             w = run (name, state, turn % 2 ? 90 : 5000, 0.5, 0.5);
             for (auto sample : w.samples)
@@ -1152,9 +1226,10 @@ static void testEffects (const fs::path& folder)
         check (normal == gm_effect_state (e, "effect"), name + " as new: " + normal);
         for (int p = 0; p < settings; ++p)
         {
-            const auto value = gm_parameter_value (e, "effect", p);
-            if (std::abs (value - gm_parameter_normal (e, "effect", p)) > 1e-5 || std::string (gm_parameter_text (e, "effect", p)) != gm_parameter_text_for (e, "effect", p, value))
-                check (false, std::string ("the value of ") + gm_parameter_id (e, "effect", p));
+            const auto value = gm_setting_value (e, "effect", p);
+            if (std::abs (value - gm_setting_normal (e, "effect", p)) > 1e-5 || std::string (gm_parameter_text (e, "effect", p)) != gm_setting_text (e, "effect", p, value)
+                || std::string (gm_parameter_id (e, "effect", p)) != gm_setting_id (e, "effect", p))
+                check (false, std::string ("the value of ") + gm_setting_id (e, "effect", p));
         }
     }
     check (count == 7, "all effects of the engine");

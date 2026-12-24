@@ -197,11 +197,12 @@ bool gm_effect_add(GMEngine *, const char *effect, const char *track, int index,
 void gm_effect_remove(GMEngine *, const char *effect);
 /// An effect that is off lets the sound through.
 void gm_effect_enable(GMEngine *, const char *effect, bool on);
-/// For the effects of the engine it is their settings in their own units, as
-/// in "threshold=-20;ratio=4"; without what automation makes of them.
+/// For the effects and instruments of the engine it is their settings in their
+/// own units, as in "threshold=-20;ratio=4"; without what automation makes of
+/// them.
 const char *gm_effect_state(GMEngine *, const char *effect);
-/// Gives an effect of the engine such settings. What is not there becomes as
-/// it is in a new one. Does nothing with other effects.
+/// Gives one of these such settings. What is not there becomes as it is in a
+/// new one. Does nothing with others.
 void gm_effect_settings(GMEngine *, const char *effect, const char *state);
 /// How much louder an equalizer makes these frequencies; false for others.
 bool gm_effect_response(GMEngine *, const char *effect, const double *frequencies, double *decibels, int count);
@@ -220,13 +221,23 @@ const char *gm_parameter_name(GMEngine *, const char *effect, int parameter);
 /// The value of a setting from 0 to 1, and as a text with its unit.
 float gm_parameter_value(GMEngine *, const char *effect, int parameter);
 const char *gm_parameter_text(GMEngine *, const char *effect, int parameter);
-/// The same for another value. Empty for "off" in the engine's own effects.
-const char *gm_parameter_text_for(GMEngine *, const char *effect, int parameter, float value);
-// Only for the effects of the engine: how many choices a setting has, spread
-// evenly from 0 to 1, or 0 if it takes every value; and what a new one has.
-int gm_parameter_choices(GMEngine *, const char *effect, int parameter);
-float gm_parameter_normal(GMEngine *, const char *effect, int parameter);
 void gm_parameter_set(GMEngine *, const char *effect, int parameter, float value);
+
+// The settings of the effects and instruments of the engine as their window
+// shows them, also from 0 to 1; others have none. Of the synthesizers they are
+// only the most important ones, and they move in another way than automation.
+// The ids are those of the parameters above.
+int gm_setting_count(GMEngine *, const char *effect);
+const char *gm_setting_id(GMEngine *, const char *effect, int setting);
+float gm_setting_value(GMEngine *, const char *effect, int setting);
+/// What a new one has.
+float gm_setting_normal(GMEngine *, const char *effect, int setting);
+/// How a value is written; empty for "off".
+const char *gm_setting_text(GMEngine *, const char *effect, int setting, float value);
+/// How many choices there are, spread evenly from 0 to 1; 0 if it takes every
+/// value.
+int gm_setting_choices(GMEngine *, const char *effect, int setting);
+void gm_setting_set(GMEngine *, const char *effect, int setting, float value);
 
 /// Lets a setting follow points in time: straight from one to the next, and
 /// without a change before the first and after the last. No points end it.

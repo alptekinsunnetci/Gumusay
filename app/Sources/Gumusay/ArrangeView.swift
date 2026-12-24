@@ -242,8 +242,8 @@ private struct TrackHeaders: View {
         }
         .overlay(alignment: .top) {
             // Where it will be.
-            if let id = dragged?.id, let index = tracks.firstIndex(where: { $0.id == id }), case let places = places(from: index, tracks.count), places != 0 {
-                Theme.loop.frame(height: 2).offset(y: Double(index + places + (places > 0 ? 1 : 0)) * Theme.trackHeight - 1)
+            if let id = dragged?.id, let index = tracks.firstIndex(where: { $0.id == id }), case let way = places(from: index, tracks.count), way != 0 {
+                Theme.loop.frame(height: 2).offset(y: Double(index + way + (way > 0 ? 1 : 0)) * Theme.trackHeight - 1)
             }
         }
     }

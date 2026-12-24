@@ -85,7 +85,7 @@ private struct LoopStrip: View {
         ZStack(alignment: .topLeading) {
             Color.black.opacity(0.25)
             if let loop = dragged ?? session.project.loop {
-                (loop.on ? Theme.loop : .white.opacity(0.2))
+                (session.recordsInside ? .red.opacity(0.85) : loop.on ? Theme.loop : .white.opacity(0.2))
                     .frame(width: (loop.end - loop.start) * scale, height: Theme.loopHeight - 4)
                     .offset(x: loop.start * scale, y: 2)
             }

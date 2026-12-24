@@ -47,6 +47,8 @@ Arm the tracks you want with **R**, choose the input of each one, and press the 
 
 To sing or play a passage until it is right, put the loop over it and record: the song goes round and round, and every round is a take of its own. The clip then says which one you hear, such as 2/5; click there to choose another, or press ⌥↑ and ⌥↓. Split the clip (⌘T), and each piece can play a different take, so that the best line of each round makes one track. Where two takes meet, one turns into the other without a click. Record in the same loop again, and the new takes join the old ones. This works with audio and with notes.
 
+To repair one line and keep everything around it, put the loop over the line and choose **Record Only Inside the Loop** (⇧R, or right-click the red button). Now recording begins two bars earlier, so you can sing along with yourself. Your track falls silent where the loop begins, you sing, and Gümüşay stops at its end by itself. Only what you sang inside the loop goes on the track, and what was there before is the first take of the new clip. Press R again for another try.
+
 ### Singing in tune
 
 **Correct Pitch…** in the menu of a clip (⌥⌘U) shows what was sung and where each note belongs. It is for vocals and for instruments that play one note at a time. Choose the key, and every note goes to the nearest note of that key; without one it goes to the nearest of all twelve. You decide how much is corrected, and whether vibrato and glides stay as they were sung. If a note was meant to be another one, drag it there.
@@ -337,6 +339,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.62 | Opening sheet music from other programs (MusicXML) | Released |
 | 0.63 | Lyric and karaoke videos | Released |
 | 0.64 | Templates for new projects | Released |
+| 0.65 | Recording over one passage (punch in and out) | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

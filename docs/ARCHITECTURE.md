@@ -209,6 +209,8 @@ The first block of a recording tells Tracktion Engine where in the song the file
 
 With a loop, the transport goes round and round, but each track still writes one file. `gm_stop` turns the loop off just before it ends the recording, because Tracktion Engine would otherwise cut the file up. `Project.addTakes` divides the recording into rounds: a clip has a list of takes, each with its file and where in that file the passage begins, or with its notes. Choosing a take only changes the file and the offset of the clip. That is why each piece of a clip that was split can play another take at the same place, and why pulling its edge outwards brings back what was sung just before.
 
+Recording only inside the loop needs nothing new from the engine. `Session.record` gives it the project as `Project.open` makes it, in which the armed tracks have nothing in that part and the loop is off, and begins some bars before. The file therefore holds the lead-in as well. `Project.punch` splits the clip that covers the part, so that what was there becomes the first take, and lets the new clip begin where the part does. A recording that was stopped before leaves the track as it was.
+
 What the AI writes uses the same takes: several attempts are the takes of one clip, and a passage that was rewritten keeps the old sound as a take.
 
 Where two clips meet that do not go on with the same sound, `Project.withSoftSeams` lets the second one begin 10 ms earlier for the engine and fades between them. The seam itself is not touched, so that a drum that begins there keeps its attack. The project only knows the clips as they were cut.

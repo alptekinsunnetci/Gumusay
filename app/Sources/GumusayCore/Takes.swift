@@ -56,6 +56,11 @@ extension Project {
         public init(notes: [Note], controls: [Control] = [], start: Double, length: Double) {
             (file, self.notes, self.controls, self.start, self.length) = (nil, notes, ControlEditing.sorted(controls), start, length)
         }
+
+        /// The same without what came later.
+        init(_ all: Recorded, until end: Double) {
+            (file, notes, controls, start, length) = (all.file, all.notes, all.controls, all.start, min(all.length, end - all.start))
+        }
     }
 
     /// Puts what was recorded in a loop on a track: one clip that has a take
@@ -101,7 +106,12 @@ extension Project {
         var takes = old?.takes ?? []
         if let old, takes.isEmpty { takes = [Clip.Take(file: old.file, notes: old.notes, controls: old.controls, origin: old.offset)] }
         // It was heard until now, so its notes are in the clip.
-        if let old, !old.takes.isEmpty { (takes[old.take].notes, takes[old.take].controls) = (old.notes, old.controls) }
+        if let old, !old.takes.isEmpty {
+            (takes[old.take].notes, takes[old.take].controls) = (old.notes, old.controls)
+            // It can be a piece of a longer passage.
+            let later = old.offset - takes[old.take].origin
+            for index in takes.indices { takes[index].origin += later }
+        }
         let chosen = new.lastIndex { $0.length == span } ?? new.count - 1
         let index = takes.count + chosen, take = new[chosen]
         takes += new.map(\.take)

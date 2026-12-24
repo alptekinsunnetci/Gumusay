@@ -770,11 +770,16 @@ public struct Project: Codable, Equatable, Sendable {
 
     /// Puts a clip on a track and cuts away what is under it.
     mutating func place(_ clip: Clip, on row: Int) {
-        for other in tracks[row].clips where other.start < clip.end && clip.start < other.end {
-            cut(other, on: row, from: clip.start, to: clip.end)
-        }
+        clear(clip.start..<max(clip.start, clip.end), on: row)
         tracks[row].clips.append(clip)
         tracks[row].clips.sort { $0.start < $1.start }
+    }
+
+    /// Leaves nothing in a part of a track.
+    mutating func clear(_ part: Range<Double>, on row: Int) {
+        for clip in tracks[row].clips where clip.start < part.upperBound && part.lowerBound < clip.end {
+            cut(clip, on: row, from: part.lowerBound, to: part.upperBound)
+        }
     }
 
     /// Replaces a clip with what is left of it outside of a range.

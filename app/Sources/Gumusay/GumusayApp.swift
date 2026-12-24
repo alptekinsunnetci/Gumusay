@@ -226,6 +226,9 @@ private struct ProjectCommands: Commands {
             }
             .disabled(session.isNaming)
             Group {
+                Toggle(L("Yalnızca döngünün içini kaydet"), isOn: Binding(get: { session.recordsInside }, set: { _ in session.toggleRecordingInside() }))
+                    .keyboardShortcut("r", modifiers: .shift).disabled(session.isNaming || session.isRecording)
+                LeadInPicker(session: session)
                 Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
                 Button(L("Akort aleti")) { TunerWindow.toggle(session: session) }.keyboardShortcut("a", modifiers: [.command, .shift])
                 Button(L("MIDI denetleyici…")) { KnobDesk.shared.ask() }

@@ -210,6 +210,14 @@ final class Session: ObservableObject {
     private var recordedTracks: Set<UUID> = []
     /// If the recording goes round and round.
     private var recordedLoop: Loop?
+    /// The part that is recorded over, and on which tracks.
+    private var recordedPart: (part: Loop, tracks: Set<UUID>)?
+    /// Whether only what is played inside the loop is recorded, once.
+    @Published var recordsInside = false
+    /// How many bars are heard before that.
+    @Published var leadInBars = UserDefaults.standard.object(forKey: "leadIn") as? Int ?? 2 {
+        didSet { UserDefaults.standard.set(leadInBars, forKey: "leadIn") }
+    }
     private var recoveryTask: Task<Void, Never>?
     private var timer: Timer?
     private var searches = 0
@@ -276,6 +284,8 @@ final class Session: ObservableObject {
             } else {
                 finishRecording() // by itself, for example because the disk is full
             }
+            // What comes a little late is still on its way through the device.
+            if let recordedPart, position > recordedPart.part.end + 0.3 { stop() }
         } else if playing, !loops, position > project.length + 1 { // a second for echoes to fade
             stop()
         }
@@ -384,7 +394,10 @@ final class Session: ObservableObject {
     // MARK: - Practising
 
     /// The song as the engine plays it.
-    private func played(_ project: Project) -> Project { project.slowed(to: practiceSpeed) }
+    private func played(_ project: Project) -> Project {
+        let heard = recordedPart.map { project.open($0.part.start..<$0.part.end, on: $0.tracks) } ?? project
+        return heard.slowed(to: practiceSpeed)
+    }
 
     /// Plays the song slower or faster, as high as before. Recordings, the AI
     /// and exports go back to its own speed.
@@ -1099,6 +1112,13 @@ final class Session: ObservableObject {
         show(new)
     }
 
+    /// Without a loop there is nothing to be inside of.
+    func toggleRecordingInside() {
+        guard !isRecording else { return NSSound.beep() }
+        recordsInside.toggle()
+        if recordsInside, project.loop == nil { toggleLoop() }
+    }
+
     /// Without a loop it makes one around the selected clips, or of the first
     /// four bars from the playhead on.
     func toggleLoop() {
@@ -1557,10 +1577,21 @@ final class Session: ObservableObject {
             do { try await finishStretching() } catch { return errorMessage = L("Kayıt başlatılamadı.") }
             guard !isRecording else { return }
         }
-        recordedLoop = project.loop.flatMap { $0.on && $0.end - $0.start >= Loop.shortestRecorded ? $0 : nil }
+        if recordsInside, let part = project.loop, part.isValid {
+            if engine.isPlaying { engine.stop() }
+            (recordedLoop, recordedPart) = (nil, (part, armed))
+            playStretched()
+            engine.position = project.leadIn(to: part.start, bars: leadInBars)
+        } else {
+            recordedLoop = project.loop.flatMap { $0.on && $0.end - $0.start >= Loop.shortestRecorded ? $0 : nil }
+        }
         do {
             takes = try engine.record(into: recordings).map(inLoop)
         } catch {
+            if recordedPart != nil {
+                recordedPart = nil
+                playStretched()
+            }
             errorMessage = L("Kayıt başlatılamadı.")
             return
         }
@@ -1573,7 +1604,7 @@ final class Session: ObservableObject {
 
     private func inLoop(_ take: Take) -> Take {
         var take = take
-        take.loop = recordedLoop
+        (take.loop, take.part) = (recordedLoop, recordedPart?.part)
         return take
     }
 
@@ -1592,7 +1623,10 @@ final class Session: ObservableObject {
         let finished = engine.finishTakes().map { AudioEngine.Recording(take: inLoop($0.take), length: $0.length, notes: $0.notes, controls: $0.controls) }
         if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
         takes = []
+        let part = recordedPart?.part
+        recordedPart = nil
         let clips = addTakes(finished)
+        if let part { engine.position = clips.isEmpty ? part.start : project.leadIn(to: part.start, bars: leadInBars) }
         playStretched()
         if !clips.isEmpty { selection = clips }
         scheduleRecovery()
@@ -1610,7 +1644,13 @@ final class Session: ObservableObject {
                 }
                 if let clip = project.addTakes(parts, on: track, loop: loop.start..<loop.end) { clips.insert(clip) }
             }
-            for recording in finished where recording.take.loop == nil {
+            for recording in finished where recording.take.part != nil {
+                guard let part = recording.take.part else { continue }
+                let heard = recording.notes.map { Project.Recorded(notes: $0, controls: recording.controls, start: recording.take.start, length: recording.length) }
+                    ?? Project.Recorded(file: project.addFile(recording.take.path, length: recording.length), start: recording.take.start)
+                if let clip = project.punch(heard, on: recording.take.track, into: part.start..<part.end) { clips.insert(clip) }
+            }
+            for recording in finished where recording.take.loop == nil && recording.take.part == nil {
                 let take = recording.take
                 let clip = if let notes = recording.notes {
                     project.addTake(notes, controls: recording.controls, on: take.track, start: take.start, length: recording.length)

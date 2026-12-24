@@ -103,6 +103,13 @@ Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar tu
 
 **Akor > Akorları bul** (⇧⌘K) şarkıyı dinler veya seçtiğiniz notaları okur, akorları cetvelin üstüne yazar. Çoğunlukla doğrudur ama her zaman değil: başka bir akor yazmak için çift tıklayın, yanlış yerde başlıyorsa sürükleyin. **Akorları çalan kanal ekle** onları istediğiniz enstrümana çaldırır.
 
+### Sözler
+
+**Kanal > Sözleri dinle ve yaz…** projenizde söylenenleri dinler ve sözleri, her kelimenin söylendiği anla birlikte yazar. **Görünüm > Sözler** (⇧⌘Y) onları şarkı çalarken büyük harflerle gösterir, o an söylenen kelime parlar; bir satıra tıklamak sizi oraya götürür. **Düzenle** metni düzeltir, dokunmadığınız kelimelerin zamanı korunur; hazır sözleri kendiniz de yazabilir veya yapıştırabilirsiniz. Sözler oynatıcılar için LRC, videolar için SRT veya düz metin olarak kaydedilir.
+
+![Sözler şarkıyı izliyor](docs/images/lyrics-tr.png)
+
+Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve yaklaşık 100 dil bilir. Gümüşay onu onayınızla bir kez indirir (1,6 GB) ve Mac'inizde çalıştırır; şarkınız hiçbir yere gönderilmez. Şarkıyı anlamak konuşmayı anlamaktan zordur: temiz bir seste hemen her kelime doğrudur, bağırılan veya gürültülü bir grupla söylenen şarkıda çoğu yanlış olabilir. [Ne kadarı doğru](docs/ARCHITECTURE.md#lyrics) ölçüldü. Kullanmadan önce satırları okuyun.
 ### Şarkı kâğıdı
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.

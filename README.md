@@ -109,6 +109,13 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 **Chord > Find the Chords** (⇧⌘K) listens to a song, or reads the notes you selected, and writes the chords over the ruler. It is right most of the time, not always: double-click a chord to type another one, or drag it to where it begins. **Add a Track That Plays the Chords** then lets an instrument of your choice play them.
 
+### Lyrics
+
+**Track > Write Down the Lyrics…** listens to the singing in your project and writes down the words, each with the time at which it is sung. **View > Lyrics** (⇧⌘Y) shows them large while the song plays, with the word that is being sung lit up; click a line to go there. **Edit** corrects the text, and words that you leave alone keep their times; you can also type or paste lyrics that you already have. They can be saved as LRC for players, SRT for videos, or plain text.
+
+![The lyrics follow the song](docs/images/lyrics-tr.png)
+
+The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which knows about 100 languages. Gümüşay downloads it once if you agree (1.6 GB) and runs it on your Mac; your song is not sent anywhere. Singing is harder to understand than speech: with a clear voice nearly every word is right, with shouting or a loud band many are not. [How many](docs/ARCHITECTURE.md#lyrics) was measured. So read the lines before you use them.
 ### Song sheets
 
 **File > Song Sheet…** (⌘P) writes the lyrics on paper, with the chords above the words where they change and the names of the sections. Choose a capo and the chords become those that your hands play; Gümüşay says which fret makes the song easiest on a guitar. Print the sheet, or save it as a PDF, as ChordPro for apps on a tablet, or as plain text.

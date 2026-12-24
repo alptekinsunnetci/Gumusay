@@ -18,7 +18,10 @@ jobs:
             build/ai-build
           key: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-${{ hashFiles('ai/**', 'scripts/build-ai.sh', 'scripts/collect-licenses.py', 'resources/AI-Info.plist') }}
           restore-keys: ai-macos-26-${{ hashFiles('ai/Package.resolved') }}-
-      - run: bash scripts/build-ai.sh 2>&1 | grep -E "error|warning: (var|imm)|SUCC|FAIL" ; test -x build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai
+      - run: |
+          bash scripts/build-ai.sh > build.log 2>&1 || true
+          grep -E "error|SUCC|FAIL" build.log || true
+          test -x build/ai/GumusayAI.app/Contents/MacOS/gumusay-ai
       - run: bash tools/words.sh
       - uses: actions/upload-artifact@v7
         if: always()

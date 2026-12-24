@@ -288,3 +288,8 @@
 "Parti bu Mac'te yazılır; şarkınız hiçbir yere gönderilmez." = "The part is written on this Mac; your song is not sent anywhere.";
 "İndir ve çal" = "Download and Play";
 "Parti yazma (ACE-Step 1.5)" = "Writing parts (ACE-Step 1.5)";
+"Yapay zekâ yeniden çalsın…" = "Let the AI Play It Again…";
+"“%@” yeniden çalınıyor…" = "Playing “%@” again…";
+"“%@” bu bölümü yeniden çalsın mı?" = "Play this passage of “%@” again?";
+"Yapay zekâ duyulan öbür kanalları ve bu kanalın bölümden önce ve sonra çaldığını dinler, %@ – %@ arasında yeni bir şey çalar. Kanalın gerisi değişmez; beğenmezseniz geri alıp yeniden deneyin." = "The AI listens to the other tracks that are heard, and to what this track plays before and after the passage. Then it plays something new from %@ to %@. The rest of the track stays as it is; if you do not like the result, undo it and try again.";
+"Açıklamayı İngilizce yazarsanız model daha iyi anlar." = "The model understands descriptions in English best.";

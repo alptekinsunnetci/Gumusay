@@ -37,6 +37,19 @@ public struct Accompaniment {
         }
     }
 
+    /// A part that is there already, of which one passage is to be new.
+    public struct Rewriting: Sendable {
+        /// Two channels in turn at 48 kHz, as long as the song.
+        let part: [Float]
+        /// The passage, in samples of one channel.
+        let passage: Range<Int>
+
+        public init(part: [Float], passage: Range<Int>) {
+            self.part = part
+            self.passage = passage
+        }
+    }
+
     public static let instruments = [
         "drums", "percussion", "bass", "guitar", "keyboard", "synth", "strings", "brass", "woodwinds", "fx", "vocals", "backing_vocals",
     ]
@@ -46,6 +59,12 @@ public struct Accompaniment {
     /// Steps that are turned into sound at once, and the additional ones on
     /// each side: more than the 9 which one step can hear.
     private static let window = 224, edge = 16
+    /// Steps on each side of a new passage in which the old part turns into
+    /// it, and those after them in which the sound does.
+    private static let blend = 12, fade = 3
+    /// Where the old part is silent for at least so many steps, which is four
+    /// seconds, it says nothing about the new passage.
+    private static let pause = 100
 
     private let folder: URL
     private let bits: Int?
@@ -58,8 +77,10 @@ public struct Accompaniment {
     }
 
     /// The new part for `song`, both with two channels in turn at 48 kHz and
-    /// equally long. One model after the other is in memory.
-    public func play(_ request: Request, with song: [Float], progress: (Double) throws -> Void) throws -> [Float] {
+    /// equally long. One model after the other is in memory. With
+    /// `rewriting` it is the old part with a new passage that fits what is
+    /// before and after it; a little further away nothing is changed.
+    public func play(_ request: Request, with song: [Float], rewriting: Rewriting? = nil, progress: (Double) throws -> Void) throws -> [Float] {
         let length = song.count / 2
         let frames = max(Self.shortest, (length + Self.hop - 1) / Self.hop)
         Memory.cacheLimit = 1 << 29
@@ -68,14 +89,58 @@ public struct Accompaniment {
 
         let silence = try loadArrays(url: folder.appending(path: "silence_latent.safetensors"))["silence_latent"]
         guard let silence else { throw MusicError("the model is a different one") }
-        let context = try hear(song, frames: frames, silence: silence) { try progress(hearing * $0) }
+        let context = try hear(song, frames: frames, silence: silence) { try progress(hearing * $0 / (rewriting == nil ? 1 : 2)) }
+        Memory.clearCache()
+        let old = try rewriting.map { rewriting in
+            let steps = rewriting.passage.lowerBound / Self.hop..<(rewriting.passage.upperBound + Self.hop - 1) / Self.hop
+            return Old(latents: try hear(rewriting.part, frames: frames, silence: silence) { try progress(hearing * (1 + $0) / 2) },
+                       passage: steps, kept: Self.kept(rewriting.part, frames: frames, outside: steps))
+        }
         Memory.clearCache()
         let conditions = try read(request, seconds: length / Self.rate, silence: silence)
         Memory.clearCache()
-        let latents = try write(request, conditions: conditions, context: context) { try progress(hearing + (playing - hearing) * $0) }
+        let latents = try write(request, conditions: conditions, context: context, old: old) { try progress(hearing + (playing - hearing) * $0) }
         Memory.clearCache()
         let part = try sound(latents) { try progress(playing + (1 - playing) * $0) }
-        return Array(part.prefix(2 * length))
+        guard let rewriting, let old else { return Array(part.prefix(2 * length)) }
+        return Self.join(rewriting.part, Array(part.prefix(2 * length)), around: old.passage)
+    }
+
+    // MARK: Rewriting
+
+    private struct Old {
+        /// The old part as the model hears it.
+        let latents: MLXArray
+        /// The steps that are to be new.
+        let passage: Range<Int>
+        /// For each step whether the model is to go by the old part.
+        let kept: [Bool]
+    }
+
+    private static func kept(_ part: [Float], frames: Int, outside passage: Range<Int>) -> [Bool] {
+        var kept = (0..<frames).map { frame in
+            let samples = part[min(part.count, frame * hop * 2)..<min(part.count, (frame + 1) * hop * 2)]
+            return samples.contains { abs($0) > 0.000_01 }
+        }
+        // Short rests belong to the part.
+        var start = 0
+        while start < frames {
+            let end = kept[start...].firstIndex { $0 != kept[start] } ?? frames
+            if !kept[start], end - start < pause { for frame in start..<end { kept[frame] = true } }
+            start = end
+        }
+        for frame in passage.clamped(to: 0..<frames) { kept[frame] = false }
+        return kept
+    }
+
+    /// The new sound in the passage and the old one elsewhere.
+    private static func join(_ old: [Float], _ new: [Float], around passage: Range<Int>) -> [Float] {
+        let first = (passage.lowerBound - blend) * hop, last = (passage.upperBound + blend) * hop, length = Float(fade * hop)
+        return zip(old, new).enumerated().map { index, samples in
+            let time = index / 2
+            let distance = Float(max(first - time, time - last, 0)) / length
+            return distance >= 1 ? samples.0 : samples.1 + (samples.0 - samples.1) * distance
+        }
     }
 
     // MARK: Hearing
@@ -180,7 +245,11 @@ public struct Accompaniment {
 
     // MARK: Writing
 
-    private func write(_ request: Request, conditions: MLXArray, context: MLXArray, progress: (Double) throws -> Void) throws -> MLXArray {
+    /// With an old part, what the model goes by is set back to it during the
+    /// first half of the steps, and mixed with it at the end. That is how
+    /// ACE-Step rewrites (handler/repaint_step_injection.py), only that here
+    /// the model hears the song meanwhile, and not the old part alone.
+    private func write(_ request: Request, conditions: MLXArray, context: MLXArray, old: Old?, progress: (Double) throws -> Void) throws -> MLXArray {
         let model = AceStepDiTModel(try Weights.configuration(ACEStepConfig.self, in: folder))
         let nothing = try part("null_condition_emb").values.first
         guard let nothing else { throw MusicError("the model is a different one") }
@@ -200,14 +269,27 @@ public struct Accompaniment {
             let time = 1 - Float(step) / Float(request.steps)
             return request.shift * time / (1 + (request.shift - 1) * time)
         }
-        var state = MLXRandom.normal(context.shape, key: MLXRandom.key(request.seed))
+        let noise = MLXRandom.normal(context.shape, key: MLXRandom.key(request.seed))
+        var state = noise
+        let kept = old.map { MLXArray($0.kept, [1, context.dim(1), 1]) }
         var guide = Guide(strength: request.guidance)
         for (step, (now, next)) in zip(times, times.dropFirst()).enumerated() {
             try progress(Double(step) / Double(request.steps))
             let time = MLXArray([now, now]), both = concatenated([state, state], axis: 0).asType(.bfloat16)
             let velocity = model(both, timestep: time, timestepR: time, contextLatents: surroundings, cache: cache).asType(.float32)
             state = state - guide(wanted: velocity[..<1], unasked: velocity[1...]) * (now - next)
+            if let old, let kept, step < request.steps / 2 {
+                state = which(kept, next * noise + (1 - next) * old.latents, state)
+            }
             eval(state, guide.memory)
+        }
+        if let old {
+            let share = old.kept.indices.map { frame in
+                let distance = max(old.passage.lowerBound - frame, frame - old.passage.upperBound + 1, 0)
+                return max(0, 1 - Float(distance) / Float(Self.blend + 1))
+            }
+            let new = MLXArray(share, [1, share.count, 1])
+            state = new * state + (1 - new) * old.latents
         }
         guard !isNaN(state).any().item(Bool.self) else { throw MusicError("the model wrote nothing") }
         try progress(1)

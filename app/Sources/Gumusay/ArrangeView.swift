@@ -507,6 +507,8 @@ private struct ClipView: View {
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
             Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }
                 .disabled(StemSplitter.shared.work != nil)
+            Button(L("Yapay zekâ yeniden çalsın…")) { StemSplitter.shared.askingPart = session.rewriteQuestion(for: clip.id) }
+                .disabled(StemSplitter.shared.work != nil || session.isRecording)
         }
         if let file = clip.file.flatMap(session.project.file) {
             Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }

@@ -62,6 +62,14 @@ public enum DAWProject {
             guard let device = Device(plugin: effect.plugin, preset: presets[effect.id]) else { return nil }
             var content = [XML("Enabled", [("value", String(effect.on)), ("id", id()), ("name", "On/Off")])]
             if let path = path(ofPreset: effect, presets) { content.append(XML("State", [("path", path)])) }
+            let settings = EffectSettings(presets[effect.id].map { String(decoding: $0, as: UTF8.self) } ?? effect.state)
+            let standard = StandardEffect(device.kind, settings)
+            content += standard.bands.map { band in
+                XML("Band", [("type", band.type)] + (band.type.hasSuffix("Pass") ? [("order", "2")] : []),
+                    band.values.map { real($0.name, id(), $0.value, unit: $0.unit, $0.range) }
+                        + [XML("Enabled", [("value", String(band.on)), ("id", id()), ("name", "On/Off")])])
+            }
+            content += standard.values.map { real($0.name, id(), $0.value, unit: $0.unit, $0.range) }
             return XML(device.kind.rawValue, [("deviceID", device.id), ("deviceName", effect.name), ("deviceRole", role), ("loaded", "true"),
                                               ("id", id()), ("name", effect.name)], content)
         }
@@ -387,13 +395,30 @@ private final class Reader {
         return min(max(-1, pan), 1)
     }
 
+    private func standard(_ element: Element) -> DAWProject.StandardEffect {
+        func values(_ element: Element) -> [DAWProject.StandardEffect.Value] {
+            element.children.compactMap { child in
+                child.number("value").map { .init(name: child.name, value: $0, unit: child.attributes["unit"] ?? "linear") }
+            }
+        }
+        return .init(bands: element.children.filter { $0.name == "Band" }.map { band in
+            .init(type: band.attributes["type"] ?? "", on: band["Enabled"]?.attributes["value"] != "false", values: values(band))
+        }, values: values(element))
+    }
+
     /// The effects and instruments of a channel that are on this Mac.
     private func devices(_ channel: Element?) -> (instrument: Project.Effect?, effects: [Project.Effect]) {
         var instrument: Project.Effect?, effects: [Project.Effect] = []
         for element in channel?["Devices"]?.children ?? [] {
             let name = element.attributes["deviceName"] ?? element.attributes["name"] ?? element.name
-            let settings = element["State"]?.attributes["path"].flatMap(preset)
+            var settings = element["State"]?.attributes["path"].flatMap(preset)
             let device = DAWProject.Device(element: element.name, id: element.attributes["deviceID"], preset: settings)
+            // The state of an equalizer of another program says us nothing, but the format does.
+            if let device, let own = device.kind.own, settings == nil || device.id != own {
+                let (known, complete) = standard(element).settings(device.kind)
+                settings = Data(known.text.utf8)
+                if !complete { result.losses.insert(.effects) }
+            }
             guard let plugin = plugins.first(where: { device?.matches($0.identifier) ?? false }) else {
                 result.losses.insert(.effects)
                 if !result.missing.contains(name) { result.missing.append(name) }

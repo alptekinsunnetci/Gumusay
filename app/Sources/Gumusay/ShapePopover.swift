@@ -10,15 +10,15 @@ struct ShapeButton: View {
     @EnvironmentObject private var session: Session
     let clip: Project.Clip
     var forDrums = false
-    @State private var isShown = false
 
     var body: some View {
-        Button(L("Şekillendir…")) { isShown = true }
+        Button(L("Şekillendir…")) { session.showsShape = true }
             .disabled(clip.notes.isEmpty || session.isRecording)
             .help(L("Seçili notaların, seçim yoksa hepsinin nasıl çalındığını değiştir"))
-            .popover(isPresented: $isShown, arrowEdge: .top) {
+            .popover(isPresented: $session.showsShape, arrowEdge: .top) {
                 ShapePopover(session: session, clip: clip, forDrums: forDrums).environmentObject(session)
             }
+            .onDisappear { session.showsShape = false }
     }
 }
 
@@ -44,7 +44,7 @@ private struct ShapePopover: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(ids.count == before.count ? L("Klipteki bütün notalar") : L("%ld nota", ids.count)).font(.headline)
+            Text(ids.count == before.count ? L("Klipteki bütün notalar") : ids.count == 1 ? L("1 nota") : L("%ld nota", ids.count)).font(.headline)
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 row(L("Izgaraya yaklaştır"), value: $shape.tightness, in: 0...1, text: percent(shape.tightness))
                 if shape.tightness > 0 {

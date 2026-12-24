@@ -358,18 +358,20 @@ public struct SongListener {
         // Which of the beats begins a bar: there the lows and the chords change.
         let count = Int((Double(sum.count) - phase) / beat)
         guard beats > 1, count >= 2 * beats else { return phase / Self.pace + Self.early }
-        var kicks: [Double] = [], chords: [Double] = []
+        var kicks: [Double] = [], changes: [Double?] = []
         for number in 0..<count {
             let at = phase + Double(number) * beat, moment = Int(at.rounded())
             kicks.append((max(0, moment - 3)...min(sum.count - 1, moment + 3)).map { rhythm.low[$0] }.max() ?? 0)
-            chords.append(chordChange(at: at / Self.pace, reach: Double(beats) / 2 * beat / Self.pace))
+            changes.append(chordChange(at: at / Self.pace, reach: Double(beats) / 2 * beat / Self.pace))
         }
         func normal(_ values: [Double]) -> [Double] {
             let mean = values.reduce(0, +) / Double(values.count)
             let deviation = (values.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(values.count)).squareRoot()
             return values.map { ($0 - mean) / (deviation + 1e-9) }
         }
-        let scores = zip(normal(kicks), normal(chords)).map { 0.25 * $0 + $1 }
+        // A beat that nothing can be said about is like the others.
+        let known = changes.compactMap { $0 }, usual = known.reduce(0, +) / Double(max(1, known.count))
+        let scores = zip(normal(kicks), normal(changes.map { $0 ?? usual })).map { 0.25 * $0 + $1 }
         let bar = (0..<beats).max { a, b in
             func mean(_ first: Int) -> Double {
                 let own = stride(from: first, to: count, by: beats).map { scores[$0] }
@@ -382,9 +384,11 @@ public struct SongListener {
         return max(0, time > whole - 0.03 ? time - whole : time)
     }
 
-    /// How different the notes are before and after a time.
-    private func chordChange(at time: Double, reach: Double) -> Double {
+    /// How different the notes are before and after a time; nil if too little
+    /// is heard of either.
+    private func chordChange(at time: Double, reach: Double) -> Double? {
         let size = 12 * Self.fine, step = Double(Self.toneStep) / rate, frames = chroma.count / size
+        guard time >= reach / 2, time + reach / 2 <= Double(frames) * step else { return nil }
         func notes(_ range: Range<Double>) -> [Double] {
             var sum = [Double](repeating: 0, count: size)
             let from = max(0, Int((range.lowerBound / step).rounded(.up))), to = min(frames - 1, Int(range.upperBound / step))

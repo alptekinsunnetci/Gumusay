@@ -43,6 +43,21 @@ final class SongListenerTests: XCTestCase {
         return listener.result()
     }
 
+    func testFindsBarsInAPiece() throws {
+        // The first beat of a piece says nothing about the chords before it.
+        let rate = 22050.0
+        for from in [0.0, 0.3, 0.5, 0.9, 1.3, 2.3] {
+            let clicks = (0..<Int(15 * rate)).map { frame -> Float in
+                let time = from + Double(frame) / rate, beat = (time / 0.6).rounded(.down), since = time - beat * 0.6
+                let level = beat.truncatingRemainder(dividingBy: 4) == 0 ? 0.9 : 0.4
+                return Float(level * sin(2 * .pi * 80 * since) * exp(-30 * since))
+            }
+            let tempo = try XCTUnwrap(heard(clicks, rate: rate).tempo)
+            XCTAssertEqual(tempo.bpm, 100)
+            XCTAssertEqual(tempo.firstBar, (from / 2.4).rounded(.up) * 2.4 - from, accuracy: 0.015, "\(from)")
+        }
+    }
+
     func testFindsTempoFirstBarAndKey() throws {
         // C, F, G, C, and A minor, D minor, E, A minor.
         let major = [[48, 64, 67], [53, 65, 69], [55, 62, 71], [48, 64, 67]], minor = [[45, 60, 64], [50, 62, 65], [52, 59, 68], [45, 60, 64]]

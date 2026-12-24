@@ -116,7 +116,7 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
-            Button(L("Klasöre koy…")) { session.addFolder(of: session.tracksForFolder) }.keyboardShortcut("d", modifiers: [.command, .shift])
+            Button(L("Klasöre koy…")) { session.addFolder(of: session.tracksForFolder) }.keyboardShortcut("g", modifiers: [.command, .shift])
                 .disabled(session.tracksForFolder.isEmpty || session.isRecording)
             Button(session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }?.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) {
                 if let track = session.trackInHand { session.toggleFrozen(track) }

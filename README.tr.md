@@ -225,7 +225,7 @@ MIDI klavyeniz veya denetleyiciniz varsa ellerinizle miks yapabilirsiniz. Mikser
 
 ### Kanal klasörleri
 
-**Kanal > Klasöre koy…** (⇧⌘D) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
+**Kanal > Klasöre koy…** (⇧⌘G) seçili kliplerin kanallarını bir klasöre koyar. Okuna basıp kapatınca on kanal tek bir dar satıra iner; nerede çaldıkları yine görünür. Klasördeki M ve S, içindeki bütün kanallar için geçerlidir. Kanalları adlarından sürükleyerek klasöre alıp çıkarabilir, klasörün tamamını da başka yere taşıyabilirsiniz; aynısı kanalın menüsündeki **Klasör** altında da vardır. Bir şarkının stem'leri kendi klasörüyle gelir. Klasör sesi değiştirmez; ortak bir efekt için bus kullanın.
 
 ## Ne yapacağını söyleme
 

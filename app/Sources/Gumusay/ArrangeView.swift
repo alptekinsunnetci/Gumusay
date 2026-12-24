@@ -13,6 +13,22 @@ enum Theme {
     static let clip = Color(red: 0.2, green: 0.26, blue: 0.48)
     static let selectedClip = Color(red: 0.31, green: 0.39, blue: 0.68)
     static let loop = Color(red: 0.95, green: 0.77, blue: 0.36)
+    static func clip(_ color: TrackColor, selected: Bool = false) -> Color {
+        if color == .blue { return selected ? selectedClip : clip }
+        let (hue, saturation) = switch color {
+        case .blue: (0.63, 0.58)
+        case .teal: (0.5, 0.6)
+        case .green: (0.38, 0.5)
+        case .yellow: (0.14, 0.65)
+        case .orange: (0.075, 0.68)
+        case .red: (0.0, 0.55)
+        case .pink: (0.9, 0.5)
+        case .purple: (0.76, 0.48)
+        case .gray: (0.62, 0.12)
+        }
+        return Color(hue: hue, saturation: saturation - (selected ? 0.06 : 0), brightness: selected ? 0.64 : 0.45)
+    }
+
     static let headerWidth = 250.0
     static let trackHeight = 96.0
     static let rulerHeight = 40.0
@@ -131,7 +147,7 @@ struct ArrangeView: View {
                     }
                     .padding(.trailing, 10)
                     .frame(height: session.rulerHeight)
-                    ForEach(session.project.tracks) { TrackHeader(track: $0, playback: session.playback) }
+                    TrackHeaders(playback: session.playback)
                 }
                 .frame(width: Theme.headerWidth)
                 .background(Theme.panel)
@@ -197,19 +213,63 @@ private struct EmptyProjectView: View {
 
 // MARK: - Track controls
 
+/// The controls of all tracks. A drag on a name puts the track elsewhere.
+private struct TrackHeaders: View {
+    @EnvironmentObject private var session: Session
+    let playback: Session.Playback
+    /// How far it is from its place.
+    @State private var dragged: (id: UUID, distance: Double)?
+
+    var body: some View {
+        let tracks = session.project.tracks
+        VStack(spacing: 0) {
+            ForEach(tracks) { track in
+                let distance = dragged?.id == track.id ? dragged!.distance : 0
+                TrackHeader(track: track, playback: playback) { change in
+                    if let change {
+                        dragged = (track.id, change)
+                    } else {
+                        let way = tracks.firstIndex { $0.id == track.id }.map { places(from: $0, tracks.count) } ?? 0
+                        dragged = nil
+                        if way != 0 { session.move(track: track.id, by: way) }
+                    }
+                }
+                .background(Theme.panel)
+                .opacity(distance == 0 ? 1 : 0.85)
+                .offset(y: distance)
+                .zIndex(distance == 0 ? 0 : 1)
+            }
+        }
+        .overlay(alignment: .top) {
+            // Where it will be.
+            if let id = dragged?.id, let index = tracks.firstIndex(where: { $0.id == id }), case let way = places(from: index, tracks.count), way != 0 {
+                Theme.loop.frame(height: 2).offset(y: Double(index + way + (way > 0 ? 1 : 0)) * Theme.trackHeight - 1)
+            }
+        }
+    }
+
+    private func places(from index: Int, _ count: Int) -> Int {
+        min(max(-index, Int(((dragged?.distance ?? 0) / Theme.trackHeight).rounded())), count - 1 - index)
+    }
+}
+
 private struct TrackHeader: View {
     @EnvironmentObject private var session: Session
     let track: Project.Track
     let playback: Session.Playback
+    /// It is dragged this far from its place; nil at the end.
+    let drag: (Double?) -> Void
     @ObservedObject private var splitter = StemSplitter.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 5) {
                 Text(track.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
-                    .help(L("Adını değiştirmek için çift tıklayın"))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .help(L("Adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin"))
                     .onTapGesture(count: 2) { session.renaming = track.id }
-                Spacer(minLength: 4)
+                    .gesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag($0.translation.height) }.onEnded { _ in drag(nil) })
                 StripSwitches(strip: track)
             }
             HStack(spacing: 8) {
@@ -241,9 +301,13 @@ private struct TrackHeader: View {
         }
         .padding(8)
         .frame(height: Theme.trackHeight)
+        .overlay(alignment: .leading) { Theme.clip(track.shownColor, selected: true).frame(width: 3) }
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
         .contextMenu {
             Button(L("Adını değiştir…")) { session.renaming = track.id }
+            ColorMenu(track: track)
+            Button(L("Kanalı çoğalt")) { session.duplicate(track: track.id) }
+            Button(L("Klipsiz çoğalt")) { session.duplicate(track: track.id, withClips: false) }
             Button(L("Yukarı taşı")) { session.move(track: track.id, by: -1) }
                 .disabled(track.id == session.project.tracks.first?.id)
             Button(L("Aşağı taşı")) { session.move(track: track.id, by: 1) }
@@ -334,6 +398,40 @@ private struct LevelMeter: View {
         }
         .frame(height: 4)
         .accessibilityHidden(true)
+    }
+}
+
+/// The colours to choose from.
+struct ColorMenu: View {
+    @EnvironmentObject private var session: Session
+    let track: Project.Track
+
+    var body: some View {
+        Picker(L("Renk"), selection: Binding(get: { track.color }, set: { session.setColor($0, of: track.id) })) {
+            Text(L("Kendiliğinden")).tag(TrackColor?.none)
+            Divider()
+            ForEach(TrackColor.allCases, id: \.self) { color in
+                Label { Text(color.name) } icon: { Image(systemName: "circle.fill").symbolRenderingMode(.palette).foregroundStyle(Theme.clip(color, selected: true)) }
+                    .tag(TrackColor?.some(color))
+            }
+        }
+        .pickerStyle(.menu)
+    }
+}
+
+extension TrackColor {
+    var name: String {
+        switch self {
+        case .blue: L("Mavi")
+        case .teal: L("Turkuaz")
+        case .green: L("Yeşil")
+        case .yellow: L("Sarı")
+        case .orange: L("Turuncu")
+        case .red: L("Kırmızı")
+        case .pink: L("Pembe")
+        case .purple: L("Mor")
+        case .gray: L("Gri")
+        }
     }
 }
 
@@ -442,7 +540,7 @@ private struct ClipView: View {
         .frame(width: width, height: Theme.trackHeight - 12)
         .overlay(alignment: .leading) { FadeShape(rising: true).fill(.black.opacity(0.5)).frame(width: clip.fadeIn * session.pointsPerSecond) }
         .overlay(alignment: .trailing) { FadeShape(rising: false).fill(.black.opacity(0.5)).frame(width: clip.fadeOut * session.pointsPerSecond) }
-        .background(selected ? Theme.selectedClip : Theme.clip)
+        .background(Theme.clip(track.shownColor, selected: selected))
         .clipShape(.rect(cornerRadius: 6))
         .overlay {
             // The one in the piano roll has a border of another colour.

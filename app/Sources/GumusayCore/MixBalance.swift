@@ -115,15 +115,19 @@ public struct MixBalance: Sendable {
         namedRole(of: track) ?? (sound.lows > 0.7 ? .bass : .other)
     }
 
+    /// In small letters and without accents.
+    static func words(in name: String) -> [String] {
+        name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .replacingOccurrences(of: "ı", with: "i").split { !$0.isLetter && !$0.isNumber }.map(String.init)
+    }
+
     /// The same without its sound; nil if nothing says it.
     static func namedRole(of track: Project.Track) -> Role? {
         if let instrument = track.instrument {
             if instrument.isDrums || instrument.sample?.pads != nil { return .drums }
             if instrument.plugin.hasPrefix("Gumusay:"), instrument.plugin.hasSuffix("bass") { return .bass }
         }
-        let name = track.name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-            .replacingOccurrences(of: "ı", with: "i")
-        let words = name.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        let words = words(in: track.name)
         func has(_ beginnings: String...) -> Bool { words.contains { word in beginnings.contains { word.hasPrefix($0) } } }
         func isOne(of whole: String...) -> Bool { words.contains(where: whole.contains) }
         if has("backing", "koro", "choir", "harmon") || isOne(of: "bgv", "bv", "bvs") || has("geri") && has("vokal") { return .backing }

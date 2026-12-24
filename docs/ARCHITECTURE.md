@@ -118,6 +118,10 @@ A clip has a speed, a pitch and, if it follows the project, a tempo of its own; 
 
 `Stretcher` makes the files in the background, up to four at once, and stops when they are not needed any more. A clip is silent until its file is there, and an export waits for it. The files are in `~/Library/Caches/Gumusay/Stretched`, under a checksum of the original with the speed and the pitch, for a month after their last use. They are not saved with the project, since they can be made again.
 
+### Colours
+
+A track keeps only a colour that somebody chose. Without one, `TrackColor.usual` says what it gets: by its instrument and by words in its name, the same ones that tell the first mix what a track plays. So projects of earlier versions have colours as well, and a track that is renamed to “Bass” turns red. A colour that only a later version knows is left out when the project is read.
+
 ### Meter
 
 `Listener` in `engine/src/listener.cpp` is the last plug-in of the master. While the meter is open it copies what is heard into a queue without locks, and `gm_master_heard` takes it out, about 30 times a second. An export passes by it. `MixAnalyzer` in the core does the measuring: the loudness and the true peak with the same `LoudnessMeter` that masters an export (ITU-R BS.1770), the spectrum with an FFT over 8192 samples in 60 bands of a sixth of an octave, in which noise with as much in every octave is flat, and the correlation of both sides over about 0.4 seconds.

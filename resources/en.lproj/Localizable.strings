@@ -127,7 +127,7 @@
 "Tüm klipleri seç" = "Select All Clips";
 "Kanalın adı" = "Track name";
 "Adını değiştir…" = "Rename…";
-"Adını değiştirmek için çift tıklayın" = "Double-click to rename";
+"Adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin" = "Double-click to rename, drag to move";
 "Yukarı taşı" = "Move Up";
 "Aşağı taşı" = "Move Down";
 
@@ -865,3 +865,16 @@
 "Pitch bend" = "Pitch Bend";
 "Modülasyon" = "Modulation";
 "Ekspresyon" = "Expression";
+"Kanalı çoğalt" = "Duplicate Track";
+"Klipsiz çoğalt" = "Duplicate Without Clips";
+"Renk" = "Color";
+"Kendiliğinden" = "Automatic";
+"Mavi" = "Blue";
+"Turkuaz" = "Teal";
+"Yeşil" = "Green";
+"Sarı" = "Yellow";
+"Turuncu" = "Orange";
+"Kırmızı" = "Red";
+"Pembe" = "Pink";
+"Mor" = "Purple";
+"Gri" = "Gray";

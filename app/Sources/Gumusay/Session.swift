@@ -587,6 +587,14 @@ final class Session: ObservableObject {
             $0.removeBus(id)
         }
     }
+    func setColor(_ color: TrackColor?, of id: UUID) { change { $0.update(track: id) { $0.color = color } } }
+
+    /// A copy below it, with the settings that its plug-ins have now.
+    func duplicate(track id: UUID, withClips: Bool = true) {
+        guard let track = engine.withEffectStates(project).tracks.first(where: { $0.id == id }) else { return NSSound.beep() }
+        change { $0.duplicate(track, withClips: withClips) }
+    }
+
     func move(track id: UUID, by places: Int) { change { $0.moveTrack(id, by: places) } }
 
     func rename(track id: UUID, to name: String) {

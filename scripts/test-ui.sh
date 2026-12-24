@@ -121,6 +121,18 @@ ui key 36
 EDITED="My Beat 0+0:4 4+0:4 12+10:2; $BASS; $PAD"
 expect "rename a track" "$EDITED"
 
+# A copy of the track, which then goes two places down.
+COPY="My Beat 2 0+0:4 4+0:4 12+10:2"
+ui click 330 200
+ui key 45 command shift
+expect "duplicate a track" "${EDITED%%;*}; $COPY;${EDITED#*;}"
+ui drag 28 264 0 192
+expect "drag a track to another place" "$EDITED; $COPY"
+screencapture -x "$OUT/tracks-en.png"
+undo
+undo
+expect "undo both" "$EDITED"
+
 # The state of now gets a name, which is kept in the package.
 ui key 1 command option
 sleep 2

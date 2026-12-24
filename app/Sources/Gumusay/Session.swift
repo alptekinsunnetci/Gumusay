@@ -1632,7 +1632,7 @@ final class Session: ObservableObject {
                 recordedPart = nil
                 playStretched()
             }
-            errorMessage = L("Kayıt başlatılamadı.")
+            errorMessage = [L("Kayıt başlatılamadı."), (error as? AudioEngineError)?.detail ?? ""].filter { !$0.isEmpty }.joined(separator: "\n")
             return
         }
         recordedTracks = Set(takes.filter { !$0.path.isEmpty }.map(\.track))

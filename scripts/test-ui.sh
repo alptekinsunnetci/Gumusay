@@ -422,9 +422,9 @@ notes "a rhythm on a new track" "track['instrument']['plugin'] == 'Gumusay:drums
 ui click 132 654
 notes "a click on a hit takes it away" "[x[0] for x in n if x[2] == 36][0] == 2"
 ui click 132 434
-notes "a click on an empty cell adds one" "[x[0] for x in n if x[2] == 49] == [0, 16]"
+notes "a click on an empty cell adds one" "sorted(x[0] for x in n if x[2] == 49) == [0, 16]"
 ui drag 132 588 64 0
-notes "drag over some cells" "[x[0] for x in n if x[2] == 39] == [0, 0.25, 0.5, 0.75, 1]"
+notes "drag over some cells" "sorted(x[0] for x in n if x[2] == 39) == [0, 0.25, 0.5, 0.75, 1]"
 screencapture -x "$OUT/beats-en.png"
 undo
 undo

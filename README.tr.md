@@ -23,6 +23,8 @@ Modeller uygulamayla gelmez. Gümüşay ilk kullanımdan önce modelin kaynağı
 
 **+** düğmesinin menüsündeki **Yapay zekâ çalsın…** şarkınıza bir enstrüman ekler. Yapay zekâ o an duyduğunuz kanalları dinler ve onlara yeni bir parti çalar: davul, perküsyon, bas, gitar, klavye, synth, yaylılar, bakır veya tahta üflemeliler; döngü aralığında veya tüm şarkıda. Nasıl çalacağını kendi sözlerinizle anlatabilir, üç kez deneme yaptırabilirsiniz. Yapay zekâ her deneme için birkaç kayda birden başlar ve notaları şarkınıza en iyi uyanı bitirir. Her deneme, öbürleri gibi bir ses kanalıdır.
 
+Şarkı da söyler: **Vokal** veya **Geri vokal** seçip sözleri yazın; 50 dilden biri olabilir. Yalnızca o bölüme sığacak kadar satır verin. Bazen bir satırı yineler veya bir sözcüğü yuvarlar, o yüzden birkaç kez deneme yaptırın.
+
 Bir bölümü beğenmediyseniz döngü aralığını onun üzerine getirin, klibe sağ tıklayıp **Yapay zekâ yeniden çalsın…** deyin. Yapay zekâ bu kez öbür kanalları ve kanalın bölümden önce ve sonra çaldığını dinler, araya onlara bağlanan yeni bir şey çalar. Kanalın gerisi olduğu gibi kalır. Kendi kayıtlarınızda da işe yarar; döngü aralığı klibin sonunu aşıyorsa yapay zekâ klibi sürdürür.
 
 ### Sözden şarkı

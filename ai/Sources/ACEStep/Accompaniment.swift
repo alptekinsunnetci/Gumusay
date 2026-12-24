@@ -16,8 +16,8 @@ public struct Accompaniment {
     public struct Request: Sendable {
         public enum Wish: Sendable {
             /// One more part of a song that is heard. What plays it has one
-            /// of the names the model has learned.
-            case part(String)
+            /// of the names the model has learned. A voice has lyrics.
+            case part(String, lyrics: String, language: String)
             /// A new song. Without lyrics nobody sings. The language is a
             /// code such as "en".
             case song(lyrics: String, language: String)
@@ -272,14 +272,14 @@ public struct Accompaniment {
     private func read(_ request: Request, seconds: Int, silence: MLXArray) throws -> MLXArray {
         let files = folder.appending(path: "text")
         let words = try BPETokenizer(directory: files)
-        let instruction: String, lyrics: String, language: String
+        let instruction: String, sung: (String, String)
         switch request.wish {
-        case .part(let instrument):
-            (instruction, lyrics, language) = ("Generate the \(instrument.uppercased()) track based on the audio context:", "[Instrumental]", "unknown")
+        case .part(let instrument, let words, let code):
+            (instruction, sung) = ("Generate the \(instrument.uppercased()) track based on the audio context:", (words, code))
         case .song(let words, let code):
-            instruction = "Fill the audio semantic mask based on the given conditions:"
-            (lyrics, language) = words.isEmpty ? ("[Instrumental]", "unknown") : (words, code)
+            (instruction, sung) = ("Fill the audio semantic mask based on the given conditions:", (words, code))
         }
+        let (lyrics, language) = sung.0.isEmpty ? ("[Instrumental]", "unknown") : sung
         let about = """
             # Instruction
             \(instruction)
@@ -299,8 +299,8 @@ public struct Accompaniment {
         let weights = try Weights.read(files.appending(path: "model.safetensors"))
         try Weights.apply(Dictionary(uniqueKeysWithValues: weights.map { (String($0.key.dropFirst("model.".count)), $0.value) }), to: reader)
         let text = reader(words.encode(about, maxLength: 256))
-        let sung = reader.embeddings(words.encode("# Languages\n\(language)\n\n# Lyric\n\(lyrics)<|endoftext|>", maxLength: 2048))
-        eval(text, sung)
+        let singing = reader.embeddings(words.encode("# Languages\n\(language)\n\n# Lyric\n\(lyrics)<|endoftext|>", maxLength: 2048))
+        eval(text, singing)
 
         let configuration = try Weights.configuration(ACEStepConfig.self, in: folder)
         let encoder = AceStepConditionEncoder(configuration)
@@ -308,7 +308,7 @@ public struct Accompaniment {
         // No recording says how it is to sound, so silence is the example.
         let example = silence[..<configuration.timbre_fix_frame].expandedDimensions(axis: 0).asType(.bfloat16)
         let ones = { (array: MLXArray) in MLXArray.ones([1, array.dim(1)], dtype: .int32) }
-        let (conditions, _) = encoder(text: text, textKeep: ones(text), lyrics: sung, lyricKeep: ones(sung), references: example, referenceOrder: [0])
+        let (conditions, _) = encoder(text: text, textKeep: ones(text), lyrics: singing, lyricKeep: ones(singing), references: example, referenceOrder: [0])
         eval(conditions)
         return conditions
     }

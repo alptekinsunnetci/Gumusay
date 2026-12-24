@@ -206,11 +206,12 @@ private struct Options {
         case "notes": job = .notes
         case "part", "song":
             let wish: Accompaniment.Request.Wish
+            let lyrics = values["--lyrics"] ?? "", language = values["--language"] ?? "unknown"
             if name == "song" {
-                wish = .song(lyrics: values["--lyrics"] ?? "", language: values["--language"] ?? "unknown")
+                wish = .song(lyrics: lyrics, language: language)
             } else {
                 guard let instrument = values["--instrument"], Accompaniment.instruments.contains(instrument) else { throw Problem("unknown instrument") }
-                wish = .part(instrument)
+                wish = .part(instrument, lyrics: lyrics, language: language)
             }
             guard let seed = values["--seed"].flatMap(UInt64.init) else { throw Problem("--seed is needed") }
             var request = Accompaniment.Request(wish, description: values["--description"] ?? "", seed: seed)

@@ -1,0 +1,209 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import XCTest
+@testable import GumusayCore
+
+/// How many requests the language model understands. It runs in the AI service,
+/// so this has two halves (scripts/test-assistant.sh): the first writes the
+/// questions, the second reads the answers.
+final class AssistantExamTests: XCTestCase {
+    private struct Exam {
+        let name: String
+        let project: Project
+        var selected: Int?
+        /// A request, and after each | an answer that is right. With ~ the
+        /// numbers may be others, but not the direction.
+        let requests: String
+    }
+
+    func testQuestions() throws {
+        guard let file = ProcessInfo.processInfo.environment["ASSISTANT_QUESTIONS"] else { throw XCTSkip("only for test-assistant.sh") }
+        let questions = Self.exams.flatMap { exam in
+            Self.cases(exam).map { Assistant.Question(prompt: Assistant.prompt($0.request, project: exam.project, selected: exam.selected.map { exam.project.tracks[$0].id }), forms: Assistant.forms(for: exam.project)) }
+        }
+        try JSONEncoder().encode(["questions": questions]).write(to: URL(fileURLWithPath: file))
+    }
+
+    func testAnswers() throws {
+        guard let file = ProcessInfo.processInfo.environment["ASSISTANT_ANSWERS"] else { throw XCTSkip("only for test-assistant.sh") }
+        var answers = try Assistant.answers(in: Data(contentsOf: URL(fileURLWithPath: file)))[...]
+        for exam in Self.exams {
+            var right = 0
+            let cases = Self.cases(exam)
+            for (request, loose, expected) in cases {
+                let answer = answers.popFirst() ?? "", plan = Assistant.plan(answer, for: exam.project)
+                if expected.contains(where: { Self.agree(plan, Assistant.plan($0, for: exam.project), loose: loose, exam.project) }) { right += 1 } else { print("  \(request)\n    \(answer)") }
+            }
+            print("RESULT \(exam.name): \(right) of \(cases.count)")
+            XCTAssertGreaterThanOrEqual(Double(right), 0.75 * Double(cases.count), exam.name)
+        }
+        XCTAssertTrue(answers.isEmpty)
+    }
+
+    func testTheExpectedAnswersCanBeDone() {
+        for exam in Self.exams {
+            for (request, _, expected) in Self.cases(exam) {
+                for answer in expected where !answer.contains(#""none""#) { XCTAssertEqual(Assistant.plan(answer, for: exam.project).problems, [], request) }
+            }
+        }
+    }
+
+    private static func cases(_ exam: Exam) -> [(request: String, loose: Bool, expected: [String])] {
+        exam.requests.split(separator: "\n").map { line in
+            let parts = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            let loose = parts[0].hasPrefix("~")
+            return (loose ? String(parts[0].dropFirst()) : parts[0], loose, parts.dropFirst().map { "[\($0)]" })
+        }
+    }
+
+    /// The order does not matter, nor whether two tracks are in one command.
+    private static func agree(_ a: Assistant.Plan, _ b: Assistant.Plan, loose: Bool, _ project: Project) -> Bool {
+        func parts(_ plan: Assistant.Plan) -> [String] {
+            plan.commands.flatMap { command -> [String] in
+                func number(_ value: Double, from: Double = 0) -> String { loose ? (value > from ? "+" : value < from ? "-" : "0") : String(format: "%.2f", value) }
+                func each(_ ids: [UUID], _ text: String) -> [String] { ids.map { "\(text) \($0)" } }
+                switch command {
+                case .changeLevel(let ids, let by): return each(ids, "level \(number(by))")
+                case .pan(let ids, let to): return each(ids, "pan \(number(to))")
+                case .mute(let ids, let on): return each(ids, "mute \(on)")
+                case .solo(let ids, let on): return each(ids, "solo \(on)")
+                case .removeTracks(let ids): return each(ids, "delete")
+                case .addEffect(let ids, let plugin): return each(ids, "add \(plugin)")
+                case .removeEffect(let ids, let plugin): return each(ids, "remove \(plugin)")
+                case .tempo(let bpm): return ["tempo \(number(bpm, from: project.tempo.bpm))"]
+                case .play(let instrument, _): return ["play \(instrument.rawValue)"]
+                case .loopSection, .loopBars:
+                    // A section and its bars are the same loop.
+                    var song = project
+                    song.apply(command)
+                    return ["loop \(song.loop.map { "\($0.start) \($0.end)" } ?? "")"]
+                default: return ["\(command)"]
+                }
+            }.sorted()
+        }
+        return parts(a) == parts(b)
+    }
+
+    // The first two were there while the text for the model was written. The
+    // other two were written afterwards; when they were asked for the first
+    // time, 35 of 40 answers were right.
+    private static let exams = [
+        Exam(name: "Turkish, known", project: AssistantTests.project(bpm: 96, bars: 32, [
+            AssistantTests.track("Vokal"), AssistantTests.track("Geri Vokal", -6), AssistantTests.track("Davul", -3), AssistantTests.track("Bas", -2, "compressor"), AssistantTests.track("Gitar", -5, pan: -0.3), AssistantTests.track("Piyano", -8, mute: true),
+        ], [("Giriş", 1), ("Kıta", 5), ("Nakarat", 13), ("Köprü", 21), ("Bitiş", 25)]), selected: 3, requests: #"""
+            ~bası biraz kıs | {"do":"quieter","tracks":["Bas"],"db":2}
+            vokali 3 dB aç | {"do":"louder","tracks":["Vokal"],"db":3}
+            davulu -6 dB yap | {"do":"set_volume","tracks":["Davul"],"db":-6}
+            nakaratı çoğalt | {"do":"repeat_section","section":"Nakarat"}
+            köprüyü sil | {"do":"delete_section","section":"Köprü"}
+            ~gitarı sağa al | {"do":"pan","tracks":["Gitar"],"to":50}
+            vokale reverb ekle | {"do":"add_effect","tracks":["Vokal"],"effect":"reverb"}
+            piyanonun sesini geri aç | {"do":"unmute","tracks":["Piyano"]}
+            sadece davul ve bası dinlemek istiyorum | {"do":"solo","tracks":["Davul","Bas"]}
+            tempoyu 100 yap | {"do":"tempo","bpm":100}
+            bu kanalı sustur | {"do":"mute","tracks":["Bas"]}
+            bastaki kompresörü kaldır | {"do":"remove_effect","tracks":["Bas"],"effect":"compressor"}
+            kıtayı döngüye al | {"do":"loop_section","section":"Kıta"}
+            5. ölçüden 8. ölçüye kadar döngü yap | {"do":"loop_bars","from":5,"to":8}
+            şarkının sonunu 4 ölçüde yavaşça kısarak bitir | {"do":"fade_out","bars":4}
+            yaylı ekle, uzun ve yumuşak notalar çalsın | {"do":"new_part","instrument":"strings"}
+            kanalları dengele | {"do":"balance"}
+            gitar kanalının adını Akustik yap | {"do":"rename","track":"Gitar","name":"Akustik"}
+            piyano kanalını sil | {"do":"delete","tracks":["Piyano"]}
+            bana bir fıkra anlat | {"do":"none"}
+            nakaratı kıtadan önce çal | {"do":"move_section","section":"Nakarat","direction":"earlier"} | {"do":"move_section","section":"Kıta","direction":"later"}
+            vokal hariç her şeyi sustur | {"do":"mute","all_except":["Vokal"]}
+            ~vokali aç, gitarı kıs | {"do":"louder","tracks":["Vokal"],"db":4},{"do":"quieter","tracks":["Gitar"],"db":4}
+            ~şarkıyı biraz hızlandır | {"do":"tempo","bpm":100}
+            ~davullar çok bağırıyor, onları epey kısar mısın | {"do":"quieter","tracks":["Davul"],"db":8}
+            ~geri vokaller duyulmuyor | {"do":"louder","tracks":["Geri Vokal"],"db":4}
+            gitarı ortaya getir | {"do":"pan","tracks":["Gitar"],"to":0}
+            vokale biraz yankı koy | {"do":"add_effect","tracks":["Vokal"],"effect":"delay"} | {"do":"add_effect","tracks":["Vokal"],"effect":"reverb"}
+            girişi iki kere çalsın | {"do":"repeat_section","section":"Giriş"}
+            bitişi kaldır | {"do":"delete_section","section":"Bitiş"}
+            köprü nakarattan önce gelsin | {"do":"move_section","section":"Köprü","direction":"earlier"} | {"do":"move_section","section":"Nakarat","direction":"later"}
+            şunu solo yap | {"do":"solo","tracks":["Bas"]}
+            bas ve davulu 2 dB kıs | {"do":"quieter","tracks":["Bas","Davul"],"db":2}
+            vokalleri sil | {"do":"delete","tracks":["Vokal","Geri Vokal"]}
+            tempo 110 olsun ve nakaratı tekrar et | {"do":"tempo","bpm":110},{"do":"repeat_section","section":"Nakarat"}
+            gitara distortion ekle | {"do":"add_effect","tracks":["Gitar"],"effect":"drive"}
+            genel sesi 3 dB düşür | {"do":"quieter","tracks":["Master"],"db":3}
+            tüm şarkıya ekolayzer koy | {"do":"add_effect","tracks":["Master"],"effect":"eq"}
+            nakaratı sürekli çal ki üstüne çalışayım | {"do":"loop_section","section":"Nakarat"}
+            döngüyü kapat | {"do":"stop_loop"}
+            şarkıya saksafon ekler misin | {"do":"new_part","instrument":"woodwinds"}
+            miks kötü geliyor, düzeyleri sen ayarla | {"do":"balance"}
+            birinci kanalın ismi Ana Vokal olsun | {"do":"rename","track":"Vokal","name":"Ana Vokal"}
+            yarın hava nasıl olacak | {"do":"none"}
+            son 8 ölçüde ses yavaş yavaş azalsın | {"do":"fade_out","bars":8}
+            ~gitarı sola, piyanoyu sağa yasla | {"do":"pan","tracks":["Gitar"],"to":-50},{"do":"pan","tracks":["Piyano"],"to":50}
+            ~vokal dışındaki kanalları biraz kıs | {"do":"quieter","all_except":["Vokal"],"db":2}
+            trompet kanalını sustur | {"do":"none"}
+            """#),
+        Exam(name: "English, known", project: AssistantTests.project(bpm: 128, bars: 16, [
+            AssistantTests.track("Kick", -4), AssistantTests.track("Snare", -6), AssistantTests.track("Lead Vox", -3, "reverb"), AssistantTests.track("Synth Pad", -9), AssistantTests.track("Strings", -10),
+        ], []), requests: #"""
+            ~make the lead vocal louder | {"do":"louder","tracks":["Lead Vox"],"db":4}
+            add some echo to the synth pad | {"do":"add_effect","tracks":["Synth Pad"],"effect":"delay"}
+            ~pan the strings slightly left | {"do":"pan","tracks":["Strings"],"to":-30}
+            compress the kick and snare | {"do":"add_effect","tracks":["Kick","Snare"],"effect":"compressor"}
+            slow it down to 120 | {"do":"tempo","bpm":120}
+            add a funky bass line | {"do":"new_part","instrument":"bass"}
+            repeat the chorus | {"do":"none"}
+            stop looping | {"do":"stop_loop"}
+            remove the reverb from the vocals and turn them up by 2 dB | {"do":"remove_effect","tracks":["Lead Vox"],"effect":"reverb"},{"do":"louder","tracks":["Lead Vox"],"db":2}
+            mute everything except the drums | {"do":"mute","all_except":["Kick","Snare"]}
+            fade in over the first two bars | {"do":"fade_in","bars":2}
+            """#),
+        Exam(name: "Turkish, new", project: AssistantTests.project(bpm: 84, bars: 40, [
+            AssistantTests.track("Ana Ses", -1), AssistantTests.track("Koro 1", -7, pan: -0.4), AssistantTests.track("Koro 2", -7, pan: 0.4), AssistantTests.track("Kick", -4), AssistantTests.track("Trampet", -5), AssistantTests.track("Hi-hat", -12),
+            AssistantTests.track("Bas Gitar", -5), AssistantTests.track("Ritim Gitar", -9), AssistantTests.track("Org", -11, pan: 0.6),
+        ], [("Intro", 1), ("Verse 1", 5), ("Nakarat", 13), ("Verse 2", 21), ("Nakarat 2", 29), ("Outro", 37)]), requests: #"""
+            koroları 3 dB kıs | {"do":"quieter","tracks":["Koro 1","Koro 2"],"db":3}
+            ~kick biraz daha duyulsun | {"do":"louder","tracks":["Kick"],"db":2}
+            ~ritim gitarı sola yasla | {"do":"pan","tracks":["Ritim Gitar"],"to":-50}
+            orgu sil | {"do":"delete","tracks":["Org"]}
+            trampet ve hi-hat'i sustur | {"do":"mute","tracks":["Trampet","Hi-hat"]}
+            sadece ana sesi duymak istiyorum | {"do":"solo","tracks":["Ana Ses"]}
+            ana sese delay ekle | {"do":"add_effect","tracks":["Ana Ses"],"effect":"delay"}
+            ikinci nakaratı sil | {"do":"delete_section","section":"Nakarat 2"}
+            introyu döngüye al | {"do":"loop_section","section":"Intro"}
+            tempoyu 90'a çıkar | {"do":"tempo","bpm":90}
+            şarkı 2 ölçüde yavaşça açılarak başlasın | {"do":"fade_in","bars":2}
+            ilk nakaratı iki kez çal | {"do":"repeat_section","section":"Nakarat"}
+            bas gitarı -8 dB'ye getir | {"do":"set_volume","tracks":["Bas Gitar"],"db":-8}
+            bas gitara kompresör, orga chorus ekle | {"do":"add_effect","tracks":["Bas Gitar"],"effect":"compressor"},{"do":"add_effect","tracks":["Org"],"effect":"chorus"}
+            ritim gitarın adını Elektro yap | {"do":"rename","track":"Ritim Gitar","name":"Elektro"}
+            outro bir önceki bölümle yer değiştirsin | {"do":"move_section","section":"Outro","direction":"earlier"} | {"do":"move_section","section":"Nakarat 2","direction":"later"}
+            ~davulların hepsini biraz aç | {"do":"louder","tracks":["Kick","Trampet","Hi-hat"],"db":2}
+            şarkıya keman ekle, hüzünlü olsun | {"do":"new_part","instrument":"strings"}
+            miksi dengele | {"do":"balance"}
+            org çok sağda kalmış, ortala | {"do":"pan","tracks":["Org"],"to":0}
+            bana pizza söyle | {"do":"none"}
+            9 ile 12. ölçüler arasını döngüye al | {"do":"loop_bars","from":9,"to":12}
+            hepsini 2 dB kıs | {"do":"quieter","tracks":["Master"],"db":2} | {"do":"quieter","tracks":["Ana Ses","Koro 1","Koro 2","Kick","Trampet","Hi-hat","Bas Gitar","Ritim Gitar","Org"],"db":2}
+            """#),
+        Exam(name: "English, new", project: AssistantTests.project(bpm: 140, bars: 32, [
+            AssistantTests.track("Vocals", -2, "reverb"), AssistantTests.track("Drums", -3), AssistantTests.track("Bass", -5), AssistantTests.track("Keys", -8), AssistantTests.track("Guitar Solo", -6),
+        ], [("Intro", 1), ("Verse", 5), ("Chorus", 13), ("Bridge", 21)]), requests: #"""
+            ~turn the drums down a lot | {"do":"quieter","tracks":["Drums"],"db":8}
+            make the keys wider with a chorus effect | {"do":"add_effect","tracks":["Keys"],"effect":"chorus"}
+            kill the bridge | {"do":"delete_section","section":"Bridge"}
+            I only want to hear the bass and drums | {"do":"solo","tracks":["Bass","Drums"]}
+            bring the guitar solo up 3 dB | {"do":"louder","tracks":["Guitar Solo"],"db":3}
+            set the tempo to 132.5 | {"do":"tempo","bpm":132.5}
+            loop the chorus | {"do":"loop_section","section":"Chorus"}
+            swap the verse and the chorus | {"do":"move_section","section":"Verse","direction":"later"} | {"do":"move_section","section":"Chorus","direction":"earlier"}
+            end the song with an 8 bar fade out | {"do":"fade_out","bars":8}
+            take the reverb off the vocals | {"do":"remove_effect","tracks":["Vocals"],"effect":"reverb"}
+            add some brass stabs | {"do":"new_part","instrument":"brass"}
+            mute everything but the vocals | {"do":"mute","all_except":["Vocals"]}
+            distort the bass a bit | {"do":"add_effect","tracks":["Bass"],"effect":"drive"}
+            call the keys track Rhodes | {"do":"rename","track":"Keys","name":"Rhodes"}
+            what time is it | {"do":"none"}
+            make the whole song 1 dB quieter | {"do":"quieter","tracks":["Master"],"db":1} | {"do":"quieter","tracks":["Vocals","Drums","Bass","Keys","Guitar Solo"],"db":1}
+            play the chorus twice and speed it up to 145 | {"do":"repeat_section","section":"Chorus"},{"do":"tempo","bpm":145}
+            """#),
+    ]
+}

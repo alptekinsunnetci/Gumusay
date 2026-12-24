@@ -83,5 +83,6 @@ Model weights are **not** part of the app or this repository. The user downloads
 | ACE-Step 1.5 base | ACE Studio, StepFun | [ACE-Music/acestep-v15-base](https://huggingface.co/ACE-Music/acestep-v15-base) | MIT |
 | ACE-Step 1.5 VAE, which turns sound into what the model reads and back | ACE Studio, StepFun; converted by xocialize | [mlx-community/ACE-Step-1.5-vae-fp32](https://huggingface.co/mlx-community/ACE-Step-1.5-vae-fp32) | MIT |
 | Qwen3-Embedding-0.6B, which reads the description | Qwen; converted by xocialize | [mlx-community/ACE-Step-1.5-text-encoder-bf16](https://huggingface.co/mlx-community/ACE-Step-1.5-text-encoder-bf16) | Apache-2.0 |
+| Qwen3-4B with 4 bits per weight, the assistant | Qwen; converted by mlx-community | [mlx-community/Qwen3-4B-4bit](https://huggingface.co/mlx-community/Qwen3-4B-4bit) | Apache-2.0 |
 
 For Demucs, the [author's statement](https://github.com/adefossez/demucs#license) counts here. The page with the converted weights labels them MIT, like the code.

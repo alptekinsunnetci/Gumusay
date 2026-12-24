@@ -114,6 +114,7 @@ final class Session: ObservableObject {
     /// The tracks are listened to one after the other, from 0 to 1.
     @Published private(set) var balanceProgress: Double?
     @Published var askingBalance: BalanceQuestion?
+    private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
     @Published var exported: Exported?
     /// The effects of this Mac, and how many files are still to be looked into.
@@ -1528,6 +1529,35 @@ final class Session: ObservableObject {
 }
 
 extension Session {
+    /// The track of what is selected or open, if that is only one.
+    var trackInHand: UUID? {
+        let clips = editedClip.map { [$0] } ?? selection
+        let rows = Set(clips.compactMap { project.trackIndex(ofClip: $0) })
+        return rows.count == 1 ? project.tracks[rows.first!].id : nil
+    }
+
+    /// Does what the assistant understood, as one step. What asks something
+    /// waits until its window has closed.
+    func carryOut(_ commands: [ProjectCommand]) {
+        change { project in
+            for command in commands { project.apply(command) }
+        }
+        afterAssistant = commands.first(where: \.asks)
+    }
+
+    func goOnAfterAssistant() {
+        let command = afterAssistant
+        afterAssistant = nil
+        switch command {
+        case .play(let instrument, let style):
+            guard var question = partQuestion else { return }
+            question.wish = (instrument, style)
+            StemSplitter.shared.askingPart = question
+        case .balance: Task { await balanceTracks() }
+        default: break
+        }
+    }
+
     struct BalanceQuestion: Identifiable {
         let id = UUID()
         let balance: MixBalance

@@ -124,7 +124,7 @@ The recovery copy also names the takes that are being recorded. A WAV file that 
 
 | Folder in `~/Library/Application Support/Gumusay` | Contents |
 | --- | --- |
-| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift, `PitchModel.swift` and `MusicModel.swift`, and checked. |
+| `Models` | Downloaded models. Their SHA-256 is fixed in demucs-mlx-swift, `PitchModel.swift` and `ModelFolder.swift`, and checked. |
 | `Parts` | What the AI wrote, 32-bit float WAV. |
 | `Stems` | Finished stems, 32-bit float WAV. The name of each folder contains a checksum of the song and the model, so nothing is computed twice. |
 
@@ -150,6 +150,16 @@ A song from words (`SongWish`, `compose`) comes from the same model with ACE-Ste
 One model after the other is in memory, and the VAE works on windows of ten seconds that overlap by more than it can hear. On a Mac with less than 16 GB the diffusion model is used with 8 bits per weight. ACE-Step's planner, a language model, is not needed for this task. The download goes on where it stopped if it was interrupted.
 
 `scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
+
+### Assistant
+
+The assistant never touches the project. [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), with weights of 4 bits, gets a request and a short description of the project (names, levels, effects, sections and the tempo, but no audio), and answers with a list of commands in JSON. `Assistant` in `GumusayCore` checks each one, the window shows in words what it would do, and `Project.apply` does it when the user agrees, all as one step to undo. What needs a decision, such as a new part, only opens its usual window.
+
+The model cannot write anything else. `Assistant.forms` lists the forms that a command can have in this project, with the names of its tracks and sections in them. For every token the service (`LanguageModel`) takes the best one that these forms allow (`Forms`), so there is no broken JSON, no command that does not exist, and no track that is not there. The model writes names and not numbers because it mixed the numbers up.
+
+It is asked without its thinking aloud, which would take many times as long, and always gives the same answer to the same question. The service ends afterwards and gives back its memory.
+
+`AssistantExamTests` asks it 99 requests about four projects. 59 of them were there while the text for the model was written. Of the 40 that were written afterwards, 35 were right the first time: 15 of 17 in English and 20 of 23 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
 
 ## Exporting
 

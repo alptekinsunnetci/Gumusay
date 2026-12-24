@@ -1,0 +1,530 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import Foundation
+
+/// Something that the assistant can do in a project. The model only chooses
+/// among these; the app checks them, shows them and carries them out.
+public enum ProjectCommand: Equatable, Sendable {
+    case changeLevel([UUID], by: Double)
+    case setLevel([UUID], to: Double)
+    /// From -1 to 1.
+    case pan([UUID], to: Double)
+    case mute([UUID], Bool)
+    case solo([UUID], Bool)
+    case rename(UUID, String)
+    case removeTracks([UUID])
+    /// One of our effects.
+    case addEffect([UUID], plugin: String)
+    case removeEffect([UUID], plugin: String)
+    case tempo(Double)
+    case repeatSection(UUID)
+    case cutSection(UUID)
+    case moveSection(UUID, later: Bool)
+    case loopSection(UUID)
+    /// Counted from 1, as in the ruler; both bars are played.
+    case loopBars(ClosedRange<Int>)
+    case stopLoop
+    /// Of the whole song, in bars.
+    case fadeIn(Double)
+    case fadeOut(Double)
+    /// These two open a window in which the user decides.
+    case play(PartInstrument, style: String)
+    case balance
+
+    /// Whether it needs a window, and so comes last.
+    public var asks: Bool {
+        switch self {
+        case .play, .balance: true
+        default: false
+        }
+    }
+}
+
+/// The language model that understands requests. It belongs neither to the
+/// repository nor to the app.
+public enum AssistantModel {
+    public static let author = "Alibaba Cloud (Qwen3 4B)"
+    public static let license = "Apache-2.0"
+    /// In bytes; the service checks the SHA-256 of each file.
+    public static let downloadSize: Int64 = 2_274_446_120
+    public static let source = URL(string: "https://huggingface.co/mlx-community/Qwen3-4B-4bit")!
+    public static let licenseSource = URL(string: "https://huggingface.co/Qwen/Qwen3-4B/blob/main/LICENSE")!
+}
+
+/// Turns a request in the user's own words into commands, with a language
+/// model that runs on the Mac.
+public enum Assistant {
+    public static let effects = ["eq", "compressor", "gate", "reverb", "delay", "chorus", "drive"]
+
+    // MARK: What the model may write
+
+    /// What the model calls the tracks and sections of a project: by their
+    /// names, because it mixes numbers up. All are different, and none has a
+    /// letter with a meaning in JSON or in the forms.
+    struct Names {
+        static let master = "Master"
+        var tracks: [(name: String, id: UUID)] = []
+        var sections: [(name: String, id: UUID)] = []
+
+        init(_ project: Project) {
+            func different(_ all: [(String, UUID)], besides: Set<String>, unnamed: String) -> [(name: String, id: UUID)] {
+                var known = besides
+                return all.map { text, id in
+                    let kept = text.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) || "\"\\<>|".unicodeScalars.contains($0) ? " " : String($0) }.joined()
+                    let plain = String(kept.prefix(60)).trimmingCharacters(in: .whitespaces), name = plain.isEmpty ? unnamed : plain
+                    let free = known.contains(name) ? (2...).lazy.map { "\(name) (\($0))" }.first { !known.contains($0) }! : name
+                    known.insert(free)
+                    return (free, id)
+                }
+            }
+            tracks = different(project.tracks.map { ($0.name, $0.id) }, besides: [Self.master], unnamed: "Track")
+            sections = different(project.sections.map { ($0.name, $0.id) }, besides: [], unnamed: "Section")
+        }
+    }
+
+    /// The only forms that a command can have in a project. The service lets
+    /// the model write nothing else: a list of these, in which `<number>` is a
+    /// number, `<text>` a text, `<=a|b>` one of these words and `<+a|b>` a
+    /// list of them.
+    public static func forms(for project: Project) -> [String] {
+        let names = Names(project), tracks = names.tracks.map(\.name).joined(separator: "|"), sections = names.sections.map(\.name).joined(separator: "|")
+        // With the whole song among them, or without it.
+        let any = tracks.isEmpty ? #""tracks":<+\#(Names.master)>"# : #""tracks":<+\#(Names.master)|\#(tracks)>"#
+        var forms = [any]
+        if !tracks.isEmpty { forms.append(#""all_except":<+\#(tracks)>"#) }
+        forms = forms.flatMap { which in [
+            #"{"do":"<=louder|quieter|set_volume>",\#(which),"db":<number>}"#,
+            #"{"do":"pan",\#(which),"to":<number>}"#,
+            #"{"do":"<=add_effect|remove_effect>",\#(which),"effect":"<=\#(effects.joined(separator: "|"))>"}"#,
+        ] }
+        if !tracks.isEmpty {
+            forms += [
+                #"{"do":"<=mute|unmute|solo|unsolo|delete>","tracks":<+\#(tracks)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
+                #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
+            ]
+        }
+        if !sections.isEmpty {
+            forms += [
+                #"{"do":"<=repeat_section|delete_section|loop_section>","section":"<=\#(sections)>"}"#,
+                #"{"do":"move_section","section":"<=\#(sections)>","direction":"<=earlier|later>"}"#,
+            ]
+        }
+        return forms + [
+            #"{"do":"tempo","bpm":<number>}"#,
+            #"{"do":"loop_bars","from":<number>,"to":<number>}"#,
+            #"{"do":"<=fade_in|fade_out>","bars":<number>}"#,
+            #"{"do":"new_part","instrument":"<=\#(PartInstrument.allCases.map(\.rawValue).joined(separator: "|"))>","style":<text>}"#,
+            #"{"do":"<=stop_loop|balance|none>"}"#,
+        ]
+    }
+
+    // MARK: What the model reads
+
+    private static let rules = """
+        You are the assistant of a music program. Turn the request of the user, in any language, into commands for the program. Answer only with a JSON array of commands in the order in which they are to happen.
+
+        Commands. "tracks" is always a list of names of tracks, "section" the name of a section, exactly as they are in the project. "Master" is the whole song, the general level. Where the user means all tracks but some, write "all_except" with the names of those instead of "tracks".
+        {"do":"louder","tracks":["A"],"db":4} and {"do":"quieter","tracks":["A"],"db":4} change the level: a little is 2, normally 4, a lot is 8
+        {"do":"set_volume","tracks":["A"],"db":-6} sets the level itself
+        {"do":"pan","tracks":["A"],"to":-50} from -100 (left) over 0 (center) to 100 (right); a little is 30
+        {"do":"mute","tracks":["A"]} and {"do":"unmute","tracks":["A"]}
+        {"do":"solo","tracks":["A"]} to hear only these tracks, and {"do":"unsolo","tracks":["A"]}
+        {"do":"rename","track":"A","name":"New Name"}
+        {"do":"delete","tracks":["A"]} deletes whole tracks
+        {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive; an echo is delay, distortion is drive, a room or hall is reverb
+        {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
+        {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
+        {"do":"repeat_section","section":"B"} plays a section twice
+        {"do":"delete_section","section":"B"} removes a section with its music
+        {"do":"move_section","section":"B","direction":"later"} or "earlier" exchanges it with the next or the one before; one command is enough
+        {"do":"loop_section","section":"B"} or {"do":"loop_bars","from":5,"to":8} plays a passage again and again; {"do":"stop_loop"} ends that
+        {"do":"fade_out","bars":4} at the end of the song, {"do":"fade_in","bars":2} at its beginning
+        {"do":"new_part","instrument":"guitar","style":"soft acoustic strumming"} adds an instrument that is not there yet: the AI plays it. One of drums, percussion, bass, guitar, keyboard, synth, strings, brass, woodwinds, vocals, backing_vocals; the style is in English
+        {"do":"balance"} listens to all tracks and sets all levels for a good mix
+        {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
+
+        Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel" and "tüm şarkı" mean Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        """
+
+    /// What a request is worth without knowing the project: for the model, a
+    /// few to learn from.
+    private static let examples: [(project: String, request: String, answer: String)] = [
+        ("""
+         Tracks:
+         "Vokal", 0 dB
+         "Davul", -3 dB
+         "Bas", -2 dB, effects: compressor
+         Sections:
+         "Kıta", bars 1-8
+         "Nakarat", bars 9-16
+         Tempo: 100
+         Selected track: "Bas"
+         """, "nakaratı bir kez daha çal, bası da biraz kıs", #"[{"do":"repeat_section","section":"Nakarat"},{"do":"quieter","tracks":["Bas"],"db":2}]"#),
+        ("""
+         Tracks:
+         "Lead Vox", -4 dB
+         "Guitar L", -6 dB
+         "Guitar R", -6 dB
+         Sections: none
+         Tempo: 128
+         Selected track: none
+         """, "Put the vocals in a big hall and mute both guitars", #"[{"do":"add_effect","tracks":["Lead Vox"],"effect":"reverb"},{"do":"mute","tracks":["Guitar L","Guitar R"]}]"#),
+        ("""
+         Tracks:
+         "Kick", -2 dB
+         "Hats", -9 dB
+         "Bass", -4 dB
+         "Rhodes", -7 dB, muted
+         Sections:
+         "Verse", bars 1-16
+         "Hook", bars 17-24
+         Tempo: 84
+         Selected track: "Rhodes"
+         """, "davullar dışında her şeyi kıs, rhodes'u geri aç, bir de üflemeli ekle", #"[{"do":"quieter","all_except":["Kick","Hats"],"db":4},{"do":"unmute","tracks":["Rhodes"]},{"do":"new_part","instrument":"brass","style":"warm brass section"}]"#),
+        ("""
+         Tracks:
+         "Vokal", 0 dB
+         "Klavye", -5 dB
+         Sections: none
+         Tempo: 100
+         Selected track: "Vokal"
+         """, "koro ekle, sıcak ve geniş olsun; klavyeyi 2 dB aç, şarkı da biraz yavaşlasın ve sonunda yavaş yavaş bitsin", #"[{"do":"new_part","instrument":"backing_vocals","style":"warm wide choir"},{"do":"louder","tracks":["Klavye"],"db":2},{"do":"tempo","bpm":90},{"do":"fade_out","bars":4}]"#),
+        ("""
+         Tracks:
+         "Piyano", 0 dB
+         Sections: none
+         Tempo: 90
+         Selected track: "Piyano"
+         """, "3. ölçüden 6. ölçüye kadar döngüye al", #"[{"do":"loop_bars","from":3,"to":6}]"#),
+        ("""
+         Tracks:
+         "Piyano", 0 dB
+         Sections: none
+         Tempo: 90
+         Selected track: "Piyano"
+         """, "bana kahve yap", #"[{"do":"none"}]"#),
+    ]
+
+    private static func turn(_ project: String, _ request: String) -> String { "Project:\n\(project)\n\nRequest: \(request)" }
+
+    /// The project as the model sees it.
+    static func summary(of project: Project, selected: UUID?) -> String {
+        func number(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), value) }
+        let names = Names(project)
+        func effects(_ strip: Project.Track) -> String {
+            let known = strip.effects.compactMap { effect in Self.effects.first { effect.plugin == "Gumusay:" + $0 } }
+            return known.isEmpty ? "" : ", effects: " + known.joined(separator: " ")
+        }
+        var lines = [project.tracks.isEmpty ? "Tracks: none" : "Tracks:"]
+        for (track, name) in zip(project.tracks, names.tracks.map(\.name)) {
+            let place = track.pan == 0 ? "" : ", pan \(number((track.pan * 100).rounded()))"
+            lines.append("\"\(name)\", \(number(track.volume)) dB\(place)\(track.mute ? ", muted" : "")\(track.solo ? ", solo" : "")\(effects(track))")
+        }
+        if !effects(project.master).isEmpty { lines.append("\"\(Names.master)\"\(effects(project.master))") }
+        lines.append(project.sections.isEmpty ? "Sections: none" : "Sections:")
+        let map = project.tempoMap
+        for (section, name) in zip(project.sections, names.sections.map(\.name)) {
+            guard let span = project.span(ofSection: section.id) else { continue }
+            let first = map.bar(at: span.lowerBound), last = max(first, map.bar(at: span.upperBound - 0.01))
+            lines.append("\"\(name)\", bars \(first + 1)-\(last + 1)")
+        }
+        lines.append("Tempo: \(number(project.tempo.bpm))")
+        lines.append("Selected track: \(names.tracks.first { $0.id == selected }.map { "\"\($0.name)\"" } ?? "none")")
+        return lines.joined(separator: "\n")
+    }
+
+    /// The whole text for the model, in the form that Qwen3 has learned; it
+    /// begins its answer without thinking aloud before.
+    public static func prompt(_ request: String, project: Project, selected: UUID? = nil) -> String {
+        func said(_ who: String, _ text: String) -> String { "<|im_start|>\(who)\n\(text)<|im_end|>\n" }
+        let thought = "<think>\n\n</think>\n\n"
+        // Nothing that is typed can end its part of the text.
+        func plain(_ text: String) -> String { text.replacingOccurrences(of: "<|", with: "< |").replacingOccurrences(of: "<think>", with: "").replacingOccurrences(of: "</think>", with: "") }
+        let known = examples.map { said("user", turn($0.project, $0.request)) + said("assistant", thought + $0.answer) }.joined()
+        return said("system", rules) + known + said("user", plain(turn(summary(of: project, selected: selected), String(request.prefix(1000))))) + "<|im_start|>assistant\n" + thought
+    }
+
+    /// What the service reads, for `ServiceJob(question:)`.
+    public static func question(_ request: String, project: Project, selected: UUID? = nil) throws -> Data { try JSONEncoder().encode(["questions": [Question(prompt: prompt(request, project: project, selected: selected), forms: forms(for: project))]]) }
+
+    struct Question: Encodable { let prompt: String, forms: [String] }
+
+    // MARK: What it answers
+
+    /// The answers in the file that the service writes.
+    public static func answers(in data: Data) throws -> [String] { try JSONDecoder().decode([String: [String]].self, from: data)["answers"] ?? [] }
+
+    public struct Plan: Equatable, Sendable {
+        public var commands: [ProjectCommand] = []
+        /// What cannot be done, in words for the user.
+        public var problems: [String] = []
+
+        public init(commands: [ProjectCommand] = [], problems: [String] = []) { (self.commands, self.problems) = (commands, problems) }
+
+        /// What will happen, one line for each thing.
+        public func lines(in project: Project) -> [String] {
+            var project = project
+            return commands.flatMap { command in
+                defer { project.apply(command) }
+                return command.lines(in: project)
+            }
+        }
+    }
+
+    private struct Answer: Decodable {
+        let action: String
+        var tracks: [String] = []
+        /// Then the tracks are all the others.
+        var except: [String]?
+        var db, to, bpm, bars, from: Double?
+        var section, name, effect, instrument, style, direction: String?
+
+        enum CodingKeys: String, CodingKey {
+            case action = "do", tracks, track, except = "all_except", section, db, to, bpm, bars, from, name, effect, instrument, style, direction
+        }
+
+        init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            func one<T: Decodable>(_ type: T.Type, _ key: CodingKeys) -> T? { (try? values.decodeIfPresent(type, forKey: key)) ?? nil }
+            /// Also where it is written as text.
+            func number(_ key: CodingKeys) -> Double? {
+                let value = one(Double.self, key) ?? one(String.self, key).flatMap(Double.init)
+                return value.flatMap { $0.isFinite && abs($0) < 1e6 ? $0 : nil }
+            }
+            action = try values.decode(String.self, forKey: .action)
+            tracks = one([String].self, .tracks) ?? one(String.self, .track).map { [$0] } ?? []
+            except = one([String].self, .except)
+            section = one(String.self, .section)
+            (db, to, bpm, bars, from) = (number(.db), number(.to), number(.bpm), number(.bars), number(.from))
+            (name, effect, instrument, style, direction) = (one(String.self, .name), one(String.self, .effect), one(String.self, .instrument), one(String.self, .style), one(String.self, .direction))
+        }
+    }
+
+    /// What the model means, as far as it can be done in this project.
+    public static func plan(_ text: String, for project: Project) -> Plan {
+        let unknown = L("Bunu yapamadım. Başka türlü söylemeyi deneyin veya ne yapabildiğime bakın.")
+        guard let first = text.firstIndex(of: "["), let last = text.lastIndex(of: "]"), first < last,
+              let answers = try? JSONDecoder().decode([Answer].self, from: Data(text[first...last].utf8)) else { return Plan(problems: [unknown]) }
+        var plan = Plan()
+        let names = Names(project), levels = answers.filter { ["louder", "quieter", "set_volume"].contains($0.action) }.flatMap(\.tracks)
+        let mutes = answers.contains { ["mute", "solo"].contains($0.action) }
+        for answer in answers.prefix(20) {
+            // "Open it by 3 dB" is one thing. And where others are muted, what
+            // is not muted should only stay so.
+            if answer.action == "unmute", !answer.tracks.isEmpty, answer.tracks.allSatisfy({ name in
+                (mutes || levels.contains(name)) && !(project.tracks.first { $0.id == names.tracks.first { $0.name == name }?.id }?.mute ?? true)
+            }) { continue }
+            guard let command = command(answer, project, names, &plan.problems) else { continue }
+            // "Swap A and B" is one exchange, also if both are said to move.
+            if case .moveSection(let id, let later) = command, let place = project.sections.firstIndex(where: { $0.id == id }) {
+                let other = place + (later ? 1 : -1)
+                if project.sections.indices.contains(other), plan.commands.contains(.moveSection(project.sections[other].id, later: !later)) { continue }
+            }
+            if !plan.commands.contains(command) || command.canRepeat { plan.commands.append(command) }
+        }
+        if plan.commands.isEmpty, plan.problems.isEmpty { plan.problems = [unknown] }
+        // What opens a window comes last, and only one can.
+        let asking = plan.commands.filter(\.asks)
+        plan.commands = plan.commands.filter { !$0.asks } + asking.prefix(1)
+        if asking.count > 1 { plan.problems.append(L("Pencere açan isteklerin yalnızca ilkini yapıyorum; öbürünü sonra isteyin.")) }
+        return plan
+    }
+
+    /// How much louder something gets if nobody says it, in dB.
+    private static let usual = 4.0
+
+    private static func command(_ answer: Answer, _ project: Project, _ names: Names, _ problems: inout [String]) -> ProjectCommand? {
+        func fail(_ text: String) -> ProjectCommand? {
+            if !problems.contains(text) { problems.append(text) }
+            return nil
+        }
+        func unclear() -> ProjectCommand? { fail(L("İsteğin bir bölümünü anlayamadım.")) }
+
+        /// The tracks that are meant; with the master, if that is allowed.
+        func strips(master: Bool = false) -> [Project.Track]? {
+            let wanted = answer.except ?? answer.tracks, known = names.tracks.filter { wanted.contains($0.name) }.map(\.id), whole = wanted.contains(Names.master)
+            // A wrong name in "all except" would touch a track that is to be spared.
+            guard !wanted.isEmpty, known.count + (whole ? 1 : 0) == Set(wanted).count, !whole || answer.except == nil else { _ = unclear(); return nil }
+            if whole, !master { _ = fail(L("Bu, şarkının tümü için yapılamaz.")); return nil }
+            let found = project.tracks.filter { known.contains($0.id) == (answer.except == nil) }
+            if found.isEmpty, !whole { _ = unclear(); return nil }
+            return (whole ? [project.master] : []) + found
+        }
+        func ids(master: Bool = false) -> [UUID]? { strips(master: master)?.map(\.id) }
+        /// Without those whose level or pan is drawn as a curve: it would come
+        /// back at once.
+        func free(_ target: Automation.Target) -> [UUID]? {
+            guard let all = strips(master: true) else { return nil }
+            for strip in all where strip.automation(of: target) != nil {
+                _ = fail(L("“%@” kanalında bunun otomasyonu var, bu yüzden değiştirmiyorum.", strip.id == Project.masterID ? L("Ana çıkış") : strip.name))
+            }
+            let rest = all.filter { $0.automation(of: target) == nil }
+            return rest.isEmpty ? nil : rest.map(\.id)
+        }
+        func section() -> UUID? {
+            let id = answer.section.flatMap { name in names.sections.first { $0.name == name }?.id }
+            if id == nil { _ = project.sections.isEmpty ? fail(L("Projede henüz bölüm yok. ⇧⌘M ile bölüm ekleyebilirsiniz.")) : unclear() }
+            return id
+        }
+
+        switch answer.action {
+        case "none": return fail(L("Bunu yapamadım. Başka türlü söylemeyi deneyin veya ne yapabildiğime bakın."))
+        case "louder", "quieter":
+            // The word says the direction, whatever the sign.
+            guard let db = answer.db.map(abs), db > 0 else { return unclear() }
+            return free(.volume).map { .changeLevel($0, by: min(db, 30) * (answer.action == "louder" ? 1 : -1)) }
+        case "set_volume":
+            guard let db = answer.db else { return unclear() }
+            return free(.volume).map { .setLevel($0, to: min(max(Project.silence, db), Project.loudest)) }
+        case "pan":
+            guard let to = answer.to else { return unclear() }
+            return free(.pan).map { .pan($0, to: min(max(-1, to / 100), 1)) }
+        case "mute": return ids().map { .mute($0, true) }
+        case "unmute":
+            guard let all = strips() else { return nil }
+            let muted = all.filter(\.mute)
+            // In Turkish one word is for both: what is not muted gets louder.
+            return muted.isEmpty ? free(.volume).map { .changeLevel($0, by: usual) } : .mute(muted.map(\.id), false)
+        case "solo", "unsolo": return ids().map { .solo($0, answer.action == "solo") }
+        case "rename":
+            guard let name = answer.name?.trimmingCharacters(in: .whitespacesAndNewlines), !name.isEmpty, answer.tracks.count == 1 else { return unclear() }
+            return ids().map { .rename($0[0], String(name.prefix(80))) }
+        case "delete": return ids().map { .removeTracks($0) }
+        case "add_effect", "remove_effect":
+            guard let effect = answer.effect, effects.contains(effect) else { return unclear() }
+            let plugin = "Gumusay:" + effect
+            guard let all = strips(master: true) else { return nil }
+            if answer.action == "add_effect" { return .addEffect(all.map(\.id), plugin: plugin) }
+            let having = all.filter { $0.effects.contains { $0.plugin == plugin } }
+            guard !having.isEmpty else { return fail(L("Orada böyle bir efekt yok.")) }
+            return .removeEffect(having.map(\.id), plugin: plugin)
+        case "tempo":
+            guard let bpm = answer.bpm else { return unclear() }
+            guard project.tempoChanges.isEmpty else { return fail(L("Bu şarkının içinde tempo değişiyor. Onu üstteki tempo penceresinden değiştirebilirsiniz.")) }
+            guard Tempo.range.contains(bpm) else { return fail(L("Tempo %ld ile %ld arasında olabilir.", Int(Tempo.range.lowerBound), Int(Tempo.range.upperBound))) }
+            return .tempo((bpm * 100).rounded() / 100)
+        case "repeat_section": return section().map { .repeatSection($0) }
+        case "delete_section": return section().map { .cutSection($0) }
+        case "move_section":
+            guard let direction = answer.direction, ["later", "earlier"].contains(direction) else { return unclear() }
+            guard let id = section() else { return nil }
+            guard project.canMoveSection(id, later: direction == "later") else { return fail(L("Bu bölüm o yöne taşınamaz.")) }
+            return .moveSection(id, later: direction == "later")
+        case "loop_section": return section().map { .loopSection($0) }
+        case "loop_bars":
+            guard let from = answer.from, let to = answer.to, from >= 1, to >= from, to < 10_000 else { return unclear() }
+            return .loopBars(Int(from)...Int(to))
+        case "stop_loop": return .stopLoop
+        case "fade_out", "fade_in":
+            guard project.length > 0 else { return fail(L("Şarkı henüz boş.")) }
+            let bars = min(max(0.5, answer.bars ?? 4), 64)
+            return answer.action == "fade_out" ? .fadeOut(bars) : .fadeIn(bars)
+        case "new_part":
+            guard let instrument = answer.instrument.flatMap(PartInstrument.init) else { return unclear() }
+            guard project.length > 0 else { return fail(L("Şarkı henüz boş.")) }
+            return .play(instrument, style: String((answer.style ?? "").prefix(300)))
+        case "balance":
+            guard !project.heardTracks.isEmpty else { return fail(L("Şarkı henüz boş.")) }
+            return .balance
+        default: return unclear()
+        }
+    }
+}
+
+extension ProjectCommand {
+    /// Whether saying it twice means doing it twice.
+    var canRepeat: Bool {
+        switch self {
+        case .repeatSection, .moveSection: true
+        default: false
+        }
+    }
+
+    /// What it does in this project, a line for each thing.
+    public func lines(in project: Project) -> [String] {
+        func strip(_ id: UUID) -> Project.Track? { project.strips.first { $0.id == id } }
+        func name(_ id: UUID) -> String { id == Project.masterID ? L("Ana çıkış") : strip(id)?.name ?? "" }
+        func names(_ ids: [UUID]) -> String { ids.map(name).joined(separator: ", ") }
+        func section(_ id: UUID) -> String { project.section(id)?.name ?? "" }
+        func level(_ id: UUID, _ new: Double) -> String { "\(name(id)): \(FaderScale.text(strip(id)?.volume ?? 0)) → \(FaderScale.text(new)) dB" }
+        func bars(_ count: Double) -> String { count == count.rounded() ? String(Int(count)) : String(format: "%.1f", count) }
+        switch self {
+        case .changeLevel(let tracks, let by): return tracks.map { level($0, Self.moved(strip($0)?.volume ?? 0, by: by)) }
+        case .setLevel(let tracks, let to): return tracks.map { level($0, to) }
+        case .pan(let tracks, let to):
+            let percent = Int((to * 100).rounded())
+            return ["\(names(tracks)): \(percent == 0 ? L("Orta") : percent < 0 ? L("Sol %ld", -percent) : L("Sağ %ld", percent))"]
+        case .mute(let tracks, let on): return [on ? L("Sustur: %@", names(tracks)) : L("Sesini aç: %@", names(tracks))]
+        case .solo(let tracks, let on): return [on ? L("Yalnız bunları çal: %@", names(tracks)) : L("Soloyu kapat: %@", names(tracks))]
+        case .rename(let track, let new): return [L("“%@” kanalının adı “%@” olsun", name(track), new)]
+        case .removeTracks(let tracks): return [L("Kanalı sil: %@", names(tracks))]
+        case .addEffect(let tracks, let plugin): return [L("%@ ekle: %@", Plugin.name(ofBuiltIn: plugin) ?? "", names(tracks))]
+        case .removeEffect(let tracks, let plugin): return [L("%@ kaldır: %@", Plugin.name(ofBuiltIn: plugin) ?? "", names(tracks))]
+        case .tempo(let bpm): return [L("Tempo: %@ → %@", String(format: "%g", project.tempo.bpm), String(format: "%g", bpm))]
+        case .repeatSection(let id): return [L("“%@” bölümünü bir kez daha çal", section(id))]
+        case .cutSection(let id): return [L("“%@” bölümünü müziğiyle birlikte sil", section(id))]
+        case .moveSection(let id, let later): return [later ? L("“%@” bölümünü sonrakiyle değiştir", section(id)) : L("“%@” bölümünü öncekiyle değiştir", section(id))]
+        case .loopSection(let id): return [L("“%@” bölümünü döngüye al", section(id))]
+        case .loopBars(let range): return [L("Döngü: %ld. ölçüden %ld. ölçünün sonuna", range.lowerBound, range.upperBound)]
+        case .stopLoop: return [L("Döngüyü kapat")]
+        case .fadeIn(let count): return [L("Şarkı %@ ölçüde açılarak başlasın", bars(count))]
+        case .fadeOut(let count): return [L("Şarkı son %@ ölçüde kısılarak bitsin", bars(count))]
+        case .play(let instrument, _): return [L("Yapay zekâ çalsın: %@ (pencerede onaylarsınız)", instrument.name)]
+        case .balance: return [L("Kanalları dinleyip dengele (pencerede onaylarsınız)")]
+        }
+    }
+
+    static func moved(_ level: Double, by: Double) -> Double { min(max(Project.silence, level + by), Project.loudest) }
+}
+
+extension Project {
+    /// Carries out what needs no window. Later commands see what earlier ones
+    /// have done.
+    public mutating func apply(_ command: ProjectCommand) {
+        func each(_ tracks: [UUID], _ change: (inout Track) -> Void) { for id in tracks { update(track: id, change) } }
+        switch command {
+        case .changeLevel(let tracks, let by): each(tracks) { $0.volume = ProjectCommand.moved($0.volume, by: by) }
+        case .setLevel(let tracks, let to): each(tracks) { $0.volume = to }
+        case .pan(let tracks, let to): each(tracks) { $0.pan = to }
+        case .mute(let tracks, let on): each(tracks) { $0.mute = on }
+        case .solo(let tracks, let on): each(tracks) { $0.solo = on }
+        case .rename(let track, let name): each([track]) { $0.name = name }
+        case .removeTracks(let removed): tracks.removeAll { removed.contains($0.id) }
+        case .addEffect(let tracks, let plugin): each(tracks) { $0.effects.append(Effect(plugin: plugin, name: Plugin.name(ofBuiltIn: plugin) ?? "")) }
+        case .removeEffect(let tracks, let plugin):
+            each(tracks) { track in
+                for effect in track.effects where effect.plugin == plugin { track.removeEffect(effect.id) }
+            }
+        case .tempo(let bpm):
+            var new = tempo
+            new.bpm = bpm
+            setTempo(new)
+        case .repeatSection(let id): duplicateSection(id)
+        case .cutSection(let id): cutSection(id)
+        case .moveSection(let id, let later): moveSection(id, later: later)
+        case .loopSection(let id): if let span = span(ofSection: id) { loop = Loop(start: span.lowerBound, end: span.upperBound) }
+        case .loopBars(let range): loop = Loop(start: tempoMap.start(ofBar: range.lowerBound - 1), end: tempoMap.start(ofBar: range.upperBound))
+        case .stopLoop: loop?.on = false
+        case .fadeIn(let bars): fade(in: true, bars: bars)
+        case .fadeOut(let bars): fade(in: false, bars: bars)
+        case .play, .balance: break
+        }
+    }
+
+    /// Draws the beginning or the end of the song into the level of the master.
+    private mutating func fade(in begins: Bool, bars: Double) {
+        let end = length, long = bars * tempo(at: begins ? 0 : max(0, end - 0.01)).bar
+        guard end > 0 else { return }
+        update(track: Self.masterID) { master in
+            let old = master.automation(of: .volume)
+            func value(_ time: Double) -> Double { old?.value(at: time) ?? Automation.value(ofLevel: master.volume) }
+            let edge = begins ? min(long, end) : max(0, end - long)
+            let kept = (old?.points ?? []).filter { begins ? $0.time > edge : $0.time < edge }
+            let new = begins ? [.init(time: 0, value: 0), .init(time: edge, value: value(edge))] : [Automation.Point(time: edge, value: value(edge)), .init(time: end, value: 0)]
+            master.set(Automation(target: .volume, points: kept + new))
+        }
+    }
+}

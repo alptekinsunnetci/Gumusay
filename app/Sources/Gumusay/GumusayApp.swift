@@ -96,6 +96,8 @@ private struct ProjectCommands: Commands {
             Button(L("Kanalları dengele…")) { Task { await session.balanceTracks() } }.keyboardShortcut("l", modifiers: [.command, .option])
                 .disabled(session.project.heardTracks.isEmpty || session.isRecording || session.balanceProgress != nil || session.exportProgress != nil)
             Divider()
+            Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.keyboardShortcut("j")
+                .disabled(splitter.work != nil || session.isRecording)
             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
             Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.keyboardShortcut("y", modifiers: [.command, .option])
@@ -257,6 +259,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 } else {
                     StemSplitter.shared.askingNotes = request
                 }
+            }
+            if arguments.contains("--ask") { StemSplitter.shared.askingAssistant = AssistantQuestion() }
+            if let request = CommandLineTool.value(of: "--ask", arguments) {
+                StemSplitter.shared.askingAssistant = AssistantQuestion(request: request)
+                if StemSplitter.shared.store.hasAssistantModel { StemSplitter.shared.ask(request, download: false) }
             }
             if arguments.contains("--song") { StemSplitter.shared.askingSong = true }
             if let words = CommandLineTool.value(of: "--song", arguments) {

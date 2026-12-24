@@ -8,7 +8,7 @@ import DemucsMLX
 import Foundation
 
 /// Splits a song into its stems, hears its notes, writes one more part for it,
-/// or writes a new song, and ends:
+/// writes a new song, or answers a question about the project, and ends:
 ///
 ///   gumusay-ai separate --model <name> --models <folder> --output <folder>
 ///                       [--download] <audio file>
@@ -22,6 +22,11 @@ import Foundation
 ///                   --length <seconds> --seed <number>
 ///                   [--tempo <number>] [--beats <number>] [--key <key>]
 ///                   --models <folder> --output <file> [--download]
+///   gumusay-ai answer --models <folder> --output <file> [--download] <question file>
+///
+/// The question file is JSON: "questions", each with a "prompt", the whole text
+/// for the language model, and "forms", the only ones that the answer can have
+/// (Forms). The output has the "answers".
 ///
 /// With --part, that part is played again, with something new in the given
 /// passage. All times are those of the song.
@@ -32,7 +37,7 @@ import Foundation
 /// says PitchModel.activity.
 ///
 /// Standard output has one JSON object per line: "downloading" and
-/// "separating", "listening" or "playing" with a "fraction", then "finished", or
+/// "separating", "listening", "playing" or "thinking" with a "fraction", then "finished", or
 /// "failed" with a "message", or "unreadable" if macOS cannot read the audio
 /// file. A cancelled job just ends. It is cancelled by
 /// SIGTERM, and when the program that started it has gone.
@@ -45,6 +50,7 @@ struct Service {
             case .separate(let model): try await separate(options, model)
             case .notes: try await hear(options)
             case .part(let request), .song(let request): try await play(options, request)
+            case .answer: try await answer(options)
             }
         }
         let sources = cancelOnTermination(job)
@@ -79,9 +85,28 @@ struct Service {
         report(["event": "finished"])
     }
 
+    private static func answer(_ options: Options) async throws {
+        struct Question: Decodable { let prompt: String, forms: [String] }
+        guard let input = options.input else { throw Problem("a question is needed") }
+        let questions = try JSONDecoder().decode([String: [Question]].self, from: Data(contentsOf: input))["questions"] ?? []
+        let folder = try await ModelFolder.language.folder(models: options.models, download: options.download) {
+            report(["event": "downloading", "fraction": $0])
+        }
+        report(["event": "thinking", "fraction": 0.0])
+        let model = try LanguageModel(folder: folder)
+        var answers: [String] = []
+        for question in questions {
+            answers.append(try model.answer(question.prompt, forms: Forms(question.forms)) { try Task.checkCancellation() })
+            report(["event": "thinking", "fraction": Double(answers.count) / Double(questions.count)])
+        }
+        try FileManager.default.createDirectory(at: options.output.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(["answers": answers]).write(to: options.output, options: .atomic)
+        report(["event": "finished"])
+    }
+
     private static func play(_ options: Options, _ request: Accompaniment.Request) async throws {
         let input = options.input == nil ? nil : try input(of: options)
-        let folder = try await MusicModel.folder(models: options.models, download: options.download) {
+        let folder = try await ModelFolder.music.folder(models: options.models, download: options.download) {
             report(["event": "downloading", "fraction": $0])
         }
         report(["event": "playing", "fraction": 0.0])
@@ -170,7 +195,7 @@ struct Problem: LocalizedError {
 
 private struct Options {
     enum Job {
-        case separate(DemucsModel), notes, part(Accompaniment.Request), song(Accompaniment.Request)
+        case separate(DemucsModel), notes, answer, part(Accompaniment.Request), song(Accompaniment.Request)
     }
 
     let job: Job
@@ -181,7 +206,7 @@ private struct Options {
     /// A part that is there already, and its passage that is to be new.
     var old: (part: URL, from: Double, length: Double)?
     let models, output: URL
-    /// nil for a new song.
+    /// An audio file or the questions; nil for a new song.
     let input: URL?
     let download: Bool
 
@@ -204,6 +229,7 @@ private struct Options {
             guard let model = values["--model"].flatMap(DemucsModel.init(rawValue:)) else { throw Problem("unknown model") }
             job = .separate(model)
         case "notes": job = .notes
+        case "answer": job = .answer
         case "part", "song":
             let wish: Accompaniment.Request.Wish
             let lyrics = values["--lyrics"] ?? "", language = values["--language"] ?? "unknown"
@@ -237,7 +263,7 @@ private struct Options {
         default: throw Problem("unknown job")
         }
         guard let models = values["--models"], let output = values["--output"], files.count == (name == "song" ? 0 : 1) else {
-            throw Problem("--models, --output and, except for a new song, one audio file are needed")
+            throw Problem("--models, --output and, except for a new song, one file are needed")
         }
         self.models = URL(filePath: models)
         self.output = URL(filePath: output)

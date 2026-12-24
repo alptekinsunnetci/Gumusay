@@ -77,6 +77,7 @@ struct ArrangeView: View {
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
         .sheet(isPresented: $splitter.askingSong) { SongDialog() }
+        .sheet(item: $splitter.askingAssistant, onDismiss: session.goOnAfterAssistant) { AssistantDialog(question: $0) }
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }
         .sheet(item: $session.askingStretch) { StretchDialog(question: $0) }
         .sheet(item: $session.askingBalance) { BalanceDialog(question: $0) }
@@ -113,6 +114,7 @@ struct ArrangeView: View {
                             Button(L("Ses kanalı")) { session.addTrack() }
                             Menu(L("Enstrüman kanalı")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }
                             Divider()
+                            Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.disabled(splitter.work != nil || session.isRecording)
                             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }
                                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
                             Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.disabled(splitter.work != nil || session.isRecording)

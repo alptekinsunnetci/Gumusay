@@ -124,6 +124,11 @@ public struct StemStore: Sendable {
     public var hasSomeOfPartModel: Bool { FileManager.default.fileExists(atPath: partModel.path) }
     public func deletePartModel() throws { try FileManager.default.removeItem(at: partModel) }
 
+    private var assistantModel: URL { models.appending(path: "qwen3-4b") }
+    public var hasAssistantModel: Bool { FileManager.default.fileExists(atPath: assistantModel.appending(path: "config.json").path) }
+    public var hasSomeOfAssistantModel: Bool { FileManager.default.fileExists(atPath: assistantModel.path) }
+    public func deleteAssistantModel() throws { try FileManager.default.removeItem(at: assistantModel) }
+
     /// The bytes that may be written where the models are; nil if unknown.
     public var freeSpace: Int64? {
         let folder = models.deletingLastPathComponent().deletingLastPathComponent()

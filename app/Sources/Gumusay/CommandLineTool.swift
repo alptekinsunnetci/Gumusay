@@ -30,6 +30,8 @@ import GumusayEngine
 ///   --again[=<instrument>]     the same for the first clip
 ///   --song[=<description>]     asks what song the AI is to write, or lets it
 ///                              write a short one if the model is there
+///   --ask[=<request>]          opens the assistant, or asks it if the model
+///                              is there
 ///   --chords                   finds the chords of the song
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that

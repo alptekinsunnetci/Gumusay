@@ -4,17 +4,22 @@
 import CryptoKit
 import Foundation
 
-/// The files of ACE-Step 1.5: its base model, and the models for text and
-/// sound that go with it. They are 6.7 GB, so a download that was interrupted
-/// goes on where it stopped.
-enum MusicModel {
+/// A model of several large files. A download that was interrupted goes on
+/// where it stopped.
+struct ModelFolder {
     private struct File {
         let source, path: String
         let size: Int64
         let digest: String
     }
 
-    private static let files = [
+    private let name: String
+    /// The last one is config.json: where it is, the model is complete.
+    private let files: [File]
+
+    /// ACE-Step 1.5: its base model, and the models for text and sound that go
+    /// with it, 6.7 GB.
+    static let music = ModelFolder(name: "ace-step", files: [
         File(source: "ACE-Music/acestep-v15-base/resolve/e432212fec32b8965a14ffa57ae653438d6abd14/model.safetensors", path: "model.safetensors",
              size: 4_787_825_604, digest: "4177f600501a6d4bd81cadaa0abac557ffd15c54e5c8cb52053cdb24a0844d6b"),
         File(source: "mlx-community/ACE-Step-1.5-text-encoder-bf16/resolve/e765a284adc856556bc66b4f58cbec11ef088e3d/model.safetensors", path: "text/model.safetensors",
@@ -29,14 +34,23 @@ enum MusicModel {
              size: 668, digest: "4b08b9787a31a4ed7990d4e8437ed522c1f6e853be3e685aa7f94faf1c54ea89"),
         File(source: "mlx-community/ACE-Step-1.5-turbo-bf16/resolve/017ae1ba083087d8ac3770d0b7d9e30fe9fc1081/silence_latent.safetensors", path: "silence_latent.safetensors",
              size: 3_840_120, digest: "fd85271a735db886589b98a864d40af0ef4911e91f732c5efdd76f8a07709000"),
-        // The last one: where it is, the model is complete.
         File(source: "ACE-Music/acestep-v15-base/resolve/e432212fec32b8965a14ffa57ae653438d6abd14/config.json", path: "config.json",
              size: 1940, digest: "9bb4f832f2e5e6c8bf7bddab3c6a6da1b13c01d072efbf0ed3c830536c473359"),
-    ]
+    ])
 
-    /// The folder with the model, <models>/ace-step.
-    static func folder(models: URL, download: Bool, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
-        let folder = models.appending(path: "ace-step"), manager = FileManager.default
+    /// Qwen3 4B with weights of 4 bits, 2.3 GB, which understands requests.
+    static let language = ModelFolder(name: "qwen3-4b", files: [
+        File(source: "mlx-community/Qwen3-4B-4bit/resolve/4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25/model.safetensors", path: "model.safetensors",
+             size: 2_263_022_529, digest: "e240c0bdc0ebb0681bf0da0f98d9719fd6ebe269a3633f81542c13e81345651d"),
+        File(source: "mlx-community/Qwen3-4B-4bit/resolve/4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25/tokenizer.json", path: "tokenizer.json",
+             size: 11_422_654, digest: "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4"),
+        File(source: "mlx-community/Qwen3-4B-4bit/resolve/4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25/config.json", path: "config.json",
+             size: 937, digest: "b5efdcf3b0035a3638e7228dad4d85f5c4a23f156eb7cdb0b44c8366a5d34d9b"),
+    ])
+
+    /// Where the model is, in the folder for all models.
+    func folder(models: URL, download: Bool, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        let folder = models.appending(path: name), manager = FileManager.default
         let missing = files.filter { !manager.fileExists(atPath: folder.appending(path: $0.path).path) }
         if missing.isEmpty { return folder }
         guard download else { throw Problem("the model is not there") }
@@ -50,7 +64,7 @@ enum MusicModel {
             try await Download(from: URL(string: "https://huggingface.co/" + file.source)!, to: partial, size: file.size) {
                 progress(Double(before + $0) / Double(total))
             }.run()
-            guard try digest(of: partial) == file.digest else {
+            guard try Self.digest(of: partial) == file.digest else {
                 try? manager.removeItem(at: partial)
                 throw Problem("the downloaded model is damaged")
             }

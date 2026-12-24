@@ -128,6 +128,8 @@ picture part-ask-en en 6 "--open=$WORK/song/Pad.wav" --part
 forget
 picture song-ask-en en 6 --song
 forget
+picture assistant-ask-tr tr 6 "--open=$WORK/song/Pad.wav" --ask
+forget
 picture part-again-en en 6 "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav" --again
 forget
 picture notes-ask-en en 6 "--open=$WORK/song/Pad.wav" --notes

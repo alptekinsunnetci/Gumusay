@@ -51,6 +51,12 @@ To sing or play a passage until it is right, put the loop over it and record: th
 
 The corrected voice keeps its color, its length and its breaths. It becomes one more take of the clip, so ⌥↑ and ⌥↓ change between it and what was sung. Two voices or chords in one recording cannot be corrected, and moving a note by more than a few semitones is audible.
 
+### Playing in time
+
+**Correct Timing…** in the menu of a clip (⇧⌥⌘U) moves the hits of drums, a guitar or a piano to the grid. Gümüşay hears where each hit is and suggests the grid that suits them, from quarter notes to sixteenth triplets, and you decide how far they go. Quiet strokes just before a loud one, such as in a flam, and hits between two lines move along with those around them. The attack of every hit stays exactly as it was recorded, and here as well the original stays in the clip as a take.
+
+Select the clips of several microphones or instruments that were played together, and they are moved together, so that the microphones stay in phase. The recording has to be in the tempo of the project: if you played without a click, let the grid follow the song first. Soft sounds without clear hits, such as strings, are not what this is for.
+
 ## Tempo and loops
 
 Add a song to an empty project, and Gümüşay listens to it: how fast it is, where its bars begin, and which key it is in. **Use in Project…** takes that over and moves the song so that its bars are on the grid. For any other clip, choose **Find Tempo and Key…** in its menu. Whether a song has 70 or 140 beats is often a matter of taste, so half and double are one click away, and if the bars begin on the wrong beat, the arrows in the tempo window move the song by a beat. The AI that plays along then knows the tempo and the key as well.
@@ -186,6 +192,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.25 | A first mix: levels and pan by what the tracks play | Released |
 | 0.26 | An assistant that changes the project as you tell it | Released |
 | 0.27 | Vocals in tune | Released |
+| 0.28 | Drums and guitars in time | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

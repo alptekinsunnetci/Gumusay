@@ -130,6 +130,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Perdeyi düzelt…")) { if let clip = session.selectedAudioClip { session.askTuning(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
+            Button(L("Zamanlamayı düzelt…")) { if let clip = session.selectedAudioClip { session.askTiming(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option, .shift])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Bu sesten enstrüman yap")) { if let clip = session.selectedAudioClip { session.makeInstrument(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { if let clip = session.selectedAudioClip { session.makePads(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option, .shift])
@@ -234,6 +236,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let option = arguments.first(where: { $0.hasPrefix("--tune") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askTuning(for: song.id, asking: option != "--tune=now")
+            }
+            if let option = arguments.first(where: { $0.hasPrefix("--timing") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askTiming(for: song.id, asking: option != "--timing=now")
             }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--play") { session.togglePlay() }

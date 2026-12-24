@@ -814,3 +814,14 @@
 "Yumuşak–sert farkı" = "Dynamics";
 "Çalarken deneyin; hepsi tek bir ⌘Z ile geri alınır." = "Try them while it plays; one ⌘Z undoes all of it.";
 "Şekillendir…" = "Shape…";
+
+/* Earlier states of a project */
+"%ld kanal, %@" = "%ld tracks, %@";
+"Adıyla sakla" = "Keep Under This Name";
+"Bu hâli sil" = "Delete This Version";
+"Bu hâlin adı, örneğin “Müzisyenlere giden”" = "A name for this version, such as “Sent to the band”";
+"Bu hâline dön" = "Go Back to This Version";
+"Eski hâlleri…" = "Versions…";
+"Gümüşay kaydettiğiniz hâlleri projenin içinde saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Ad verdikleriniz siz silene kadar kalır. Geri dönmek ⌘Z ile geri alınabilir; kaydedene kadar dosya değişmez." = "Gümüşay keeps what you saved inside the project: all of the last day, then the last version of each day and of each month. Those with a name stay until you delete them. You can undo going back with ⌘Z, and the file does not change until you save.";
+"Projeyi kaydettikçe eski hâlleri burada birikir." = "Earlier versions gather here as you save the project.";
+"“%@” projesinin eski hâlleri" = "Versions of “%@”";

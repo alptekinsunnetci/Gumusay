@@ -19,7 +19,7 @@ public enum ProjectError: LocalizedError, Equatable {
 
 /// What is written to disk. The number goes up when older versions could not
 /// read it any more.
-private struct ProjectDocument: Codable {
+struct ProjectDocument: Codable {
     /// 2 since version 0.3, for projects with instruments and notes; 3 since
     /// version 0.8, for those with clips that play faster or higher; 4 since
     /// version 0.22, for those with a sampler; 5 since version 0.24, for
@@ -55,7 +55,7 @@ public struct ProjectPackage: Sendable {
 
     public let url: URL
     private var audio: URL { url.appending(path: "Audio") }
-    private var document: URL { url.appending(path: "project.json") }
+    var document: URL { url.appending(path: "project.json") }
 
     public init(url: URL) { self.url = url }
 
@@ -63,8 +63,12 @@ public struct ProjectPackage: Sendable {
 
     public func read() throws -> Project {
         guard let data = try? Data(contentsOf: document) else { throw ProjectError.unreadable }
+        return try read(data)
+    }
+
+    func read(_ data: Data) throws -> Project {
         // Only the names count, so that a project cannot point elsewhere.
-        return try ProjectDocument.decode(data).project.withFiles {
+        try ProjectDocument.decode(data).project.withFiles {
             audio.appending(path: ($0.path as NSString).lastPathComponent).path
         }
     }
@@ -111,6 +115,8 @@ public struct ProjectPackage: Sendable {
             try files.moveItem(at: partial, to: target)
             return name
         }
+        // Without this the project can still be saved.
+        try? keepOldVersion()
         try ProjectDocument(project: stored).encoded().write(to: document, options: .atomic)
     }
 

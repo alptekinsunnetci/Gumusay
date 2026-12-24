@@ -121,6 +121,7 @@ final class Session: ObservableObject {
     @Published var askingTuning: TuningQuestion?
     @Published var askingTiming: TimingQuestion?
     @Published var askingHarmony: HarmonyQuestion?
+    @Published var showsVersions = false
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
     @Published var askingTone: ToneQuestion?
@@ -1471,6 +1472,31 @@ final class Session: ObservableObject {
             recoveryTask?.cancel()
             recovery.clear()
             noteRecent(new.url)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// Saves the project, and keeps this state of it under a name.
+    func keepVersion(named name: String) -> Bool {
+        guard save(), let package else { return false }
+        do {
+            try package.keepVersion(named: name)
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
+
+    /// The project becomes what it was then, which can be undone.
+    func goBack(to version: ProjectVersion) -> Bool {
+        guard let package, !isRecording else { return false }
+        do {
+            let old = try package.read(version)
+            change { $0 = old }
             return true
         } catch {
             errorMessage = error.localizedDescription

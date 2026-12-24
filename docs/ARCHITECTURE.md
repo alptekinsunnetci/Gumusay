@@ -29,6 +29,8 @@ A project on disk is a folder that the Finder shows as one file:
 | `project.json` | `format`, the version of the format, and `project`. An app refuses a format newer than it knows. A project without instruments is still written in format 1, one without stretched clips in format 2 at most, one without a sampler in format 3 at most, and one without pads in format 4 at most, so that older versions can open them. |
 | `Audio` | Copies of all audio files. On the same APFS disk a copy takes no space. |
 
+`Versions/` has earlier states of `project.json`, one file each, with the date in its name (UTC) and the name that the user gave it inside. `ProjectPackage` keeps the old state right before it writes a new one, if it was there for ten minutes or the last version is that old, so that saving often does not fill the list. As the audio of a package is never removed, a version needs nothing but this file. If one cannot be written, the project is saved all the same.
+
 `project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
 
 ## Audio engine

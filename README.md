@@ -167,6 +167,8 @@ The model is [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Güm
 
 A project is one file in the Finder, `Name.gumusay`. It contains all of its audio, so you can move it to another Mac or back it up as it is. Changes to tracks, clips and effects can be undone, and if the app ever quits unexpectedly, it offers your unsaved work the next time you open it.
 
+**File > Versions…** (⌥⌘S) shows how the project was before. Each time you save, Gümüşay keeps the state that was there: all of the last day, then the last one of each day and each month. Give one a name, such as “Sent to the band”, and it stays until you delete it. Going back changes the open project like any other step, so ⌘Z takes you forward again. The versions share their audio, so they take little space.
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.
@@ -234,6 +236,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.37 | A beat grid for drums, with rhythms to start from | Released |
 | 0.38 | Darbuka, bendir and other hand drums, and more usuls | Released |
 | 0.39 | Shaping how notes are played: grid, swing, dynamics, legato, strumming, arpeggios | Released |
+| 0.40 | Earlier versions of a project | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

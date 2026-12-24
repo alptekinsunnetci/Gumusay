@@ -78,6 +78,8 @@ final class AssistantTests: XCTestCase {
         XCTAssertEqual(done(#"[{"do":"delete_section","section":"Bitiş"}]"#).project.sections.map(\.name), ["Kıta", "Nakarat"])
         XCTAssertEqual(done(#"[{"do":"move_section","section":"Nakarat","direction":"earlier"}]"#).project.sections.map(\.name), ["Nakarat", "Kıta", "Bitiş"])
         XCTAssertEqual(done(#"[{"do":"move_section","section":"Kıta","direction":"earlier"}]"#).plan.commands, [])
+        // Swapping two is one exchange, whoever moves.
+        XCTAssertEqual(done(#"[{"do":"move_section","section":"Kıta","direction":"later"},{"do":"move_section","section":"Nakarat","direction":"earlier"}]"#).project.sections.map(\.name), ["Nakarat", "Kıta", "Bitiş"])
         XCTAssertEqual(done(#"[{"do":"loop_section","section":"Nakarat"}]"#).project.loop, Loop(start: 8, end: 16))
         XCTAssertEqual(done(#"[{"do":"loop_bars","from":2,"to":3},{"do":"stop_loop"}]"#).project.loop.map { [$0.start, $0.end, $0.on ? 1 : 0] }, [2, 6, 0])
     }

@@ -198,6 +198,13 @@ public enum Assistant {
          Sections: none
          Tempo: 90
          Selected track: "Piyano"
+         """, "3. ölçüden 6. ölçüye kadar döngüye al", #"[{"do":"loop_bars","from":3,"to":6}]"#),
+        ("""
+         Tracks:
+         "Piyano", 0 dB
+         Sections: none
+         Tempo: 90
+         Selected track: "Piyano"
          """, "bana kahve yap", #"[{"do":"none"}]"#),
     ]
 
@@ -255,6 +262,8 @@ public enum Assistant {
         /// What cannot be done, in words for the user.
         public var problems: [String] = []
 
+        public init(commands: [ProjectCommand] = [], problems: [String] = []) { (self.commands, self.problems) = (commands, problems) }
+
         /// What will happen, one line for each thing.
         public func lines(in project: Project) -> [String] {
             var project = project
@@ -307,6 +316,11 @@ public enum Assistant {
                 levels.contains(name) && !(project.tracks.first { $0.id == names.tracks.first { $0.name == name }?.id }?.mute ?? true)
             }) { continue }
             guard let command = command(answer, project, names, &plan.problems) else { continue }
+            // "Swap A and B" is one exchange, also if both are said to move.
+            if case .moveSection(let id, let later) = command, let place = project.sections.firstIndex(where: { $0.id == id }) {
+                let other = place + (later ? 1 : -1)
+                if project.sections.indices.contains(other), plan.commands.contains(.moveSection(project.sections[other].id, later: !later)) { continue }
+            }
             if !plan.commands.contains(command) || command.canRepeat { plan.commands.append(command) }
         }
         if plan.commands.isEmpty, plan.problems.isEmpty { plan.problems = [unknown] }

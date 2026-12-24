@@ -151,6 +151,16 @@ One model after the other is in memory, and the VAE works on windows of ten seco
 
 `scripts/test-ai.sh` splits a real song on macOS 15 and 26 and hears the chords in it. It checks that the stems add up to the song, in step with it, and that a cancelled or abandoned job leaves nothing behind.
 
+### Assistant
+
+The assistant never touches the project. [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B), with weights of 4 bits, gets a request and a short description of the project (names, levels, effects, sections and the tempo, but no audio), and answers with a list of commands in JSON. `Assistant` in `GumusayCore` checks each one, the window shows in words what it would do, and `Project.apply` does it when the user agrees, all as one step to undo. What needs a decision, such as a new part, only opens its usual window.
+
+The model cannot write anything else. `Assistant.forms` lists the forms that a command can have in this project, with the names of its tracks and sections in them. For every token the service (`LanguageModel`) takes the best one that these forms allow (`Forms`), so there is no broken JSON, no command that does not exist, and no track that is not there. The model writes names and not numbers because it mixed the numbers up.
+
+It is asked without its thinking aloud, which would take many times as long, and always gives the same answer to the same question. The service ends afterwards and gives back its memory.
+
+`AssistantExamTests` asks it 99 requests about four projects. 59 of them were there while the text for the model was written. Of the 40 that were written afterwards, 35 were right the first time: 15 of 17 in English and 20 of 23 in Turkish. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
+
 ## Exporting
 
 The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.

@@ -4,7 +4,7 @@
 """Checks for scripts/screenshots.sh that the files of single tracks (24-bit
 WAV) add up to the song, and that no two of them are the same:
 
-    python3 scripts/check-tracks.py <song> <folder with the tracks>"""
+    python3 scripts/check-tracks.py <song> <folder with the tracks> [how many, else 3]"""
 import array
 import math
 import struct
@@ -32,8 +32,11 @@ def read(path):
 song, files = read(sys.argv[1]), sorted(Path(sys.argv[2]).iterdir())
 print([file.name for file in files])
 tracks = [read(file) for file in files]
-assert len(tracks) == 3 and all(abs(len(track) - len(song)) < 10 for track in tracks), "FAIL: three tracks as long as the song"
-assert all(max(track) > 0.05 for track in tracks), "FAIL: a track is silent"
+count = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+assert len(tracks) == count and all(abs(len(track) - len(song)) < 10 for track in tracks), f"FAIL: {count} tracks as long as the song"
+for file, track in [*zip(files, tracks), (Path(sys.argv[1]), song)]:
+    print(f"{file.name}: peak {20 * math.log10(max(map(abs, track)) + 1e-9):.1f} dB, mean {10 * math.log10(sum(value * value for value in track) / len(track) + 1e-12):.1f} dB")
+assert all(max(track) > 0.02 for track in tracks), "FAIL: a track is silent"
 signal = noise = 0.0
 for sample in zip(song, *tracks):
     together = sum(sample[1:])

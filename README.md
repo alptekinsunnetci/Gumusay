@@ -109,6 +109,12 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 **Chord > Find the Chords** (⇧⌘K) listens to a song, or reads the notes you selected, and writes the chords over the ruler. It is right most of the time, not always: double-click a chord to type another one, or drag it to where it begins. **Add a Track That Plays the Chords** then lets an instrument of your choice play them.
 
+### A backing band
+
+**Chord > Backing Band…** (⌥⇧⌘B) turns chords into a song to play or sing to: drums, bass, chords, an arpeggio and a pad, each on a track of its own. Take a progression in any key, such as I – V – vi – IV, a twelve-bar blues or the Andalusian descent, type your own (`Am | F G | C`), or let the band play the chords that your song has already. There are 24 styles: pop, rock, funk, bossa nova, jazz and others, and düyek, sofyan, semai, aksak and more for Turkish music. Listen while you choose; the band changes as it plays. Everything is written down as notes, by rules and without AI, so you can change each of them, or choose another instrument.
+
+![Choosing a backing band](docs/images/band-en.png)
+
 ### Lyrics
 
 **Track > Write Down the Lyrics…** listens to the singing in your project and writes down the words, each with the time at which it is sung. **View > Lyrics** (⇧⌘Y) shows them large while the song plays, with the word that is being sung lit up; click a line to go there. **Edit** corrects the text, and words that you leave alone keep their times; you can also type or paste lyrics that you already have. They can be saved as LRC for players, SRT for videos, or plain text.
@@ -295,6 +301,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.54 | Knobs and faders of MIDI controllers | Released |
 | 0.55 | Automation written by moving faders and knobs | Released |
 | 0.56 | All keyboard shortcuts in a window | Released |
+| 0.57 | Chord progressions and a backing band in 24 styles | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

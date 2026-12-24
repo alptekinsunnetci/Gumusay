@@ -123,6 +123,34 @@ private extension SnapGrid {
     }
 }
 
+/// A field for beats per minute. It has a text of its own: what is written
+/// around it changes with the playhead, and must not take back half a number.
+private struct TempoField: View {
+    let bpm: Double
+    let set: (Double) -> Void
+    @State private var text = ""
+    @FocusState private var isFocused: Bool
+
+    private var shown: String { bpm.formatted(.number.precision(.fractionLength(0...2))) }
+    private var typed: Double? { Double(text.replacingOccurrences(of: ",", with: ".")) }
+
+    var body: some View {
+        TextField(L("Tempo"), text: $text)
+            .labelsHidden().multilineTextAlignment(.trailing).frame(width: 64)
+            .focused($isFocused)
+            .onAppear { text = shown }
+            .onChange(of: text) {
+                if isFocused, let typed, Tempo.range.contains(typed), text != shown { set(typed) }
+            }
+            .onChange(of: bpm) { if typed != bpm { text = shown } }
+            .onChange(of: isFocused) { if !isFocused { text = shown } }
+            .onSubmit {
+                if let typed, text != shown { set(typed) }
+                text = shown
+            }
+    }
+}
+
 /// The tempo and the signature at the playhead, where they change, and the
 /// metronome.
 private struct TempoView: View {
@@ -160,8 +188,7 @@ private struct TempoView: View {
         GridRow {
             Text(L("Tempo"))
             HStack(spacing: 6) {
-                TextField(L("Tempo"), value: bpm, format: .number.precision(.fractionLength(0...2)))
-                    .labelsHidden().multilineTextAlignment(.trailing).frame(width: 64)
+                TempoField(bpm: tempo.bpm) { set(bpm: $0) }
                 Stepper(L("Tempo"), value: bpm, in: Tempo.range).labelsHidden()
                 Button(L("Ritmi tıkla")) {
                     if let found = taps.tap(at: ProcessInfo.processInfo.systemUptime) { set(bpm: found) }

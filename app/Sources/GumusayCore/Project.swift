@@ -367,6 +367,8 @@ public struct Project: Codable, Equatable, Sendable {
     public static let loudest = 6.0
 
     public var length: Double { tracks.flatMap(\.clips).map(\.end).max() ?? 0 }
+    /// With the film, which can be longer than its sound.
+    public var end: Double { max(length, video?.end ?? 0) }
     public var clips: [Clip] { tracks.flatMap(\.clips) }
     /// Everything with a fader.
     public var strips: [Track] { tracks + buses + [master] }
@@ -570,6 +572,8 @@ public struct Project: Codable, Equatable, Sendable {
         }
         for index in buses.indices { buses[index].moveAutomation(by: seconds) }
         master.moveAutomation(by: seconds)
+        // What is seen stays with what is heard.
+        video = video?.arranged([(part: max(0, -seconds)..<Double.infinity, shift: seconds)])
         // They are in the bars of the notes already.
         if !hasNotes {
             for index in sections.indices { sections[index].start = max(0, sections[index].start + seconds) }
@@ -674,9 +678,13 @@ public struct Project: Codable, Equatable, Sendable {
         let rows = tracks.indices.filter { row in tracks[row].clips.contains { ids.contains($0.id) } }
         guard let top = rows.first, let bottom = rows.last else { return (0, 0) }
         let first = clips.filter { ids.contains($0.id) }.map(\.start).min() ?? 0
-        // Notes only go to tracks with an instrument, and audio to others.
+        // Notes only go to tracks with an instrument, and audio to others; and
+        // nothing goes where it would not be seen.
+        func takes(_ row: Int, from old: Int) -> Bool {
+            (tracks[row].instrument == nil) == (tracks[old].instrument == nil) && folder(ofTrack: tracks[row].id)?.isClosed != true
+        }
         var places = min(max(places, -top), tracks.count - 1 - bottom)
-        while places != 0, !rows.allSatisfy({ (tracks[$0].instrument == nil) == (tracks[$0 + places].instrument == nil) }) {
+        while places != 0, !rows.allSatisfy({ takes($0 + places, from: $0) }) {
             places -= places.signum()
         }
         return (max(seconds, -first), places)

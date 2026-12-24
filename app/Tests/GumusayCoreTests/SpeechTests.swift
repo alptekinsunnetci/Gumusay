@@ -121,5 +121,11 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(listener.levels.count, 2)
         XCTAssertEqual(listener.levels[0], -6.02, accuracy: 0.01)
         XCTAssertEqual(listener.levels[1], -9.03, accuracy: 0.01)
+        // Ten minutes at 22050 Hz are ten minutes.
+        var long = VoiceLevels.Listener(rate: 22050)
+        let second = [Float](repeating: 0.5, count: 2 * 22050)
+        for _ in 0..<600 { second.withUnsafeBufferPointer { long.add($0) } }
+        XCTAssertEqual(long.levels.count, 60_000)
+        XCTAssertEqual(long.levels.last ?? 0, -6.02, accuracy: 0.01)
     }
 }

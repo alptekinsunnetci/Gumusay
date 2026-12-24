@@ -34,7 +34,7 @@ enum MeterWindow {
     private final class Closer: NSObject, NSWindowDelegate {
         func windowWillClose(_ notification: Notification) {
             (notification.object as? NSWindow)?.contentView = nil
-            window = nil
+            MeterWindow.window = nil
         }
     }
 }

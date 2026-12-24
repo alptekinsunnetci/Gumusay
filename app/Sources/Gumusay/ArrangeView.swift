@@ -42,7 +42,9 @@ enum Theme {
 struct ArrangeView: View {
     @EnvironmentObject private var session: Session
     @ObservedObject private var splitter = StemSplitter.shared
-    @StateObject private var drag = ClipDrag()
+    // Not observed: only the lanes are drawn anew when they change.
+    @State private var drag = ClipDrag()
+    @State private var shown = ShownPart()
     @State private var dropping = false
     @State private var newName = ""
     @State private var scroll = ScrollPosition(edge: .leading)
@@ -147,7 +149,7 @@ struct ArrangeView: View {
                     }
                     .padding(.trailing, 10)
                     .frame(height: session.rulerHeight)
-                    TrackHeaders(playback: session.playback)
+                    TrackHeaders(playback: session.playback, shown: shown)
                 }
                 .frame(width: Theme.headerWidth)
                 .background(Theme.panel)
@@ -156,11 +158,7 @@ struct ArrangeView: View {
                         GridLines(width: content).padding(.top, session.rulerHeight)
                         VStack(alignment: .leading, spacing: 0) {
                             Ruler(width: content)
-                            ForEach(session.project.tracks) { track in
-                                TrackLane(track: track, width: content, drag: drag)
-                                    // A clip on its way to another track is in front of it.
-                                    .zIndex(track.clips.contains { drag.ids.contains($0.id) } ? 1 : 0)
-                            }
+                            TrackLanes(width: content, drag: drag, shown: shown)
                         }
                         Playhead(playback: session.playback, pointsPerSecond: session.pointsPerSecond)
                     }
@@ -169,7 +167,10 @@ struct ArrangeView: View {
                 .scrollPosition($scroll)
                 .onScrollGeometryChange(for: ClosedRange<Double>.self) {
                     $0.visibleRect.minX...max($0.visibleRect.minX, $0.visibleRect.maxX)
-                } action: { viewport.visible = $1 }
+                } action: {
+                    viewport.visible = $1
+                    shown.scrolled(to: $1)
+                }
                 .background {
                     PlayheadFollower(playback: session.playback, pointsPerSecond: session.pointsPerSecond, content: content, viewport: viewport, scroll: $scroll)
                 }
@@ -184,6 +185,9 @@ struct ArrangeView: View {
                 )
             }
         }
+        .onScrollGeometryChange(for: ClosedRange<Double>.self) {
+            $0.visibleRect.minY...max($0.visibleRect.minY, $0.visibleRect.maxY)
+        } action: { shown.scrolledRows(to: $1, from: session.rulerHeight) }
     }
 }
 
@@ -217,27 +221,32 @@ private struct EmptyProjectView: View {
 private struct TrackHeaders: View {
     @EnvironmentObject private var session: Session
     let playback: Session.Playback
+    @ObservedObject var shown: ShownPart
     /// How far it is from its place.
     @State private var dragged: (id: UUID, distance: Double)?
 
     var body: some View {
         let tracks = session.project.tracks
         VStack(spacing: 0) {
-            ForEach(tracks) { track in
-                let distance = dragged?.id == track.id ? dragged!.distance : 0
-                TrackHeader(track: track, playback: playback) { change in
-                    if let change {
-                        dragged = (track.id, change)
-                    } else {
-                        let places = tracks.firstIndex { $0.id == track.id }.map { places(from: $0, tracks.count) } ?? 0
-                        dragged = nil
-                        if places != 0 { session.move(track: track.id, by: places) }
+            ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
+                if shown.rows.contains(index) || dragged?.id == track.id {
+                    let distance = dragged?.id == track.id ? dragged!.distance : 0
+                    TrackHeader(track: track, playback: playback) { change in
+                        if let change {
+                            dragged = (track.id, change)
+                        } else {
+                            let places = tracks.firstIndex { $0.id == track.id }.map { places(from: $0, tracks.count) } ?? 0
+                            dragged = nil
+                            if places != 0 { session.move(track: track.id, by: places) }
+                        }
                     }
+                    .background(Theme.panel)
+                    .opacity(distance == 0 ? 1 : 0.85)
+                    .offset(y: distance)
+                    .zIndex(distance == 0 ? 0 : 1)
+                } else {
+                    Color.clear.frame(height: Theme.trackHeight)
                 }
-                .background(Theme.panel)
-                .opacity(distance == 0 ? 1 : 0.85)
-                .offset(y: distance)
-                .zIndex(distance == 0 ? 0 : 1)
             }
         }
         .overlay(alignment: .top) {
@@ -465,11 +474,56 @@ final class ClipDrag: ObservableObject {
     }
 }
 
+/// Which part of the timeline there has to be something to see in: what the
+/// window shows and some more. A clip that nobody sees costs nothing.
+@MainActor
+final class ShownPart: ObservableObject {
+    /// In points from the beginning of the song.
+    @Published private(set) var span = 0.0...6000.0
+    @Published private(set) var rows = 0...40
+    private static let step = 600.0
+
+    func scrolled(to visible: ClosedRange<Double>) {
+        let new = ((visible.lowerBound / Self.step).rounded(.down) - 1) * Self.step...((visible.upperBound / Self.step).rounded(.up) + 1) * Self.step
+        if new != span { span = new }
+    }
+
+    func scrolledRows(to visible: ClosedRange<Double>, from top: Double) {
+        let first = Int((visible.lowerBound - top) / Theme.trackHeight) - 2, last = Int((visible.upperBound - top) / Theme.trackHeight) + 2
+        let new = max(0, first)...max(0, first, last)
+        if new != rows { rows = new }
+    }
+}
+
+private struct TrackLanes: View {
+    @EnvironmentObject private var session: Session
+    let width: Double
+    @ObservedObject var drag: ClipDrag
+    @ObservedObject var shown: ShownPart
+
+    var body: some View {
+        ForEach(Array(session.project.tracks.enumerated()), id: \.element.id) { index, track in
+            // One that is dragged stays, or the drag would end.
+            let isDragged = !drag.ids.isEmpty && track.clips.contains { drag.ids.contains($0.id) }
+            if isDragged || shown.rows.contains(index) {
+                TrackLane(track: track, width: width, drag: drag, span: shown.span)
+                    // A clip on its way to another track is in front of it.
+                    .zIndex(isDragged ? 1 : 0)
+            } else {
+                Color.clear.frame(width: width, height: Theme.trackHeight)
+            }
+        }
+    }
+}
+
 private struct TrackLane: View {
     @EnvironmentObject private var session: Session
+    @ObservedObject private var splitter = StemSplitter.shared
     let track: Project.Track
     let width: Double
-    let drag: ClipDrag
+    @ObservedObject var drag: ClipDrag
+    /// Clips outside of it are not drawn.
+    let span: ClosedRange<Double>
 
     var body: some View {
         ZStack(alignment: .topLeading) {
@@ -482,7 +536,8 @@ private struct TrackLane: View {
                     if track.instrument != nil { session.addNotesClip(on: track.id, at: $0.location.x / session.pointsPerSecond) }
                 })
                 .help(track.instrument != nil && track.clips.isEmpty ? L("Nota yazmak için çift tıklayın") : "")
-            ForEach(track.clips) { ClipView(clip: $0, track: track, drag: drag) }
+            let looks = looks
+            ForEach(looks, id: \.clip.id) { ClipView(look: $0, session: session, drag: drag).equatable() }
             if session.isRecording, session.armed.contains(track.id) {
                 LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond)
             }
@@ -491,20 +546,56 @@ private struct TrackLane: View {
         .frame(width: width, height: Theme.trackHeight, alignment: .leading)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
     }
+
+    /// Of the clips that are seen.
+    private var looks: [ClipLook] {
+        let scale = session.pointsPerSecond, color = track.shownColor, isRecording = session.isRecording
+        let tempo = track.instrument == nil ? nil : session.project.tempoMap
+        let isBusy = isRecording || session.tuning != nil || session.listening != nil || splitter.work != nil
+        let times = span.lowerBound / scale...span.upperBound / scale
+        var looks: [ClipLook] = []
+        for clip in track.clips {
+            let isDragged = drag.ids.contains(clip.id)
+            guard isDragged || (clip.end >= times.lowerBound && clip.start <= times.upperBound) else { continue }
+            looks.append(ClipLook(
+                clip: clip, track: track.name, color: color, isMuted: track.mute || clip.mute, waveform: clip.file.flatMap { session.waveforms[$0] },
+                tempo: tempo, pointsPerSecond: scale, isSelected: session.selection.contains(clip.id), isEdited: session.editedClip == clip.id,
+                isStretching: clip.stretched.map { session.stretching.contains($0) } ?? false, isRecording: isRecording, isBusy: isBusy,
+                drag: isDragged ? drag.kind : nil))
+        }
+        return looks
+    }
 }
 
-private struct ClipView: View {
-    @EnvironmentObject private var session: Session
+/// All that a clip shows. As long as it stays the same, the clip is not drawn
+/// anew: with thousands of them every click would take a moment.
+private struct ClipLook: Equatable {
     let clip: Project.Clip
-    let track: Project.Track
-    @ObservedObject var drag: ClipDrag
+    let track: String
+    let color: TrackColor
+    let isMuted: Bool
+    let waveform: Waveform?
+    let tempo: TempoMap?
+    let pointsPerSecond: Double
+    let isSelected, isEdited, isStretching, isRecording, isBusy: Bool
+    let drag: ClipDrag.Kind?
+}
+
+private struct ClipView: View, Equatable {
+    let look: ClipLook
+    // Not observed, see above.
+    let session: Session
+    let drag: ClipDrag
     @State private var hovering = false
     private static let tile = 800.0
     private static let handle = 7.0
+    private var clip: Project.Clip { look.clip }
+
+    nonisolated static func == (one: Self, other: Self) -> Bool { one.look == other.look }
 
     /// The clip as it looks while it is dragged, and how many tracks lower.
     private var shown: (clip: Project.Clip, tracks: Int) {
-        guard drag.ids.contains(clip.id), let kind = drag.kind else { return (clip, 0) }
+        guard let kind = look.drag else { return (clip, 0) }
         var clip = clip
         switch kind {
         case .move(let seconds, let tracks):
@@ -522,43 +613,43 @@ private struct ClipView: View {
 
     var body: some View {
         let (clip, tracks) = shown
-        let selected = session.selection.contains(clip.id)
-        let width = max(2, clip.length * session.pointsPerSecond)
+        let selected = look.isSelected, scale = look.pointsPerSecond
+        let width = max(2, clip.length * scale)
         LazyHStack(spacing: 0) {
             ForEach(0..<Int((width / Self.tile).rounded(.up)), id: \.self) { index in
                 let from = Double(index) * Self.tile
                 Group {
-                    if let file = clip.file {
+                    if !clip.hasNotes {
                         // The picture is that of the file, which goes by faster or slower.
-                        WaveformTile(waveform: session.waveforms[file], start: (clip.offset + from / session.pointsPerSecond) * clip.speed,
-                                     pointsPerSecond: session.pointsPerSecond / clip.speed, gain: pow(10, clip.gain / 20))
+                        WaveformTile(waveform: look.waveform, start: (clip.offset + from / scale) * clip.speed,
+                                     pointsPerSecond: scale / clip.speed, gain: pow(10, clip.gain / 20))
                     } else {
-                        NotesTile(clip: clip, tempo: session.project.tempoMap, start: from / session.pointsPerSecond, pointsPerSecond: session.pointsPerSecond)
+                        NotesTile(clip: clip, tempo: look.tempo ?? TempoMap(Tempo()), start: from / scale, pointsPerSecond: scale)
                     }
                 }
                 .frame(width: min(Self.tile, width - from))
             }
         }
         .frame(width: width, height: Theme.trackHeight - 12)
-        .overlay(alignment: .leading) { FadeShape(rising: true).fill(.black.opacity(0.5)).frame(width: clip.fadeIn * session.pointsPerSecond) }
-        .overlay(alignment: .trailing) { FadeShape(rising: false).fill(.black.opacity(0.5)).frame(width: clip.fadeOut * session.pointsPerSecond) }
-        .background(Theme.clip(track.shownColor, selected: selected))
+        .overlay(alignment: .leading) { FadeShape(rising: true).fill(.black.opacity(0.5)).frame(width: clip.fadeIn * scale) }
+        .overlay(alignment: .trailing) { FadeShape(rising: false).fill(.black.opacity(0.5)).frame(width: clip.fadeOut * scale) }
+        .background(Theme.clip(look.color, selected: selected))
         .clipShape(.rect(cornerRadius: 6))
         .overlay {
             // The one in the piano roll has a border of another colour.
             RoundedRectangle(cornerRadius: 6)
-                .strokeBorder(session.editedClip == clip.id && !selected ? Theme.loop : .white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1)
+                .strokeBorder(look.isEdited && !selected ? Theme.loop : .white.opacity(selected ? 0.9 : 0.15), lineWidth: selected ? 1.5 : 1)
         }
         .overlay(alignment: .topLeading) {
             Text(label(of: clip)).font(.caption2).foregroundStyle(.white.opacity(0.8)).lineLimit(1).padding(5)
                 .frame(width: width, alignment: .leading)
         }
         .overlay {
-            if let stretched = clip.stretched, session.stretching.contains(stretched), width > 40 {
+            if look.isStretching, width > 40 {
                 ProgressView().controlSize(.small).help(L("Hızı ve perdesi hazırlanıyor"))
             }
         }
-        .opacity(track.mute || clip.mute ? 0.4 : 1)
+        .opacity(look.isMuted ? 0.4 : 1)
         .contentShape(Rectangle())
         .onTapGesture { select(adding: NSApp.currentEvent.map { !$0.modifierFlags.isDisjoint(with: [.shift, .command]) } ?? false) }
         .simultaneousGesture(TapGesture(count: 2).onEnded { if clip.hasNotes { session.edit(clip.id) } })
@@ -570,14 +661,14 @@ private struct ClipView: View {
         .overlay(alignment: .topTrailing) { fadeHandle(.trailing, clip, width: width) }
         .onHover { hovering = $0 }
         .contextMenu { menu }
-        .offset(x: clip.start * session.pointsPerSecond, y: 6 + Double(tracks) * Theme.trackHeight)
+        .offset(x: clip.start * scale, y: 6 + Double(tracks) * Theme.trackHeight)
         .accessibilityElement()
-        .accessibilityLabel("\(track.name), \(Timecode.text(clip.start))")
+        .accessibilityLabel("\(look.track), \(Timecode.text(clip.start))")
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 
     private func label(of clip: Project.Clip) -> String {
-        var parts = [track.name]
+        var parts = [look.track]
         if clip.gain != 0 { parts.append(String(format: "%+.1f dB", clip.gain)) }
         if !clip.stretch.text.isEmpty { parts.append(clip.stretch.text) }
         return parts.joined(separator: "  ")
@@ -602,7 +693,7 @@ private struct ClipView: View {
                 .background(.black.opacity(0.45), in: .capsule)
                 .foregroundStyle(Theme.silver)
                 .padding(.leading, Self.handle + 1).padding(.bottom, 4)
-                .disabled(session.isRecording)
+                .disabled(look.isRecording)
                 .help(L("Hangi kaydın duyulacağını seçin. Bölünmüş bir klibin her parçasında başka bir kayıt duyulabilir."))
                 .accessibilityLabel(L("Kayıtlar"))
         }
@@ -664,7 +755,7 @@ private struct ClipView: View {
     /// A dot at the end of the fade, or in the corner where there is none.
     @ViewBuilder private func fadeHandle(_ edge: TimelineMath.TrimEdge, _ shown: Project.Clip, width: Double) -> some View {
         let fade = (edge == .leading ? shown.fadeIn : shown.fadeOut) * session.pointsPerSecond
-        if width > 50, !clip.hasNotes, hovering || session.selection.contains(clip.id) {
+        if width > 50, !clip.hasNotes, hovering || look.isSelected {
             Circle().fill(Theme.silver).stroke(.black.opacity(0.6))
                 .frame(width: 9, height: 9)
                 .padding(3)
@@ -689,26 +780,26 @@ private struct ClipView: View {
     @ViewBuilder private var menu: some View {
         Button(L("Çalma çizgisinde böl")) { perform { session.splitAtPlayhead() } }
         Button(L("Çoğalt")) { perform { session.duplicateSelection() } }
-        if !clip.takes.isEmpty { Menu(L("Kayıtlar")) { takeItems }.disabled(session.isRecording) }
+        if !clip.takes.isEmpty { Menu(L("Kayıtlar")) { takeItems }.disabled(look.isRecording) }
         Button(clip.mute ? L("Klibin sesini aç") : L("Klibi sustur")) { perform { session.toggleMuteOfSelection() } }
         if clip.hasNotes {
             Button(L("Notaları düzenle")) { session.edit(clip.id) }
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
-            Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(session.isRecording)
-            Button(L("Ters çevir")) { session.reverse(clip.id) }.disabled(session.tuning != nil || session.isRecording)
-            Button(L("Sessizlikleri çıkar…")) { session.askSilence(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
-            Button(L("Gürültüyü azalt…")) { session.askNoise(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
-            Button(L("Perdeyi düzelt…")) { session.askTuning(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
-            Button(L("İkinci ses ekle…")) { session.askHarmony(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
-            Button(L("Zamanlamayı düzelt…")) { session.askTiming(for: clip.id) }.disabled(session.tuning != nil || session.isRecording)
-            Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(session.isRecording)
-            Button(L("Vuruşlarını tuşlara dağıt")) { session.makePads(from: clip.id) }.disabled(session.isRecording)
+            Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(look.isRecording)
+            Button(L("Ters çevir")) { session.reverse(clip.id) }.disabled(look.isBusy)
+            Button(L("Sessizlikleri çıkar…")) { session.askSilence(for: clip.id) }.disabled(look.isBusy)
+            Button(L("Gürültüyü azalt…")) { session.askNoise(for: clip.id) }.disabled(look.isBusy)
+            Button(L("Perdeyi düzelt…")) { session.askTuning(for: clip.id) }.disabled(look.isBusy)
+            Button(L("İkinci ses ekle…")) { session.askHarmony(for: clip.id) }.disabled(look.isBusy)
+            Button(L("Zamanlamayı düzelt…")) { session.askTiming(for: clip.id) }.disabled(look.isBusy)
+            Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(look.isRecording)
+            Button(L("Vuruşlarını tuşlara dağıt")) { session.makePads(from: clip.id) }.disabled(look.isRecording)
             Button(L("Tempoyu ve tonu bul…")) { session.listen(to: clip.id) }
-                .disabled(session.listening != nil || session.isRecording)
+                .disabled(look.isBusy)
             Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }
-                .disabled(StemSplitter.shared.work != nil)
+                .disabled(look.isBusy)
             Button(L("Yapay zekâ yeniden çalsın…")) { StemSplitter.shared.askingPart = session.rewriteQuestion(for: clip.id) }
-                .disabled(StemSplitter.shared.work != nil || session.isRecording)
+                .disabled(look.isBusy)
         }
         if let file = clip.file.flatMap(session.project.file) {
             Button(L("Finder'da göster")) { NSWorkspace.shared.activateFileViewerSelecting([file.url]) }

@@ -268,5 +268,18 @@ final class ProjectPackageTests: XCTestCase {
         XCTAssertNil(store.read()?.package)
         store.clear()
         XCTAssertNil(store.read())
+
+        // Without waiting: the last one stays, and none comes after the end.
+        var other = project
+        for name in ["one", "two", "three"] {
+            other.tracks[0].name = name
+            store.writeSoon(other, package: nil)
+        }
+        store.wait()
+        XCTAssertEqual(store.read()?.project.tracks[0].name, "three")
+        store.writeSoon(other, package: nil)
+        store.clear()
+        store.wait()
+        XCTAssertNil(store.read())
     }
 }

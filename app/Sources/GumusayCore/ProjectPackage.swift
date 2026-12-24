@@ -141,10 +141,31 @@ public struct RecoveryStore: Sendable {
     }
 
     private let file: URL
+    private let queue = DispatchQueue(label: "recovery", qos: .utility)
+    private let newest = Newest()
+
+    /// Which copy is the last one that was asked for.
+    private final class Newest: @unchecked Sendable {
+        private let lock = NSLock()
+        private var number = 0
+
+        func next() -> Int { lock.withLock { number += 1; return number } }
+        func isStill(_ old: Int) -> Bool { lock.withLock { number == old } }
+    }
 
     public init(folder: URL) {
         file = folder.appending(path: "project.json")
     }
+
+    /// The same as `write` without waiting for it: a big project takes a
+    /// moment. Of several copies in a row only the last one is written.
+    public func writeSoon(_ project: Project, package: URL?, takes: [Take] = []) {
+        let number = newest.next()
+        queue.async { if newest.isStill(number) { try? write(project, package: package, takes: takes) } }
+    }
+
+    /// Until everything is written.
+    func wait() { queue.sync {} }
 
     public func write(_ project: Project, package: URL?, takes: [Take] = []) throws {
         try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -158,5 +179,9 @@ public struct RecoveryStore: Sendable {
         return (entry.document.project, entry.package, entry.takes ?? [])
     }
 
-    public func clear() { try? FileManager.default.removeItem(at: file) }
+    /// Also what is still to be written.
+    public func clear() {
+        _ = newest.next()
+        queue.sync { try? FileManager.default.removeItem(at: file) }
+    }
 }

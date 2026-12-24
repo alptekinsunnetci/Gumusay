@@ -1620,7 +1620,7 @@ final class Session: ObservableObject {
     }
 
     private func writeRecovery() {
-        try? recovery.write(engine.withEffectStates(project), package: package?.url, takes: takes.filter { !$0.path.isEmpty })
+        recovery.writeSoon(engine.withEffectStates(project), package: package?.url, takes: takes.filter { !$0.path.isEmpty })
     }
 
     /// Offers what was open when the app ended unexpectedly, with what was

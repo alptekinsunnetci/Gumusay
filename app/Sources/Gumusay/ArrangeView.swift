@@ -50,6 +50,17 @@ struct ArrangeView: View {
             }
             TypingBar()
             StemProgressBar()
+            if let progress = session.exportProgress {
+                HStack(spacing: 12) {
+                    Text(L("Dışa aktarılıyor…"))
+                    ProgressView(value: progress)
+                }
+                .font(.callout)
+                .padding(.horizontal, 14)
+                .frame(height: 36)
+                .background(Theme.panel)
+                .overlay(alignment: .top) { Theme.line.frame(height: 1) }
+            }
         }
         .background(Theme.background)
         .overlay { if dropping { Rectangle().strokeBorder(Theme.silver, lineWidth: 3) } }
@@ -60,6 +71,8 @@ struct ArrangeView: View {
         .sheet(item: $splitter.asking) { StemDialog(song: $0) }
         .sheet(item: $splitter.askingNotes) { NoteDialog(request: $0) }
         .sheet(item: $splitter.askingPart) { PartDialog(question: $0) }
+        .sheet(isPresented: $session.exporting) { ExportDialog() }
+        .sheet(item: $session.exported) { ExportedView(exported: $0) }
         .alert(session.errorMessage ?? "", isPresented: Binding(
             get: { session.errorMessage != nil }, set: { if !$0 { session.errorMessage = nil } }
         )) {}

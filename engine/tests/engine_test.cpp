@@ -104,6 +104,15 @@ static Wav readWav (const fs::path& path)
             for (size_t i = at + 8; i + 3 <= at + 8 + u32 (at + 4) && i + 3 <= b.size(); i += 3)
                 wav.samples.push_back ((int32_t) ((uint32_t) b[i] << 8 | (uint32_t) b[i + 1] << 16 | (uint32_t) b[i + 2] << 24) / 2147483648.0);
         }
+        else if (! std::memcmp (&b[at], "data", 4) && wav.bits == 32)
+        {
+            for (size_t i = at + 8; i + 4 <= at + 8 + u32 (at + 4) && i + 4 <= b.size(); i += 4)
+            {
+                float value;
+                std::memcpy (&value, &b[i], 4);
+                wav.samples.push_back (value);
+            }
+        }
     }
     return wav;
 }
@@ -904,7 +913,7 @@ int main (int argc, char** argv)
     check (put ("low", "a", low, 0, 0, 2) && put ("high", "b", high, 1, 0, 2), "two clips");
 
     auto wav = mix();
-    check (wav.rate == 48000 && wav.channels == 2 && wav.bits == 24, "48 kHz, stereo, 24 bit");
+    check (wav.rate == 48000 && wav.channels == 2 && wav.bits == 32, "48 kHz, stereo, floating point");
     checkNear (wav.seconds(), 3.0, 0.01, "length of the mix");
     const auto centre = first (wav, 440);
     check (centre > 0.15 && centre < 0.26, "level of a centred track: " + std::to_string (centre));
@@ -914,6 +923,21 @@ int main (int argc, char** argv)
     checkNear (second (wav, 440), centre, 1e-3, "the first goes on");
     checkNear (third (wav, 440), 0, 1e-3, "the first has ended");
 
+    const auto again = folder / "again.wav";
+    fs::rename (out, again);
+    check (put ("low", "a", again, 0, 0, 3) && put ("high", "b", high, 1, 0, 2, true), "play the mix");
+    wav = mix();
+    checkNear (first (wav, 440), centre, 1e-4, "a mix that is mixed again stays as loud");
+    checkNear (second (wav, 1000), centre, 1e-4, "all of it");
+    put ("low", "a", low, 0, 0, 2);
+    put ("high", "b", high, 1, 0, 2);
+    gm_track_set (e, "a", 6, 0, false, false);
+    gm_track_set (e, "b", 6, 0, false, false);
+    gm_clip_shape (e, "low", 12, 0, 0);
+    wav = mix();
+    checkNear (20 * std::log10 (first (wav, 440) / centre), 18, 0.1, "what is louder than full scale is kept");
+    gm_clip_shape (e, "low", 0, 0, 0);
+    gm_track_set (e, "b", 0, 0, false, false);
     gm_track_set (e, "a", -12, 0, false, false);
     wav = mix();
     checkNear (20 * std::log10 (first (wav, 440) / centre), -12, 0.1, "the mix is 12 dB lower");

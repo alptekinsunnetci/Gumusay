@@ -147,7 +147,8 @@ double gm_take_length(GMEngine *, int take);
 int gm_take_notes(GMEngine *, int take);
 GMNote gm_take_note(GMEngine *, int take, int note);
 
-/// Mixes everything into a 24-bit stereo WAV file.
+/// Mixes everything into a stereo WAV file with 32 bits in floating point, so
+/// that it keeps what is louder than full scale.
 bool gm_export_wav(GMEngine *, const char *file);
 
 // The effects and instruments of this Mac: the ones that come with the engine,

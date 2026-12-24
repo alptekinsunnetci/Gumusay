@@ -1,0 +1,120 @@
+// Copyright (c) 2026 Alptekin Sünnetci
+// SPDX-License-Identifier: AGPL-3.0-only
+
+import GumusayCore
+import SwiftUI
+
+extension Mastering.Target {
+    var title: String {
+        switch self {
+        case .streaming: L("Yayın platformları (−14 LUFS)")
+        case .loud: L("Yüksek (−9 LUFS)")
+        case .broadcast: L("Radyo ve televizyon (−23 LUFS)")
+        }
+    }
+
+    var summary: String {
+        switch self {
+        case .streaming: L("Spotify, YouTube ve benzerleri şarkıları bu yükseklikte çalar.")
+        case .loud: L("Dinamiği azaltır; kulüp ve ses sistemi için.")
+        case .broadcast: L("Avrupa yayın standardı EBU R 128.")
+        }
+    }
+}
+
+/// Asks for the format of the file and how loud the song is to be.
+struct ExportDialog: View {
+    @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("exportFormat") private var format = SoundFile.Format.wav
+    /// Empty: as it is.
+    @AppStorage("exportTarget") private var target = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Şarkıyı dışa aktar")).font(.headline)
+            Picker(L("Biçim"), selection: $format) {
+                Text(L("WAV, 24 bit")).tag(SoundFile.Format.wav)
+                Text(L("M4A, 256 kbit/sn")).tag(SoundFile.Format.m4a)
+            }
+            .pickerStyle(.segmented)
+            Text(L("Mastering")).font(.subheadline.bold())
+            Picker(L("Mastering"), selection: $target) {
+                row(L("Olduğu gibi"), L("Miksinize dokunulmaz, yalnızca ses yüksekliği ölçülür.")).tag("")
+                ForEach(Mastering.Target.allCases) { row($0.title, $0.summary).tag($0.rawValue) }
+            }
+            .pickerStyle(.radioGroup)
+            .labelsHidden()
+            Text(L("Mastering miksi hedef yüksekliğe getirir, duyulmayan en alt sesleri keser ve tepeleri −1 dB'de tutar. Projeniz değişmez."))
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Dışa aktar…")) {
+                    dismiss()
+                    // The panel for the file waits until this one has gone.
+                    DispatchQueue.main.async { session.export(as: format, target: Mastering.Target(rawValue: target)) }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(session.exportProgress != nil)
+            }
+        }
+        .padding(20)
+        .frame(width: 460)
+    }
+
+    private func row(_ title: String, _ summary: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+            Text(summary).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.vertical, 3)
+    }
+}
+
+/// Says how loud the exported song is.
+struct ExportedView: View {
+    let exported: Exported
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let result = exported.result
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("“%@” hazır", exported.file.lastPathComponent)).font(.headline).lineLimit(2)
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                row(L("Ses yüksekliği"), result.loudness > LoudnessMeter.silence ? String(format: "%.1f LUFS", result.loudness) : L("Sessiz"))
+                row(L("En yüksek tepe"), String(format: "%.1f dBTP", result.truePeak))
+                if exported.target != nil { row(L("Tepeler en çok"), L("%@ dB kısıldı", String(format: "%.1f", result.limited))) }
+            }
+            if let note {
+                Label(note, systemImage: "exclamationmark.triangle").fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button(L("Finder'da göster")) {
+                    NSWorkspace.shared.activateFileViewerSelecting([exported.file])
+                    dismiss()
+                }
+                Button(L("Tamam")) { dismiss() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+    }
+
+    private var note: String? {
+        let result = exported.result
+        guard let target = exported.target else {
+            return result.truePeak > 0 ? L("Miks tam ölçeği aşıyor ve bozuk duyulabilir. Kanalları kısın veya bir mastering seçin.") : nil
+        }
+        return result.loudness < target.loudness - 0.5 && result.loudness > LoudnessMeter.silence
+            ? L("Şarkı hedeften sessiz kaldı: daha yükseği, tepeleri duyulur biçimde bozardı. Vurgulu kanalları mikste kısmak yardımcı olur.") : nil
+    }
+
+    private func row(_ title: String, _ value: String) -> some View {
+        GridRow {
+            Text(title).foregroundStyle(.secondary)
+            Text(value).monospacedDigit()
+        }
+    }
+}

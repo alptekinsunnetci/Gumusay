@@ -40,6 +40,7 @@ Ideas:
 | 0.0.4 | A project carries its audio with it | openDAW |
 | 0.0.4 | A copy for recovery next to the saved project, offered after a crash | Majiks Music Studio |
 | 0.3.2 | Audio to MIDI with Basic Pitch, a model small enough to need no graphics processor | OpenStudio, openDAW |
+| 0.5 | Mastering starts from where the song is for, and the export says how loud it became | Majiks' `StudioExportModel.swift` |
 | 0.4 | A part is written in answer to the song that is heard, and one model after the other is in memory | Majiks' `gen_protocol.py` (its "layer"), Remiqora, ACE-Step-DAW |
 | 0.2.2 | Every new VST3 plug-in is first opened in a process of its own | OpenStudio |
 | 0.0.3 | Before a download: where the model comes from, who made it and what is known about its license | Stelix |

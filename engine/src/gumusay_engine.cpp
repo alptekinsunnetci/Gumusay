@@ -1275,7 +1275,7 @@ bool gm_export_wav (GMEngine* e, const char* path)
     te::Renderer::Parameters parameters (*e->edit);
     parameters.destFile = temporary.getFile();
     parameters.audioFormat = e->engine.getAudioFileFormatManager().getWavFormat();
-    parameters.bitDepth = 24;
+    parameters.bitDepth = 32; // floating point
     parameters.sampleRateForAudio = rate;
     parameters.time = { te::TimePosition(), e->edit->getLength() };
     parameters.tracksToDo = te::toBitSet (te::getAllTracks (*e->edit));

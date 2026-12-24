@@ -35,7 +35,7 @@ Tempoya tıklayıp sayıyı yazın veya şarkıya eşlik ederek bulun; metronom 
 
 ## Enstrümanlar ve notalar
 
-**+** düğmesinin menüsündeki **Enstrüman ekle**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
+**+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi ve iki davul seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
 
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
 

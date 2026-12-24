@@ -147,8 +147,28 @@ public struct Accompaniment {
         let part = try sound(latents) { try progress(playing + (1 - playing) * $0) }
         let new = Array(part.prefix(2 * length))
         guard let rewriting, let old else { return Self.level(new, with: song) }
-        // What goes on from the old part is as loud as that.
-        return Self.join(rewriting.part, old.kept.contains(true) ? new : Self.level(new, with: song), around: old.passage)
+        return Self.join(rewriting.part, old.kept.contains(true) ? Self.level(new, like: old, of: rewriting.part) : Self.level(new, with: song),
+                         around: old.passage)
+    }
+
+    /// A new passage is to be hardly louder than what is around it, however
+    /// loud the model likes to play. From the old sound to the passage the
+    /// level changes little by little.
+    private static func level(_ new: [Float], like old: Old, of part: [Float]) -> [Float] {
+        var around: Float = 0, count = 0
+        for (frame, kept) in old.kept.enumerated() where kept {
+            for value in part[min(part.count, frame * hop * 2)..<min(part.count, (frame + 1) * hop * 2)] { (around, count) = (around + value * value, count + 1) }
+        }
+        let passage = new[min(new.count, old.passage.lowerBound * hop * 2)..<min(new.count, old.passage.upperBound * hop * 2)]
+        guard count > 0, !passage.isEmpty else { return new }
+        let wanted = 1.2 * (around / Float(count)).squareRoot()
+        let own = (passage.reduce(0) { $0 + $1 * $1 } / Float(passage.count)).squareRoot(), peak = passage.reduce(0) { max($0, abs($1)) }
+        let gain = min(1, wanted / max(own, 0.001), 0.9 / max(peak, 0.001))
+        let (first, last, length) = (old.passage.lowerBound * hop, old.passage.upperBound * hop, Float(blend * hop))
+        return new.enumerated().map { index, value in
+            let distance = Float(max(first - index / 2, index / 2 - last, 0)) / length
+            return value * (gain + (1 - gain) * min(1, distance))
+        }
     }
 
     /// The model likes to play louder than full scale. The part is to be no

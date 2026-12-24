@@ -59,5 +59,7 @@ else:
         return [10 * math.log10(sum(value * value for value in sound[at:at + 96000]) / 96000 + 1e-6) for at in range(0, len(sound), 96000)]
 
     distances = [abs(a - b) for a, b in zip(loudness(song), loudness([sum(sample) for sample in zip(*tracks)]))]
+    means = [10 * math.log10(sum(value * value for value in track) / len(track) + 1e-12) for track in tracks]
+    assert max(means) - min(means) < 18, "FAIL: a player can hardly be heard"
     print(f"each second is as loud as in the song, except for {max(distances):.1f} dB")
     assert max(distances) < 4 and sum(distances) / len(distances) < 1.5, "FAIL: they are not the song"

@@ -272,6 +272,12 @@ A frozen track has the id of a file next to its clips and effects, which stay in
 
 `speechFlaws` knows the hesitation sounds of a few languages, but only those that are no word in another of them: “er” is a man in Turkish. A word that was said twice is shown and not chosen, since “yavaş yavaş” is meant so. A pause is where all voices are below the limit that `SoundFinder` suggests; half of what stays of it is before the cut and half after.
 
+### Video
+
+`Project.Video` is a film as pieces, like clips: when they begin in the song and in the film, and how long they are. Its file is one of the files of the project, so it is saved with it, and `Project.arrange` cuts it with everything else. Its sound was decoded into a WAV file by `VideoFile` and is on an ordinary track; the engine never sees the film. If only the voices are cut, the film goes with them.
+
+`VideoWindow` puts the pieces together as an `AVMutableComposition` and plays it beside the engine. It looks at the playhead about 30 times a second and only seeks when the two are more than 0.1 s apart, or when the song stands still. An export mixes the song, masters it for streaming, and writes both into an MP4 file with `AVAssetExportSession`; the pictures are compressed once more, because a cut can be between two whole pictures of the film.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.

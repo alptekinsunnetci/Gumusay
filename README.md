@@ -137,6 +137,12 @@ For a podcast, an interview or a voice-over, cut the text instead of the sound. 
 
 ![Words that are cut out of a recording](docs/images/words-en.png)
 
+### The sound of a video
+
+**File > Add Video…** (⇧⌘I), or a video dropped into the window, puts its sound on a track and shows its pictures in a window that follows the playhead. Reduce the noise, add music and let it step back while somebody speaks, or cut words out: the pictures are cut with the sound, so an interview can be edited in its text. **File > Export Video…** (⌃⌘E) writes an MP4 file with the new sound, as loud as streaming services want it. Your video itself is not changed.
+
+![A video whose sound is worked on](docs/images/film-en.png)
+
 ### Song sheets
 
 **File > Song Sheet…** (⌘P) writes the lyrics on paper, with the chords above the words where they change and the names of the sections. Choose a capo and the chords become those that your hands play; Gümüşay says which fret makes the song easiest on a guitar. Print the sheet, or save it as a PDF, as ChordPro for apps on a tablet, or as plain text.
@@ -358,6 +364,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.67 | Freezing tracks | Released |
 | 0.68 | An assistant that adds bands, freezes tracks and opens windows | Released |
 | 0.69 | Editing speech by its words, without “um” and long pauses | Released |
+| 0.70 | The sound of a video, with its pictures | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

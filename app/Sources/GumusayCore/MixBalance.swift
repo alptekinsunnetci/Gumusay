@@ -131,7 +131,7 @@ public struct MixBalance: Sendable {
         func has(_ beginnings: String...) -> Bool { words.contains { word in beginnings.contains { word.hasPrefix($0) } } }
         func isOne(of whole: String...) -> Bool { words.contains(where: whole.contains) }
         if has("backing", "koro", "choir", "harmon") || isOne(of: "bgv", "bv", "bvs") || has("geri") && has("vokal") { return .backing }
-        if has("vocal", "vokal", "voice", "solist") || isOne(of: "vox", "san", "ses") { return .vocals }
+        if has("vocal", "vokal", "voice", "solist", "konusma", "sunucu", "anlatici", "speaker", "narrat") || isOne(of: "vox", "san", "ses", "konuk", "host", "guest", "speech") { return .vocals }
         if has("drum", "davul", "perc", "perk", "snare", "trampet", "hihat", "cymbal", "zil", "vurus", "clap", "darbuka", "bendir", "cajon", "kajon", "conga", "bongo", "shaker", "kudum") || isOne(of: "kick", "beat", "hat", "hats", "tom", "toms", "loop", "tef") { return .drums }
         if has("bass") || isOne(of: "bas", "808", "sub") { return .bass }
         return nil

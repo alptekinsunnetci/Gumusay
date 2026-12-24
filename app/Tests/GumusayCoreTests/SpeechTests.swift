@@ -51,6 +51,14 @@ final class SpeechTests: XCTestCase {
         XCTAssertEqual(times(talk)[1], [5.5, 6, 6.5])
     }
 
+    func testWhoSpeaks() throws {
+        var project = try XCTUnwrap(ProjectTemplate.all.first { $0.id == "podcast" }).project
+        let file = project.addFile("/a.wav", length: 4)
+        XCTAssertEqual(project.spokenTracks, [], "nobody has spoken yet")
+        for row in project.tracks.indices { project.tracks[row].clips = [.init(file: file.id, start: 0, length: 4)] }
+        XCTAssertEqual(project.spokenTracks, Set(project.tracks.prefix(2).map(\.id)))
+    }
+
     func testCutsGoWhereItIsQuiet() throws {
         var talk = talk()
         let levels = levels(talk)

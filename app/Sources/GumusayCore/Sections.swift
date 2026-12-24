@@ -90,7 +90,7 @@ extension Project {
     }
 
     /// Puts the song together anew from pieces of what it was: clips,
-    /// automation and sections. The loop stays where it is.
+    /// automation, sections and chords. The loop stays where it is.
     mutating func arrange(_ pieces: [Range<Double>]) {
         // Pieces that follow each other in the song stay in one piece.
         var parts: [Range<Double>] = []
@@ -125,6 +125,7 @@ extension Project {
                 Section(id: known.insert(section.id).inserted ? section.id : UUID(), name: section.name, start: section.start + shift)
             }
         }
+        arrangeChords(places)
     }
 }
 

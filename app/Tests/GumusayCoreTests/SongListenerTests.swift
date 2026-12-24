@@ -69,7 +69,20 @@ final class SongListenerTests: XCTestCase {
             XCTAssertEqual(tempo.firstBar, first, accuracy: 0.012, "\(bpm)")
             XCTAssertTrue(tempo.isSteady)
             XCTAssertEqual(song.key, key)
+            // One in each bar, the first and the last being the same.
+            let names = key.minor ? ["Am", "Dm", "E", "Am"] : ["C", "F", "G", "C"], bar = 240 / bpm
+            let wanted = (0..<12).filter { $0 == 0 || $0 % 4 != 0 }
+            // The last one ends with the song.
+            XCTAssertEqual(song.chords.map { $0.chord?.name() ?? "-" }, wanted.map { names[$0 % 4] } + ["-"])
+            for (chord, number) in zip(song.chords, wanted) where number > 0 {
+                XCTAssertEqual(chord.time, first + Double(number) * bar, accuracy: 0.03)
+            }
         }
+    }
+
+    func testDrumsHaveNoChords() {
+        let rate = 22050.0
+        XCTAssertEqual(heard(song(bpm: 110, first: 0, bars: 12, rate: rate, chords: [[]]), rate: rate).chords, [])
     }
 
     func testSilenceAndTooLittleHaveNoTempo() {

@@ -152,6 +152,7 @@ extension HeardSong {
         song.tempo?.bpm *= stretch.speed
         song.tempo?.firstBar /= stretch.speed
         song.key = key?.transposed(by: Int(stretch.pitch.rounded()))
+        song.chords = chords.map { HeardChord(time: $0.time / stretch.speed, chord: $0.chord?.transposed(by: Int(stretch.pitch.rounded()))) }
         return song
     }
 }

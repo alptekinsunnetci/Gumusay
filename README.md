@@ -123,6 +123,8 @@ Gümüşay brings seven effects of its own: an equalizer whose curve you can dra
 
 **Track > Balance the Tracks…** (⌥⌘L) makes a first mix. Gümüşay listens to every track you hear, tells vocals, drums, bass and accompaniment apart by their names, instruments and sound, and shows where it would put the faders. Correct what a track plays, and the levels follow. If you like, the accompaniment is spread to the left and right. Drum tracks keep their balance among each other, and tracks whose level you automated stay as they are. It is a place to start from, and one ⌘Z brings the old mix back.
 
+**Track > Bounce to Audio** (⇧⌘B) turns the track of the selected clip, with its instrument and its effects, into one recording. It comes on a track of its own below, with the same fader, pan and sends, and the first track is muted, so the song sounds as before. Then you can cut and stretch it like any recording, or give the project to someone who does not have your plug-ins. Unmute the first track to go back.
+
 Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
 ## Telling it what to do
@@ -206,6 +208,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.29 | Harmony voices from your own voice | Released |
 | 0.30 | The assistant corrects pitch and timing, and adds harmony voices | Released |
 | 0.31 | Less noise in recordings | Released |
+| 0.32 | Turning a track with its effects into audio | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

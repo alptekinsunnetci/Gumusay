@@ -83,6 +83,26 @@ END
 picture sections-en en 6 "--open=$WORK/Saved.gumusay"
 forget
 
+# A track that is turned into audio sounds as before, with its effects, its pan
+# and its automation.
+cp -R "$WORK/Saved.gumusay" "$WORK/Echo.gumusay"
+python3 - "$WORK/Echo.gumusay/project.json" <<'END'
+import json, sys, uuid
+document = json.load(open(sys.argv[1]))
+track = document["project"]["tracks"][0]
+track.update(volume=-5, pan=0.4)
+track["effects"] = [{"id": str(uuid.uuid4()).upper(), "plugin": f"Gumusay:{name}", "name": name, "state": state, "on": True}
+                    for name, state in (("delay", "mix=0.4"), ("compressor", "threshold=-24;ratio=4;gain=3"))]
+json.dump(document, open(sys.argv[1], "w"))
+END
+for name in Before After; do
+	option=(); [ $name = Before ] || option=(--bounce)
+	picture "bounce-$name-tr" tr "$WORK/exported/$name.wav" "--open=$WORK/Echo.gumusay" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name.wav"
+	forget
+done
+compgen -G "$DATA/Corrected/Drums *.wav" || { echo "FAIL: the track was not turned into audio"; exit 1; }
+python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Before.wav" "$WORK/exported/After.wav" 60
+
 picture export-ask-en en 6 "--open=$WORK/song/Song.wav" --export
 forget
 for name in Song.wav Song.m4a; do

@@ -46,6 +46,18 @@ public enum SoundFile {
         return listener.sound
     }
 
+    /// When the last sound in a file with two channels ends, in seconds; nil if
+    /// there is none that anyone could hear.
+    public static func end(of file: URL) throws -> Double? {
+        let rate = try open(file).rate
+        var place = 0, last: Int?
+        try read(file) { samples in
+            if let index = samples.lastIndex(where: { abs($0) > 1e-5 }) { last = place + index / 2 + 1 }
+            place += samples.count / 2
+        }
+        return last.map { Double($0) / rate }
+    }
+
     // MARK: Reading
 
     private static func check(_ status: OSStatus) throws {

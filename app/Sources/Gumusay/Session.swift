@@ -1933,6 +1933,35 @@ extension Session {
         }
     }
 
+    /// Turns a track with its instrument and its effects into one recording on
+    /// a track below, and mutes the first one.
+    func bounce(_ id: UUID) {
+        guard tuning == nil, !isRecording, exportProgress == nil, balanceProgress == nil,
+              let track = project.tracks.first(where: { $0.id == id }), !track.clips.isEmpty else { return NSSound.beep() }
+        let folder = StemSplitter.shared.store.corrected
+        let file = folder.appending(path: "\(track.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(UUID().uuidString.prefix(8)).wav")
+        tuning = (L("“%@” sese çevriliyor…", track.name), 0)
+        Task {
+            defer { tuning = nil }
+            do {
+                try await finishStretching()
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
+                try mix(project.soundOnly(of: id), to: file)
+                guard let end = try await Task.detached(operation: { try SoundFile.end(of: file) }).value, let length = engine.length(of: file) else {
+                    try? FileManager.default.removeItem(at: file)
+                    errorMessage = L("“%@” kanalında ses duyulmadı.", track.name)
+                    return
+                }
+                var clip: UUID?
+                change { clip = $0.bounce(id, into: Project.AudioFile(path: file.path, length: length), end: end, name: L("%@ (ses)", track.name)) }
+                if let clip { selection = [clip] }
+            } catch {
+                errorMessage = L("“%@” sese çevrilemedi.", track.name)
+            }
+        }
+    }
+
     private var tuningReport: @Sendable (Double) -> Void {
         { progress in Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = progress } } }
     }

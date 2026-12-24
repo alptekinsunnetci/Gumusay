@@ -45,7 +45,7 @@ final class FreezingTests: XCTestCase {
             var new = project
             change(&new)
             new.thawChanged(since: project)
-            return new.tracks[0].frozen == nil
+            return new.tracks.first { $0.id == track }?.frozen == nil
         }
         XCTAssertFalse(thaws { $0.update(track: track) { ($0.volume, $0.pan, $0.mute, $0.name) = (0, 0.5, true, "Q") } })
         XCTAssertFalse(thaws { $0.update(track: track) { $0.set(Automation(target: .volume, points: [])) } })

@@ -19,7 +19,7 @@ enum ComparisonWindow {
 
     static func open(session: Session) {
         if panel.isOpen { return }
-        panel.toggle(L("Referans şarkı"), at: { NSPoint(x: $0.minX + 270, y: $0.maxY - 130) }, closed: { session.comparison?.isHeard = false }) {
+        panel.toggle(L("Referans şarkı"), at: { frame, _ in NSPoint(x: frame.minX + 270, y: frame.maxY - 130) }, closed: { session.comparison?.isHeard = false }) {
             ComparisonPanel(session: session, playback: session.playback)
         }
     }

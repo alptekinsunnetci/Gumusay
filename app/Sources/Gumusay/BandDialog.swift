@@ -209,6 +209,8 @@ extension Session {
         players.merge(band) { $1 }
         new.loop = project.loop
         change(gesture: "band") { $0 = new }
+        guard let wish else { return }
+        for (role, volume) in levels(of: band, style: wish.style.id, tried: true) { players[role]?.volume = volume }
     }
 
     func finishBand(_ question: BandQuestion, keeping: Bool) {
@@ -224,7 +226,35 @@ extension Session {
     func addBandExample(style id: String) {
         guard let style = project.bandStyles(at: 0).first(where: { $0.id == id }) else { return }
         let key = project.key ?? Key(note: 9, minor: true), line = ChordProgression.all.first { $0.minor == key.minor }?.line(in: key)
-        change { $0.addBand(.init(style: style, line: line, key: key), instrument: instrument) }
+        var band: [BandRole: Project.Track] = [:]
+        change(gesture: "band") { band = $0.addBand(.init(style: style, line: line, key: key), instrument: instrument) }
+        _ = levels(of: band, style: id, tried: false)
+        endGesture()
+    }
+
+    /// Hears each player for a moment and sets the faders so that all of them
+    /// are heard, whatever instruments they have. Those that were `tried`
+    /// before keep theirs.
+    private func levels(of band: [BandRole: Project.Track], style: String, tried: Bool) -> [BandRole: Double] {
+        let new = band.filter { !tried || !leveled.contains($0.value.id) }
+        guard !new.isEmpty else { return [:] }
+        let isPlaying = engine.isPlaying, position = playback.position
+        if isPlaying { stop() }
+        let file = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
+        defer { try? FileManager.default.removeItem(at: file) }
+        var volumes: [BandRole: Double] = [:]
+        for (role, track) in new {
+            let instrument = "\(style)/\(role)/\(track.instrument?.plugin ?? "")"
+            if bandSounds[instrument] == nil, (try? mix(project.tasting(track.id), to: file)) != nil { bandSounds[instrument] = try? SoundFile.listen(to: file) }
+            guard let sound = bandSounds[instrument] else { continue }
+            volumes[role] = role.volume(for: sound)
+            leveled.insert(track.id)
+        }
+        change(gesture: "band") { project in
+            for (role, volume) in volumes { if let track = new[role] { project.update(track: track.id) { $0.volume = volume } } }
+        }
+        if isPlaying { seek(position); togglePlay() }
+        return volumes
     }
 
     func playBand(from question: BandQuestion) {

@@ -278,6 +278,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.49 | Big projects answer at once | Released |
 | 0.50 | A guitar amp, a limiter, a tremolo, a phaser and stereo width | Released |
 | 0.51 | Songs in another key, and an assistant that knows more | Released |
+| 0.52 | Lyrics: heard from a voice, shown word by word | Released |
+| 0.53 | Song sheets: words, chords and the capo on paper | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

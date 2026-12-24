@@ -268,6 +268,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.49 | Büyük projelerde takılmayan pencere | Yayımlandı |
 | 0.50 | Gitar amfisi, limiter, tremolo, phaser ve stereo genişliği | Yayımlandı |
 | 0.51 | Başka tonda şarkılar ve daha çok şey bilen asistan | Yayımlandı |
+| 0.52 | Şarkı sözleri: sesten yazılır, kelime kelime gösterilir | Yayımlandı |
+| 0.53 | Şarkı kâğıdı: sözler, akorlar ve kapo kâğıtta | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

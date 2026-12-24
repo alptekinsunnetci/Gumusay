@@ -265,7 +265,7 @@ undo
 effect "undo the compressor" "not effects"
 ui click 28 206
 sleep 1
-ui type "esser"
+ui type "De-E"
 ui key 36
 sleep 1
 ui key 49

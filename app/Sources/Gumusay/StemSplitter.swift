@@ -97,7 +97,7 @@ final class StemSplitter: ObservableObject {
             }
             try await self.run(ServiceJob(wordsOf: song, language: language, store: self.store, output: output, download: download))
             try Task.checkCancellation()
-            session.setLyrics(try JSONDecoder().decode(HeardLyrics.self, from: Data(contentsOf: output)))
+            session.setLyrics(try JSONDecoder().decode(HeardLyrics.self, from: Data(contentsOf: output)).corrected)
         }
     }
 

@@ -87,6 +87,10 @@ Bir şarkıyı veya döngüyü elinizdeki projeye uydurmak için klibin menüsü
 
 Çal düğmesinin yanındaki kaplumbağa bütün şarkıyı yavaşlatır: yarı hıza kadar iner, perde aynı kalır; daha hızlı çalmak da olur. ⌥⌘− ve ⌥⌘+ bir adım değiştirir. Metronom, notalar ve döngü de uyar, böylece zor bir yeri tekrar tekrar çalışabilirsiniz: şarkıyı stem'lere ayırın, kendi enstrümanınızı susturun, akorları buldurun, dört ölçüyü döngüye alın ve %70 hızda birlikte çalın. Projeniz değişmez. Kayıt ve dışa aktarma şarkının kendi hızına döner; yanınıza alacağınız bir dosya için dışa aktarma penceresinde çalışma hızını seçebilirsiniz.
 
+### Kanallar
+
+Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar turuncu, baslar kırmızı gibi. Kanal menüsündeki **Renk** ile başka bir renk verebilirsiniz. Kanalı adından sürükleyerek yerini değiştirin, ⌥⌘D ile çoğaltın: kopyada aynı klipler, efektler, gönderimler ve otomasyon olur. **Klipsiz çoğalt** aynı sese sahip boş bir kanal açar; ikinci bir vokal veya gitar için uygundur.
+
 ### Kopyalama
 
 ⌘C, ⌘X ve ⌘V kliplerde, piano roll'da da notalarda çalışır. Yapıştırılan, çalma çizgisinden başlar; seçili klibin kanalına, yoksa geldiği kanala gider. Çizgi sonuna ilerlediği için yeniden ⌘V bir sonraki kopyayı hemen arkasına koyar. Klipler başka bir projeye de gidebilir: seslerini ve enstrümanlarını yanlarında götürür. Finder'da kopyaladığınız ses dosyaları da yapıştırılabilir.
@@ -244,6 +248,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.43 | Çalışma hızı: perdesi değişmeden yavaş çalma | Yayımlandı |
 | 0.44 | Çalarken ses yüksekliği, frekans ve mono ölçeri | Yayımlandı |
 | 0.45 | Sustain pedalı, pitch bend ve modülasyon: kayıt, çizim, aktarım | Yayımlandı |
+| 0.46 | Kanallara renk, çoğaltma ve fareyle taşıma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

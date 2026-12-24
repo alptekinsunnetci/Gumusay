@@ -223,6 +223,8 @@ public struct Project: Codable, Equatable, Sendable {
         /// nil: the first channel.
         public var input: Input?
         public var sends: [Send] = []
+        /// nil: what is usual for what it plays.
+        public var color: TrackColor?
         /// At most one for each target, all with points.
         public fileprivate(set) var automation: [Automation] = []
 
@@ -244,6 +246,7 @@ public struct Project: Codable, Equatable, Sendable {
             sends = try values.decodeIfPresent([Send].self, forKey: .sends) ?? [] // new in version 0.2
             instrument = try values.decodeIfPresent(Effect.self, forKey: .instrument) // new in version 0.3
             automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.1
+            color = try values.decodeIfPresent(String.self, forKey: .color).flatMap(TrackColor.init) // new in version 0.46
         }
 
         /// Everything the sound goes through.

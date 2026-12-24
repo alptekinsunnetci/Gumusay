@@ -87,7 +87,7 @@ private struct ChannelStrip: View {
             Text(kind == .master ? L("Ana çıkış") : strip.name).font(.caption.weight(.medium)).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 3)
-                .background(kind == .track ? Theme.clip : kind == .bus ? Theme.loop.opacity(0.35) : .white.opacity(0.12), in: .rect(cornerRadius: 4))
+                .background(kind == .track ? Theme.clip(strip.shownColor) : kind == .bus ? Theme.loop.opacity(0.35) : .white.opacity(0.12), in: .rect(cornerRadius: 4))
                 .onTapGesture(count: 2) { if kind != .master { session.renaming = strip.id } }
         }
         .padding(8)
@@ -96,6 +96,10 @@ private struct ChannelStrip: View {
         .contextMenu {
             if kind != .master {
                 Button(L("Adını değiştir…")) { session.renaming = strip.id }
+                if kind == .track {
+                    ColorMenu(track: strip)
+                    Button(L("Kanalı çoğalt")) { session.duplicate(track: strip.id) }
+                }
                 Button(kind == .bus ? L("Bus'ı sil") : L("Kanalı sil"), role: .destructive) { session.remove(track: strip.id) }
             }
         }

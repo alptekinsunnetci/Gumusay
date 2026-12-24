@@ -93,6 +93,10 @@ To fit a song or a loop to the project you have, choose **Find Tempo and Key…*
 
 The tortoise beside the play button plays the whole song slower, down to half its speed, and as high as before; faster works too. ⌥⌘− and ⌥⌘+ go one step. The metronome, the notes and the loop follow, so you can go through a hard passage again and again: split a song into stems, mute your own instrument, let Gümüşay find the chords, loop four bars and play along at 70 %. Your project does not change. Recordings and exports go back to the speed of the song; in the export window you can choose the practice speed instead, for a file to take along.
 
+### Tracks
+
+Every track has a colour by what it plays: voices are pink, drums orange, basses red, and so on. **Color** in the menu of a track gives it another one. Drag a track by its name to put it elsewhere, and duplicate it with ⌥⌘D: the copy has the same clips, effects, sends and automation. **Duplicate Without Clips** gives you an empty track with the same sound, for a second voice or guitar.
+
 ### Copying
 
 ⌘C, ⌘X and ⌘V work on clips and, in the piano roll, on notes. What you paste begins at the playhead, on the track of the selected clip or else where it came from, and the playhead goes on to its end, so ⌘V again puts the next copy right behind it. Clips can also go to another project: they bring their audio and their instrument along. Audio files copied in the Finder can be pasted too.
@@ -252,6 +256,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.43 | Practice speed: slower without a change of the pitch | Released |
 | 0.44 | A meter for loudness, frequencies and mono while the song plays | Released |
 | 0.45 | Sustain pedal, pitch bend and modulation: recorded, drawn, exchanged | Released |
+| 0.46 | Colours for tracks, duplicating them, and moving them with the mouse | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

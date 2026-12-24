@@ -99,7 +99,7 @@ The tortoise beside the play button plays the whole song slower, down to half it
 
 ### Tracks
 
-Every track has a colour by what it plays: voices are pink, drums orange, basses red, and so on. **Color** in the menu of a track gives it another one. Drag a track by its name to put it elsewhere, and duplicate it with ⌥⌘D: the copy has the same clips, effects, sends and automation. **Duplicate Without Clips** gives you an empty track with the same sound, for a second voice or guitar.
+Every track has a colour by what it plays: voices are pink, drums orange, basses red, and so on. **Color** in the menu of a track gives it another one. Drag a track by its name to put it elsewhere, and duplicate it with ⇧⌘D: the copy has the same clips, effects, sends and automation. **Duplicate Without Clips** gives you an empty track with the same sound, for a second voice or guitar.
 
 ### Copying
 

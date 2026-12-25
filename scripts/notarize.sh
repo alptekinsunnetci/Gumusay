@@ -9,7 +9,7 @@
 #
 # Does nothing without NOTARY_KEY, the file with the key of App Store Connect;
 # NOTARY_KEY_ID and NOTARY_ISSUER_ID belong to it. The answer of Apple is in
-# build/notarization.json. See docs/SIGNING.md.
+# build/notarization.json.
 
 set -euo pipefail
 if [ -z "${NOTARY_KEY:-}" ]; then

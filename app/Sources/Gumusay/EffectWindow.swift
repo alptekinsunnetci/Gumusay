@@ -81,7 +81,7 @@ private struct EffectPanel: View {
             let presets = EffectSettings.presets(of: effect.plugin)
             if presets.isEmpty {
                 // Drums play to the end from the beginning.
-                Button(L("Sıfırla")) { session.setState(effect.sample?.pads == nil ? "" : "whole=1", of: id) }
+                Button(L("Sıfırla")) { session.setState(effect.normalState, of: id) }
             } else {
                 Menu(L("Hazır ayarlar")) {
                     ForEach(presets, id: \.self) { preset in

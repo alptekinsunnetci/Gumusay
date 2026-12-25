@@ -1951,6 +1951,7 @@ int main (int argc, char** argv)
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
         { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
         { "sampler", [&] { testSampler (folder); } },     { "keys", [&] { testKeys (folder); } },
+        { "limits", [&] { testLimits (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)

@@ -26,6 +26,19 @@ python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --voice --loose
 # What the last picture left for recovery; a killed app counts as crashed.
 forget() { rm -rf "$DATA/Recovery"; }
 
+# Whether anything but the menu bar and the Dock is on a picture.
+shows_window() {
+	sips -s format bmp -z 77 102 "$1" --out "$WORK/small.bmp" >/dev/null
+	python3 - "$WORK/small.bmp" <<'END'
+import struct, sys
+data = open(sys.argv[1], "rb").read()
+start, width, height, bits = struct.unpack_from("<I", data, 10)[0], *struct.unpack_from("<ii", data, 18), struct.unpack_from("<H", data, 28)[0]
+row, step, height = (width * bits // 8 + 3) // 4 * 4, bits // 8, abs(height)
+middle = [max(data[start + y * row + x * step + c] for c in range(3)) for y in range(height // 5, height * 4 // 5) for x in range(width)]
+sys.exit(sum(value < 4 for value in middle) > 0.9 * len(middle))
+END
+}
+
 # picture <name> <language> <seconds to wait, or a file to wait for> <option>...
 picture() {
 	[[ "$1" = recover-* ]] || forget
@@ -40,6 +53,7 @@ picture() {
 	fi
 	kill -0 "$pid" || { echo "FAIL: the app has quit"; exit 1; }
 	screencapture -x "$OUT/$name.png"
+	shows_window "$OUT/$name.png" || { echo "FAIL: no window on $name"; exit 1; }
 	kill "$pid"
 	wait "$pid" || true
 }
@@ -127,9 +141,10 @@ project["lyrics"] = [{"id": new(), "words": [{"text": w["text"].strip(), "start"
 project["chords"] = [{"id": new(), "chord": chord, "start": start} for start, chord in ((0, "Bb"), (1, "F"), (2, "Gm"), (3.2, "Eb"), (4.6, "Bb"), (5.8, "F"), (8, "Eb"), (8.9, "F"), (11, "Gm"), (12.2, "Bb"))]
 json.dump(document, open(sys.argv[1], "w"))
 END
+# Settings with one dash come first, or macOS takes them for files to open.
 picture chain-en en 6 -mixer YES "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--chain=Full and Bright"
-picture folder-en en 9 "--open=$WORK/Sheet.gumusay" --folder=Band -mixer YES
-picture folder-tr tr 9 "--open=$WORK/Sheet.gumusay" --folder=Grup --closed -mixer YES
+picture folder-en en 9 -mixer YES "--open=$WORK/Sheet.gumusay" --folder=Band
+picture folder-tr tr 9 -mixer YES "--open=$WORK/Sheet.gumusay" --folder=Grup --closed
 picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 
 # A video with the words: 1920 x 1080, as long as the song.

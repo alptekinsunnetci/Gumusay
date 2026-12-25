@@ -9,6 +9,9 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.tr.md">Türkçe</a></p>
 
+<p align="center"><a href="https://github.com/alptekinsunnetci/Gumusay/releases/download/v1.0.0/Gumusay-tanitim.mp4"><img src="docs/images/tour-tr.jpg" width="800" alt="Video tour: a song in Gümüşay"></a></p>
+<p align="center"><a href="https://github.com/alptekinsunnetci/Gumusay/releases/download/v1.0.0/Gumusay-tanitim.mp4"><strong>Download the video tour</strong></a> (in Turkish, 3:20, 38 MB): from installing to exporting, filmed in the app. The narrator is a synthetic voice.</p>
+
 Gümüşay records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends, effects of its own and your Audio Unit and VST3 ones, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.

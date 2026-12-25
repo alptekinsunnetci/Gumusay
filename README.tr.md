@@ -3,6 +3,9 @@
 <p align="center">macOS için açık kaynaklı müzik prodüksiyon programı (DAW). Yapay zekâsı kendi Mac'inizde çalışır.</p>
 <p align="center"><a href="README.md">English</a> · <strong>Türkçe</strong></p>
 
+<p align="center"><a href="https://github.com/alptekinsunnetci/Gumusay/releases/download/v1.0.0/Gumusay-tanitim.mp4"><img src="docs/images/tour-tr.jpg" width="800" alt="Tanıtım videosu: Gümüşay'da bir şarkı"></a></p>
+<p align="center"><a href="https://github.com/alptekinsunnetci/Gumusay/releases/download/v1.0.0/Gumusay-tanitim.mp4"><strong>Tanıtım videosunu indirip izleyin</strong></a> (3 dk 20 sn, 38 MB): kurulumdan dışa aktarmaya, ekrandan çekilmiş kısa bir tur. Anlatıcının sesi yapaydır.</p>
+
 Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor veya yeni bir şarkı yazdırıyor, projeleri kaydediyor ve şarkıyı yayın platformlarına göre mastering yaparak dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.

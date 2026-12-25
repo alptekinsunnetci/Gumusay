@@ -1356,6 +1356,65 @@ static void testKeys (const fs::path& folder)
         checkNear (chords[48][1].second, 0.5, 0.06, "the chord ends with its key");
         checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
     }
+
+/// Parts of an instrument that are off by hand have to sound if a curve moves
+/// them, and nothing is left out of a big project.
+static void testLimits (const fs::path& folder)
+{
+    const auto out = folder / "limits.wav", tone = folder / "limits tone.wav";
+    auto* e = gm_create ((folder / "limit settings").string().c_str(), false);
+    gm_track_add (e, "a");
+    gm_effect_add (e, "instrument", "a", 0, "Gumusay:sub-bass", "");
+    const GMNote note[] = { { 0, 0.2, 69, 127 }, { 3, 0.5, 69, 127 } };
+    gm_notes_set (e, "notes", "a", 0, 4, false, note, 2);
+    const auto render = [&] {
+        check (gm_export_wav (e, out.string().c_str()), std::string ("export: ") + gm_last_error (e));
+        return readWav (out);
+    };
+    const auto echo = [] (const Wav& w) {
+        double highest = 0;
+        for (size_t i = (size_t) (0.4 * w.rate); i < (size_t) (2.9 * w.rate); ++i)
+            highest = std::max (highest, std::abs (w.samples[i * (size_t) w.channels]));
+        return highest;
+    };
+    const auto before = std::string (gm_effect_state (e, "instrument"));
+    const double times[] = { 0, 4 };
+    const float on[] = { 0.9f, 0.9f };
+    check (echo (render()) < 1e-3, "no reverb by itself");
+    check (gm_automation_set (e, "a", "instrument", "reverbMix", times, on, 2), "a curve for the reverb");
+    check (gm_effect_state (e, "instrument") == before, "the settings stay as they are");
+    const double heard = echo (render());
+    check (heard > 1e-3, "it is heard: " + std::to_string (heard));
+    gm_automation_set (e, "a", "instrument", "reverbMix", nullptr, nullptr, 0);
+    check (echo (render()) < 1e-3 && gm_effect_state (e, "instrument") == before, "without the curve it is off again");
+
+    const auto loud = [] (const Wav& w) { return w.tone (440, 0, 3.1, 3.4); };
+    // Each time the synthesizer begins with another phase, so it differs a little.
+    const double open = loud (render());
+    const float dark[] = { 0.05f, 0.05f };
+    gm_automation_set (e, "a", "instrument", "filterFreq", times, dark, 2);
+    check (gm_effect_state (e, "instrument") == before, "the filter is still open by hand: " + std::string (gm_effect_state (e, "instrument")));
+    const double closed = loud (render());
+    check (closed < open / 4, "a curve closes it: " + std::to_string (open) + ", " + std::to_string (closed));
+    gm_automation_set (e, "a", "instrument", "filterFreq", nullptr, nullptr, 0);
+    const double again = loud (render());
+    check (std::abs (again - open) < 0.3 * open && gm_effect_state (e, "instrument") == before, "and then it is open again: " + std::to_string (again));
+
+    // Each of them lowers the level by 1 dB.
+    for (int i = 0; i < 20; ++i)
+    {
+        check (gm_effect_add (e, ("track" + std::to_string (i)).c_str(), "a", 1, "Gumusay:eq", "firstFrequency=440;firstGain=-1"), "an effect");
+        check (gm_effect_add (e, ("master" + std::to_string (i)).c_str(), GM_MASTER, 0, "Gumusay:eq", "firstFrequency=440;firstGain=-1"), "an effect of the master");
+    }
+    const double low = 20 * std::log10 (loud (render()) / open);
+    checkNear (low, -40, 3.5, "twenty effects on a track and on the master");
+
+    writeTone (tone, 440, 0.25, 0.25, 48000);
+    gm_track_add (e, "b");
+    int put = 0;
+    for (int i = 0; i < 1600; ++i)
+        put += gm_clip_set (e, ("clip" + std::to_string (i)).c_str(), "b", tone.string().c_str(), i * 0.01, 0, 0.01, true);
+    check (put == 1600, "many clips: " + std::to_string (put));
     gm_destroy (e);
 }
 
@@ -1880,6 +1939,7 @@ int main (int argc, char** argv)
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
         { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
         { "sampler", [&] { testSampler (folder); } },     { "keys", [&] { testKeys (folder); } },
+        { "limits", [&] { testLimits (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)

@@ -300,6 +300,11 @@ extension Session {
         guard !files.contains(where: isSong) else { return open(files) }
         // A song of its own is listened to, for its tempo.
         guard !project.tracks.isEmpty || files.contains(where: SoundDesk.shared.knows) else { return add(files) }
+        // What is no single sound is added as from the menu.
+        let whole = files.filter { VideoFile.fileExtensions.union(ScoreFile.fileExtensions).contains($0.pathExtension.lowercased()) }
+        if !whole.isEmpty { add(whole) }
+        let files = files.filter { !whole.contains($0) }
+        guard !files.isEmpty else { return }
         var failed: [String] = [], new: Set<UUID> = []
         change { project in
             var track = track

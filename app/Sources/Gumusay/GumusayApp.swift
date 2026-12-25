@@ -452,7 +452,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--capture") {
                 Task {
                     await session.captureExample()
-                    if let file = CommandLineTool.value(of: "--captured", arguments) { try? ProjectDocument(project: session.project).encoded().write(to: URL(filePath: file)) }
+                    if let file = CommandLineTool.value(of: "--captured", arguments) { session.save(to: ProjectPackage(url: URL(filePath: file))) }
                 }
             }
             if arguments.contains("--write") { Task { await session.writeExample() } }

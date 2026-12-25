@@ -54,8 +54,8 @@ import GumusayEngine
 ///                              it works with a big project
 ///   --play                     starts playing
 ///   --capture                  plays to the song on the last track with an
-///                              instrument and captures it; writes the project
-///   --captured=<file>          into a file then
+///                              instrument and captures it
+///   --captured=<project>       and saves the project there then
 ///   --split[=<model>]          asks how to split the first file into stems,
 ///                              or does it with a model that is already there
 ///   --part[=<instrument>]      asks what the AI is to play along, or lets it

@@ -258,8 +258,8 @@ assert sum(found) == len(notes) and len(found) == 5 and project["chords"], "FAIL
 END
 
 # What was played while nothing was recorded comes back where it was heard.
-picture capture-en en "$WORK/Captured.json" --band-now=pop --capture "--captured=$WORK/Captured.json"
-python3 - "$WORK/Captured.json" <<'END'
+picture capture-en en "$WORK/Captured.gumusay/project.json" --band-now=pop --capture "--captured=$WORK/Captured.gumusay"
+python3 - "$WORK/Captured.gumusay/project.json" <<'END'
 import json, sys
 project = json.load(open(sys.argv[1]))["project"]
 wanted = [69, 72, 76, 74, 72, 71]

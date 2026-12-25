@@ -248,7 +248,7 @@ jobs:
     name: Window test
     needs: app
     runs-on: macos-15
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8

@@ -518,6 +518,12 @@ public final class AudioEngine {
         return moved.map { (Knob(channel: Int($0.channel), number: Int($0.number)), Int($0.value)) }
     }
 
+    /// What was played on the keys since the last call, and how many seconds ago.
+    public func playedKeys() -> [(event: PlayedMemory.Event, ago: Double)] {
+        let played = [GMPlayed](unsafeUninitializedCapacity: 256) { buffer, count in count = Int(gm_keys_played(engine, buffer.baseAddress, 256)) }
+        return played.map { ($0.note ? .note(Int($0.number), velocity: Int($0.value)) : .control(Control.Kind(rawValue: Int($0.number)), Int($0.value)), $0.ago) }
+    }
+
     /// Records on all tracks with an input or with keys, into new files in the folder.
     public func record(into folder: URL) throws -> [Take] {
         if !gm_record(engine, folder.path) { throw lastError }

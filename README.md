@@ -49,6 +49,10 @@ To sing or play a passage until it is right, put the loop over it and record: th
 
 To repair one line and keep everything around it, put the loop over the line and choose **Record Only Inside the Loop** (⇧R, or right-click the red button). Now recording begins two bars earlier, so you can sing along with yourself. Your track falls silent where the loop begins, you sing, and Gümüşay stops at its end by itself. Only what you sang inside the loop goes on the track, and what was there before is the first take of the new clip. Press R again for another try.
 
+The best idea often comes while nothing is being recorded. If you just played something good on the keys, choose **Playback > Capture What I Just Played** (⌘R): Gümüşay remembers the last ten minutes that an armed instrument track played, and makes a clip of it. If the song was playing, the notes go where you heard them, and in a loop every round is a take. If it stood still, you get what you played since your last pause of four seconds, beginning with a bar at the playhead. This is for notes; sound from a microphone is only kept when you record.
+
+![What was played along with the song, captured afterwards](docs/images/capture-en.png)
+
 ### Singing in tune
 
 **Correct Pitch…** in the menu of a clip (⌥⌘U) shows what was sung and where each note belongs. It is for vocals and for instruments that play one note at a time. Choose the key, and every note goes to the nearest note of that key; without one it goes to the nearest of all twelve. You decide how much is corrected, and whether vibrato and glides stay as they were sung. If a note was meant to be another one, drag it there.
@@ -427,6 +431,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.80 | A beatbox becomes notes for drums | Released |
 | 0.81 | Tracks from another project, and working on a song together | Released |
 | 0.82 | Comments in the song | Released |
+| 0.83 | Capturing what you played while nothing was recorded | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

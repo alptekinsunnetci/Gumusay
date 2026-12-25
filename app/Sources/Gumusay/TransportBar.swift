@@ -28,6 +28,8 @@ struct TransportBar: View {
                 }
             }
             .contextMenu {
+                Button(L("Az önce çaldığımı yakala")) { session.capture() }.disabled(session.isRecording)
+                Divider()
                 Toggle(L("Yalnızca döngünün içini kaydet"), isOn: Binding(get: { session.recordsInside }, set: { _ in session.toggleRecordingInside() }))
                 LeadInPicker(session: session)
                 Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)

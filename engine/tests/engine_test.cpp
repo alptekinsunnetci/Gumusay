@@ -1202,6 +1202,17 @@ static void testInstruments (const fs::path& folder)
     gm_test_control (e, 64, 0);
     run (0.75);
     gm_stop (e);
+    GMPlayed played[16];
+    const int first = gm_keys_played (e, played, 3), rest = gm_keys_played (e, played + first, 13);
+    check (first == 3 && rest == 6 && gm_keys_played (e, played, 16) == 0, "all that was played is told once: " + std::to_string (first + rest));
+    if (first + rest == 9)
+    {
+        check (played[0].note && played[0].number == 60 && played[0].value == 100 && played[1].value == 0, "a key and its end");
+        check (! played[3].note && played[3].number == 64 && played[3].value == 127, "the pedal");
+        check (! played[6].note && played[6].number == GM_PITCH_WHEEL && played[6].value == 10000, "the wheel");
+        check (played[2].ago > played[7].ago && played[7].ago > 0.5 && played[2].ago < 60,
+               "and how long ago it was: " + std::to_string (played[2].ago) + ", " + std::to_string (played[7].ago));
+    }
     GMKnob knobs[8];
     check (gm_knobs_moved (e, knobs, 8) == 2 && knobs[0].number == 64 && knobs[0].channel == 1 && knobs[0].value == 127 && knobs[1].value == 0,
            "every press of a button is told");

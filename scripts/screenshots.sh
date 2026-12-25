@@ -415,6 +415,9 @@ python3 "$(dirname "$0")/check-tone.py" "$WORK/song/Song.wav" "$WORK/exported/To
 picture silence-ask-en en 8 "--open=$WORK/song/Noisy.wav" --silence
 picture silence-tr tr "$WORK/exported/Cut.wav" "--open=$WORK/song/Noisy.wav" --silence=now "--export=$WORK/exported/Cut.wav"
 python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Cut.wav"
+picture even-ask-en en 8 "--open=$WORK/song/Uneven.wav" --even
+picture even-tr tr "$WORK/exported/Even.wav" "--open=$WORK/song/Uneven.wav" --even=now "--export=$WORK/exported/Even.wav"
+python3 "$(dirname "$0")/check-even.py" "$WORK/song/Uneven.wav" "$WORK/exported/Even.wav"
 picture beatbox-ask-en en 9 "--open=$WORK/song/Beatbox.wav" --beatbox
 picture beatbox-en en 9 "--open=$WORK/song/Beatbox.wav" --beatbox=now "--save=$WORK/Beatbox.gumusay"
 python3 "$(dirname "$0")/check-beatbox.py" "$WORK/Beatbox.gumusay/project.json"

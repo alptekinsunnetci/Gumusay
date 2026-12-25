@@ -1455,3 +1455,8 @@
 "Davul buraya bir geçişle giriyor. Başka bir geçiş için davul klibini açıp Geçiş'e tıklayın." = "The drums play a fill into this part. For another one, open the drum clip and click Fill.";
 "Köprü sizin: + ile bir ses kanalı ekleyin, R'ye, sonra kırmızı düğmeye basıp söyleyin." = "The bridge is yours: add an audio track with +, click R, then the red button, and sing.";
 "Beğendiniz mi? Dosya > Dışa aktar… şarkıyı bir dosyaya yazar." = "Do you like it? File > Export… writes the song to a file.";
+"Ses yüksekliğini eşitle…" = "Even Out the Loudness…";
+"“%@” boyunca ses yüksekliği eşitlensin mi?" = "Even out the loudness of “%@”?";
+"En gür ve en hafif cümlenin farkı" = "From the loudest phrase to the softest";
+"Çizgi, kanal faderinin her cümlede nereye gideceğidir; otomasyon olarak yazılır ve sonra değiştirilebilir. Bu kliplerin altında çizilmiş ses yüksekliği yenisiyle değişir. Nefesler ve cümlenin içi olduğu gibi kalır." = "The line is where the fader of the track will go in each phrase. It is written as automation that you can change afterwards, and replaces a volume that was drawn along these clips. Breaths, and what happens within a phrase, stay as they are.";
+"“%@” içinde eşitlenecek en az iki cümle duyulmadı." = "Gümüşay did not hear two phrases in “%@” that could be evened out.";

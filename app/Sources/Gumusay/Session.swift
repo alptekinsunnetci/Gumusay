@@ -194,6 +194,7 @@ final class Session: ObservableObject {
     @Published var showsTranspose = false
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
+    @Published var askingRide: RideQuestion?
     @Published var askingBeat: BeatQuestion?
     @Published var askingOther: OtherQuestion?
     @Published var askingPlan: PlanQuestion?
@@ -2862,6 +2863,71 @@ extension Session {
             }
         }
         selection = kept
+    }
+
+    /// The phrases of one or more recordings.
+    struct RideQuestion: Identifiable {
+        let id = UUID()
+        let name: String
+        let parts: [Project.HeardPhrases]
+        /// The track that each of them is on.
+        let tracks: [UUID]
+        var amount = 0.7
+
+        /// Every track has its own.
+        func target(of part: Project.HeardPhrases) -> Double {
+            guard let index = parts.firstIndex(where: { $0.clip.id == part.clip.id }) else { return 0 }
+            return LevelRide.middle(zip(parts, tracks).filter { $0.1 == tracks[index] }.flatMap(\.0.ride.phrases))
+        }
+
+        /// From the softest phrase to the loudest of the first track, in dB.
+        func spread(_ amount: Double) -> Double {
+            guard let first = parts.first else { return 0 }
+            let target = target(of: first)
+            let levels = zip(parts, tracks).filter { $0.1 == tracks[0] }.flatMap(\.0.ride.phrases)
+                .map { $0.loudness + LevelRide.gain(for: $0, target: target, amount: amount) }
+            return (levels.max() ?? 0) - (levels.min() ?? 0)
+        }
+    }
+
+    /// Listens how loud each phrase of a clip is, and of those that are
+    /// selected with it.
+    func askRide(for id: UUID, asking: Bool = true) {
+        guard let (clips, name) = audioClips(around: id) else { return }
+        let files = clips.compactMap { clip in clip.file.flatMap(project.file).map { (clip: clip, url: $0.url) } }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task { [opened = opened] in
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> [Project.HeardPhrases] in
+                try files.enumerated().map { index, file in
+                    let part = file.clip.heardPart
+                    let ride = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).ride
+                    report(Double(index + 1) / Double(files.count))
+                    return .init(clip: file.clip, ride: ride)
+                }
+            }.value
+            tuning = nil
+            guard self.opened == opened else { return } // of another project
+            guard let heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            let parts = heard.filter { !$0.ride.phrases.isEmpty }
+            guard parts.reduce(0, { $0 + $1.ride.phrases.count }) > 1 else {
+                errorMessage = L("“%@” içinde eşitlenecek en az iki cümle duyulmadı.", name)
+                return
+            }
+            let tracks = parts.map { part in project.trackIndex(ofClip: part.clip.id).map { project.tracks[$0].id } ?? UUID() }
+            let question = RideQuestion(name: name, parts: parts, tracks: tracks)
+            if asking { askingRide = question } else { ride(question) }
+        }
+    }
+
+    /// Writes the way of the fader and shows it.
+    func ride(_ question: RideQuestion) {
+        change { $0.ride(question.parts, amount: question.amount) }
+        for track in Set(question.tracks) { show(.volume, of: track) }
+        showsAutomation = true
     }
 
     /// Lets the clips play backwards, each as a take beside the one that was

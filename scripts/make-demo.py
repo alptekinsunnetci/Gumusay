@@ -6,7 +6,8 @@ things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 
 --mix also writes Song.wav, all three together. --live also writes Live.wav,
 three times that song by people who get faster and slower. --voice also writes
-Voice.wav, a voice that sings out of tune. --loose also writes Loose.wav, drums
+Voice.wav, a voice that sings out of tune, and Uneven.wav, the same with loud
+and soft phrases. --loose also writes Loose.wav, drums
 that are played beside the beat. --noisy also writes Noisy.wav, plucked notes
 with hiss and hum. --beatbox also writes Beatbox.wav, "boom ts ka ts" as
 somebody would say it. --project also writes
@@ -81,6 +82,10 @@ if "--voice" in sys.argv:
         return 0.25 * sound * min(1, at * 20, (0.94 - at) * 20 if at < 0.94 else 0)
 
     save("Voice.wav", voice)
+    # The same voice in phrases that are now near to the microphone, now far
+    # from it.
+    phase[0] = 0.0
+    save("Uneven.wav", lambda t: voice(t) * 10 ** ((-3, -12, 0, -9)[int(t / 4) % 4] / 20) * (t % 4 < 3))
 if "--noisy" in sys.argv:
     # Half a second of pause before each note; the noise is at about -46 dB.
     def noisy(t):

@@ -73,6 +73,8 @@ Klip menüsündeki **Gürültüyü azalt…** (⌥⌘G) kaydın tamamında süre
 
 Hep aynı kalan gürültü içindir. Kapı sesi, öksürük, komşunun köpeği ve odanın yankısı kalır. Ne kadar çok azaltırsanız sesin kendisi de o kadar değişebilir; iki kaydı da dinleyip karşılaştırın.
 
+**Ses yüksekliğini eşitle…** (⌥⇧⌘Y), mikrofondan uzaklaşan bir solist veya kısık sesle konuşan bir konuk içindir. Gümüşay her cümlenin kulağa ne kadar gür geldiğini ölçer ve kanalın faderini bir ses mühendisi gibi cümleden cümleye oynatır. Ne kadar olacağını siz seçersiniz: hiç değişmemesinden, bütün cümlelerin aynı olmasına kadar. Cümlenin içi değişmez, yani ifadesi kalır; nefesler de yanlarındaki sesten fazla yükselmez. Faderin yolu kanalın üstünde otomasyon olarak durur, her noktasını değiştirebilirsiniz.
+
 **Sessizlikleri çıkar…** (⇧⌘X) klibi, bir şey söylenen veya çalınan parçalara böler. Pencere neyin kalacağını gösterir; hafif bir söz gidecekse sınırı siz kaydırırsınız. Hiçbir şey yerinden oynamaz, bir parçanın ucunu sürükleyerek çıkanı geri getirebilirsiniz. **Ters çevir** (⇧⌘R) klibi sondan başa çalar, örneğin nakarata doğru kabaran bir zil için; özgün kayıt klipte bir kayıt olarak durur.
 
 ## Tempo ve döngü
@@ -437,6 +439,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.88 | Başka bir klibin hissiyle çalınan notalar | Yayımlandı |
 | 0.89 | Sorun bildirme | Yayımlandı |
 | 0.90 | Başlamak için örnek bir şarkı | Yayımlandı |
+| 0.91 | Bir sesin gür ve hafif cümlelerini eşitleme | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

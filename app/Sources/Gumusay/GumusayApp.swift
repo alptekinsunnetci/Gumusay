@@ -248,6 +248,10 @@ private struct ProjectCommands: Commands {
                 }
             }
             .disabled(session.selectedNotes.isEmpty || session.isNaming)
+            Menu(L("Davul geçişi")) {
+                if let drums = session.drumsInHand { FillList(session: session, clip: drums.clip, instrument: drums.instrument) }
+            }
+            .disabled(session.drumsInHand == nil)
             Divider()
             Toggle(L("Bilgisayarın klavyesiyle çal"), isOn: $session.isTyping).keyboardShortcut("k")
             Menu(L("Kolay çalma")) { EasyKeysItems(session: session) }

@@ -978,6 +978,21 @@ final class Session: ObservableObject {
     /// The notes of a rhythm take the place of those in a clip.
     func fill(_ clip: UUID, with rhythm: Rhythm) { change { $0.fill(clip, with: rhythm) } }
 
+    /// The drums play a fill at the end of the bar at the playhead, or of the
+    /// last one of the clip.
+    func add(_ fill: DrumFill, to clip: UUID) {
+        guard let bar = project.barForFill(in: clip, near: playback.position) else { return NSSound.beep() }
+        change { $0.add(fill, to: clip, bar: bar) }
+    }
+
+    /// The one clip that is selected or open, if drums play it.
+    var drumsInHand: (clip: UUID, instrument: Project.Effect)? {
+        guard let id = editedClip ?? (selection.count == 1 ? selection.first : nil),
+              let track = project.tracks.first(where: { $0.clips.contains { $0.id == id && $0.hasNotes } }),
+              let instrument = track.instrument, instrument.isDrums else { return nil }
+        return (id, instrument)
+    }
+
     /// A new track whose instrument plays the sound of a clip.
     func makeInstrument(from id: UUID) {
         guard let clip = project.clip(id), let file = clip.file.flatMap(project.file) else { return }

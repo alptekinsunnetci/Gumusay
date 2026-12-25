@@ -213,7 +213,7 @@ private struct EmptyProjectView: View {
             }
             Text(L("Ses veya MIDI dosyalarını buraya bırakın")).font(.title2)
             HStack {
-                Button(L("Ses veya MIDI ekle…")) { session.chooseFiles() }
+                Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }
                 Button(L("Kayda başla")) { session.toggleRecording() }
                 Menu(L("Enstrüman ekle")) { InstrumentList(instruments: session.instruments, choose: session.addInstrumentTrack) }.fixedSize()
                 Menu(L("Davul ritmi")) { RhythmList(fits: session.fits, choose: session.addRhythm) }.fixedSize()

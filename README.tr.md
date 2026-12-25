@@ -171,7 +171,7 @@ Notaların üstündeki **Şekillendir…** seçili notaların, seçim yoksa heps
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
 
-MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz.
+MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz. MuseScore, Sibelius, Dorico ve Finale'nin yazdığı MusicXML notalarını da (.musicxml, .mxl) pencereye bırakabilirsiniz: her parti bir kanal olur; proje boşsa tempo, ton, akorlar, sözler ve bölüm işaretleri de gelir. Tekrarlar yazıldığı gibi çalınır. Donanım bir makamınsa çalgılar o makama göre akortlanır.
 
 ![Piano roll'da elektrikli piyano notaları](docs/images/notes-en.png)
 
@@ -314,6 +314,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.59 | 9/8 ve başka usuller için metronom, hızlanan döngü | Yayımlandı |
 | 0.60 | Nota kâğıdı: yazdırılacak partisyon ve partiler, MusicXML | Yayımlandı |
 | 0.61 | Nota kâğıdında makamlar, koma işaretleriyle | Yayımlandı |
+| 0.62 | Başka programların notalarını açma (MusicXML) | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

@@ -72,7 +72,7 @@ public enum DAWProjectFile {
         }
     }
 
-    private static func run(_ program: String, _ arguments: [String], in folder: URL, allowed: ClosedRange<Int32> = 0...0) throws {
+    static func run(_ program: String, _ arguments: [String], in folder: URL, allowed: ClosedRange<Int32> = 0...0) throws {
         let process = Process()
         process.executableURL = URL(filePath: program)
         process.arguments = arguments

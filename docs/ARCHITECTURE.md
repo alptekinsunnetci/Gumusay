@@ -183,6 +183,8 @@ While the tuner is open, `InputMeter` in the engine keeps the loudest channel of
 
 [Verovio](https://www.verovio.org) draws it. `ScoreEngraver` loads its WebAssembly build into a `WKWebView` that is never shown; `Score.html` forbids it any connection. Each page becomes a page of a PDF file, which is what the dialog shows, prints and saves.
 
+`ScoreFile` reads MusicXML of other programs. It plays the measures in the order of their repeats, endings, segno and coda, joins tied notes and syllables, and gives the second round the second verse. A signature with signs for commas is compared with those of the makams, and the last note decides between makams that share one: of 314 scores in SymbTr it finds the makam of 305; in the other nine the last note that is played is not the karar. What Gümüşay writes comes back the same, which `ScoreFileTests` checks with all makams.
+
 ### Song sheet
 
 `SongSheet` turns the lyrics, chords and sections of a project into rows, and rows into text, ChordPro or pages. A chord goes to the last word that has begun when it does, or begins 0.2 seconds later at most: singers and chords do not meet exactly. The layout only needs to know how wide a text is, so it is tested without fonts; `SongPaper` in the app draws it as a PDF, which is also what is shown and printed.

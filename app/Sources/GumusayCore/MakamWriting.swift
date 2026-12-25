@@ -8,6 +8,8 @@ import Foundation
 struct MakamWriting {
     /// Their names in MusicXML, as scores of Turkish music use them.
     static let signs = [-8: "double-slash-flat", -5: "flat", -4: "slash-flat", -1: "quarter-flat", 0: "natural", 1: "quarter-sharp", 4: "sharp", 5: "slash-quarter-sharp", 8: "slash-sharp"]
+    /// And back, where "flat" is the ordinary sign.
+    static func commas(_ sign: String) -> Int? { signs.first { $0.value == sign }?.key }
     /// From C to B, above G, in commas and in semitones above C.
     private static let letters = [22, 31, 40, 44, 0, 9, 18], semitones = [0, 2, 4, 5, 7, 9, 11]
 

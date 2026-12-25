@@ -146,6 +146,20 @@ picture score-tr tr 14 --band-now=aksak --makam=hicaz --score
 picture score-file-en en "$WORK/exported/score.pdf" --band-now=pop "--score=$WORK/exported/score.pdf"
 cp "$WORK/exported/score.pdf" "$WORK/exported/score.musicxml" "$OUT/"
 grep -q "<harmony>" "$OUT/score.musicxml" || { echo "FAIL: no chords above the notes"; exit 1; }
+# Other programs pack it like this. It has to come back with all its notes.
+mkdir -p "$WORK/packed/META-INF"
+cp "$OUT/score.musicxml" "$WORK/packed/Skor ığü.xml"
+echo '<?xml version="1.0"?><container><rootfiles><rootfile full-path="Skor ığü.xml"/></rootfiles></container>' >"$WORK/packed/META-INF/container.xml"
+(cd "$WORK/packed" && zip -q -r "$WORK/Score.mxl" .)
+picture score-opened-en en 9 "--open=$WORK/Score.mxl" "--save=$WORK/Score.gumusay"
+python3 - "$WORK/Score.gumusay/project.json" "$OUT/score.musicxml" <<'END'
+import json, re, sys
+project, music = json.load(open(sys.argv[1]))["project"], open(sys.argv[2]).read()
+notes = [note for note in re.findall("<note>.*?</note>", music) if "<rest" not in note and '<tie type="stop"/>' not in note]
+found = [len(clip["notes"]) for track in project["tracks"] for clip in track["clips"]]
+print(found, "notes,", len(notes), "were written;", len(project["chords"]), "chords")
+assert sum(found) == len(notes) and len(found) == 5 and project["chords"], "FAIL: the sheet music is not the same"
+END
 
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 

@@ -56,7 +56,11 @@ extension Score {
             """
         if !title.isEmpty { out += "<work><work-title>\(Self.escaped(title))</work-title></work>\n" }
         out += "<identification><encoding><software>Gümüşay</software></encoding></identification>\n<part-list>\n"
-        for (index, part) in parts.enumerated() { out += "<score-part id=\"P\(index + 1)\"><part-name>\(Self.escaped(part.name))</part-name></score-part>\n" }
+        for (index, part) in parts.enumerated() {
+            let id = "P\(index + 1)", name = Self.escaped(part.name)
+            let kit = "<score-instrument id=\"\(id)-I1\"><instrument-name>\(name)</instrument-name></score-instrument><midi-instrument id=\"\(id)-I1\"><midi-channel>10</midi-channel></midi-instrument>"
+            out += "<score-part id=\"\(id)\"><part-name>\(name)</part-name>\(part.staves[0].clef == .drums ? kit : "")</score-part>\n"
+        }
         out += "</part-list>\n"
         for (index, part) in parts.enumerated() {
             out += "<part id=\"P\(index + 1)\">\n"
@@ -270,6 +274,14 @@ extension Score {
         .filter { known.insert("\($0.step)\($0.octave)").inserted }
         .sorted { ($0.octave, $0.step == "C" ? 0 : $0.step == "D" ? 1 : $0.step == "E" ? 2 : $0.step == "F" ? 3 : $0.step == "G" ? 4 : $0.step == "A" ? 5 : 6)
             < ($1.octave, $1.step == "C" ? 0 : $1.step == "D" ? 1 : $1.step == "E" ? 2 : $1.step == "F" ? 3 : $1.step == "G" ? 4 : $1.step == "A" ? 5 : 6) }
+    }
+
+    /// The way back.
+    static func drum(step: String, octave: Int, head: String?) -> Int? {
+        let known = [36, 38, 37, 43, 45, 47, 50, 42, 46, 44, 49, 51, 54, 56]
+        func place(_ key: Int) -> (step: String, octave: Int, head: String?) { drums([key])[0] }
+        let crossed = head == "x" || head == "circle-x" ? head : nil
+        return known.first { place($0) == (step, octave, crossed) } ?? known.first { place($0).step == step && place($0).octave == octave }
     }
 
     private static func escaped(_ text: String) -> String {

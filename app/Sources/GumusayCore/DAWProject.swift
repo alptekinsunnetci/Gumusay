@@ -213,7 +213,7 @@ public enum DAWProject {
     public static func read(_ data: Data, plugins: [Plugin] = [], instrument: @escaping (String) -> Project.Effect,
                             preset: @escaping (_ path: String) -> Data? = { _ in nil },
                             audio: @escaping (_ path: String, _ external: Bool) -> (path: String, length: Double)?) throws -> Imported {
-        guard let root = Element.read(data), root.name == "Project" else { throw Unreadable() }
+        guard let root = ParsedXML.read(data), root.name == "Project" else { throw Unreadable() }
         return Reader(root, plugins: plugins, instrument: instrument, preset: preset, audio: audio).imported()
     }
 }
@@ -254,27 +254,31 @@ private struct XML {
     }
 }
 
-/// An element that was read.
-private final class Element {
+/// An element of an XML file that was read.
+final class ParsedXML {
     let name: String
     let attributes: [String: String]
-    fileprivate(set) var children: [Element] = []
+    fileprivate(set) var children: [ParsedXML] = []
+    /// What stands between the tags, but not in the children.
+    fileprivate(set) var text = ""
 
     init(_ name: String, _ attributes: [String: String]) { (self.name, self.attributes) = (name, attributes) }
 
-    subscript(_ name: String) -> Element? { children.first { $0.name == name } }
+    subscript(_ name: String) -> ParsedXML? { children.first { $0.name == name } }
     func number(_ name: String) -> Double? { attributes[name].flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil } }
 
-    static func read(_ data: Data) -> Element? {
+    static func read(_ data: Data) -> ParsedXML? {
         final class Builder: NSObject, XMLParserDelegate {
-            var open = [Element("", [:])]
+            var open = [ParsedXML("", [:])]
 
             func parser(_ parser: XMLParser, didStartElement name: String, namespaceURI: String?, qualifiedName: String?, attributes: [String: String]) {
-                let element = Element(name, attributes)
+                let element = ParsedXML(name, attributes)
                 open[open.count - 1].children.append(element)
                 open.append(element)
                 if open.count > 200 { parser.abortParsing() }
             }
+
+            func parser(_ parser: XMLParser, foundCharacters text: String) { open[open.count - 1].text += text }
 
             func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) { open.removeLast() }
         }
@@ -286,7 +290,7 @@ private final class Element {
 }
 
 private final class Reader {
-    private let root: Element
+    private let root: ParsedXML
     private let plugins: [Plugin]
     private let instrument: (String) -> Project.Effect
     private let preset: (String) -> Data?
@@ -296,7 +300,7 @@ private final class Reader {
 
     /// A track of the file with what it plays.
     private struct Source {
-        let track, channel: Element?
+        let track, channel: ParsedXML?
         var clips: [Project.Clip] = []
         var automation: [Automation] = []
     }
@@ -304,12 +308,12 @@ private final class Reader {
     private var sources: [Source] = []
     /// By the names in the file.
     private var trackIndex: [String: Int] = [:]
-    private var channels: [String: Element] = [:]
+    private var channels: [String: ParsedXML] = [:]
     private var parameters: [String: (source: Int, target: Automation.Target, unit: String?)] = [:]
     private var files: [String: Project.AudioFile] = [:]
     private var missing: Set<String> = []
 
-    init(_ root: Element, plugins: [Plugin], instrument: @escaping (String) -> Project.Effect, preset: @escaping (String) -> Data?,
+    init(_ root: ParsedXML, plugins: [Plugin], instrument: @escaping (String) -> Project.Effect, preset: @escaping (String) -> Data?,
          audio: @escaping (String, Bool) -> (path: String, length: Double)?) {
         (self.root, self.plugins, self.instrument, self.preset, self.audio) = (root, plugins, instrument, preset, audio)
         let transport = root["Transport"], signature = transport?["TimeSignature"]
@@ -337,7 +341,7 @@ private final class Reader {
     }
 
     /// Up to here everything is as if the tempo was that of the beginning.
-    private func readTempo(_ arrangement: Element) {
+    private func readTempo(_ arrangement: ParsedXML) {
         var points: [(time: Double, bpm: Double?, signature: (Int, Int)?)] = [], ramps = false, last: (value: Double, isHeld: Bool)?
         if let automation = arrangement["TempoAutomation"] {
             let size = length(of: unit(of: automation, else: .beats)) / quarter
@@ -371,7 +375,7 @@ private final class Reader {
 
     // MARK: Tracks
 
-    private func addTracks(_ element: Element) {
+    private func addTracks(_ element: ParsedXML) {
         let channel = element.name == "Channel" ? element : element["Channel"]
         guard element.name == "Track" || element.name == "Channel" else { return }
         let index = sources.count
@@ -385,7 +389,7 @@ private final class Reader {
         for child in element.children where child.name == "Track" { addTracks(child) }
     }
 
-    private func level(_ volume: Element?) -> Double {
+    private func level(_ volume: ParsedXML?) -> Double {
         guard let volume, let value = volume.number("value") else { return 0 }
         return Self.level(value, unit: volume.attributes["unit"])
     }
@@ -404,8 +408,8 @@ private final class Reader {
         return min(max(-1, pan), 1)
     }
 
-    private func standard(_ element: Element) -> DAWProject.StandardEffect {
-        func values(_ element: Element) -> [DAWProject.StandardEffect.Value] {
+    private func standard(_ element: ParsedXML) -> DAWProject.StandardEffect {
+        func values(_ element: ParsedXML) -> [DAWProject.StandardEffect.Value] {
             element.children.compactMap { child in
                 child.number("value").map { .init(name: child.name, value: $0, unit: child.attributes["unit"] ?? "linear") }
             }
@@ -416,7 +420,7 @@ private final class Reader {
     }
 
     /// The effects and instruments of a channel that are on this Mac.
-    private func devices(_ channel: Element?) -> (instrument: Project.Effect?, effects: [Project.Effect]) {
+    private func devices(_ channel: ParsedXML?) -> (instrument: Project.Effect?, effects: [Project.Effect]) {
         var instrument: Project.Effect?, effects: [Project.Effect] = []
         for element in channel?["Devices"]?.children ?? [] {
             let name = element.attributes["deviceName"] ?? element.attributes["name"] ?? element.name
@@ -444,7 +448,7 @@ private final class Reader {
 
     /// A group lies on the way of its tracks to the master. There is none
     /// here, so its level goes to the tracks.
-    private func way(_ channel: Element?) -> (level: Double, mute: Bool) {
+    private func way(_ channel: ParsedXML?) -> (level: Double, mute: Bool) {
         var level = level(channel?["Volume"]), mute = channel?["Mute"]?.attributes["value"] == "true"
         var next = channel?.attributes["destination"].flatMap { channels[$0] }, steps = 0
         while let group = next, group.attributes["role"] != "master", steps < 32 {
@@ -458,7 +462,7 @@ private final class Reader {
 
     private func makeTracks() {
         var buses: [String: UUID] = [:] // by their channels
-        var made: [(track: UUID, channel: Element)] = []
+        var made: [(track: UUID, channel: ParsedXML)] = []
         let targets = Set(channels.values.flatMap { $0["Sends"]?.children ?? [] }.compactMap { $0.attributes["destination"] })
         for source in sources {
             let name = source.track?.attributes["name"] ?? source.channel?.attributes["name"] ?? ""
@@ -524,11 +528,11 @@ private final class Reader {
 
     private func length(of unit: Unit) -> Double { unit == .beats ? quarter : 1 }
 
-    private func unit(of element: Element, _ name: String = "timeUnit", else inherited: Unit) -> Unit {
+    private func unit(of element: ParsedXML, _ name: String = "timeUnit", else inherited: Unit) -> Unit {
         element.attributes[name].flatMap(Unit.init) ?? inherited
     }
 
-    private func readLane(_ element: Element, unit inherited: Unit, source outer: Int?) {
+    private func readLane(_ element: ParsedXML, unit inherited: Unit, source outer: Int?) {
         let unit = unit(of: element, else: inherited), source = element.attributes["track"].flatMap { trackIndex[$0] } ?? outer
         switch element.name {
         case "Lanes": for child in element.children { readLane(child, unit: unit, source: source) }
@@ -540,7 +544,7 @@ private final class Reader {
         }
     }
 
-    private func readPoints(_ element: Element, unit: Unit) {
+    private func readPoints(_ element: ParsedXML, unit: Unit) {
         guard let id = element["Target"]?.attributes["parameter"], let parameter = parameters[id] else { return }
         let kind = element.attributes["unit"] ?? parameter.unit
         let points: [Automation.Point] = element.children.compactMap { point in
@@ -563,7 +567,7 @@ private final class Reader {
         var follows = false
     }
 
-    private func controls(in element: Element, _ outer: Place) -> [Control] {
+    private func controls(in element: ParsedXML, _ outer: Place) -> [Control] {
         let kind: Control.Kind
         switch element["Target"]?.attributes["expression"] {
         case "pitchBend": kind = .bend
@@ -581,7 +585,7 @@ private final class Reader {
     }
 
     /// What of a timeline is heard between two times of the song.
-    private func clips(in element: Element, _ outer: Place, from: Double, to: Double) -> [Project.Clip] {
+    private func clips(in element: ParsedXML, _ outer: Place, from: Double, to: Double) -> [Project.Clip] {
         guard from < to else { return [] }
         let place = Place(zero: outer.zero, unit: unit(of: element, else: outer.unit), speed: outer.speed, follows: outer.follows), step = length(of: place.unit)
         switch element.name {
@@ -632,7 +636,7 @@ private final class Reader {
         }
     }
 
-    private func clip(_ element: Element, _ outer: Place, from: Double, to: Double) -> [Project.Clip] {
+    private func clip(_ element: ParsedXML, _ outer: Place, from: Double, to: Double) -> [Project.Clip] {
         guard let time = element.number("time"), let content = element.children.first else { return [] }
         let step = length(of: outer.unit), inner = unit(of: element, "contentTimeUnit", else: outer.unit), size = length(of: inner)
         let start = outer.zero + time * step, playStart = (element.number("playStart") ?? 0) * size
@@ -664,7 +668,7 @@ private final class Reader {
         return found
     }
 
-    private func file(_ element: Element) -> Project.AudioFile? {
+    private func file(_ element: ParsedXML) -> Project.AudioFile? {
         guard let reference = element["File"], let path = reference.attributes["path"], !missing.contains(path) else { return nil }
         if let known = files[path] { return known }
         guard let found = audio(path, reference.attributes["external"] == "true") else {

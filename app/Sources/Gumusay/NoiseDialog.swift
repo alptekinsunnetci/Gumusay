@@ -31,7 +31,7 @@ struct NoiseDialog: View {
                     session.reduceNoise(question)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(session.isRecording)
+                .disabled(session.isRecording || session.isWorking)
             }
         }
         .padding(20)

@@ -2349,6 +2349,14 @@ final class Session: ObservableObject {
         scheduleRecovery()
     }
 
+    /// A song that is worked on for a while follows the project as well. `place`
+    /// is where the project was when it was copied.
+    private func follow(_ song: inout Project, from place: inout ProjectPackage?) {
+        guard let old = place, let package, package.url != old.url, !old.exists else { return }
+        song = package.moved(song, from: old)
+        place = package
+    }
+
     private func reload() {
         needsReload = false
         if engine.isPlaying { stop() }
@@ -2443,7 +2451,7 @@ final class Session: ObservableObject {
         }
         followPackage()
         project = engine.withEffectStates(project)
-        guard isEdited, project != answered else { return true }
+        guard isEdited, project != answered else { return confirmLosing() }
         let alert = NSAlert()
         alert.messageText = L("“%@” projesindeki değişiklikler kaydedilsin mi?", name)
         alert.informativeText = L("Kaydetmezseniz değişiklikler kaybolur.")
@@ -2451,18 +2459,21 @@ final class Session: ObservableObject {
         alert.addCancelButton()
         alert.addButton(withTitle: L("Kaydetme")).hasDestructiveAction = true
         switch alert.runModal() {
-        case .alertFirstButtonReturn: return save() && (missing.isEmpty || confirmLosing(missing))
+        case .alertFirstButtonReturn: return save() && confirmLosing()
         case .alertThirdButtonReturn: return true
         default: return false
         }
     }
 
     /// The files can only be put back while the project knows where they were.
-    private func confirmLosing(_ missing: [String]) -> Bool {
+    private func confirmLosing() -> Bool {
+        if missing.isEmpty { return true }
         errorMessage = nil // it says the same
-        return NSAlert.confirms(L("Şu ses dosyaları bulunamadı: %@", missing.joined(separator: ", ")),
+        guard NSAlert.confirms(L("Şu ses dosyaları bulunamadı: %@", missing.joined(separator: ", ")),
                                 L("Proje onlar olmadan kaydedildi. Eski yerlerine koyup yeniden kaydederseniz eklenirler; proje kapandıktan sonra bu olmaz."),
-                                L("Yine de kapat"), cancel: L("Açık kalsın"))
+                                L("Yine de kapat"), cancel: L("Açık kalsın")) else { return false }
+        missing = [] // it is not asked twice
+        return true
     }
 
     // MARK: - Recovery
@@ -3431,10 +3442,12 @@ extension Session {
         defer { try? FileManager.default.removeItem(at: file) }
         do {
             try await finishStretching(job: job)
-            let song = project, number = opened, tracks = song.heardTracks
+            var song = project, place = package
+            let number = opened, tracks = song.heardTracks
             var heard: [MixBalance.Heard] = []
             for (index, track) in tracks.enumerated() {
                 try await finishStretching(job: job)
+                follow(&song, from: &place)
                 try mix(song.beforeFader(track.id), to: file)
                 heard.append(.init(track, sound: try await Task.detached { try SoundFile.listen(to: file) }.value))
                 balanceProgress = Double(index + 1) / Double(tracks.count)
@@ -3474,10 +3487,12 @@ extension Session {
         do {
             try await finishStretching(job: job)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let song = project, tracks = song.heardTracks
+            var song = project, place = package
+            let tracks = song.heardTracks
             var files: [URL] = []
             for (index, track) in tracks.enumerated() {
                 try await finishStretching(job: job)
+                follow(&song, from: &place)
                 try self.mix(song.alone(track.id), to: mix)
                 let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
                 let tags = song.tags(name: package?.name, track: track.name)

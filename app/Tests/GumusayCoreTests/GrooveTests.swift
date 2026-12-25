@@ -50,6 +50,34 @@ final class GrooveTests: XCTestCase {
         }
     }
 
+    func testSixteenthsMakeRoomForAnEighthThatSwings() throws {
+        let source = clip((0..<8).flatMap { [(Double($0), 90), (Double($0) + 0.667, 70)] })
+        let groove = try XCTUnwrap(project.groove(of: source))
+        let straight = (0..<4).map { Note(start: Double($0) / 4, length: 0.2, pitch: 60, velocity: 80) }
+        for (note, wanted) in zip(played(straight, like: groove), [0, 0.333, 0.667, 0.833]) { XCTAssertEqual(note.start, wanted, accuracy: 0.001) }
+    }
+
+    func testTripletsByHandStay() throws {
+        let groove = try XCTUnwrap(project.groove(of: clip((0..<8).map { (Double($0) + 0.03, 80) })))
+        let triplets = [0.322, 0.345, 0.655, 0.678].map { (start: Double) in Note(start: start, length: 0.1, pitch: 60, velocity: 80) }
+        XCTAssertEqual(played(triplets, like: groove), triplets)
+    }
+
+    func testAnEvenLoopHasNoAccents() throws {
+        let hits = (0..<8).map { PlayedHit(time: Double($0) * 0.5, strength: $0 % 2 == 0 ? 1 : 1.001) }
+        let groove = try XCTUnwrap(project.groove(of: hits))
+        XCTAssertTrue(groove.accents.compactMap { $0 }.allSatisfy { abs($0) < 0.1 })
+    }
+
+    func testTheLastNoteStaysInTheClip() throws {
+        let groove = try XCTUnwrap(project.groove(of: clip((0..<8).map { (Double($0) + 0.03, 80) })))
+        let notes = (0..<16).map { Note(start: Double($0), length: 1, pitch: 60, velocity: 80) }
+        let new = played(notes, like: groove)
+        XCTAssertEqual(new[15].start, 15.03, accuracy: 1e-9)
+        XCTAssertEqual(new[15].end, 16, accuracy: 1e-9)
+        XCTAssertEqual(new[14].end, 15.03, accuracy: 1e-9)
+    }
+
     func testBarsAndWhatIsBetween() throws {
         let source = clip((0..<8).map { (Double($0) + 0.03, 80) })
         let groove = try XCTUnwrap(project.groove(of: source))

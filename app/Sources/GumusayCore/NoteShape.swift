@@ -72,6 +72,11 @@ public struct NoteShape: Equatable, Sendable {
                 for i in chord { notes[i].length = max(Note.shortest, end - notes[i].start) }
             }
         }
+        // Later, but not beyond the end of the clip, which would get longer.
+        for i in notes.indices where old[i].end <= grid.end + 0.001 && notes[i].start > old[i].start && notes[i].end > grid.end {
+            let wanted = old[i].start + notes[i].length
+            notes[i].length = max(Note.shortest, min(notes[i].length, max(grid.end, wanted) - notes[i].start))
+        }
         // Not before the clip, if they were not there already.
         let first = grid.cells.first?.start ?? -.infinity
         for i in notes.indices where notes[i].start < first { notes[i].start = max(notes[i].start, min(first, old[i].start)) }

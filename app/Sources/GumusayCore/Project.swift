@@ -338,7 +338,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// Those about the whole song, then the others in order.
     public internal(set) var remarks: [Remark] = []
     /// For the files that leave the app.
-    public internal(set) var details = SongDetails()
+    public var details = SongDetails()
 
     public init() {}
 

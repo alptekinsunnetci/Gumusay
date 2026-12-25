@@ -37,11 +37,17 @@ public struct Groove: Equatable, Sendable {
         accents = steps.map { $0.isEmpty ? nil : Self.middle($0.map(\.loudness)) - average }
         let known = steps.map { $0.isEmpty ? nil : Self.middle($0.map(\.late)) }
         // What was not played is like the same place in the other beats.
-        late = known.indices.map { index in
+        var filled = known.indices.map { index -> Double? in
             if let own = known[index] { return own }
             let same = stride(from: index % 4, to: count, by: 4).compactMap { known[$0] }
-            return same.isEmpty ? 0 : Self.middle(same)
+            return same.isEmpty ? nil : Self.middle(same)
         }
+        // Sixteenths around an eighth that swings make room for it.
+        for index in stride(from: 1, to: count, by: 2) where filled[index] == nil {
+            let eighth = index - index % 4 + 2
+            if eighth < count { filled[index] = (filled[eighth] ?? 0) / 2 }
+        }
+        late = filled.map { $0 ?? 0 }
     }
 
     private static func middle(_ values: [Double]) -> Double {
@@ -54,7 +60,9 @@ public struct Groove: Equatable, Sendable {
     func change(at place: Double) -> (later: Double, louder: Double) {
         let step = Int((place / Self.step).rounded()), index = ((step % late.count) + late.count) % late.count
         let off = place - Double(step) * Self.step
-        guard abs(off) < 0.075 else { return (0, 0) }
+        // A triplet lies much nearer to the second and the fourth sixteenth of
+        // a beat than to the others.
+        guard abs(off) < (step % 2 == 0 ? 0.075 : 0.042) else { return (0, 0) }
         return (late[index] - off, accents[index] ?? 0)
     }
 }
@@ -75,7 +83,9 @@ extension Project {
         guard hits.count >= Groove.fewest else { return nil }
         let map = tempoMap, average = hits.map(\.strength).reduce(0, +) / Double(hits.count)
         let spread = (hits.map { ($0.strength - average) * ($0.strength - average) }.reduce(0, +) / Double(hits.count)).squareRoot()
-        return groove(hits.map { (map.quarters(at: $0.time), spread > 0 ? 80 + 14 * min(max(-2, ($0.strength - average) / spread), 2) : 80) }, map)
+        // Hits that are nearly the same have no accents.
+        let scale = max(spread, 0.25 * average)
+        return groove(hits.map { (map.quarters(at: $0.time), scale > 0 ? 80 + 14 * min(max(-2, ($0.strength - average) / scale), 2) : 80) }, map)
     }
 
     private func groove(_ hits: [(quarter: Double, loudness: Double)], _ map: TempoMap) -> Groove? {

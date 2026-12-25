@@ -1,11 +1,35 @@
 window	0	25	1440	785
+move	1000	620	0.1
 wait	1
+press	AXButton:Nakarat
+wait	0.3
 key	-	7
-wait	2
+wait	1.5
 mark	mixer
-dump	mixer
 press	Çal
 mark	playing
-wait	12
+wait	2
+to	AXGroup:Bas#2>AXSlider:Ses düzeyi	0.4	0.35
+drag	0	24	1.2
+wait	1
+to	AXGroup:Bas#2>AXSlider:Ses düzeyi	0.4	0.55
+drag	0	-24	1.2
+wait	1
+key	-	49
+mark	stopped
+wait	0.5
+press	AXGroup:Davul#2>AXPopUpButton:Efekt
+wait	1
+dump	effects
+press	AXMenuItem:Hazır zincirler
+wait	1
+dump	chains
+press	AXMenuItem:Dolgun ve parlak
+wait	2
+mark	chain
+dump	chain
+press	Çal
+mark	playing2
+wait	9
 key	-	49
 wait	1

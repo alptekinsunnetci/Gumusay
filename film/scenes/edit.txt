@@ -1,8 +1,32 @@
 window	0	25	1440	785
-wait	1
+move	1000	620	0.1
+wait	1.5
 mark	song
-dump	song
+move	760	240
+click
+wait	0.8
+key	c	2
+wait	1.5
+mark	doubled
+move	892	164
+click
+wait	0.8
+key	c	17
+wait	1.2
+key	-	51
+wait	1.5
+mark	cut
+dump	cut
+key	c	6
+wait	1.2
+key	cs	6
+wait	1.5
+mark	again
+move	866	164
+click
+wait	0.5
 key	-	49
-wait	4
+mark	playing
+wait	9
 key	-	49
 wait	1

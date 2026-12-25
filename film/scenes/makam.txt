@@ -1,16 +1,22 @@
 window	0	25	1440	785
+move	1000	620	0.1
 wait	1
-key	cos	46
-wait	2
-dump	makam
-wait	3
-key	-	53
-wait	1
-key	cos	11
-wait	2
-dump	band
-press	Dinle
+press	Çal
 mark	playing
-wait	13
+move	760	700	1
+wait	12
 key	-	49
+wait	1
+mark	stopped
+key	cos	46
+wait	1.5
+press	AXPopUpButton#5
+wait	1
+dump	makams
+press	AXMenuItem:Hicaz
+wait	1
+press	Diziyi dinle
+mark	scale
+wait	6
+press	Bitti
 wait	1

@@ -1,22 +1,26 @@
 window	0	25	1440	785
-wait	1
+move	1000	620	0.1
+wait	1.5
+mark	song
 press	AXMenuBarItem:Bölüm
 wait	1
 dump	menu
 press	AXMenuItem:Döngüden şarkı kur…
-wait	3
-dump	plan
+wait	2.5
 mark	plan
-to	Şarkı türü
-wait	2
+dump	plan
+move	640	420	1.2
+move	960	420	1.5
+wait	1.5
 press	Şarkıyı kur
-wait	2
+wait	1.5
 mark	built
 dump	built
 press	AXButton:Nakarat
-wait	0.5
+wait	0.6
 press	Çal
 mark	playing
-wait	14
+move	760	720	1
+wait	15
 key	-	49
 wait	1

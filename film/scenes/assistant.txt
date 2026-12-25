@@ -1,16 +1,17 @@
 window	0	25	1440	785
-wait	1
+move	1000	620	0.1
+wait	1.5
+mark	song
 key	c	38
-wait	2
-dump	ask
-type	Bası 3 dB kıs, davula kompresör ekle	0.05
-wait	1
+wait	1.5
+type	Bası 3 dB kıs, davula kompresör ekle	0.02
+wait	0.6
 press	Sor
 mark	asked
-until	Uygula	180
-wait	3
-dump	plan
+until	Uygula	200
+mark	plan
+wait	4
 press	Uygula
 mark	done
+move	1000	690	1
 wait	4
-dump	done

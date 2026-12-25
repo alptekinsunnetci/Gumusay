@@ -106,13 +106,12 @@ func all(menus: Bool = false) -> [Found] {
         for child in v[3] as? [AXUIElement] ?? [] { walk(child, depth + 1) }
     }
     let root = AXUIElementCreateApplication(app.processIdentifier)
-    for w in value(root, "AXWindows") as? [AXUIElement] ?? [] { walk(w, 1) }
-    if menus, let bar = value(root, "AXMenuBar") { walk(bar as! AXUIElement, 1) }
+    for w in value(root, menus ? "AXChildren" : "AXWindows") as? [AXUIElement] ?? [] { walk(w, 1) }
     return out
 }
 /// "name", "name#2" for the second, "AXSlider:name" with a role, "a>b" for b inside of what a is.
 func find(_ wanted: String) -> Found? {
-    var things = all(menus: wanted.hasPrefix("AXMenuBarItem"))
+    var things = all(menus: wanted.hasPrefix("AXMenu"))
     var words = wanted
     if let cut = wanted.firstIndex(of: ">") {
         let outer = String(wanted[..<cut]); words = String(wanted[wanted.index(after: cut)...])
@@ -142,7 +141,7 @@ func place(_ name: String, _ dx: Double?, _ dy: Double?) async -> CGPoint {
     dump("missing"); await fail("there is no " + name)
 }
 func dump(_ name: String) {
-    let text = all().map { String(repeating: " ", count: $0.depth) + "\($0.role) [\($0.names.prefix(120))] \(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: "\n")
+    let text = all(menus: true).map { String(repeating: " ", count: $0.depth) + "\($0.role) [\($0.names.prefix(120))] \(Int($0.frame.minX)),\(Int($0.frame.minY)) \(Int($0.frame.width))x\(Int($0.frame.height))" }.joined(separator: "\n")
     try? text.write(toFile: args[3] + ".\(name).txt", atomically: true, encoding: .utf8)
 }
 

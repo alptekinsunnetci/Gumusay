@@ -1,10 +1,31 @@
 window	0	25	1440	785
+move	1000	620	0.1
 wait	2
 mark	song
-dump	song
-wait	1
-press	AXMenuBarItem:Kanal
-wait	1
-dump	menu
-key	-	53
+press	Çal
+wait	6
+key	-	49
+wait	0.5
+press	AXButton:Stem'lere ayır…
 wait	2
+dump	ask
+mark	ask
+press	AXButton:Ayır
+mark	started
+until	AXButton:Vokal	400
+mark	split
+wait	3
+dump	split
+key	-	36
+wait	0.5
+press	AXGroup:Davul>Yalnızca bunu çal
+wait	0.3
+press	Çal
+mark	playing
+wait	8
+press	AXGroup:Bas>Yalnızca bunu çal
+press	AXGroup:Davul>Yalnızca bunu çal
+mark	bass
+wait	6
+key	-	49
+wait	1

@@ -1,16 +1,20 @@
 window	0	25	1440	785
+move	1000	620	0.1
 wait	2
+mark	song
 key	c	14
-wait	2
-dump	export
-press	Yayın platformları (−14 LUFS)
 wait	1.5
+press	Yayın platformları (−14 LUFS)	0.4	0.3
+wait	1
+press	AXTextField:Başlık
+type	İlk şarkım	0.05
+wait	1
 press	AXButton:Dışa aktar…#2
 wait	3
 dump	panel
-type	İlk şarkım
-wait	1
+mark	panel
 key	-	36
-until	hazır	60
+until	” hazır	90
+mark	ready
 wait	4
 dump	ready

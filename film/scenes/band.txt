@@ -1,33 +1,34 @@
 window	0	25	1440	785
+move	1000	620	0.1
 wait	2
 mark	home
+wait	3
 to	Grup kaydı
-wait	0.7
+wait	0.6
+to	Beat
+wait	0.6
 to	Türk müziği
-wait	0.7
-to	Kayda başla
-wait	0.7
+wait	0.8
 press	Eşlik eden orkestra…
-wait	1.5
-dump	band
+wait	1.8
 mark	band
-press	AXPopUpButton:Ton
+press	AXPopUpButton:C majör
 wait	1
 dump	keys
 press	AXMenuItem:A minör
-wait	1
-press	AXPopUpButton:Tarz
 wait	1.2
+press	AXPopUpButton:Pop
+wait	1.5
 dump	styles
 press	AXMenuItem:Pop
 wait	1
 press	Dinle
 mark	playing
-wait	13
-press	AXButton:Ekle
-wait	1
-mark	added
-move	760	640
-wait	9
+wait	14
 key	-	49
-wait	1.5
+wait	0.6
+press	AXButton:Ekle
+wait	0.5
+mark	added
+move	1100	690	1
+wait	5

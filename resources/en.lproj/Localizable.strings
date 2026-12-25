@@ -1378,5 +1378,6 @@
 "Notu sil" = "Delete Comment";
 "Çalma çizgisine taşı" = "Move to the Playhead";
 "Bütün şarkıyla ilgili olsun" = "Make It About the Whole Song";
-"Notlar da gelsin, buradakilere eklenerek" = "Also add the comments to those here";
+"Notlar da gelsin: buradakilere eklenir, ikisinde de olanın yenisi kalır" = "Also add the comments to those here; of one that is in both the newer stays";
 "Şarkının bir yerine veya bütününe not düşün: “burada gitar girsin” gibi. Notlar projeyle birlikte gider, arkadaşınız da görür." = "Leave a comment at a place in the song or about all of it, such as “guitar comes in here”. Comments go along with the project, so a friend sees them too.";
+"Bu projenin temposu başka. Notalar sizin temponuza uyar; tempoya bağlı olmayan kayıtlar kendi ölçüsünde başlar ama kendi hızında kalır." = "This project has another tempo. Notes follow yours; recordings that are not tied to the tempo begin in their bar but keep their own speed.";

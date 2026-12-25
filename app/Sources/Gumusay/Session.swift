@@ -1430,6 +1430,13 @@ final class Session: ObservableObject {
         endGesture()
     }
 
+    /// The window with them is closed, or another one has the keyboard.
+    func endRemarks() {
+        isWritingRemark = false
+        for remark in project.remarks where remark.text.allSatisfy(\.isWhitespace) { endRemark(remark.id) }
+        endGesture()
+    }
+
     func exportLyrics(_ kind: LyricsFile) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: kind.rawValue) ?? .plainText]

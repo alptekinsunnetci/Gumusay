@@ -11,7 +11,7 @@ enum RemarksWindow {
     private static let panel = SidePanel()
 
     static func toggle(session: Session) {
-        panel.toggle(L("Notlar"), at: { NSPoint(x: $0.maxX - $1.width - 24, y: $0.maxY - 130) }, resizes: true, closed: { session.isWritingRemark = false }) {
+        panel.toggle(L("Notlar"), at: { NSPoint(x: $0.maxX - $1.width - 24, y: $0.maxY - 130) }, resizes: true, left: { session.endRemarks() }) {
             RemarksPanel(session: session, playback: session.playback)
         }
     }
@@ -24,9 +24,14 @@ private struct RemarksPanel: View {
     @ObservedObject var playback: Session.Playback
     @State private var text = ""
     @State private var isHere = true
+    /// Where the song was when somebody began to write.
+    @State private var begun: Double?
     @FocusState private var written: Written?
 
     private enum Written: Hashable { case new, old(UUID) }
+
+    /// While the song plays, the place goes on; the comment does not.
+    private var place: Double { playback.isPlaying ? begun ?? playback.position : playback.position }
 
     var body: some View {
         let remarks = session.project.remarks
@@ -46,7 +51,7 @@ private struct RemarksPanel: View {
                 TextField(L("Yeni not"), text: $text, axis: .vertical).lineLimit(1...4).focused($written, equals: .new).onSubmit(add)
                 HStack {
                     Picker(L("Yeri"), selection: $isHere) {
-                        Text(L("Çalma çizgisi: %@", session.project.tempoMap.position(playback.position))).monospacedDigit().tag(true)
+                        Text(L("Çalma çizgisi: %@", session.project.tempoMap.position(place))).monospacedDigit().tag(true)
                         Text(L("Bütün şarkı")).tag(false)
                     }
                     .labelsHidden().fixedSize()
@@ -59,6 +64,7 @@ private struct RemarksPanel: View {
         .textFieldStyle(.roundedBorder)
         .frame(minWidth: 320, idealWidth: 360, maxWidth: .infinity, minHeight: 240, idealHeight: 380, maxHeight: .infinity)
         .background(Theme.panel)
+        .onChange(of: text.isEmpty) { begun = text.isEmpty ? nil : playback.position }
         .onChange(of: written) { old, new in
             session.isWritingRemark = new != nil
             if case .old(let id)? = old { session.endRemark(id) }
@@ -66,8 +72,9 @@ private struct RemarksPanel: View {
     }
 
     private func add() {
-        session.addRemark(text, at: isHere ? playback.position : nil)
+        session.addRemark(text, at: isHere ? place : nil)
         text = ""
+        written = nil // the keys play the song again
     }
 
     private func row(_ remark: Project.Remark) -> some View {

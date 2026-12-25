@@ -10,12 +10,14 @@ import SwiftUI
 final class SidePanel: NSObject, NSWindowDelegate {
     private var window: NSPanel?
     private var closed: () -> Void = {}
+    private var left: () -> Void = {}
 
     var isOpen: Bool { window != nil }
 
     /// Opens it, or closes it if it is open. `place` gives the upper left
     /// corner from the frame of the main window and the size of this one.
-    func toggle(_ title: String, at place: (NSRect, NSSize) -> NSPoint, resizes: Bool = false, closed: @escaping () -> Void = {}, content: () -> some View) {
+    /// `left` is called when it is closed or another window gets the keyboard.
+    func toggle(_ title: String, at place: (NSRect, NSSize) -> NSPoint, resizes: Bool = false, closed: @escaping () -> Void = {}, left: @escaping () -> Void = {}, content: () -> some View) {
         if let window { return window.close() }
         let host = NSHostingView(rootView: content().preferredColorScheme(.dark))
         let new = NSPanel(contentRect: .zero, styleMask: resizes ? [.titled, .closable, .utilityWindow, .resizable] : [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
@@ -31,8 +33,15 @@ final class SidePanel: NSObject, NSWindowDelegate {
         let main = NSApp.mainWindow ?? NSApp.windows.first { $0.isVisible && $0.canBecomeMain }
         new.setFrameTopLeftPoint(place(main?.frame ?? NSScreen.main?.visibleFrame ?? .zero, new.frame.size))
         window = new
-        self.closed = closed
+        (self.closed, self.left) = (closed, left)
         if let main { main.addChildWindow(new, ordered: .above) } else { new.orderFront(nil) }
+    }
+
+    /// Nobody writes in it anymore, or its text field would go on taking the
+    /// keys of the main window.
+    func windowDidResignKey(_ notification: Notification) {
+        window?.makeFirstResponder(nil)
+        left()
     }
 
     /// Nothing goes on in it while nobody looks.
@@ -41,7 +50,8 @@ final class SidePanel: NSObject, NSWindowDelegate {
         window.parent?.removeChildWindow(window)
         window.contentView = nil
         self.window = nil
+        left()
         closed()
-        closed = {}
+        (closed, left) = ({}, {})
     }
 }

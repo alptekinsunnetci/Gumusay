@@ -61,5 +61,11 @@ final class RemarksTests: XCTestCase {
         XCTAssertEqual(project.remarks.map(\.text), ["For Ella", "Mine", "Softer", "A guitar?", "Louder here"])
         XCTAssertEqual(project.remarks.map(\.isDone), [false, false, true, false, false])
         XCTAssertEqual(OtherProject(theirs, for: project).extras, [])
+        // The one that was changed later is right, whoever adds the other.
+        project.update(remark: mine.remarks[1].id, now: Date(timeIntervalSinceNow: 60)) { $0.text = "Much softer" }
+        XCTAssertEqual(OtherProject(theirs, for: project).extras, [])
+        theirs.addRemark("And a choir", at: nil)
+        project.add([], of: OtherProject(theirs, for: project), replacing: false, extras: [.remarks])
+        XCTAssertEqual(project.remarks.map(\.text), ["For Ella", "And a choir", "Mine", "Much softer", "A guitar?", "Louder here"])
     }
 }

@@ -12,6 +12,8 @@ extension Project {
         /// nil if it is about the whole song.
         public internal(set) var start: Double?
         public var isDone = false
+        /// When somebody last changed it.
+        var changed: Date?
 
         init(id: UUID = UUID(), text: String, start: Double?, isDone: Bool = false) {
             (self.id, self.text, self.start, self.isDone) = (id, text, start, isDone)
@@ -29,8 +31,10 @@ extension Project {
         return new.id
     }
 
-    public mutating func update(remark id: UUID, _ change: (inout Remark) -> Void) {
-        if let index = remarks.firstIndex(where: { $0.id == id }) { change(&remarks[index]) }
+    public mutating func update(remark id: UUID, now: Date = Date(), _ change: (inout Remark) -> Void) {
+        guard let index = remarks.firstIndex(where: { $0.id == id }) else { return }
+        change(&remarks[index])
+        remarks[index].changed = now
     }
 
     /// To another place, or with nil to the whole song.
@@ -64,9 +68,17 @@ extension Project {
         sortRemarks()
     }
 
-    /// Takes over what others have written; what only I have written stays.
+    /// What others have written that is not here, or was changed there later.
+    func news(in others: [Remark]) -> [Remark] {
+        others.filter { other in
+            guard let own = remarks.first(where: { $0.id == other.id }) else { return true }
+            return other.changed ?? .distantPast > own.changed ?? .distantPast
+        }
+    }
+
+    /// Takes that over; what I have written stays.
     mutating func merge(remarks others: [Remark]) {
-        for other in others {
+        for other in news(in: others) {
             if let index = remarks.firstIndex(where: { $0.id == other.id }) { remarks[index] = other } else { remarks.append(other) }
         }
         sortRemarks()

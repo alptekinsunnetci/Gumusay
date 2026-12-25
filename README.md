@@ -195,7 +195,7 @@ Drums open in a grid of their own, with a row for each drum and a cell for each 
 
 ### Beatbox
 
-**Clip > Beatbox to Drums…** (⇧⌘D) turns a beat that you say, or tap on the table, into notes for drums. Gümüşay finds the hits, leaves out breaths, and puts those together that sound alike. Then it asks which drum each sound is: a guess is already there, and a button plays one of the hits. You can leave a sound out, and put the hits on the steps of the bars or keep them where you made them. The notes come on a new drum track below, as loud as you made them, and open in the grid; your recording is muted.
+**Clip > Beatbox to Drums…** (⌥⇧⌘D) turns a beat that you say, or tap on the table, into notes for drums. Gümüşay finds the hits, leaves out breaths, and puts those together that sound alike. Then it asks which drum each sound is: a guess is already there, and a button plays one of the hits. You can leave a sound out, and put the hits on the steps of the bars or keep them where you made them. The notes come on a new drum track below, as loud as you made them, and open in the grid; your recording is muted.
 
 It goes best when each sound is clear and the same every time, and with a click in your headphones. In recordings of 28 people Gümüşay heard nine of ten hits, and its guess was the right drum for about three of four. So listen before you accept.
 
@@ -307,7 +307,7 @@ That is also how two people can work on one song without a server. Give a friend
 
 ![What is different in a friend's copy](docs/images/tracks-from-en.png)
 
-**View > Comments** (⌃⌘N) keeps what you want to remember or tell the other: “the bass comes in too loud” at a place in the song, or something about all of it. A small bubble in the ruler shows where one is, and a click takes you there. Tick what is done. Comments go along with the project and move with the music when you move a section; those from a friend's copy are added to yours.
+**View > Comments** (⌃⌘N) keeps what you want to remember or tell the other: “the bass comes in too loud” at a place in the song, or something about all of it. A small bubble in the ruler shows where one is, and a click takes you there. Tick what is done. Comments go along with the project and move with the music when you move a section; those from a friend's copy are added to yours, and of one that is in both the newer stays.
 
 ![Comments in the song](docs/images/comments-en.png)
 

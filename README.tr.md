@@ -181,7 +181,7 @@ Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutu
 
 ### Ağızla ritim
 
-**Klip > Ağızla ritmi davula çevir…** (⇧⌘D), ağzınızla yaptığınız veya masaya vurduğunuz bir ritmi davul notalarına çevirir. Gümüşay vuruşları bulur, nefesleri dışarıda bırakır ve birbirine benzeyenleri bir araya toplar. Sonra her sesin hangi davul olduğunu sorar: bir tahmin hazırdır, düğme de vuruşlardan birini dinletir. Bir sesi dışarıda bırakabilir, vuruşları ölçünün adımlarına oturtabilir veya yaptığınız yerde tutabilirsiniz. Notalar, sizin yaptığınız kadar güçlü, alttaki yeni bir davul kanalına gelir ve ızgarada açılır; kaydınız susturulur.
+**Klip > Ağızla ritmi davula çevir…** (⌥⇧⌘D), ağzınızla yaptığınız veya masaya vurduğunuz bir ritmi davul notalarına çevirir. Gümüşay vuruşları bulur, nefesleri dışarıda bırakır ve birbirine benzeyenleri bir araya toplar. Sonra her sesin hangi davul olduğunu sorar: bir tahmin hazırdır, düğme de vuruşlardan birini dinletir. Bir sesi dışarıda bırakabilir, vuruşları ölçünün adımlarına oturtabilir veya yaptığınız yerde tutabilirsiniz. Notalar, sizin yaptığınız kadar güçlü, alttaki yeni bir davul kanalına gelir ve ızgarada açılır; kaydınız susturulur.
 
 En iyisi, her sesin belirgin ve hep aynı olması, kulaklığınızda da metronom çalmasıdır. 28 kişinin kayıtlarında Gümüşay on vuruştan dokuzunu duydu ve tahmini yaklaşık dörtte üçünde doğru davuldu. Bu yüzden onaylamadan önce dinleyin.
 
@@ -287,7 +287,7 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 ![Arkadaşınızın kopyasında ne farklı](docs/images/tracks-from-en.png)
 
-**Görünüm > Notlar** (⌃⌘N) unutmak istemediğinizi veya ötekine söyleyeceğinizi saklar: şarkının bir yerine “bas burada çok yüksek giriyor” ya da bütününe bir not. Cetveldeki küçük balon notun yerini gösterir, tıklayınca oraya gidersiniz. Biteni işaretleyin. Notlar projeyle birlikte gider, bir bölümü taşıdığınızda müzikle birlikte taşınır; arkadaşınızın kopyasındaki notlar sizinkilere eklenir.
+**Görünüm > Notlar** (⌃⌘N) unutmak istemediğinizi veya ötekine söyleyeceğinizi saklar: şarkının bir yerine “bas burada çok yüksek giriyor” ya da bütününe bir not. Cetveldeki küçük balon notun yerini gösterir, tıklayınca oraya gidersiniz. Biteni işaretleyin. Notlar projeyle birlikte gider, bir bölümü taşıdığınızda müzikle birlikte taşınır; arkadaşınızın kopyasındaki notlar sizinkilere eklenir, ikisinde de olanın yenisi kalır.
 
 ![Şarkıdaki notlar](docs/images/comments-en.png)
 

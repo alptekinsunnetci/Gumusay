@@ -159,7 +159,7 @@ A section only has a name and a start; it ends where the next one begins. `Proje
 
 `OtherProject` holds a project whose tracks are to come into the open one. It moves everything in it to the tempo of the open project first, with the same code that a change of the tempo uses (`keepingBars`), so that both have the same bars. Tracks keep their ids in every copy of a project. That is how a track is recognised, and why there is no need to guess which one is meant when somebody has renamed it. It cannot say who of the two has changed something, only what is different, so a track never takes the place of another one unless somebody asks for it. What would be there twice, such as a clip that was moved to another track in the copy, gets a new id.
 
-A `Remark` is a comment, about the whole song or about a time in it. It moves like the lyrics when the tempo or the order of the song changes, but it never goes with a part that is cut out: it stays where that part was. Coming from another copy, a comment that is known takes over what was written there, and the others are added.
+A `Remark` is a comment, about the whole song or about a time in it. It moves like the lyrics when the tempo or the order of the song changes, but it never goes with a part that is cut out: it stays where that part was. Coming from another copy, a comment that is known here is replaced only if it was changed later there (`changed`), and the others are added.
 
 ### Speed and pitch
 

@@ -51,16 +51,24 @@ public struct OtherProject: Sendable {
     /// What it has of these that is not the same here.
     public let extras: [Extra]
     /// Whether one of the two was made from the other.
-    public var isCopy: Bool { items.contains { $0.differences != nil } }
+    public let isCopy: Bool
+    /// Whether it had another tempo that some of its recordings do not follow.
+    public let keepsSpeed: Bool
 
     public init(_ other: Project, for mine: Project) {
         var moved = other
         if !mine.tracks.isEmpty {
             moved.keepingBars(movingAudio: true) { ($0.tempo, $0.tempoChanges) = (mine.tempo, mine.tempoChanges) }
+            moved.keepLengths(of: other)
         }
         project = moved
+        keepsSpeed = moved.tempoMap != other.tempoMap && moved.clips.contains { !$0.hasNotes && $0.tempo == nil }
+        // Two songs of one template have the same tracks, but not the same music.
+        let music = Set(mine.clips.flatMap { [$0.id] + $0.files })
+        let isCopy = other.clips.contains { clip in music.contains(clip.id) || clip.files.contains(where: music.contains) }
+        self.isCopy = isCopy
         items = moved.tracks.map { track in
-            let known = mine.tracks.first { $0.id == track.id }
+            let known = isCopy ? mine.tracks.first { $0.id == track.id } : nil
             return Item(id: track.id, name: track.name, color: track.shownColor, clips: track.clips.count, differences: known.map { Self.differences(track, $0) })
         }
         extras = Extra.allCases.filter { extra in
@@ -68,10 +76,7 @@ public struct OtherProject: Sendable {
             case .sections: !moved.sections.isEmpty && !(moved.sections.map(\.name) == mine.sections.map(\.name) && Self.alike(moved.sections.map(\.start), mine.sections.map(\.start)))
             case .chords: !moved.chords.isEmpty && !(moved.chords.map(\.chord) == mine.chords.map(\.chord) && Self.alike(moved.chords.map(\.start), mine.chords.map(\.start)))
             case .lyrics: !moved.lyrics.isEmpty && !(moved.lyrics.map(\.text) == mine.lyrics.map(\.text) && Self.alike(moved.lyrics.map(\.start), mine.lyrics.map(\.start)))
-            case .remarks: moved.remarks.contains { other in
-                guard let own = mine.remarks.first(where: { $0.id == other.id }) else { return true }
-                return own.text != other.text || own.isDone != other.isDone || abs((own.start ?? -1) - (other.start ?? -1)) > 0.000_1
-            }
+            case .remarks: !mine.news(in: moved.remarks).isEmpty
             }
         }
     }
@@ -104,6 +109,22 @@ public struct OtherProject: Sendable {
 }
 
 extension Project {
+    /// Recordings that do not follow the tempo are as long as they were before
+    /// it was changed: nothing of them is missing, and nothing is heard that
+    /// was cut away. Only the next clip ends one.
+    fileprivate mutating func keepLengths(of old: Project) {
+        for row in tracks.indices where tracks[row].instrument == nil {
+            for index in tracks[row].clips.indices where tracks[row].clips[index].tempo == nil {
+                var clip = tracks[row].clips[index]
+                guard let before = old.clip(clip.id) else { continue }
+                let next = index + 1 < tracks[row].clips.count ? tracks[row].clips[index + 1].start - clip.start : .infinity
+                (clip.length, clip.fadeIn, clip.fadeOut) = (max(Self.shortestClip, min(before.length, next)), before.fadeIn, before.fadeOut)
+                clip.fitFades()
+                tracks[row].clips[index] = clip
+            }
+        }
+    }
+
     /// Puts tracks of another project into this one, in the same bars and with
     /// all that belongs to them. One that is known here takes the place of
     /// mine if `replacing`, or else comes below it as another track. Returns
@@ -118,10 +139,17 @@ extension Project {
         }
         var new: Set<UUID> = [], above: UUID?
         for track in theirs.tracks {
-            defer { if tracks.contains(where: { $0.id == track.id }) { above = track.id } }
-            guard wanted.contains(track.id) else { continue }
+            let previous = above
+            guard wanted.contains(track.id) else {
+                if tracks.contains(where: { $0.id == track.id }) { above = track.id }
+                continue
+            }
             for id in track.clips.flatMap(\.files) + track.chain.compactMap(\.sample?.file) { theirs.file(id).map { addFile($0) } }
-            for send in track.sends where !buses.contains(where: { $0.id == send.bus }) { theirs.buses.first { $0.id == send.bus }.map { addBus($0) } }
+            for send in track.sends where !buses.contains(where: { $0.id == send.bus }) { theirs.buses.first { $0.id == send.bus }.map { bus in
+                var bus = bus
+                bus.solo = false
+                addBus(bus)
+            } }
 
             let row = tracks.firstIndex { $0.id == track.id }
             var used = Set(clips.map(\.id) + effects.map(\.id))
@@ -132,6 +160,7 @@ extension Project {
             if isTwin { added.name = Self.nextName(after: track.name, among: Set(tracks.map(\.name))) }
             (added.solo, added.frozen, added.folder) = (false, nil, nil)
             new.insert(added.id)
+            above = added.id
             if let row {
                 if replacing {
                     added.folder = tracks[row].folder
@@ -145,7 +174,7 @@ extension Project {
                 if self.folder(folder.id) == nil { folders.append(Folder(id: folder.id, name: folder.name)) }
                 added.folder = folder.id
             }
-            let place = above.flatMap { id in tracks.firstIndex { $0.id == id } }.map { $0 + 1 } ?? tracks.count
+            let place = previous.flatMap { id in tracks.firstIndex { $0.id == id } }.map { $0 + 1 } ?? tracks.count
             tracks.insert(added, at: place)
         }
         // A folder stays in one piece, wherever the new ones belong.

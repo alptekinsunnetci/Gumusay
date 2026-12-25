@@ -325,7 +325,9 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
 
-Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Denetimlerin ve kliplerin adlarını VoiceOver da okur.
+Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Bir kanalın adına tıklamak onu Kanal menüsündeki komutlar için seçer.
+
+Vuruş ızgarasında oklar kutudan kutuya gider, Return oraya bir vuruş koyar veya kaldırır, ⌥Return ne kadar sert çalınacağını değiştirir. Piano roll'da ← ve → bir nota bulur, ⌥← ve ⌥→ sonrakine gider; ardından oklar notayı taşır. VoiceOver denetimleri, klipleri, notaları ve kutuları okur ve onlara basabilir.
 
 **Yardım > Sorun bildir…** sizin için bir rapor hazırlar: sizin sözlerinizle ne olduğu, sürümler ve Gümüşay beklenmedik biçimde kapandıysa macOS'un tuttuğu kayıt. Her sözcüğünü görürsünüz ve kendiliğinden hiçbir şey gönderilmez: raporu kopyalayın veya GitHub'da açıp kendi hesabınızla gönderin. Projelerinizin, kanallarınızın ve dosyalarınızın adları raporda yoktur.
 
@@ -454,6 +456,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.93 | Uygulama hakkında pencere: yenilikler, gizlilik, teşekkürler ve lisanslar | Yayımlandı |
 | 0.94 | macOS'un sıkılaştırılmış çalışma ortamı, Apple onayına hazırlık | Yayımlandı |
 | 0.95 | Taşınan projeler, eksik dosyalar ve çöken eklentiler iş kaybettirmez; uzun işler durdurulabilir | Yayımlandı |
+| 0.96 | Klavye ve VoiceOver ile daha fazlası, menülerde daha çok komut, daha açık mesajlar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

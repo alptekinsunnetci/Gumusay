@@ -1114,3 +1114,5 @@
 "Si♭ klarnet, trompet" = "B♭ clarinet, trumpet";
 "Fa korno" = "Horn in F";
 "Mi♭ alto saksafon" = "E♭ alto saxophone";
+"%@ makamı, koma işaretleriyle" = "Makam %@, with signs for commas";
+"Makamın kararı Türk müziği notalarındaki yerine yazılır; duyulan ses başka bir perdedeyse nota ona göre kaydırılmıştır." = "The last note of the makam stands where scores of Turkish music have it, even if you play at another pitch.";

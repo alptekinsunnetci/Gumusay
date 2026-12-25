@@ -14,10 +14,10 @@ public struct Score: Equatable, Sendable {
     public enum Clef: Equatable, Sendable { case treble, trebleLow, bass, bassLow, drums }
 
     /// Whoever will play it. Some instruments read other notes than they sound.
+    /// Turkish music has the last note of a makam always in the same place, and
+    /// signs for commas.
     public enum Reader: Int, CaseIterable, Sendable {
-        case concert = 0, bFlat = 2, f = 7, eFlat = 9
-        /// The way back to what is heard, for programs that play the file.
-        var steps: Int { [.concert: 0, .bFlat: -1, .f: -4, .eFlat: -5][self]! }
+        case concert = 0, bFlat = 2, f = 7, eFlat = 9, makam = -1
     }
 
     /// Notes that begin and end together, or a rest if there are none.
@@ -66,6 +66,10 @@ public struct Score: Equatable, Sendable {
     /// Of what is written.
     public let key: Key?
     public let reader: Reader
+    /// How many semitones above what is heard it is written.
+    public let up: Int
+    /// If it is written with its commas.
+    public let makam: Makam?
     public internal(set) var bars: [Bar]
     public let parts: [Part]
 
@@ -80,11 +84,19 @@ public struct Score: Equatable, Sendable {
     public init(_ project: Project, tracks: [UUID], title: String = "", withChords: Bool = true, withLyrics: Bool = true, for reader: Reader = .concert) {
         let map = project.tempoMap
         let chosen = project.tracks.filter { tracks.contains($0.id) }
+        let makam = reader == .makam ? project.intonation?.makam : nil
+        var up = reader == .makam ? 0 : reader.rawValue
+        if let makam, let tonic = project.intonation?.tonic {
+            // In the octave in which the first track fits on the staff.
+            up = makam.written - tonic
+            let melody = chosen.first { !$0.isDrums && $0.clips.contains { !$0.notes.isEmpty } }?.clips.flatMap(\.notes).map(\.pitch).sorted() ?? []
+            if !melody.isEmpty { up += Int((Double(72 - melody[melody.count / 2] - up) / 12).rounded()) * 12 }
+        }
         /// In quarters of the song.
         let played = chosen.map { track in
             track.clips.filter { !$0.mute }.flatMap { clip in
                 clip.heardNotes(map).map { note in
-                    Played(start: map.quarters(at: clip.start + note.start), end: map.quarters(at: clip.start + note.start + note.length), pitch: track.isDrums ? note.pitch : min(127, note.pitch + reader.rawValue))
+                    Played(start: map.quarters(at: clip.start + note.start), end: map.quarters(at: clip.start + note.start + note.length), pitch: track.isDrums ? note.pitch : min(127, max(0, note.pitch + up)))
                 }
             }.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }
         }
@@ -108,7 +120,7 @@ public struct Score: Equatable, Sendable {
             for span in project.chordSpans {
                 guard let (bar, at) = place(span.start) else { continue }
                 bars[bar].chords.removeAll { $0.start == at }
-                bars[bar].chords.append((at, Chord(root: span.chord.root + reader.rawValue, kind: span.chord.kind)))
+                bars[bar].chords.append((at, Chord(root: span.chord.root + up, kind: span.chord.kind)))
             }
         }
         for section in project.sections {
@@ -126,7 +138,8 @@ public struct Score: Equatable, Sendable {
             parts[index] = Part(name: parts[index].name, staves: staves)
         }
         (self.title, self.reader, self.bars, self.parts) = (title, reader, bars, parts)
-        key = project.key.map { Key(note: ($0.note + reader.rawValue) % 12, minor: $0.minor) }
+        (self.up, self.makam) = (up, makam)
+        key = makam != nil ? nil : project.key.map { Key(note: ($0.note + up) % 12, minor: $0.minor) }
     }
 
     // MARK: - Beats

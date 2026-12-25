@@ -129,7 +129,9 @@ Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve ya
 
 **Dosya > Nota kâğıdı…** (⇧⌘P) kanallarınızın notalarını dizeklere yazar; akorları, sözleri ve bölüm adlarını da ekler. Tek çalgı için parti de olur, hepsi için partisyon da. Yazdırın, PDF olarak kaydedin veya MusicXML olarak kaydedip MuseScore, Sibelius, Dorico ya da Finale'de sürdürün. Klarnet, trompet, alto saksafon ve korno için onların okuduğu sesten yazar. 9/8'de nota kirişleri vuruşların nasıl gruplandığını gösterir.
 
-Serbest çalınan notalar en yakın onaltılığa veya üçlemeye yazılır; projedeki notalarınız değişmez. Bir ses kaydı için önce kanalı notalara çevirtin. Her dizekte tek ses vardır: hareketli notaların altında uzayan bir nota kısa yazılır. Makamların koma sesleri işaretlenmez.
+Serbest çalınan notalar en yakın onaltılığa veya üçlemeye yazılır; projedeki notalarınız değişmez. Bir ses kaydı için önce kanalı notalara çevirtin. Her dizekte tek ses vardır: hareketli notaların altında uzayan bir nota kısa yazılır.
+
+Projenin bir makamı varsa notalar Türk müziği notalarındaki işaretlerle ve makamın donanımıyla yazılır: uşşakta si bir koma, hicazda dört koma pestir. Hangi sesten çalarsanız çalın, karar okuyanların beklediği yerdedir: rast sol, hicaz la üzerinde.
 
 ### Ses bulmak
 
@@ -311,6 +313,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.58 | Döngü ve sesler için, onları şarkıya uyduran bir tarayıcı | Yayımlandı |
 | 0.59 | 9/8 ve başka usuller için metronom, hızlanan döngü | Yayımlandı |
 | 0.60 | Nota kâğıdı: yazdırılacak partisyon ve partiler, MusicXML | Yayımlandı |
+| 0.61 | Nota kâğıdında makamlar, koma işaretleriyle | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

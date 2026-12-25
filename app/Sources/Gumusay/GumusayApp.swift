@@ -335,7 +335,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--sheet") { session.showsSongSheet = true }
             if arguments.contains("--score") { session.showsScore = true }
             if let file = CommandLineTool.value(of: "--score", arguments).map({ URL(filePath: $0) }) {
-                let music = Score(session.project, tracks: Score.tracks(of: session.project), title: "Gümüşay").musicXML
+                let music = Score(session.project, tracks: Score.tracks(of: session.project), title: "Gümüşay", for: session.project.intonation?.makam == nil ? .concert : .makam).musicXML
                 Task {
                     do {
                         try Data(music.utf8).write(to: file.deletingPathExtension().appendingPathExtension("musicxml"))

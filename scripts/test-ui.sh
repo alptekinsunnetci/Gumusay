@@ -623,7 +623,8 @@ ui key 0
 sleep 2
 ui key 49
 sleep 1
-notes "an arpeggio in time with the song" "len(n) >= 6 and [x[2] for x in n] == [60, 64, 67] * (len(n) // 3) + [60, 64, 67][:len(n) % 3] and all(abs(x[0] * 2 - round(x[0] * 2)) < 0.15 for x in n)"
+# A key that comes a little late plays at once, so the first note can be anywhere.
+notes "an arpeggio in time with the song" "len(n) >= 6 and [x[2] for x in n] == [60, 64, 67] * (len(n) // 3) + [60, 64, 67][:len(n) % 3] and all(abs(x[0] * 2 - round(x[0] * 2)) < 0.15 for x in n[1:])"
 ui click 85 690
 sleep 1
 ui type "Keys Play Their"

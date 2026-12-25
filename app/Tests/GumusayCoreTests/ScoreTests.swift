@@ -39,6 +39,14 @@ final class ScoreTests: XCTestCase {
 
     private func texts(_ score: Score, _ staff: Int = 0) -> [String] { score.parts[0].staves[staff].bars.map(text) }
 
+    /// What comes after the last bar is not pressed into it.
+    func testVeryLongSong() {
+        let last = Double(4 * Score.mostBars)
+        let bars = texts(score([(0, 4, 60), (last - 4, 4, 62), (last, 4, 64), (last + 100, 4, 65)]))
+        XCTAssertEqual(bars.count, Score.mostBars)
+        XCTAssertEqual(bars.last, "62:48")
+    }
+
     func testPlainNotes() {
         XCTAssertEqual(texts(score([(0, 1, 60), (1, 1, 62), (2, 2, 64)])), ["60:12 62:12 64:24"])
         // Played a little early, late and short, a chord a little apart.

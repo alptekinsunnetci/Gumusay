@@ -825,7 +825,7 @@ struct Echo
     static constexpr std::array<std::pair<const char*, double>, 11> notes {{
         { "", 0 }, { "1/32", 0.125 }, { "1/16", 0.25 }, { "1/8T", 1.0 / 3 }, { "1/8", 0.5 }, { "1/8D", 0.75 },
         { "1/4T", 2.0 / 3 }, { "1/4", 1 }, { "1/4D", 1.5 }, { "1/2", 2 }, { "1/1", 4 } }};
-    static constexpr double longest = 5; // seconds
+    static constexpr double longest = 12; // seconds
 
     void clear()
     {

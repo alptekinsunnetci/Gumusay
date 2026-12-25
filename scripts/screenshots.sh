@@ -84,6 +84,31 @@ forget
 # with a double click, in a place where the first one no longer is.
 picture project-en en "$WORK/Saved.gumusay/project.json" "--open=$WORK/song/Demo.gumusay" "--save=$WORK/Saved.gumusay"
 [ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: a saved project was left for recovery"; exit 1; }
+# A friend has a copy of the project and goes on working.
+cp -R "$WORK/song/Demo.gumusay" "$WORK/Friend.gumusay"
+python3 - "$WORK/Friend.gumusay/project.json" <<'EOF'
+import copy, json, sys, uuid
+document = json.load(open(sys.argv[1]))
+tracks = document["project"]["tracks"]
+new = json.loads(json.dumps(tracks[1]))
+new["id"], new["name"] = str(uuid.uuid4()).upper(), "Second Bass"
+for clip in new["clips"]:
+    clip["id"] = str(uuid.uuid4()).upper()
+tracks[0]["clips"][0]["gain"] = 3
+tracks[1]["volume"] = -9
+tracks.append(new)
+json.dump(document, open(sys.argv[1], "w"))
+EOF
+picture tracks-from-en en 8 "--open=$WORK/song/Demo.gumusay" "--tracks-from=$WORK/Friend.gumusay"
+picture tracks-added-tr tr "$WORK/Both.gumusay/project.json" "--open=$WORK/song/Demo.gumusay" "--tracks-from-now=$WORK/Friend.gumusay" "--save=$WORK/Both.gumusay"
+python3 - "$WORK/Both.gumusay/project.json" <<'EOF'
+import json, sys
+tracks = json.load(open(sys.argv[1]))["project"]["tracks"]
+found = [(track["name"], track["volume"], len(track["clips"])) for track in tracks]
+print(found)
+if len(tracks) != 4 or tracks[1]["volume"] != -9 or tracks[0]["clips"][0]["gain"] != 3 or tracks[3]["name"] != "Second Bass":
+    sys.exit("FAIL: the tracks of the other project")
+EOF
 rm -r "$WORK/song/Demo.gumusay"
 python3 - "$WORK/Saved.gumusay" <<'END'
 import json, sys

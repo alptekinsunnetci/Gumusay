@@ -68,6 +68,7 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
             Button(L("Video ekle…")) { session.chooseVideo() }.keyboardShortcut("i", modifiers: [.command, .shift]).disabled(session.isRecording || session.tuning != nil)
+            Button(L("Başka projeden kanal ekle…")) { session.chooseOtherProject() }.keyboardShortcut("i", modifiers: [.command, .control]).disabled(session.isRecording)
             Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
             Button(L("Videoyu dışa aktar…")) { session.exportsFilm = true }.keyboardShortcut("e", modifiers: [.command, .control]).disabled(session.project.video == nil)
             Button(L("Söz videosu…")) { session.showsVideo = true }.keyboardShortcut("e", modifiers: [.command, .shift]).disabled(session.project.lyrics.isEmpty)
@@ -342,6 +343,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let option = arguments.first(where: { $0.hasPrefix("--beatbox") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askBeat(for: song.id, asking: option != "--beatbox=now")
             }
+            if let file = CommandLineTool.value(of: "--tracks-from", arguments) { session.askTracks(from: URL(filePath: file)) }
+            if let file = CommandLineTool.value(of: "--tracks-from-now", arguments) { session.askTracks(from: URL(filePath: file), asking: false) }
             if arguments.contains("--reverse"), let song = session.project.clips.first(where: { !$0.hasNotes }) { session.reverse(song.id) }
             if let file = CommandLineTool.value(of: "--tone", arguments) { session.askTone(like: URL(filePath: file)) }
             if let file = CommandLineTool.value(of: "--tone-now", arguments) { session.askTone(like: URL(filePath: file), asking: false) }

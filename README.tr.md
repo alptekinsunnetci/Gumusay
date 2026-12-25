@@ -279,6 +279,14 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Dosya > Eski hâlleri…** (⌥⌘S) projenin önceki hâllerini gösterir. Her kaydettiğinizde Gümüşay oradaki hâli saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Birine “Müzisyenlere giden” gibi bir ad verirseniz siz silene kadar kalır. Geri dönmek açık projedeki herhangi bir değişiklik gibidir, ⌘Z sizi yeniden ileri götürür. Hâller aynı ses dosyalarını paylaştığı için az yer tutar.
 
+### Bir şarkıda birlikte çalışmak
+
+**Dosya > Başka projeden kanal ekle…** (⌃⌘I) başka bir projeden kanal alır: klipleri, enstrümanı, efektleri, klasörü ve gönderdiği bus'larla, tempo farklı olsa da aynı ölçülere.
+
+İki kişi böylece sunucu olmadan aynı şarkıda çalışabilir. Projenin bir kopyasını AirDrop'la veya ortak bir klasörle arkadaşınıza verin, ikiniz de devam edin. Kopya geri gelince burada seçin: Gümüşay kanalları tanır, hangilerinin yeni olduğunu, ötekilerde neyin farklı olduğunu “klipler, ses düzeyi” diye söyler ve bunları işaretler. Kanallar sizinkilerin altına gelir, böylece ikisini de dinleyebilirsiniz; isterseniz sizinkilerin yerine geçer. ⌘Z sizinkileri geri getirir. Bölümler, akorlar ve sözler de gelebilir; master ve bus'larınız olduğu gibi kalır.
+
+![Arkadaşınızın kopyasında ne farklı](docs/images/tracks-from-en.png)
+
 ### Yardım ve kısayollar
 
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
@@ -391,6 +399,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.78 | Kolay çalma: yalnız şarkıya uyan notalar, tek tuşla akorlar | Yayımlandı |
 | 0.79 | Çalarken arpej, şarkıyla aynı tempoda | Yayımlandı |
 | 0.80 | Ağızla yapılan ritim davul notası olur | Yayımlandı |
+| 0.81 | Başka projeden kanal alma ve bir şarkıda birlikte çalışma | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

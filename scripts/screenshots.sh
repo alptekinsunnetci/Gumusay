@@ -130,8 +130,8 @@ END
 picture chain-en en 6 -mixer YES "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--chain=Full and Bright"
 picture folder-en en 9 "--open=$WORK/Sheet.gumusay" --folder=Band -mixer YES
 picture folder-tr tr 9 "--open=$WORK/Sheet.gumusay" --folder=Grup --closed -mixer YES
-picture low-en en 9 "--open=$WORK/Sheet.gumusay" -trackHeight low
-picture high-en en 9 "--open=$WORK/Sheet.gumusay" -trackHeight high
+picture low-en en 9 -trackHeight low "--open=$WORK/Sheet.gumusay"
+picture high-en en 9 -trackHeight high "--open=$WORK/Sheet.gumusay"
 picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 
 # A video with the words: 1920 x 1080, as long as the song.

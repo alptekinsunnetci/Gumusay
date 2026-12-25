@@ -30,13 +30,27 @@ enum Theme {
     }
 
     static let headerWidth = 250.0
-    static let trackHeight = 96.0
     static let rulerHeight = 40.0
     static let loopHeight = 14.0
     static let sectionHeight = 18.0
     static let chordHeight = 18.0
     /// Of the sections of a song; those with the same name have the same one.
     static let sections = [(0.58, 0.45), (0.09, 0.6), (0.78, 0.4), (0.42, 0.4), (0.97, 0.45), (0.5, 0.15)].map { Color(hue: $0, saturation: $1, brightness: 0.62) }
+}
+
+/// How high all tracks are.
+enum TrackHeight: String, CaseIterable, Identifiable {
+    case low, normal, high
+
+    var id: String { rawValue }
+    var points: Double { switch self { case .low: 52; case .normal: 96; case .high: 180 } }
+    var name: String { switch self { case .low: L("Alçak"); case .normal: L("Normal"); case .high: L("Yüksek") } }
+
+    /// The next one up or down, if there is one.
+    func next(higher: Bool) -> Self? {
+        let all = Self.allCases, place = all.firstIndex(of: self)! + (higher ? 1 : -1)
+        return all.indices.contains(place) ? all[place] : nil
+    }
 }
 
 /// The main window: track controls on the left, the timeline on the right.
@@ -274,9 +288,10 @@ private struct TrackHeader: View {
     /// It is dragged this far from its place; nil at the end.
     let drag: (Double?) -> Void
     @ObservedObject private var splitter = StemSplitter.shared
+    private var isLow: Bool { session.trackHeight == .low }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: isLow ? 2 : 5) {
             HStack(spacing: 5) {
                 Text(track.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -292,36 +307,17 @@ private struct TrackHeader: View {
                 }
                 StripSwitches(strip: track)
             }
-            HStack(spacing: 8) {
-                Automated(automation: track.automation(of: .volume), playback: playback) { value in
-                    let level = value.map(Automation.level) ?? track.volume
-                    HStack(spacing: 8) {
-                        Slider(value: Binding(
-                            get: { FaderScale.position(of: level) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
-                               onEditingChanged: endGesture)
-                            .help(L("Ses düzeyi"))
-                        Text(FaderScale.text(level)).monospacedDigit().frame(width: 38, alignment: .trailing)
-                    }
-                }
-                Automated(automation: track.automation(of: .pan), playback: playback) { value in
-                    Slider(value: Binding(get: { value.map(Automation.pan) ?? track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
-                           onEditingChanged: endGesture)
-                        .help(L("Sol / sağ"))
-                }
-                .frame(width: 56)
-            }
-            .controlSize(.mini)
-            .font(.caption)
-            if session.showsAutomation {
-                AutomationMenu(track: track)
-            } else {
-                chain
+            if isLow, session.showsAutomation { AutomationMenu(track: track) } else { faders }
+            // In a low one there is no room for it; the mixer has it too.
+            if !isLow {
+                if session.showsAutomation { AutomationMenu(track: track) } else { chain }
             }
             LevelMeter(playback: playback, id: track.id)
         }
-        .padding(8)
+        .padding(.horizontal, 8)
+        .padding(.vertical, isLow ? 4 : 8)
         .padding(.leading, track.folder == nil ? 0 : 7)
-        .frame(height: Theme.trackHeight)
+        .frame(height: session.trackHeight.points, alignment: session.trackHeight == .high ? .top : .center)
         .overlay(alignment: .leading) {
             HStack(spacing: 0) {
                 if track.folder != nil { Theme.loop.opacity(0.2).frame(width: 7) }
@@ -355,6 +351,29 @@ private struct TrackHeader: View {
             Divider()
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
         }
+    }
+
+    private var faders: some View {
+        HStack(spacing: 8) {
+            Automated(automation: track.automation(of: .volume), playback: playback) { value in
+                let level = value.map(Automation.level) ?? track.volume
+                HStack(spacing: 8) {
+                    Slider(value: Binding(
+                        get: { FaderScale.position(of: level) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
+                           onEditingChanged: endGesture)
+                        .help(L("Ses düzeyi"))
+                    Text(FaderScale.text(level)).monospacedDigit().frame(width: 38, alignment: .trailing)
+                }
+            }
+            Automated(automation: track.automation(of: .pan), playback: playback) { value in
+                Slider(value: Binding(get: { value.map(Automation.pan) ?? track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
+                       onEditingChanged: endGesture)
+                    .help(L("Sol / sağ"))
+            }
+            .frame(width: 56)
+        }
+        .controlSize(.mini)
+        .font(.caption)
     }
 
     private var chain: some View {
@@ -511,7 +530,7 @@ final class ShownPart: ObservableObject {
     }
 
     func scrolledRows(to visible: ClosedRange<Double>, from top: Double) {
-        let step = Theme.trackHeight
+        let step = TrackHeight.normal.points
         let first = (((visible.lowerBound - top) / step).rounded(.down) - 2) * step, last = (((visible.upperBound - top) / step).rounded(.up) + 2) * step
         if first...last != heights { heights = first...last }
     }
@@ -539,12 +558,12 @@ private struct TrackLanes: View {
     @ViewBuilder private func lane(_ track: Project.Track, _ index: Int, _ rows: TrackRows, at top: Double) -> some View {
         // One that is dragged stays, or the drag would end.
         let isDragged = !drag.ids.isEmpty && track.clips.contains { drag.ids.contains($0.id) }
-        if isDragged || shown.shows(top, Theme.trackHeight) {
+        if isDragged || shown.shows(top, session.trackHeight.points) {
             TrackLane(track: track, width: width, drag: drag, span: shown.span, down: isDragged ? down(index, rows) : 0)
                 // A clip on its way to another track is in front of it.
                 .zIndex(isDragged ? 1 : 0)
         } else {
-            Color.clear.frame(width: width, height: Theme.trackHeight)
+            Color.clear.frame(width: width, height: session.trackHeight.points)
         }
     }
 
@@ -581,11 +600,11 @@ private struct TrackLane: View {
             let looks = looks
             ForEach(looks, id: \.clip.id) { ClipView(look: $0, session: session, drag: drag).equatable() }
             if session.isRecording, session.armed.contains(track.id) {
-                LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond)
+                LiveTakeView(playback: session.playback, id: track.id, pointsPerSecond: session.pointsPerSecond, height: session.trackHeight.points - 12)
             }
             if session.showsAutomation { AutomationLane(track: track, width: width) }
         }
-        .frame(width: width, height: Theme.trackHeight, alignment: .leading)
+        .frame(width: width, height: session.trackHeight.points, alignment: .leading)
         .background(Theme.silver.opacity(isTargeted ? 0.1 : 0))
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
         .dropDestination(for: URL.self) { files, place in
@@ -606,7 +625,7 @@ private struct TrackLane: View {
             guard isDragged || (clip.end >= times.lowerBound && clip.start <= times.upperBound) else { continue }
             looks.append(ClipLook(
                 clip: clip, track: track.name, color: color, isMuted: track.mute || clip.mute, waveform: clip.file.flatMap { session.waveforms[$0] },
-                tempo: tempo, pointsPerSecond: scale, isSelected: session.selection.contains(clip.id), isEdited: session.editedClip == clip.id,
+                tempo: tempo, pointsPerSecond: scale, height: session.trackHeight.points - 12, isSelected: session.selection.contains(clip.id), isEdited: session.editedClip == clip.id,
                 isStretching: clip.stretched.map { session.stretching.contains($0) } ?? false, isRecording: isRecording, isBusy: isBusy,
                 drag: isDragged ? drag.kind : nil, down: isDragged ? down : 0))
         }
@@ -623,7 +642,7 @@ private struct ClipLook: Equatable {
     let isMuted: Bool
     let waveform: Waveform?
     let tempo: TempoMap?
-    let pointsPerSecond: Double
+    let pointsPerSecond, height: Double
     let isSelected, isEdited, isStretching, isRecording, isBusy: Bool
     let drag: ClipDrag.Kind?
     let down: Double
@@ -678,7 +697,7 @@ private struct ClipView: View, Equatable {
                 .frame(width: min(Self.tile, width - from))
             }
         }
-        .frame(width: width, height: Theme.trackHeight - 12)
+        .frame(width: width, height: look.height)
         .overlay(alignment: .leading) { FadeShape(rising: true).fill(.black.opacity(0.5)).frame(width: clip.fadeIn * scale) }
         .overlay(alignment: .trailing) { FadeShape(rising: false).fill(.black.opacity(0.5)).frame(width: clip.fadeOut * scale) }
         .background(Theme.clip(look.color, selected: selected))
@@ -882,7 +901,7 @@ private struct FadeShape: Shape {
 private struct LiveTakeView: View {
     @ObservedObject var playback: Session.Playback
     let id: UUID
-    let pointsPerSecond: Double
+    let pointsPerSecond, height: Double
     private static let tile = 800.0
 
     var body: some View {
@@ -896,7 +915,7 @@ private struct LiveTakeView: View {
                         .frame(width: min(Self.tile, width - from))
                 }
             }
-            .frame(width: width, height: Theme.trackHeight - 12)
+            .frame(width: width, height: height)
             .background(Color.red.opacity(0.45))
             .overlay(alignment: .bottomLeading) {
                 if take.rounds > 0 { Text(L("%ld. kayıt", take.rounds + 1)).font(.caption2).fixedSize().padding(5) }

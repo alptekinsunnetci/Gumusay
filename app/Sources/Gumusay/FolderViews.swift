@@ -10,7 +10,7 @@ extension Theme {
 
 extension Session {
     /// The rows of the arrangement.
-    var rows: TrackRows { TrackRows(project, track: Theme.trackHeight, folder: Theme.folderHeight) }
+    var rows: TrackRows { TrackRows(project, track: trackHeight.points, folder: Theme.folderHeight) }
 
     /// The tracks that the menu puts into a folder: those of the selected
     /// clips, or the one in hand.

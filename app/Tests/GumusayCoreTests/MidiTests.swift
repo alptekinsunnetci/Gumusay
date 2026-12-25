@@ -76,6 +76,15 @@ final class MidiTests: XCTestCase {
         XCTAssert(same(other.tracks[0].clips[0].notes, [Note(start: 3, length: 1, pitch: 60), Note(start: 5, length: 1, pitch: 64)]))
         XCTAssert(abs(other.length - 2 * project.tempo.bar) < 0.001)
 
+        // Our own instruments become the ones that are most like them.
+        project.tracks[0].instrument = Project.Effect(plugin: "Gumusay:strings", name: "")
+        XCTAssert(project.midiFile.parts.map(\.program) == [48])
+        project.tracks[0].instrument = Project.Effect(plugin: "Gumusay:sampler", name: "")
+        XCTAssert(project.midiFile.parts.map(\.program) == [nil])
+        for plugin in ["electric-piano", "bells", "organ", "pluck", "bass", "sub-bass", "strings", "lead", "pad"] {
+            XCTAssert(Plugin.name(ofBuiltIn: "Gumusay:" + plugin) != nil && Project.Effect(plugin: "Gumusay:" + plugin, name: "").likeGeneralMidi != nil, plugin)
+        }
+
         // A song that has a tempo keeps it.
         other.setTempo(Tempo(bpm: 100))
         other.add(midi, name: "Dosya") { _ in organ }

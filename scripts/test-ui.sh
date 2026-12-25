@@ -163,6 +163,20 @@ undo
 undo
 expect "undo the folder" "$EDITED"
 
+# Low tracks are 52 points high: the second one is dragged up by as much.
+ui key 27 command control
+sleep 1
+screencapture -x "$OUT/low-en.png"
+ui drag 28 217 0 -52
+sleep 1
+ui key 24 command control shift
+ui key 24 command control shift
+sleep 1
+screencapture -x "$OUT/high-en.png"
+ui key 27 command control
+undo
+expect "drag a low track and undo it" "$EDITED"
+
 # The state of now gets a name, which is kept in the package.
 ui key 1 command option
 sleep 2

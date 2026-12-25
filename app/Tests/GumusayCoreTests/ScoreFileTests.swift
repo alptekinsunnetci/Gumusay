@@ -30,7 +30,7 @@ final class ScoreFileTests: XCTestCase {
         }
         let third = 1.0 / 3
         add("Vokal", "Gumusay:pad", [(0, 1, 64), (1, third, 66), (1 + third, third, 67), (1 + 2 * third, third, 69), (2, 3.5, 71), (5.5, 0.5, 63), (8, 4, 64)])
-        add("Piyano", "Gumusay:piano", [(0, 4, 40), (0, 4, 47), (0, 4, 64), (0, 4, 67), (0, 4, 71), (4, 8, 45), (4, 8, 76)])
+        add("Piyano", "GM:0", [(0, 4, 40), (0, 4, 47), (0, 4, 64), (0, 4, 67), (0, 4, 71), (4, 8, 45), (4, 8, 76)])
         add("Davul", "Gumusay:drums", [(0, 0.5, 36), (0, 0.5, 42), (0.5, 0.5, 42), (1, 0.5, 38), (1.5, 0.5, 46), (2, 0.5, 49), (3, 0.5, 51)])
         for (name, quarter) in [("Em", 0.0), ("Am7", 4), ("B7", 6)] { song.setChord(Chord(name)!, at: quarter * song.tempo.quarter) }
         song.addSection("Kıta", at: 0)
@@ -51,6 +51,7 @@ final class ScoreFileTests: XCTestCase {
             XCTAssertEqual(read.midi.marks, [.init(time: 0, name: "Kıta"), .init(time: 8, name: "Nakarat")])
             XCTAssertEqual(read.key, song.key)
             XCTAssertEqual(read.midi.parts[2].isDrums, true)
+            XCTAssertEqual(read.midi.parts.map(\.program), [89, 0, nil])
 
             var new = Project()
             new.add(read, name: "x") { Project.Effect(plugin: $0.isDrums ? "Gumusay:drums" : "Gumusay:pad", name: "") }

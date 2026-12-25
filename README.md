@@ -203,7 +203,7 @@ The lane at the bottom can also show the sustain pedal, the pitch wheel or the m
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
-MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one. So can sheet music as MusicXML (.musicxml, .mxl), which MuseScore, Sibelius, Dorico and Finale write: every part becomes a track, and in an empty project the tempo, the key, the chords, the lyrics and the rehearsal marks come along. Repeats are played as they are written. If the signature is that of a makam, the instruments are tuned to it.
+MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one. So can sheet music as MusicXML (.musicxml, .mxl), which MuseScore, Sibelius, Dorico and Finale write: every part becomes a track, and in an empty project the tempo, the key, the chords, the lyrics and the rehearsal marks come along. Repeats are played as they are written. If the signature is that of a makam, the instruments are tuned to it. What Gümüşay writes names the instruments too, so an organ is an organ in the other program.
 
 ![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
 
@@ -248,6 +248,8 @@ The **Effect** menu of a track begins with **Ready Chains**: several effects tha
 ### Track folders
 
 **Track > Put into a Folder…** (⇧⌘G) puts the tracks of the selected clips into a folder. Close it with the arrow, and ten tracks take one narrow row that still shows where they play. M and S on the folder count for all that is in it. Drag tracks in and out by their names, or the whole folder to another place; the menu of a track has the same under **Folder**. The stems of a song come in a folder of their own. A folder changes nothing about the sound; for a shared effect, use a bus.
+
+**View > Taller Tracks** (⌃⌘+) and **View > Lower Tracks** (⌃⌘−) change how high all tracks are: low ones to see a whole band at once, high ones to cut a recording exactly. A low track shows its name, its switches and its fader; its effects are in the mixer (X).
 
 ![A folder with the players of a band](docs/images/folder-en.png)
 
@@ -390,6 +392,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.73 | Track folders | Released |
 | 0.74 | Ready chains of effects, and chains of your own | Released |
 | 0.75 | An assistant that knows sounds, folders, videos and the help | Released |
+| 0.76 | Low and high tracks, and instruments in sheet music and MIDI files | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

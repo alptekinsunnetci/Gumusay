@@ -25,6 +25,18 @@ struct GumusayApp: App {
     }
 }
 
+private struct HeightItems: View {
+    @ObservedObject var session: Session
+
+    var body: some View {
+        Picker(L("Kanal yüksekliği"), selection: $session.trackHeight) { ForEach(TrackHeight.allCases) { Text($0.name).tag($0) } }
+        Button(L("Kanalları yükselt")) { change(higher: true) }.keyboardShortcut("+", modifiers: [.command, .control]).disabled(session.trackHeight == .high)
+        Button(L("Kanalları alçalt")) { change(higher: false) }.keyboardShortcut("-", modifiers: [.command, .control]).disabled(session.trackHeight == .low)
+    }
+
+    private func change(higher: Bool) { if let next = session.trackHeight.next(higher: higher) { session.trackHeight = next } }
+}
+
 private struct ProjectCommands: Commands {
     @ObservedObject var session: Session
     @ObservedObject private var splitter = StemSplitter.shared
@@ -74,6 +86,7 @@ private struct ProjectCommands: Commands {
         CommandGroup(before: .toolbar) {
             Button(L("Yakınlaştır")) { session.zoom(to: session.pointsPerSecond * 1.5) }.keyboardShortcut("+")
             Button(L("Uzaklaştır")) { session.zoom(to: session.pointsPerSecond / 1.5) }.keyboardShortcut("-")
+            HeightItems(session: session)
             Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
             GridPicker(session: session)
             Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.isNaming)

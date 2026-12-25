@@ -43,6 +43,8 @@ public struct Score: Equatable, Sendable {
 
     public struct Part: Equatable, Sendable {
         public let name: String
+        /// Its sound in General MIDI, from 0 on, if one is like it.
+        public var program: Int?
         public let staves: [Staff]
     }
 
@@ -135,7 +137,7 @@ public struct Score: Equatable, Sendable {
            let index = chosen.firstIndex(where: { MixBalance.namedRole(of: $0) == .vocals }) ?? (chosen.count == 1 && !chosen[0].isDrums ? 0 : nil) {
             var staves = parts[index].staves
             staves[0] = Self.sung(project.lyrics.flatMap(\.words).map { ($0.text, map.quarters(at: $0.start)) }, on: staves[0], starts)
-            parts[index] = Part(name: parts[index].name, staves: staves)
+            parts[index] = Part(name: parts[index].name, program: parts[index].program, staves: staves)
         }
         (self.title, self.reader, self.bars, self.parts) = (title, reader, bars, parts)
         (self.up, self.makam) = (up, makam)
@@ -165,16 +167,16 @@ public struct Score: Equatable, Sendable {
     private static func part(_ track: Project.Track, _ notes: [Played], _ bars: [Bar], _ starts: [Double]) -> Part {
         if track.instrument?.isDrums ?? false { return Part(name: track.name, staves: [Staff(clef: .drums, bars: written(notes, bars, starts, isDrums: true))]) }
         let pitches = notes.map(\.pitch).sorted()
-        guard let lowest = pitches.first, let highest = pitches.last else { return Part(name: track.name, staves: [Staff(clef: .treble, bars: written([], bars, starts))]) }
+        guard let lowest = pitches.first, let highest = pitches.last else { return Part(name: track.name, program: track.instrument?.likeGeneralMidi, staves: [Staff(clef: .treble, bars: written([], bars, starts))]) }
         let middle = pitches[pitches.count / 2]
         // Both hands of a piano: far apart, on both sides of the middle C.
         if lowest < 53, highest > 67, highest - lowest > 24, pitches.count(where: { $0 < 60 }) * 8 > pitches.count, pitches.count(where: { $0 >= 60 }) * 8 > pitches.count {
             let (high, low) = hands(notes)
-            return Part(name: track.name, staves: [Staff(clef: .treble, bars: written(high, bars, starts)), Staff(clef: .bass, bars: written(low, bars, starts))])
+            return Part(name: track.name, program: track.instrument?.likeGeneralMidi, staves: [Staff(clef: .treble, bars: written(high, bars, starts)), Staff(clef: .bass, bars: written(low, bars, starts))])
         }
         // A bass is written an octave above what it plays.
         let clef: Clef = middle < 43 ? .bassLow : middle < 53 ? .bass : middle < 60 && lowest >= 40 ? .trebleLow : .treble
-        return Part(name: track.name, staves: [Staff(clef: clef, bars: written(notes, bars, starts))])
+        return Part(name: track.name, program: track.instrument?.likeGeneralMidi, staves: [Staff(clef: clef, bars: written(notes, bars, starts))])
     }
 
     /// Chords stay in one hand if it can reach them.

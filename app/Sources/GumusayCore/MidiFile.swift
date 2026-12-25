@@ -284,7 +284,7 @@ extension Project {
             let controls = track.clips.filter { !$0.mute }.flatMap { clip in
                 clip.heardControls(map).map { Control($0.kind, at: map.quarters(at: clip.start + $0.time), $0.value) }
             }
-            return notes.isEmpty ? nil : MidiFile.Part(name: track.name, program: instrument.generalMidi, isDrums: instrument.isDrums, notes: notes, controls: controls)
+            return notes.isEmpty ? nil : MidiFile.Part(name: track.name, program: instrument.likeGeneralMidi, isDrums: instrument.isDrums, notes: notes, controls: controls)
         }, tempo: tempo, tempoChanges: tempoChanges, marks: sections.map { .init(time: map.quarters(at: $0.start), name: $0.name) })
     }
 
@@ -325,6 +325,21 @@ extension Project {
 extension Project.Effect {
     /// The number of a sound of General MIDI.
     public var generalMidi: Int? { plugin.hasPrefix("GM:") ? Int(plugin.dropFirst(3)) : nil }
+    /// The one that is most like it, for other programs; nil if none is.
+    public var likeGeneralMidi: Int? {
+        switch plugin {
+        case "Gumusay:electric-piano": 4
+        case "Gumusay:bells": 14
+        case "Gumusay:organ": 16
+        case "Gumusay:pluck": 24
+        case "Gumusay:bass": 38
+        case "Gumusay:sub-bass": 39
+        case "Gumusay:strings": 48
+        case "Gumusay:lead": 81
+        case "Gumusay:pad": 89
+        default: generalMidi
+        }
+    }
     public var isDrums: Bool { plugin == "GM:drums" || plugin.hasPrefix("Gumusay:") && plugin.hasSuffix("drums") }
 }
 

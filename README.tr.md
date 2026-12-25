@@ -283,6 +283,8 @@ Model [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay 
 
 Bu penceredeki **Şarkı bilgileri** dosyanın içine yazılır: başlık, sanatçı, albüm, yıl, tür ve kapak resmi. Müzik çalarlar bunları gösterir, şarkıyı gönderdiğiniz kişinin telefonu da. Gümüşay projenin tonunu ve temposunu, isterseniz sözleri de ekler. Proje hepsini saklar, sanatçı adı bir sonraki şarkınızda hazır gelir.
 
+![Dışa aktarma penceresinde başlık, sanatçı ve kapak](docs/images/export-en.png)
+
 Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi aynı yerden başlar, böylece üst üste oturur.
 
 Projenizde döngü varsa **Yalnızca döngü** sadece o bölümü dışa aktarır; ister şarkı olarak, ister her kanalı ayrı dosya olarak. Dosya tam döngü kadar uzundur, bu yüzden bir sampler'da veya başka bir programda boşluksuz tekrarlanır.

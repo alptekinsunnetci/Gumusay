@@ -360,10 +360,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let name = CommandLineTool.value(of: "--folder", arguments) { session.addFolder(named: name, isClosed: arguments.contains("--closed")) }
             if let url = CommandLineTool.projectToSave(arguments) {
-                Task {
+                if session.tuning == nil { session.save(to: ProjectPackage(url: url)) } else { Task {
                     while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
                     session.save(to: ProjectPackage(url: url))
-                }
+                } }
             }
             if let id = CommandLineTool.value(of: "--template", arguments), let template = ProjectTemplate.all.first(where: { $0.id == id }) { session.newProject(from: template) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }

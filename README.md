@@ -331,6 +331,8 @@ That is also how two people can work on one song without a server. Give a friend
 
 ### Help and shortcuts
 
+**New here?** Click **Listen to an example song first** in the empty window, or choose **Help > Open the Example Song**. It is a whole song made with the tools of this app: a band, a melody, sections and drum fills. Comments along it say what you can try, and whatever you change, the original is always there.
+
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
 
 The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. The names of the controls and clips are there for VoiceOver, too.
@@ -454,6 +456,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.87 | Title, artist, cover and lyrics in exported files | Released |
 | 0.88 | Notes with the feel of another clip | Released |
 | 0.89 | Reporting a problem | Released |
+| 0.90 | An example song to begin with | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

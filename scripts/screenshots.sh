@@ -285,6 +285,12 @@ print("captured at", found[0]["start"], "with", len(found[0].get("takes", [])), 
 assert all(a < b for a, b in zip(starts, starts[1:])) and 0 <= starts[0] < 4 and starts[-1] - starts[0] < 12, "FAIL: they are in the wrong places"
 END
 
+# The song that a newcomer hears first.
+picture example-en en 10 --example
+picture example-heard-tr tr "$WORK/exported/Example.m4a" --example "--export=$WORK/exported/Example.m4a" --target=streaming
+afinfo "$WORK/exported/Example.m4a" | grep -E "Data format|duration"
+cp "$WORK/exported/Example.m4a" "$OUT/example.m4a"
+
 # Notes that take over the feel of a recording.
 picture feel-en en 8 "--open=$WORK/song/Drums.wav" --band-now=pop --feel
 

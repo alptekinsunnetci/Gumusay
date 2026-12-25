@@ -301,6 +301,7 @@ private struct ProjectCommands: Commands {
         CommandGroup(replacing: .help) {
             Button(L("Gümüşay Yardım")) { HelpWindow.toggle() }.keyboardShortcut("?")
             Button(L("Klavye kısayolları")) { ShortcutsWindow.toggle() }.keyboardShortcut("/")
+            Button(L("Örnek şarkıyı aç")) { session.openExample() }.disabled(session.isRecording)
             Button(L("Sorun bildir…")) { ProblemWindow.toggle() }
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
         }
@@ -382,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.showsMakam = arguments.contains("--shows-makam")
             }
             if let style = CommandLineTool.value(of: "--band", arguments) { session.askBand(style: style) }
+            if arguments.contains("--example") { session.openExample() }
             if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
             if let form = CommandLineTool.value(of: "--build", arguments) { session.askPlan(form: form) }
             if let form = CommandLineTool.value(of: "--build-now", arguments) { session.askPlan(form: form, asking: false) }

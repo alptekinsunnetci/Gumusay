@@ -20,6 +20,8 @@ struct EmptyProjectView: View {
                         .accessibilityHidden(true)
                 }
                 Text(L("Ses veya MIDI dosyalarını buraya bırakın")).font(.title2)
+                Button { session.openExample() } label: { Label(L("Önce bir örnek şarkı dinleyin"), systemImage: "play.circle") }
+                    .buttonStyle(.link).font(.title3)
                 buttons
                 cards.padding(.top, 10)
                 if !session.recentProjects.isEmpty { recent.padding(.top, 6) }

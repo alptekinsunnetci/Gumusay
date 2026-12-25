@@ -270,6 +270,8 @@ final class Session: ObservableObject {
     private var recoveryTask: Task<Void, Never>?
     /// What was played and not recorded.
     private var memory = PlayedMemory()
+    /// What was captured last, for capturing it again after ⌘Z.
+    private var captured: (memory: PlayedMemory, clips: Set<UUID>)?
     private var timer: Timer?
     private var searches = 0
 
@@ -1858,6 +1860,7 @@ final class Session: ObservableObject {
     func capture() {
         guard !isRecording else { return NSSound.beep() }
         remember(at: engine.position, playing: engine.isPlaying)
+        if let old = captured, memory.lastKey ?? 0 <= old.memory.lastKey ?? 0, !old.clips.contains(where: { project.clip($0) != nil }) { memory = old.memory }
         let tracks = armedInstruments, memory = memory, now = Self.clock, place = engine.position
         guard !tracks.isEmpty, !memory.isEmpty else {
             errorMessage = L("Yakalanacak bir şey yok. Bir enstrüman kanalında kayıt düğmesini açın, çalın, sonra yeniden deneyin.")
@@ -1865,8 +1868,10 @@ final class Session: ObservableObject {
         }
         var clips: Set<UUID> = []
         change { clips = $0.capture(memory, on: tracks, at: place, now: now) }
-        self.memory.forget()
         if clips.isEmpty { return NSSound.beep() }
+        captured = (memory, clips)
+        // Once more, and it is what was played before.
+        self.memory.forgetPhrase(now: now)
         selection = clips
     }
 
@@ -1960,6 +1965,7 @@ final class Session: ObservableObject {
         let wasArmed = armed
         armed = []
         memory.forget()
+        captured = nil
         for id in wasArmed { applyInput(of: id) }
         if inputChannels > 0, !needsInput { closeInput() }
         history = History()

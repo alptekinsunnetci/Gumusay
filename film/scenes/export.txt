@@ -6,7 +6,7 @@ key	c	14
 wait	1.5
 press	Yayın platformları (−14 LUFS)	0.4	0.3
 wait	1
-press	AXTextField:Başlık
+press	AXStaticText:Başlık	120
 type	İlk şarkım	0.05
 wait	1
 press	AXButton:Dışa aktar…#2

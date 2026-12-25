@@ -1761,7 +1761,7 @@ final class Session: ObservableObject {
         history = History()
         selection = []
         edit(nil)
-        isWritingLyrics = false
+        (isWritingLyrics, cutsWords, chosenWords) = (false, false, nil)
         waveforms = [:]
         self.package = package
         self.saved = saved

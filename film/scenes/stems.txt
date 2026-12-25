@@ -1,0 +1,10 @@
+window	0	25	1440	785
+wait	2
+mark	song
+dump	song
+wait	1
+press	AXMenuBarItem:Kanal
+wait	1
+dump	menu
+key	-	53
+wait	2

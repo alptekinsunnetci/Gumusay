@@ -91,26 +91,28 @@ func key(_ code: CGKeyCode, _ flags: CGEventFlags, text: String? = nil) async {
 // MARK: What is in the window
 struct Found { var role, names: String; var frame: CGRect; var depth: Int; var element: AXUIElement }
 func value(_ e: AXUIElement, _ name: String) -> AnyObject? { var v: AnyObject?; return AXUIElementCopyAttributeValue(e, name as CFString, &v) == .success ? v : nil }
-func all() -> [Found] {
+func all(menus: Bool = false) -> [Found] {
     guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "net.sunnetci.Gumusay").first else { return [] }
     var out: [Found] = []
     func walk(_ e: AXUIElement, _ depth: Int) {
         guard depth < 40, out.count < 6000 else { return }
+        var raw: CFArray?
+        let wanted = ["AXRole", "AXPosition", "AXSize", "AXChildren", "AXTitle", "AXDescription", "AXValue", "AXHelp", "AXPlaceholderValue"]
+        guard AXUIElementCopyMultipleAttributeValues(e, wanted as CFArray, [], &raw) == .success, let v = raw as? [AnyObject], v.count == 9 else { return }
         var frame = CGRect.zero
-        if let p = value(e, "AXPosition"), let s = value(e, "AXSize") { AXValueGetValue(p as! AXValue, .cgPoint, &frame.origin); AXValueGetValue(s as! AXValue, .cgSize, &frame.size) }
-        let role = value(e, "AXRole") as? String ?? ""
-        let names = ["AXTitle", "AXDescription", "AXValue", "AXHelp", "AXPlaceholderValue"].compactMap { value(e, $0) as? String }.filter { !$0.isEmpty }
-        out.append(Found(role: role, names: names.joined(separator: " | "), frame: frame, depth: depth, element: e))
-        for child in value(e, "AXChildren") as? [AXUIElement] ?? [] { walk(child, depth + 1) }
+        if CFGetTypeID(v[1]) == AXValueGetTypeID() { AXValueGetValue(v[1] as! AXValue, .cgPoint, &frame.origin) }
+        if CFGetTypeID(v[2]) == AXValueGetTypeID() { AXValueGetValue(v[2] as! AXValue, .cgSize, &frame.size) }
+        out.append(Found(role: v[0] as? String ?? "", names: v[4...].compactMap { $0 as? String }.filter { !$0.isEmpty }.joined(separator: " | "), frame: frame, depth: depth, element: e))
+        for child in v[3] as? [AXUIElement] ?? [] { walk(child, depth + 1) }
     }
     let root = AXUIElementCreateApplication(app.processIdentifier)
     for w in value(root, "AXWindows") as? [AXUIElement] ?? [] { walk(w, 1) }
-    if let bar = value(root, "AXMenuBar") { walk(bar as! AXUIElement, 1) }
+    if menus, let bar = value(root, "AXMenuBar") { walk(bar as! AXUIElement, 1) }
     return out
 }
 /// "name", "name#2" for the second, "AXSlider:name" with a role, "a>b" for b inside of what a is.
 func find(_ wanted: String) -> Found? {
-    var things = all()
+    var things = all(menus: wanted.hasPrefix("AXMenuBarItem"))
     var words = wanted
     if let cut = wanted.firstIndex(of: ">") {
         let outer = String(wanted[..<cut]); words = String(wanted[wanted.index(after: cut)...])

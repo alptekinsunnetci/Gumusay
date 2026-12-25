@@ -1,0 +1,16 @@
+window	0	25	1440	785
+wait	1
+key	cos	46
+wait	2
+dump	makam
+wait	3
+key	-	53
+wait	1
+key	cos	11
+wait	2
+dump	band
+press	Dinle
+mark	playing
+wait	13
+key	-	49
+wait	1

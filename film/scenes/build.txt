@@ -1,0 +1,22 @@
+window	0	25	1440	785
+wait	1
+press	AXMenuBarItem:Bölüm
+wait	1
+dump	menu
+press	AXMenuItem:Döngüden şarkı kur…
+wait	3
+dump	plan
+mark	plan
+to	Şarkı türü
+wait	2
+press	Şarkıyı kur
+wait	2
+mark	built
+dump	built
+press	AXButton:Nakarat
+wait	0.5
+press	Çal
+mark	playing
+wait	14
+key	-	49
+wait	1

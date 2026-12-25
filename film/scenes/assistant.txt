@@ -1,0 +1,16 @@
+window	0	25	1440	785
+wait	1
+key	c	38
+wait	2
+dump	ask
+type	Bası 3 dB kıs, davula kompresör ekle	0.05
+wait	1
+press	Sor
+mark	asked
+until	Uygula	180
+wait	3
+dump	plan
+press	Uygula
+mark	done
+wait	4
+dump	done

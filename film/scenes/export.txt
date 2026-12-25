@@ -1,0 +1,16 @@
+window	0	25	1440	785
+wait	2
+key	c	14
+wait	2
+dump	export
+press	Yayın platformları (−14 LUFS)
+wait	1.5
+press	AXButton:Dışa aktar…#2
+wait	3
+dump	panel
+type	İlk şarkım
+wait	1
+key	-	36
+until	hazır	60
+wait	4
+dump	ready

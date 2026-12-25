@@ -1,0 +1,16 @@
+window	0	25	1440	785
+wait	1
+mark	song
+double	AXButton:Davul, 	0.3	0.6
+wait	2
+dump	grid
+key	s	8
+wait	0.5
+press	Başa dön
+press	Çal
+mark	playing
+wait	3
+mark	cells
+wait	8
+key	-	49
+wait	1

@@ -1,0 +1,33 @@
+window	0	25	1440	785
+wait	2
+mark	home
+to	Grup kaydı
+wait	0.7
+to	Türk müziği
+wait	0.7
+to	Kayda başla
+wait	0.7
+press	Eşlik eden orkestra…
+wait	1.5
+dump	band
+mark	band
+press	AXPopUpButton:Ton
+wait	1
+dump	keys
+press	AXMenuItem:A minör
+wait	1
+press	AXPopUpButton:Tarz
+wait	1.2
+dump	styles
+press	AXMenuItem:Pop
+wait	1
+press	Dinle
+mark	playing
+wait	13
+press	AXButton:Ekle
+wait	1
+mark	added
+move	760	640
+wait	9
+key	-	49
+wait	1.5

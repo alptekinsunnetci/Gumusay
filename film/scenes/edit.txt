@@ -1,0 +1,8 @@
+window	0	25	1440	785
+wait	1
+mark	song
+dump	song
+key	-	49
+wait	4
+key	-	49
+wait	1

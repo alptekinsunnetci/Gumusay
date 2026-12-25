@@ -1,0 +1,11 @@
+window	0	25	1440	785
+wait	1
+key	-	7
+wait	2
+mark	mixer
+dump	mixer
+press	Çal
+mark	playing
+wait	12
+key	-	49
+wait	1

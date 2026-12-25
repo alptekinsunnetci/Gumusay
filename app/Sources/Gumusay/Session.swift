@@ -2709,6 +2709,9 @@ extension Session {
         case .tuner: TunerWindow.toggle(session: self)
         case .sounds: SoundWindow.toggle(session: self)
         case .export: exporting = true
+        case .addVideo: chooseVideo()
+        case .saveVideo: exportsFilm = project.video != nil
+        case .cleanSpeech: askSpeech()
         }
     }
 
@@ -2836,6 +2839,7 @@ extension Session {
         case .band(let style, let chords): askBand(style: style, chords: chords)
         case .freeze(let tracks): Task { for track in tracks { await freeze(track) } }
         case .open(let window): open(window)
+        case .help(let words): HelpWindow.toggle(about: words)
         case .keepVersion(let name): _ = keepVersion(named: name)
         default: break
         }

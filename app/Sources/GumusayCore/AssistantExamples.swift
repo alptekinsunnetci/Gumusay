@@ -89,9 +89,15 @@ enum AssistantExamples {
         gitarı biraz kıs | {"do":"quieter","tracks":["Gitar"],"db":2}
         flütü 5 dB azalt | {"do":"quieter","tracks":["Flüt"],"db":5}
         piyanonun sesi çok yüksek | {"do":"quieter","tracks":["Piyano"],"db":4}
+        gitar çok yüksek | {"do":"quieter","tracks":["Gitar"],"db":4}
+        vokal fazla önde, diğerlerini bastırıyor | {"do":"quieter","tracks":["Vokal"],"db":3}
         zilleri iyice düşür | {"do":"quieter","tracks":["Zil"],"db":8}
         vokal arkada kalmış, duyulmuyor | {"do":"louder","tracks":["Vokal"],"db":4}
         solo gitar biraz öne çıksın | {"do":"louder","tracks":["Solo Gitar"],"db":2}
+        flütü öne al | {"do":"louder","tracks":["Flüt"],"db":3}
+        bağlama geride duruyor, öne getir | {"do":"louder","tracks":["Bağlama"],"db":4}
+        keman çok alçak | {"do":"louder","tracks":["Keman"],"db":4}
+        bring the violin forward in the mix | {"do":"louder","tracks":["Violin"],"db":3}
         bütün davulları biraz yükselt | {"do":"louder","tracks":["Kick","Trampet","Zil"],"db":2}
         kemanın sesini 3 dB aç | {"do":"louder","tracks":["Keman"],"db":3}
         davulu -9 dB'ye getir | {"do":"set_volume","tracks":["Davul"],"db":-9}
@@ -133,6 +139,7 @@ enum AssistantExamples {
         a gate for the toms | {"do":"add_effect","tracks":["Toms"],"effect":"gate"}
         gitarı sustur | {"do":"mute","tracks":["Gitar"]}
         flütün susturmasını kaldır | {"do":"unmute","tracks":["Flüt"]}
+        gitarı geri aç, yine çalsın | {"do":"unmute","tracks":["Gitar"]}
         davul hariç bütün kanalları sustur | {"do":"mute","all_except":["Davul"]}
         sadece vokal ile piyano duyulsun | {"do":"solo","tracks":["Vokal","Piyano"]}
         yalnızca bası dinlet | {"do":"solo","tracks":["Bas"]}
@@ -171,10 +178,12 @@ enum AssistantExamples {
         parçayı Fa minörden söyleyeceğim | {"do":"change_key","key":"F minor"}
         bunu Re minörde istiyorum | {"do":"change_key","key":"D minor"}
         parçanın tonu Si minör olsun | {"do":"change_key","key":"B minor"}
+        şarkının tonu Mi majör olsun | {"do":"change_key","key":"E major"}
         I want to sing this in C major | {"do":"change_key","key":"C major"}
         bring the song into B minor | {"do":"change_key","key":"B minor"}
         gitar çok robotik, daha doğal çalınsın | {"do":"play_notes","tracks":["Gitar"],"how":"human"}
         flüt makine çalıyor gibi, canlı dursun | {"do":"play_notes","tracks":["Flüt"],"how":"human"}
+        trampet robot gibi vuruyor, insan çalmış gibi olsun | {"do":"play_notes","tracks":["Trampet"],"how":"human"}
         piyanonun tuşlarına daha hafif basılsın | {"do":"play_notes","tracks":["Piyano"],"how":"softer"}
         gitar daha yumuşak çalınsın | {"do":"play_notes","tracks":["Gitar"],"how":"softer"}
         davula daha sert vurulsun | {"do":"play_notes","tracks":["Davul"],"how":"harder"}
@@ -188,6 +197,7 @@ enum AssistantExamples {
         bas vuruşları tam ızgarada olsun | {"do":"play_notes","tracks":["Bas"],"how":"on_grid"}
         the piano sounds stiff, make it more alive | {"do":"play_notes","tracks":["Piano"],"how":"human"}
         the hi-hats are too mechanical | {"do":"play_notes","tracks":["Hats"],"how":"human"}
+        the bass sounds programmed, humanize it | {"do":"play_notes","tracks":["Bass"],"how":"human"}
         play the flute gently, with a soft touch | {"do":"play_notes","tracks":["Flute"],"how":"softer"}
         hit the drums harder | {"do":"play_notes","tracks":["Drums"],"how":"harder"}
         short staccato notes for the violins | {"do":"play_notes","tracks":["Violins"],"how":"short"}
@@ -243,6 +253,7 @@ enum AssistantExamples {
         hüseyni makamına geçelim | {"do":"makam","makam":"Hüseyni","last_note":"as_written"}
         segâh perdeleriyle akortla | {"do":"makam","makam":"Segâh","last_note":"as_written"}
         çalgıları hüzzam perdelerine göre akortla, karar la olsun | {"do":"makam","makam":"Hüzzam","last_note":"A"}
+        sazları hicaz perdelerine göre akortla, karar mi olsun | {"do":"makam","makam":"Hicaz","last_note":"E"}
         kürdi makamı olsun, karar sol | {"do":"makam","makam":"Kürdi","last_note":"G"}
         makam istemiyorum, normal piyano akorduna dön | {"do":"makam","makam":"none","last_note":"as_written"}
         tune the instruments to the makam Kürdi | {"do":"makam","makam":"Kürdi","last_note":"as_written"}
@@ -269,6 +280,8 @@ enum AssistantExamples {
         şarkıya bir ney ekle | {"do":"new_part","instrument":"woodwinds","style":"breathy ney flute"}
         gitar da olsun, akustik ve sakin | {"do":"new_part","instrument":"guitar","style":"calm acoustic guitar"}
         parçaya piyano ekler misin | {"do":"new_part","instrument":"keyboard","style":"warm piano"}
+        bir trompet ekler misin | {"do":"new_part","instrument":"brass","style":"bright trumpet"}
+        keman da ekle, uzun notalar çalsın | {"do":"new_part","instrument":"strings","style":"long smooth violin notes"}
         add a cello line | {"do":"new_part","instrument":"strings","style":"slow cello line"}
         we need a tambourine | {"do":"new_part","instrument":"percussion","style":"light tambourine"}
         düzeyleri sen ayarla, dengeli olsun | {"do":"balance"}
@@ -296,6 +309,7 @@ enum AssistantExamples {
         karaoke videosu yap | {"do":"open","window":"lyric_video"}
         make a video with the words | {"do":"open","window":"lyric_video"}
         vokalin ne söylediğini yazıya dök | {"do":"open","window":"lyrics"}
+        şarkıcının okuduğu sözleri çıkar | {"do":"open","window":"lyrics"}
         write down the lyrics that she sings | {"do":"open","window":"lyrics"}
         miksimi profesyonel bir şarkıyla yan yana dinlemek istiyorum | {"do":"open","window":"compare"}
         A/B my mix with a reference track | {"do":"open","window":"compare"}
@@ -307,6 +321,44 @@ enum AssistantExamples {
         browse my samples | {"do":"open","window":"sounds"}
         şarkı bitti, dosya olarak ver | {"do":"open","window":"export"}
         export the finished song as WAV | {"do":"open","window":"export"}
+        davul kanallarını bir klasöre topla | {"do":"folder","tracks":["Kick","Trampet","Zil"],"name":"Davullar"}
+        gitarları "Gitarlar" diye bir klasöre koy | {"do":"folder","tracks":["Ritim Gitar","Solo Gitar"],"name":"Gitarlar"}
+        davul klasörünü dağıt | {"do":"remove_folder","folder":"Davul"}
+        vokal klasörünü kaldır, içindekiler dursun | {"do":"remove_folder","folder":"Vokal"}
+        group the strings in a folder | {"do":"folder","tracks":["Violins","Cello"],"name":"Strings"}
+        put the drum tracks together in a folder called Rhythm | {"do":"folder","tracks":["Kick","Snare","Hats"],"name":"Rhythm"}
+        get rid of the strings folder but keep its tracks | {"do":"remove_folder","folder":"Strings"}
+        vokal sıcak ve yakından gelsin | {"do":"sound","tracks":["Vokal"],"like":"warm_voice"}
+        vokal telefondan geliyormuş gibi olsun | {"do":"sound","tracks":["Vokal"],"like":"telephone"}
+        rap yapıyorum, sesim önde ve sıkı dursun | {"do":"sound","tracks":["Vokal"],"like":"rap_voice"}
+        konuşma kaydı podcast gibi duyulsun | {"do":"sound","tracks":["Konuşma"],"like":"podcast"}
+        davullar eski kasetten çalıyormuş gibi, lo-fi olsun | {"do":"sound","tracks":["Davul"],"like":"lofi_tape"}
+        gitar metal gibi tınlasın | {"do":"sound","tracks":["Gitar"],"like":"metal_rhythm"}
+        bağlamanın sesini güzelleştir | {"do":"sound","tracks":["Bağlama"],"like":"acoustic"}
+        şarkının tamamı daha sıcak ve yüksek dursun | {"do":"sound","tracks":["Master"],"like":"warm_and_loud"}
+        bütün şarkıya hafif bir son cila | {"do":"sound","tracks":["Master"],"like":"light_polish"}
+        a dreamy sound for the singer | {"do":"sound","tracks":["Vocals"],"like":"dreamy_voice"}
+        make the voice clear and bright | {"do":"sound","tracks":["Vocals"],"like":"clear_voice"}
+        the drums should sound big and full | {"do":"sound","tracks":["Drums"],"like":"big_drums"}
+        give the guitar a crunchy rock tone | {"do":"sound","tracks":["Guitar"],"like":"crunch"}
+        a dirty bass that small speakers can play | {"do":"sound","tracks":["Bass"],"like":"dirty_bass"}
+        a wide and distant sound for the synth | {"do":"sound","tracks":["Synth"],"like":"wide_and_far"}
+        a light polish on the whole song | {"do":"sound","tracks":["Master"],"like":"light_polish"}
+        mikrofonla nasıl kayıt yaparım | {"do":"help","about":"kayıt"}
+        makam ayarı nerede | {"do":"help","about":"makam"}
+        klik sesi nasıl açılıyor | {"do":"help","about":"metronom"}
+        mikrofonu ve hoparlörü nereden seçiyorum | {"do":"help","about":"ses kartı"}
+        how do I turn on the click | {"do":"help","about":"metronome"}
+        bir kanalı dondurmak ne demek | {"do":"help","about":"dondurma"}
+        how do I add a plug-in | {"do":"help","about":"plug-ins"}
+        where can I change the shortcuts | {"do":"help","about":"shortcuts"}
+        what does ducking mean | {"do":"help","about":"ducking"}
+        kısa filmime müzik yapacağım, videoyu aç | {"do":"open","window":"add_video"}
+        I want to score a film | {"do":"open","window":"add_video"}
+        videoyu altyazılı kaydet | {"do":"open","window":"save_video"}
+        export the film with my music | {"do":"open","window":"save_video"}
+        konuşmadaki ııı'ları ve uzun duraklamaları at | {"do":"open","window":"clean_speech"}
+        remove the ums and repeated words from the podcast | {"do":"open","window":"clean_speech"}
         bugün günlerden ne | {"do":"none"}
         bana bir hikâye anlat | {"do":"none"}
         book a table for tonight | {"do":"none"}

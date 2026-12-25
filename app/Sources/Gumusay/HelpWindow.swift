@@ -15,7 +15,7 @@ enum HelpWindow {
 
     /// With what `words` finds.
     static func toggle(about words: String) {
-        state.wanted = words
+        state.wanted = state.guide.search(about: words)
         state.chosen = state.found.first?.id
         open(closes: false)
     }

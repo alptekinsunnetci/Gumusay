@@ -104,5 +104,18 @@ public struct Guide: Equatable, Sendable {
         .sorted { $0.worth == $1.worth ? $0.topic.id < $1.topic.id : $0.worth > $1.worth }.map(\.topic)
     }
 
+    /// What to search for when somebody says these words: what is not found is
+    /// left out, or found without its ending ("kayıtlar" by "kayıt").
+    public func search(about wanted: String) -> String {
+        let said = Self.words(wanted), long = said.filter { $0.count > 2 }
+        let words = (long.isEmpty ? said : long).compactMap { word -> String? in
+            (min(3, word.count)...max(1, word.count)).reversed().lazy.map { String(word.prefix($0)) }.first { !search($0).isEmpty }
+        }
+        let all = words.joined(separator: " ")
+        if !search(all).isEmpty { return all }
+        // Not all together: the one that says the most.
+        return words.min { search($0).count < search($1).count } ?? ""
+    }
+
     private static func words(_ text: String) -> [String] { MixBalance.words(in: text) }
 }

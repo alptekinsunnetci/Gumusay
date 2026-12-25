@@ -1201,7 +1201,7 @@
 "Şarkı kâğıdı için önce sözler veya akorlar gerekli." = "A song sheet needs lyrics or chords first.";
 "Şarkı kâğıdını aç" = "Open the song sheet";
 "“%@” tarzı %@ ölçüsünde çalınır, şarkınız ise %@." = "The style “%@” is played in %@, but your song is in %@.";
-"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, ton, makam, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Notaların çalınışını değiştirebilir, kanalları dengeletebilir, yeni bir parti, ikinci ses veya eşlik eden bir orkestra isteyebilir, perdeyi, zamanlamayı ve gürültüyü düzelttirebilir, notaları veya sözleri açtırabilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, the tempo, the key, a makam, sections, loops and fades. The assistant can change how notes are played, balance the tracks, start a new part, a second voice or a backing band, correct pitch, timing and noise, and open the sheet music or the lyrics. It first shows what it understood; nothing changes before you agree.";
+"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, ton, makam, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Notaların çalınışını değiştirebilir, kanalları dengeletebilir, yeni bir parti, ikinci ses veya eşlik eden bir orkestra isteyebilir, perdeyi, zamanlamayı ve gürültüyü düzelttirebilir, notaları veya sözleri açtırabilirsiniz. “Vokal sıcak duyulsun” gibi bir tını isteyebilir, kanalları klasöre toplatabilir, bir şeyin nasıl yapıldığını sorabilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, the tempo, the key, a makam, sections, loops and fades. The assistant can change how notes are played, balance the tracks, start a new part, a second voice or a backing band, correct pitch, timing and noise, and open the sheet music or the lyrics. Ask for a sound, such as “the vocals should be warm”, have tracks put into a folder, or ask how something is done. It first shows what it understood; nothing changes before you agree.";
 "Konuşmayı temizle…" = "Clean Up Speech…";
 "Sözcük kes" = "Cut Words";
 "Sözcükleri sesiyle birlikte çıkarır" = "Takes words out together with their sound";
@@ -1284,4 +1284,13 @@
 "Vokale yer bırakan piyano" = "Piano That Leaves Room for the Vocals";
 "Hafif cila" = "Light Polish";
 "Sıcak ve yüksek" = "Warm and Loud";
+"Bir video dosyası seçip projeye ekle" = "Choose a video file and add it to the project";
+"Efektlerin yerine “%@” zinciri: %@" = "The chain “%@” in place of the effects: %@";
+"Konuşmayı temizleme penceresini aç" = "Open the window that cleans up speech";
+"Projede video yok. Önce bir video ekleyin." = "There is no video in the project. Add one first.";
+"Videoyu altyazı ve biçim seçerek dışa aktar" = "Export the video, with a choice of subtitles and shape";
+"Yardımda “%@” için bak" = "Look up “%@” in the help";
+"Önce konuşma yazıya dökülmeli: Kanal > Sözleri dinle ve yaz…" = "The speech has to be written down first: Track > Write Down the Lyrics…";
+"“%@” klasörüne koy: %@" = "Put into the folder “%@”: %@";
+"“%@” klasörünü kaldır, kanalları kalsın" = "Remove the folder “%@” and keep its tracks";
 "Ayıkla" = "Clean Up";

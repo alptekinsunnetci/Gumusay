@@ -78,6 +78,7 @@ struct ArrangeView: View {
                 HStack(spacing: 12) {
                     Text(session.exportProgress != nil ? L("Dışa aktarılıyor…") : session.tuning?.title ?? L("Kanallar dinleniyor…"))
                     ProgressView(value: progress)
+                    if let video = session.videoTask { Button(L("Durdur")) { video.cancel() } }
                 }
                 .font(.callout)
                 .padding(.horizontal, 14)
@@ -98,6 +99,7 @@ struct ArrangeView: View {
         .sheet(isPresented: $splitter.askingSong) { SongDialog() }
         .sheet(isPresented: $session.showsSongSheet) { SongSheetDialog() }
         .sheet(isPresented: $session.showsScore) { ScoreDialog() }
+        .sheet(isPresented: $session.showsVideo) { LyricVideoDialog() }
         .sheet(item: $splitter.askingLyrics) { LyricsDialog(question: $0) }
         .sheet(item: $splitter.askingAssistant, onDismiss: session.goOnAfterAssistant) { AssistantDialog(question: $0) }
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }

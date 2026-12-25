@@ -55,6 +55,7 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
             Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
+            Button(L("Söz videosu…")) { session.showsVideo = true }.keyboardShortcut("e", modifiers: [.command, .shift]).disabled(session.project.lyrics.isEmpty)
             Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
             Button(L("DAWproject olarak dışa aktar…")) { session.exportExchanged() }.disabled(session.project.clips.isEmpty)
         }
@@ -334,6 +335,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if arguments.contains("--sheet") { session.showsSongSheet = true }
             if arguments.contains("--score") { session.showsScore = true }
+            if arguments.contains("--video") { session.showsVideo = true }
+            if let file = CommandLineTool.value(of: "--video", arguments) {
+                session.writeVideo(to: URL(filePath: file), shape: .wide, look: LyricLook(theme: .sunset, title: "Gümüşay", artist: "Demo"), withChords: true, withoutVoice: false, isLoud: true, showing: false)
+            }
             if let file = CommandLineTool.value(of: "--score", arguments).map({ URL(filePath: $0) }) {
                 let music = Score(session.project, tracks: Score.tracks(of: session.project), title: "Gümüşay", for: session.project.intonation?.makam == nil ? .concert : .makam).musicXML
                 Task {

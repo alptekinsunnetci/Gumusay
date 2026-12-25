@@ -137,6 +137,8 @@ final class Session: ObservableObject {
     @Published var isWritingLyrics = false
     @Published var showsSongSheet = false
     @Published var showsScore = false
+    @Published var showsVideo = false
+    private(set) var videoTask: Task<Void, Never>?
     @Published var selectedNotes: Set<UUID> = [] { didSet { if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] } } }
     @Published var errorMessage: String?
     /// The song that is being listened to for its tempo and key.
@@ -1258,6 +1260,38 @@ final class Session: ObservableObject {
             NSWorkspace.shared.activateFileViewerSelecting([file])
         } catch {
             errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+        }
+    }
+
+    /// Writes a video with the lyrics of the song and its sound.
+    func writeVideo(to file: URL, shape: LyricVideo.Shape, look: LyricLook, withChords: Bool, withoutVoice: Bool, isLoud: Bool, showing: Bool = true) {
+        guard !isRecording, exportProgress == nil, balanceProgress == nil else { return NSSound.beep() }
+        exportProgress = 0
+        videoTask = Task {
+            let folder = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString)")
+            defer {
+                try? FileManager.default.removeItem(at: folder)
+                (exportProgress, videoTask) = (nil, nil)
+            }
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let mix = folder.appending(path: "mix.wav"), sound = folder.appending(path: "sound.wav")
+                try await finishStretching()
+                try self.mix(withoutVoice ? LyricVideo.withoutVoice(project) ?? project : project, to: mix)
+                let video = LyricVideo(project, shape: shape, withChords: withChords)
+                let writing = Task.detached(priority: .userInitiated) {
+                    _ = try SoundFile.export(mix, to: sound, as: .wav, target: isLoud ? .streaming : nil)
+                    try LyricMovie.write(LyricPicture(video, shape: shape, look: look), sound: sound, to: file) { done in
+                        Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
+                    }
+                }
+                try await withTaskCancellationHandler { try await writing.value } onCancel: { writing.cancel() }
+                if showing { NSWorkspace.shared.activateFileViewerSelecting([file]) }
+            } catch is CancellationError {
+            } catch {
+                NSLog("Video: \(error)")
+                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+            }
         }
     }
 

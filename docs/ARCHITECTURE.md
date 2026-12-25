@@ -189,6 +189,10 @@ While the tuner is open, `InputMeter` in the engine keeps the loudest channel of
 
 `SongSheet` turns the lyrics, chords and sections of a project into rows, and rows into text, ChordPro or pages. A chord goes to the last word that has begun when it does, or begins 0.2 seconds later at most: singers and chords do not meet exactly. The layout only needs to know how wide a text is, so it is tested without fonts; `SongPaper` in the app draws it as a PDF, which is also what is shown and printed.
 
+### Lyric videos
+
+`LyricVideo` says what can be seen at each moment: the page of lines, how much of each word is sung, the dots before an entry, the title and the chords. It knows nothing of pictures, so its timing is tested without a Mac. `LyricPicture` lays the pages out and draws a scene with Core Text, for the preview and for the file alike, and `LyricMovie` writes 30 pictures a second and the sound with `AVAssetWriter`. A picture whose scene is the same as before is not drawn again.
+
 ### Practice speed
 
 `Project.slowed` gives the whole song in more or less time: clips with another speed, a slower tempo, and later points of automation and loop ends. The engine gets that project, and the files for it come from `Stretcher` like those of any stretched clip. `AudioEngine.position` counts in seconds of the song itself, so nothing else in the app knows of it. Whatever needs the song as it is, such as an export or the AI, waits in `Session.finishStretching`, which goes back to the normal speed first. A change of the speed stops the engine, and it goes on from the same place when all files are there.

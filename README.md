@@ -141,6 +141,12 @@ What was played freely goes to the nearest sixteenth or triplet; your notes in t
 
 If the project has a makam, its notes get the signs that scores of Turkish music use, with the signature of the makam: a B in uşşak is one comma lower, one in hicaz four. The last note stands where readers expect it, rast on G and hicaz on A, whatever the pitch at which you play.
 
+### Lyric videos
+
+**File > Lyric Video…** (⇧⌘E) makes an MP4 file for YouTube, Instagram or an evening of karaoke: the lyrics line by line, and each word fills with colour while it is sung. After a pause three dots count until the voice comes in. Choose 16:9, square or 9:16, colours or a picture of your own behind the words, and whether the chords are shown. If the voice has a track of its own, after **Split into Stems…** for example, the video can go without it, so that others sing. Mind the rights of a song that is not yours.
+
+![A lyric video](docs/images/video-en.png)
+
 ### Finding sounds
 
 **View > Sounds** (⌘L) searches the folders where you keep loops, drum sounds and MIDI files, and the Apple Loops if they are on your Mac. Select one to hear it: a loop plays at the tempo of your song and, while the song plays, waits for the next bar. Double-click it to put it at the playhead, or drag it to the track and the moment you want. Files from the Finder can be dropped there too. If the name of a loop says its tempo or its key, as in `Bass 120bpm Am.wav`, it follows those of your song; you can turn that off.
@@ -325,6 +331,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.60 | Sheet music: scores and parts to print, and MusicXML | Released |
 | 0.61 | Makams in sheet music, with the signs for commas | Released |
 | 0.62 | Opening sheet music from other programs (MusicXML) | Released |
+| 0.63 | Lyric and karaoke videos | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -6,6 +6,7 @@ files for the app, as those licenses ask for.
 
     collect-licenses.py engine <folder with tracktion-src and juce-src> <output>
     collect-licenses.py ai <folder with the Swift packages> <output>
+    collect-licenses.py copied LICENSES <output>
 """
 import re
 import sys
@@ -78,7 +79,19 @@ AI = [
     ("JSON for Modern C++", mlx / "json/LICENSE.MIT", "Permission is hereby granted"),
     ("Swift Numerics", sources / "swift-numerics/LICENSE.txt", "Apache"),
 ]
-PARTS = {"engine": ENGINE, "ai": AI}[part]
+# Of the code that was copied or written after others, and of the engraver.
+COPIED = [
+    ("Verovio, with the fonts Leipzig, Bravura and Tinos", sources / "verovio.txt", "LESSER GENERAL PUBLIC LICENSE"),
+    ("ACE-Step 1.5", sources / "ace-step.txt", "Permission is hereby granted"),
+    ("mlx-ace-step-swift", sources / "mlx-ace-step-swift.txt", "Permission is hereby granted"),
+    ("Whisper and mlx-whisper", sources / "whisper.txt", "Permission is hereby granted"),
+    ("Basic Pitch", sources / "basic-pitch.txt", "Apache"),
+    ("Majik's Music Studio", sources / "majiks-music-studio.txt", "Apache"),
+    ("DAWproject", sources / "dawproject.txt", "Permission is hereby granted"),
+]
+PARTS = {"engine": ENGINE, "ai": AI, "copied": COPIED}[part]
+if part == "copied" and {path.name for path in sources.glob("*.txt")} != {path.name for _, path, _ in COPIED}:
+    sys.exit(f"the list in {sys.argv[0]} and the files in {sources} are not the same")
 
 
 def leading_comments(source):
@@ -96,6 +109,6 @@ for name, path, expected in PARTS:
         text += "\n\n" + BSD2
     if expected.lower() not in " ".join(text.lower().split()):
         sys.exit(f"{path}: no '{expected}' in the license of {name}")
-    result.append(f"{'=' * 72}\n{name}\n{'=' * 72}\n\n{text.strip()}\n")
-output.write_text("\n\n".join(result), "utf-8")
+    result.append(f"{'═' * 72}\n{name}\n{'═' * 72}\n\n{text.strip()}\n")
+output.write_text("\n\n".join(result) + "\n\n", "utf-8")
 print(f"licenses of {len(PARTS)} projects")

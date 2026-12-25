@@ -310,6 +310,13 @@ CRASH="$HOME/Library/Logs/DiagnosticReports/Gumusay-test.ips"
 } > "$CRASH"
 picture problem-en en 6 "--open=$WORK/song/Song.wav" --problem
 rm "$CRASH"
+# The window about the app has its texts from the bundle.
+for file in Releases/0.93.0.md THIRD_PARTY.md Licenses.txt LICENSE.txt; do
+	[ -s "$WORK/Gumusay.app/Contents/Resources/$file" ] || { echo "FAIL: no $file in the app"; exit 1; }
+done
+for page in overview news privacy credits licenses; do picture "about-$page-en" en 6 "--open=$WORK/song/Song.wav" "--about=$page"; done
+picture about-tr tr 6 "--open=$WORK/song/Song.wav" --about=overview
+picture about-news-tr tr 6 "--open=$WORK/song/Song.wav" --about=news
 picture help-en en 6 "--open=$WORK/song/Song.wav" "--help-about=pitch"
 picture help-tr tr 6 "--open=$WORK/song/Song.wav" "--help-about=sözler"
 ! grep "^TWICE" "$WORK/shortcuts.txt" || { echo "FAIL: keys that call two commands"; exit 1; }

@@ -23,6 +23,10 @@ struct OtherProjectDialog: View {
                 ? L("Bu proje sizinkiyle aynı şarkı. Farklı olan kanallar aşağıda işaretli.")
                 : L("Kanallar klipleri, enstrümanları ve efektleriyle, aynı ölçülere gelir."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if question.other.keepsSpeed {
+                Text(L("Bu projenin temposu başka. Notalar sizin temponuza uyar; tempoya bağlı olmayan kayıtlar kendi ölçüsünde başlar ama kendi hızında kalır."))
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
             ScrollView {
                 VStack(spacing: 0) { ForEach(items) { row($0) } }.padding(.vertical, 4)
             }

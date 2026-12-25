@@ -142,6 +142,55 @@ final class OtherProjectTests: XCTestCase {
         XCTAssertEqual(project.tracks[1].clips[0].file, mine.tracks[0].clips[0].file)
     }
 
+    func testRecordingsAreAsLongAsBefore() {
+        var theirs = Project() // of 120 to the minute
+        let file = theirs.addFile("/a/Voice.wav", length: 60)
+        theirs.addTrack(name: "Voice", file: file)
+        theirs.splitClips([theirs.clips[0].id], at: 10)
+        theirs.splitClips([theirs.clips[1].id], at: 14)
+        theirs.tracks[0].clips.remove(at: 0)
+        for (bpm, lengths) in [(100, [4, 46]), (150, [3.2, 46])] as [(Double, [Double])] {
+            var mine = Project()
+            mine.setTempo(Tempo(bpm: bpm))
+            mine.addTrack(name: "Guitar", file: mine.addFile("/m/Guitar.wav", length: 60))
+            let other = OtherProject(theirs, for: mine)
+            XCTAssertTrue(other.keepsSpeed)
+            mine.add([theirs.tracks[0].id], of: other, replacing: false)
+            for (clip, (start, length)) in zip(mine.tracks[1].clips, zip([10.0, 14], lengths)) {
+                XCTAssertEqual(clip.start, start * 120 / bpm, accuracy: 1e-6)
+                XCTAssertEqual(clip.length, length, accuracy: 1e-6)
+            }
+        }
+    }
+
+    func testTwoSongsOfOneTemplate() {
+        let template = song().asTemplate
+        var mine = template, theirs = template
+        for (row, song) in [mine, theirs].enumerated() {
+            var song = song
+            _ = song.addClip(on: song.tracks[1].id, start: 0, length: Double(2 + row))
+            if row == 0 { mine = song } else { theirs = song }
+        }
+        theirs.update(track: theirs.buses[0].id) { $0.solo = true }
+        let other = OtherProject(theirs, for: mine)
+        XCTAssertFalse(other.isCopy)
+        XCTAssertEqual(other.items.map(\.differences), [nil, nil])
+        mine.removeBus(mine.buses[0].id)
+        let new = mine.add(Set(theirs.tracks.map(\.id)), of: other, replacing: false)
+        XCTAssertEqual(new.count, 2)
+        XCTAssertEqual(mine.tracks.count, 4)
+        XCTAssertEqual(mine.buses.map(\.solo), [false], "or everything else would be silent")
+    }
+
+    func testNewOnesComeBelowTheCopies() {
+        let mine = song()
+        var theirs = mine
+        theirs.insert([Project.Track(name: "Choir")], below: 0)
+        var project = mine
+        project.add([mine.tracks[0].id, theirs.tracks[1].id], of: OtherProject(theirs, for: mine), replacing: false)
+        XCTAssertEqual(project.tracks.map(\.name), ["Voice", "Voice 2", "Choir", "Piano"])
+    }
+
     func testPlugInWithOtherSettings() {
         var mine = song()
         mine.tracks[0].effects = [Project.Effect(plugin: "AudioUnit:x", name: "X")]

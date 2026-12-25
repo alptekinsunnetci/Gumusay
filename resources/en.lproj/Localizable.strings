@@ -1369,3 +1369,4 @@
 "Bu proje zaten açık. Bir kopyasını veya başka bir projeyi seçin." = "This project is open already. Choose a copy of it or another project.";
 "Başka projeden kanal ekle…" = "Add Tracks from a Project…";
 "Bölümler" = "Sections";
+"Bu projenin temposu başka. Notalar sizin temponuza uyar; tempoya bağlı olmayan kayıtlar kendi ölçüsünde başlar ama kendi hızında kalır." = "This project has another tempo. Notes follow yours; recordings that are not tied to the tempo begin in their bar but keep their own speed.";

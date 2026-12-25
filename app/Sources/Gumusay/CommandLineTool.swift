@@ -53,6 +53,8 @@ import GumusayEngine
 ///   --measure=<audio file>     says how long the window does not answer while
 ///                              it works with a big project
 ///   --play                     starts playing
+///   --build=<form>             asks how the loop becomes a song: pop, ballad,
+///                              rap, dance or short; --build-now does it
 ///   --capture                  plays to the song on the last track with an
 ///                              instrument and captures it
 ///   --captured=<project>       and saves the project there then

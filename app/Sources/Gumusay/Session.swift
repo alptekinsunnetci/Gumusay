@@ -194,6 +194,7 @@ final class Session: ObservableObject {
     @Published var askingSilence: SilenceQuestion?
     @Published var askingBeat: BeatQuestion?
     @Published var askingOther: OtherQuestion?
+    @Published var askingPlan: PlanQuestion?
     @Published var askingTone: ToneQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.

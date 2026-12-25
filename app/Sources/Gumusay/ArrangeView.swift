@@ -128,6 +128,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
         .sheet(item: $session.askingBeat) { BeatDialog(question: $0) }
         .sheet(item: $session.askingOther) { OtherProjectDialog(question: $0) }
+        .sheet(item: $session.askingPlan) { SongPlanDialog(question: $0) }
         .sheet(item: $session.askingSpeech) { SpeechDialog(question: $0) }
         .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
         .sheet(item: $desk.question) { KnobsDialog(question: $0) }

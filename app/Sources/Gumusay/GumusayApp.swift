@@ -214,6 +214,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.sections.isEmpty)
             Button(L("Sonraki bölüme git")) { session.goToSection(later: true) }.keyboardShortcut(.rightArrow, modifiers: [.command, .option])
                 .disabled(session.project.sections.isEmpty)
+            Button(L("Döngüden şarkı kur…")) { session.askPlan() }.keyboardShortcut("l", modifiers: [.command, .control])
+                .disabled(session.project.clips.isEmpty || session.isRecording)
             Divider()
             // The one at the playhead.
             SectionItems(session: session, hasKeys: true) { session.sectionAtPlayhead }
@@ -371,6 +373,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let style = CommandLineTool.value(of: "--band", arguments) { session.askBand(style: style) }
             if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
+            if let form = CommandLineTool.value(of: "--build", arguments) { session.askPlan(form: form) }
+            if let form = CommandLineTool.value(of: "--build-now", arguments) { session.askPlan(form: form, asking: false) }
             if arguments.contains("--typing") { session.isTyping = true }
             if let chords = CommandLineTool.value(of: "--easy", arguments).flatMap(EasyKeys.Chords.init) {
                 session.easyKeys = EasyKeys(notes: .white, chords: chords, bass: true)

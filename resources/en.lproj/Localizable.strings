@@ -1540,3 +1540,7 @@
 "Ölçü birimi" = "Time signature";
 "Ölçüdeki vuruş sayısı" = "Beats in a bar";
 "Önce çalma çizgisini seçili klibin içine getirin." = "Move the playhead into the selected clip first.";
+"Şu ses dosyaları bulunamadı: %@" = "These audio files could not be found: %@";
+"Proje onlar olmadan kaydedildi. Eski yerlerine koyup yeniden kaydederseniz eklenirler; proje kapandıktan sonra bu olmaz." = "The project was saved without them. If you put them back where they were and save again, they are added; after the project is closed that is not possible any more.";
+"Yine de kapat" = "Close Anyway";
+"Açık kalsın" = "Keep It Open";

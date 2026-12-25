@@ -107,7 +107,7 @@ struct ExportDialog: View {
                     }
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(session.exportProgress != nil)
+                .disabled(session.isWorking)
             }
         }
         .padding(20)

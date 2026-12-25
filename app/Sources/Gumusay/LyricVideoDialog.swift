@@ -44,7 +44,7 @@ struct LyricVideoDialog: View {
             HStack {
                 Spacer()
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(L("Videoyu kaydet…"), action: save).keyboardShortcut(.defaultAction).disabled(session.exportProgress != nil)
+                Button(L("Videoyu kaydet…"), action: save).keyboardShortcut(.defaultAction).disabled(session.isWorking)
             }
         }
         .padding(20)

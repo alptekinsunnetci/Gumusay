@@ -42,6 +42,7 @@ enum AboutWindow {
             new.isMovableByWindowBackground = true
             new.appearance = NSAppearance(named: .darkAqua)
             new.isReleasedWhenClosed = false
+            new.setContentSize(host.view.fittingSize) // or its corner would be in the center
             new.center()
             window = new
         }

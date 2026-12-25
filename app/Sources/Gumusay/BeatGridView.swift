@@ -429,7 +429,7 @@ final class BeatCellsView: NSView {
     private func go(rows down: Int, cells right: Int) {
         guard let grid, !rows.isEmpty, !grid.cells.isEmpty else { return }
         if !session.selection.isEmpty { session.selection = [] }
-        let new = cursor.map { (row: min(max(0, $0.row + down), rows.count - 1), cell: min(max(0, $0.cell + right), grid.cells.count - 1)) } ?? (0, Int(left / cellWidth))
+        let new: (row: Int, cell: Int) = cursor.map { (row: min(max(0, $0.row + down), rows.count - 1), cell: min(max(0, $0.cell + right), grid.cells.count - 1)) } ?? (row: 0, cell: Int(left / cellWidth))
         cursor = new
         // So that it can be seen.
         let x = x(new.cell), y = y(new.row)

@@ -15,6 +15,15 @@ final class Job: Sendable {
     func check() throws { if isStopped { throw CancellationError() } }
 }
 
+/// Tells whether a file is still the one that was read.
+struct FileState: Equatable {
+    private let size: Int?, changed: Date?
+    init(_ file: URL) {
+        let values = try? URL(filePath: file.path).resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        (size, changed) = (values?.fileSize, values?.contentModificationDate)
+    }
+}
+
 extension NSAlert {
     /// Escape means the button that changes nothing. macOS only knows an
     /// English "Cancel".
@@ -92,10 +101,14 @@ extension Session {
 
     /// While this is true the app must not quit by itself, nor show another
     /// project.
-    var isBusy: Bool { isRecording || isMixing || askingBand != nil || balanceProgress != nil || tuning != nil || runningWork != nil }
+    var isBusy: Bool { isRecording || isMixing || askingBand != nil || isWorking || runningWork != nil }
+
+    /// Whether something is listened to, written or exported. Only one of them
+    /// at a time: they share the progress, the button that stops it, and `job`.
+    var isWorking: Bool { exportProgress != nil || balanceProgress != nil || tuning != nil }
 
     /// What the stop button stops, while there is something.
-    var runningJob: Job? { exportProgress != nil || balanceProgress != nil || tuning != nil ? job : nil }
+    var runningJob: Job? { isWorking ? job : nil }
 
     /// Ends what is listened to, written or exported.
     func stopWork() {

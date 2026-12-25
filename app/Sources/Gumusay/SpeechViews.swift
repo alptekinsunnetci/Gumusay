@@ -217,7 +217,7 @@ extension Session {
         return project.tracks.contains { !spoken.contains($0.id) && !$0.clips.isEmpty }
     }
 
-    var speechIsBusy: Bool { isRecording || tuning != nil || !project.tracks.contains { $0.clips.contains { !$0.hasNotes } } }
+    var speechIsBusy: Bool { isRecording || isWorking || !project.tracks.contains { $0.clips.contains { !$0.hasNotes } } }
 
     func choose(_ word: WordPlace, extending: Bool) {
         if !selection.isEmpty { selection = [] }

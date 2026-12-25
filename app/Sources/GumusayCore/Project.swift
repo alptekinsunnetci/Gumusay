@@ -174,6 +174,15 @@ public struct Project: Codable, Equatable, Sendable {
             (self.id, self.plugin, self.name) = (id, plugin, name)
         }
 
+        /// What "Reset" gives it. A sound keeps the note that was heard in it,
+        /// and pads play to their end.
+        public var normalState: String {
+            guard let sample else { return "" }
+            if sample.pads != nil { return "whole=1" }
+            let now = EffectSettings(state)
+            return "root=\(Int(now["root"] ?? 60));fine=\(Int(now["fine"] ?? 0))"
+        }
+
         public init(from decoder: any Decoder) throws {
             let values = try decoder.container(keyedBy: CodingKeys.self)
             id = try values.decode(UUID.self, forKey: .id)

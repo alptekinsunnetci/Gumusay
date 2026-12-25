@@ -366,6 +366,10 @@ Songs differ a lot: ten of the 17 have a rate of at most 0.23, German with clear
 
 The model learned from films and videos. Where nobody sings it thanks for watching, or says who made the subtitles; `HeardLyrics.corrected` leaves such lines out, a "Thank you" only if it is 3 seconds away from other lines on one side. It also moves all words by 0.1 seconds, because they began too early by that much. Both were decided with the same 17 songs, so the numbers for other songs can be a little worse.
 
+## Reports of problems
+
+The app has no telemetry. `ProblemReport` puts a text together that the user reads and sends: versions, the model of the Mac, how many tracks and clips there are, the names of installed plug-ins from others, and the last crash that macOS wrote into `~/Library/Logs/DiagnosticReports`. Of that it takes only the kind of crash and the names of the functions of one thread. What the program said last is left out, because the path of a project can be in it. GitHub gets the text in the address of a new issue, which the user then sends.
+
 ## Exporting
 
 The engine mixes the project into a WAV file in floating point, so nothing is cut off yet. `SoundFile.export` reads it in blocks and writes the file that the user gets. In between, `Mastering` measures the loudness as ITU-R BS.1770-4 defines it (`LoudnessMeter`), cuts what is below 20 Hz, applies the gain that the target needs, and catches the peaks with a limiter. The limiter looks 4 ms ahead, also at the levels between the samples, and acts on both channels together. Limiting makes the song a little quieter, so up to three trial runs find the right gain. More than 12 dB of limiting is never done.

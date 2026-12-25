@@ -1436,3 +1436,14 @@
 "Bu klipte yeterince ayrı vuruş yok." = "This clip has too few separate hits.";
 "Ne kadar" = "How much";
 "%@, %ld. ölçü" = "%@, bar %ld";
+"Ne oldu?" = "What happened?";
+"Ne yaptığınızı, ne beklediğinizi ve ne olduğunu yazın. Türkçe veya İngilizce olabilir." = "Say what you did, what you expected and what happened, in English or Turkish.";
+"Çökme kaydını ekle: %@" = "Include the record of the crash: %@";
+"Rapor" = "Report";
+"Gümüşay kendiliğinden hiçbir şey göndermez. GitHub'daki raporu herkes okuyabilir ve göndermek için bir GitHub hesabı gerekir. Proje, kanal ve dosya adları raporda yoktur; sizin yazdıklarınız olduğu gibi gider." = "Gümüşay sends nothing by itself. Everybody can read a report on GitHub, and you need a GitHub account to send it. The names of projects, tracks and files are not in it; what you write goes as it is.";
+"Kopyalandı" = "Copied";
+"Raporu kopyala" = "Copy the Report";
+"GitHub'da aç…" = "Open on GitHub…";
+"Sorun bildir" = "Report a Problem";
+"Sorun bildir…" = "Report a Problem…";
+"Bu rapor bir bağlantı için çok uzun, GitHub'da sonu eksik kalır. Bütünü panoya kopyalanır; orada metnin yerine yapıştırın." = "This report is too long for a link, so its end is missing on GitHub. All of it is copied to the clipboard; paste it there in place of the text.";

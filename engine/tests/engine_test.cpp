@@ -1358,6 +1358,8 @@ static void testKeys (const fs::path& folder)
         checkNear (chords[48][1].second, 0.5, 0.06, "the chord ends with its key");
         checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
     }
+    gm_destroy (e);
+}
 
     // An arpeggio in time with the song, which here has to take as long as in
     // reality.

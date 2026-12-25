@@ -1225,6 +1225,15 @@
 "Videoyu çıkar" = "Remove the Video";
 "“%@” açılıyor…" = "Opening “%@”…";
 "%@ açılamadı." = "%@ could not be opened.";
-"Görüntü, projenin sesiyle birlikte kaydedilir. Ses yayın platformlarının istediği yüksekliğe getirilir." = "The pictures are saved with the sound of the project, as loud as streaming services want it.";
 "Videoyu dışa aktar…" = "Export Video…";
+"Yok" = "None";
+"Düz" = "Plain";
+"Söylenen söz parlasın" = "Light up the spoken word";
+"Videoyu dışa aktar" = "Export Video";
+"Aynı" = "Same";
+"Görünen kısım" = "Part that is seen";
+"Altyazı için önce sözleri dinletin (Kanal > Sözleri dinle ve yaz…)." = "For subtitles, let the words be written down first (Track > Write Down the Lyrics…).";
+"Altyazı" = "Subtitles";
+"Harflerin boyu" = "Size of the letters";
+"Videonuzun kendisi değişmez; yeni bir MP4 dosyası yazılır." = "Your video itself is not changed; a new MP4 file is written.";
 "Ayıkla" = "Clean Up";

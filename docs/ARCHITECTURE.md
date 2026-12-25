@@ -278,6 +278,8 @@ A frozen track has the id of a file next to its clips and effects, which stay in
 
 `VideoWindow` puts the pieces together as an `AVMutableComposition` and plays it beside the engine. It looks at the playhead about 30 times a second and only seeks when the two are more than 0.1 s apart, or when the song stands still. An export mixes the song, masters it for streaming, and writes both into an MP4 file with `AVAssetExportSession`; the pictures are compressed once more, because a cut can be between two whole pictures of the film.
 
+`Captions` cuts the lines of the lyrics into subtitles of about two rows, as equal as possible and rather after a comma or a pause. `FilmPainter` draws them with Core Text, once for each word that lights up, and lays them over every picture of the film with Core Image; the same code makes the picture in the dialog.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.

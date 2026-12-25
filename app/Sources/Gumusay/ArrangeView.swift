@@ -100,6 +100,7 @@ struct ArrangeView: View {
         .sheet(isPresented: $session.showsSongSheet) { SongSheetDialog() }
         .sheet(isPresented: $session.showsScore) { ScoreDialog() }
         .sheet(isPresented: $session.showsVideo) { LyricVideoDialog() }
+        .sheet(isPresented: $session.exportsFilm) { FilmDialog() }
         .sheet(item: $splitter.askingLyrics) { LyricsDialog(question: $0) }
         .sheet(item: $splitter.askingAssistant, onDismiss: session.goOnAfterAssistant) { AssistantDialog(question: $0) }
         .sheet(item: $session.askingHeard) { HeardDialog(heard: $0) }

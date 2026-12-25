@@ -141,6 +141,8 @@ For a podcast, an interview or a voice-over, cut the text instead of the sound. 
 
 **File > Add Video…** (⇧⌘I), or a video dropped into the window, puts its sound on a track and shows its pictures in a window that follows the playhead. Reduce the noise, add music and let it step back while somebody speaks, or cut words out: the pictures are cut with the sound, so an interview can be edited in its text. **File > Export Video…** (⌃⌘E) writes an MP4 file with the new sound, as loud as streaming services want it. Your video itself is not changed.
 
+The words that Gümüşay wrote down can become subtitles in the picture, a few at a time, with the spoken word lit up if you like. For Shorts, Reels and TikTok it cuts a wide video to 9:16 or a square, and you choose which part of the picture is seen.
+
 ![A video whose sound is worked on](docs/images/film-en.png)
 
 ### Song sheets
@@ -365,6 +367,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.68 | An assistant that adds bands, freezes tracks and opens windows | Released |
 | 0.69 | Editing speech by its words, without “um” and long pauses | Released |
 | 0.70 | The sound of a video, with its pictures | Released |
+| 0.71 | Subtitles in the video, and upright or square videos | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

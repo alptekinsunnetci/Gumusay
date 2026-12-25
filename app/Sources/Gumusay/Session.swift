@@ -171,6 +171,7 @@ final class Session: ObservableObject {
     /// Whether the window asks how to export the song.
     @Published var exporting = false
     @Published var exportProgress: Double?
+    @Published var exportsFilm = false
     /// The tracks are listened to one after the other, from 0 to 1.
     @Published private(set) var balanceProgress: Double?
     @Published var askingBalance: BalanceQuestion?

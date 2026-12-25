@@ -1,0 +1,45 @@
+# Copyright (c) 2026 Alptekin Sünnetci
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Publishes the page that plays the video tour. The video itself is a file of
+# the 1.0.0 release, so that it does not make every clone of this repository
+# (and with it `brew tap`) larger.
+
+name: Site
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/site/**", "docs/images/tour-tr.jpg", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  site:
+    name: Video page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Put the page together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir site
+          cp docs/site/* docs/images/tour-tr.jpg docs/images/icon.png site/
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern Gumusay-tanitim.mp4 --dir site
+          echo "edc893ac2a989b923e8e1c8706539753cbfb64ab0de0627304f52f3008dbd490  site/Gumusay-tanitim.mp4" | sha256sum --check
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: site }
+      - id: deploy
+        uses: actions/deploy-pages@v5

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gümüşay: tanıtım videosu</title>
+<meta name="description" content="Mac için ücretsiz ve açık kaynaklı müzik stüdyosu. Kurulumdan dışa aktarmaya kısa bir tur.">
+<meta property="og:title" content="Gümüşay: tanıtım videosu">
+<meta property="og:description" content="Mac için ücretsiz ve açık kaynaklı müzik stüdyosu. Kurulumdan dışa aktarmaya kısa bir tur.">
+<meta property="og:image" content="https://alptekinsunnetci.github.io/Gumusay/tour-tr.jpg">
+<meta property="og:url" content="https://alptekinsunnetci.github.io/Gumusay/">
+<link rel="icon" href="icon.png">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; padding: 24px 16px 40px; background: linear-gradient(#050714, #090d22) fixed; color: #d6ddf0;
+         font: 17px/1.55 -apple-system, "Segoe UI", system-ui, sans-serif; }
+  main { max-width: min(1200px, 142vh); margin: 0 auto; }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+  header img { width: 52px; height: 52px; }
+  h1 { font-size: 26px; font-weight: 600; margin: 0; color: #f5f7ff; line-height: 1.2; }
+  header p { margin: 2px 0 0; color: #a9b5dc; }
+  video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 12px; }
+  .more { margin: 18px 0 0; }
+  a { color: #a9c1ff; }
+  a:focus-visible, video:focus-visible { outline: 3px solid #a9c1ff; outline-offset: 3px; }
+  small { display: block; margin-top: 10px; color: #98a5d0; font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <div><h1>Gümüşay</h1><p>Kendi Mac'inizde çalışan müzik stüdyosu</p></div>
+  </header>
+  <video controls playsinline preload="metadata" poster="tour-tr.jpg" aria-label="Gümüşay tanıtım videosu, Türkçe, 3 dakika 20 saniye">
+    <source src="Gumusay-tanitim.mp4" type="video/mp4">
+    Tarayıcınız videoyu oynatamıyor. <a href="Gumusay-tanitim.mp4">Videoyu açın</a>.
+  </video>
+  <p class="more"><a href="https://github.com/alptekinsunnetci/Gumusay/blob/main/README.tr.md#kurulum">Kurulum</a> · <a href="https://github.com/alptekinsunnetci/Gumusay">GitHub'da Gümüşay</a> · <a href="https://github.com/alptekinsunnetci/Gumusay/releases/latest">Son sürüm</a></p>
+  <small>Ücretsiz ve açık kaynaklı. Anlatıcının sesi yapaydır. <span lang="en">The video is in Turkish; <a href="https://github.com/alptekinsunnetci/Gumusay#readme">read about Gümüşay in English</a>.</span></small>
+</main>
+</body>
+</html>

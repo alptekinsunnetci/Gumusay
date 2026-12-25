@@ -126,6 +126,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingHarmony) { HarmonyDialog(question: $0) }
         .sheet(item: $session.askingNoise) { NoiseDialog(question: $0) }
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
+        .sheet(item: $session.askingRide) { RideDialog(question: $0) }
         .sheet(item: $session.askingBeat) { BeatDialog(question: $0) }
         .sheet(item: $session.askingOther) { OtherProjectDialog(question: $0) }
         .sheet(item: $session.askingPlan) { SongPlanDialog(question: $0) }
@@ -891,6 +892,7 @@ private struct ClipView: View, Equatable {
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(look.isRecording)
             Button(L("Ters çevir")) { session.reverse(clip.id) }.disabled(look.isBusy)
             Button(L("Sessizlikleri çıkar…")) { session.askSilence(for: clip.id) }.disabled(look.isBusy)
+            Button(L("Ses yüksekliğini eşitle…")) { session.askRide(for: clip.id) }.disabled(look.isBusy)
             Button(L("Gürültüyü azalt…")) { session.askNoise(for: clip.id) }.disabled(look.isBusy)
             Button(L("Perdeyi düzelt…")) { session.askTuning(for: clip.id) }.disabled(look.isBusy)
             Button(L("İkinci ses ekle…")) { session.askHarmony(for: clip.id) }.disabled(look.isBusy)

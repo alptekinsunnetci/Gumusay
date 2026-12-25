@@ -185,6 +185,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Sessizlikleri çıkar…")) { if let clip = session.selectedAudioClip { session.askSilence(for: clip) } }.keyboardShortcut("x", modifiers: [.command, .shift])
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
+            Button(L("Ses yüksekliğini eşitle…")) { if let clip = session.selectedAudioClip { session.askRide(for: clip) } }.keyboardShortcut("y", modifiers: [.command, .option, .shift])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Gürültüyü azalt…")) { if let clip = session.selectedAudioClip { session.askNoise(for: clip) } }.keyboardShortcut("g", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Perdeyi düzelt…")) { if let clip = session.selectedAudioClip { session.askTuning(for: clip) } }.keyboardShortcut("u", modifiers: [.command, .option])
@@ -349,6 +351,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let option = arguments.first(where: { $0.hasPrefix("--silence") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askSilence(for: song.id, asking: option != "--silence=now")
+            }
+            if let option = arguments.first(where: { $0.hasPrefix("--even") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askRide(for: song.id, asking: option != "--even=now")
             }
             if let option = arguments.first(where: { $0.hasPrefix("--beatbox") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askBeat(for: song.id, asking: option != "--beatbox=now")

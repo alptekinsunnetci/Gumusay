@@ -290,6 +290,10 @@ A frozen track has the id of a file next to its clips and effects, which stay in
 
 `Comparison` is not in the project. `Session.played`, which makes what the engine gets, adds the song as one more track with `Project.compared`: muted while the mix is heard; while the song is heard, everything else is muted and the effects of the master are off. No clip changes between the two, so playback goes on. `SoundFile.loudness` measures both files, and the fader of the hidden track takes the difference. `Session.mix`, which every export and every AI job uses, leaves the song out.
 
+### Even loudness
+
+`LevelRide` cuts a voice into phrases where `SoundFinder` hears pauses, and a part of more than 5 s without one at its softest tenth of a second. The loudness of a phrase is that of BS.1770 without its pauses. Half of what is sung is above the target; what lies 15 dB below it, or 6 dB if it lasts less than 0.7 s, is a breath or a noise and gets no phrase. The gain of the clips counts. The fader goes the chosen part of the way to the target, at most 10 dB, stands still within a phrase and moves in the pauses. `Project.apply` writes this as volume automation, from where the fader or the line that was drawn is outside of the clips, so doing it twice changes nothing. In the 40 vocals of Vocadito the phrases differed by 1.6 dB (standard deviation, median of the voices), and by 0.5 dB afterwards with the 70 % that the window suggests.
+
 ### Silence
 
 `SoundFinder` measures the level every 10 ms and suggests a limit between the quiet moments and the loud ones, a third of the way up. What is louder is sound, from 50 ms before until 100 ms after it, and pauses under 0.3 s stay. With the 40 vocals of Vocadito, half of them lost none of the moments that are sung and none lost more than 1.3 %; with added noise 20 dB below the voice, none lost more than 2.7 %. `Project.keep` then cuts the clip.

@@ -79,6 +79,8 @@ Select the clips of several microphones or instruments that were played together
 
 It is for noise that stays the same. A door, a cough, the neighbor's dog and the echo of the room stay. The more you take away, the more the sound itself can change, so listen to both takes.
 
+**Even Out the Loudness…** (⌥⇧⌘Y) is for a singer who moved away from the microphone, or a guest who speaks softly. Gümüşay measures how loud each phrase is to the ear and moves the fader of the track from phrase to phrase, as an engineer would. You choose how much, from not at all to all phrases alike; within a phrase nothing changes, so it keeps its expression, and breaths do not get louder than what is next to them. The way of the fader stands on the track as automation, and every point of it can be changed.
+
 **Remove Silence…** (⇧⌘X) cuts a clip into the pieces in which something is sung or played. The window shows what stays, and you move the limit if a soft word would go. Nothing changes its place, and you can drag the edge of a piece to bring back what went. **Reverse** (⇧⌘R) plays a clip backwards, for a cymbal that swells into the chorus; the original stays in the clip as a take.
 
 ## Tempo and loops
@@ -459,6 +461,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.88 | Notes with the feel of another clip | Released |
 | 0.89 | Reporting a problem | Released |
 | 0.90 | An example song to begin with | Released |
+| 0.91 | Loud and soft phrases of a voice evened out | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

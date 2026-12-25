@@ -194,6 +194,7 @@ final class Session: ObservableObject {
     @Published var showsTranspose = false
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
+    @Published var askingRide: RideQuestion?
     @Published var askingBeat: BeatQuestion?
     @Published var askingOther: OtherQuestion?
     @Published var askingPlan: PlanQuestion?
@@ -2878,6 +2879,50 @@ extension Session {
             }
         }
         selection = kept
+    }
+
+    /// The way of the faders for one or more recordings.
+    struct RideQuestion: Identifiable {
+        let id = UUID()
+        let name: String
+        var ride: Project.Ride
+    }
+
+    /// Listens how loud each phrase of a clip is, and of those that are
+    /// selected with it.
+    func askRide(for id: UUID, asking: Bool = true) {
+        guard let (clips, name) = audioClips(around: id) else { return }
+        let files = clips.compactMap { clip in clip.file.flatMap(project.file).map { (clip: clip, url: $0.url) } }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task { [opened = opened] in
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> [(clip: Project.Clip, sound: LevelRide)] in
+                try files.enumerated().map { index, file in
+                    let part = file.clip.heardPart
+                    let sound = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).ride
+                    report(Double(index + 1) / Double(files.count))
+                    return (clip: file.clip, sound: sound)
+                }
+            }.value
+            tuning = nil
+            guard self.opened == opened else { return } // of another project
+            guard let heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            guard let way = project.ride(heard) else {
+                errorMessage = L("“%@” içinde eşitlenecek en az iki cümle duyulmadı.", name)
+                return
+            }
+            if asking { askingRide = RideQuestion(name: name, ride: way) } else { ride(way) }
+        }
+    }
+
+    /// Writes the way of the fader and shows it.
+    func ride(_ ride: Project.Ride) {
+        change { $0.apply(ride) }
+        for track in ride.tracks { show(.volume, of: track.id) }
+        showsAutomation = true
     }
 
     /// Lets the clips play backwards, each as a take beside the one that was

@@ -85,6 +85,7 @@ public struct LoadedSound: Sendable {
     }
 
     public var sounds: SoundFinder { SoundFinder(channels, rate: rate) }
+    public var ride: LevelRide { LevelRide(channels, rate: rate) }
 
     public mutating func reverse() { for channel in channels.indices { channels[channel].reverse() } }
 

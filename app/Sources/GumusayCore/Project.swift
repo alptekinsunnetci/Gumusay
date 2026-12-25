@@ -625,6 +625,10 @@ public struct Project: Codable, Equatable, Sendable {
         return bus.id
     }
 
+    mutating func addBus(_ bus: Track) {
+        if !strips.contains(where: { $0.id == bus.id }) { buses.append(bus) }
+    }
+
     public mutating func removeBus(_ id: UUID) {
         buses.removeAll { $0.id == id }
         for index in tracks.indices { tracks[index].sends.removeAll { $0.bus == id } }

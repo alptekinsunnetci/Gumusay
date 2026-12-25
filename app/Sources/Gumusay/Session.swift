@@ -192,6 +192,7 @@ final class Session: ObservableObject {
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
     @Published var askingBeat: BeatQuestion?
+    @Published var askingOther: OtherQuestion?
     @Published var askingTone: ToneQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
@@ -1954,6 +1955,57 @@ final class Session: ObservableObject {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [Self.projectType, Self.exchangeType]
         if panel.runModal() == .OK, let url = panel.url { open([url]) }
+    }
+
+    // MARK: Tracks of another project
+
+    struct OtherQuestion: Identifiable {
+        let id = UUID()
+        let name: String
+        let other: OtherProject
+        var wanted: Set<UUID>
+        /// Whether a track that is here too goes.
+        var replaces = false
+        var extras: Set<OtherProject.Extra>
+    }
+
+    func chooseOtherProject() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [Self.projectType]
+        panel.message = L("Kanallarını almak istediğiniz projeyi seçin.")
+        if panel.runModal() == .OK, let url = panel.url { askTracks(from: url) }
+    }
+
+    /// Asks which tracks of another project are to come into this one.
+    func askTracks(from url: URL, asking: Bool = true) {
+        guard !isRecording else { return NSSound.beep() }
+        guard url.resolvingSymlinksInPath() != package?.url.resolvingSymlinksInPath() else {
+            errorMessage = L("Bu proje zaten açık. Bir kopyasını veya başka bir projeyi seçin.")
+            return
+        }
+        do {
+            let mine = engine.withEffectStates(project), other = OtherProject(try ProjectPackage(url: url).read(), for: mine)
+            // Nothing of mine goes if nobody says so.
+            let extras = other.extras.filter { extra in
+                switch extra {
+                case .sections: mine.sections.isEmpty
+                case .chords: mine.chords.isEmpty
+                case .lyrics: mine.lyrics.isEmpty
+                }
+            }
+            var question = OtherQuestion(name: url.deletingPathExtension().lastPathComponent, other: other,
+                                         wanted: Set(other.items.filter { $0.differences != [] }.map(\.id)), extras: Set(extras))
+            if asking { return askingOther = question }
+            question.replaces = true
+            addTracks(question)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func addTracks(_ question: OtherQuestion) {
+        keepEffectStates() // so that going back brings those of my tracks along
+        change { $0.add(question.wanted, of: question.other, replacing: question.replaces, extras: question.extras) }
     }
 
     /// A project of another program becomes a new one.

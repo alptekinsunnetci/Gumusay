@@ -37,6 +37,8 @@ import GumusayEngine
 ///                              it out
 ///   --beatbox[=now]            asks which drums the hits of the first clip
 ///                              are, or puts them on a drum track
+///   --tracks-from=<project>    asks which tracks of a project to add;
+///                              --tracks-from-now=<project> adds them
 ///   --reverse                  plays the first clip backwards
 ///   --tone=<file>              asks how near the tone is to come to that of
 ///                              a song; --tone-now=<file> does it

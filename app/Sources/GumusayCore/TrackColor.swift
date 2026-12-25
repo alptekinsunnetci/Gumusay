@@ -35,24 +35,12 @@ extension Project {
     @discardableResult
     public mutating func duplicate(_ track: Track, withClips: Bool) -> UUID? {
         guard let index = tracks.firstIndex(where: { $0.id == track.id }) else { return nil }
-        var ids: [UUID: UUID] = [:]
-        func copy(_ effect: Effect) -> Effect {
-            var new = Effect(plugin: effect.plugin, name: effect.name)
-            (new.state, new.sample, new.key, new.on) = (effect.state, effect.sample, effect.key, effect.on)
-            ids[effect.id] = new.id
-            return new
-        }
-        var new = Track(name: Self.nextName(after: track.name, among: Set(tracks.map(\.name))), clips: withClips ? track.clips.map { $0.copy() } : [])
-        (new.volume, new.pan, new.mute, new.solo) = (track.volume, track.pan, track.mute, track.solo)
-        (new.input, new.sends, new.color) = (track.input, track.sends, track.color)
-        new.instrument = track.instrument.map(copy)
-        new.effects = track.effects.map(copy)
-        for automation in withClips ? track.automation : [] {
-            switch automation.target {
-            case .volume, .pan: new.set(automation)
-            case .effect(let effect, let parameter):
-                if let effect = ids[effect] { new.set(Automation(target: .effect(effect, parameter: parameter), points: automation.points)) }
-            }
+        var new = track.renewed(where: { _ in true }, as: UUID())
+        new.name = Self.nextName(after: track.name, among: Set(tracks.map(\.name)))
+        new.frozen = nil
+        if !withClips {
+            new.clips = []
+            new.removeAllAutomation()
         }
         insert([new], below: index)
         return new.id

@@ -60,7 +60,7 @@ cp -R resources/AppIcon.icns resources/Logo.png resources/en.lproj resources/tr.
 mkdir "$APP/Contents/Resources/Score"
 cp resources/Score.html build/score/verovio.js "$APP/Contents/Resources/Score/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
-cp THIRD_PARTY.md "$APP/Contents/Resources/"
+cp THIRD_PARTY.md README.md README.tr.md "$APP/Contents/Resources/" # the help is README
 cat LICENSES/*.txt build/engine/Licenses.txt build/ai/Licenses.txt >"$APP/Contents/Resources/Licenses.txt"
 plutil -lint "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 xattr -cr "$APP"

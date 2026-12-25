@@ -1236,4 +1236,8 @@
 "Altyazı" = "Subtitles";
 "Harflerin boyu" = "Size of the letters";
 "Videonuzun kendisi değişmez; yeni bir MP4 dosyası yazılır." = "Your video itself is not changed; a new MP4 file is written.";
+"Gümüşay Yardım" = "Gümüşay Help";
+"Yardımda bu sözler geçmiyor." = "The help has nothing about this.";
+"Buradan aç" = "Open from here";
+"Bu komut şu an kullanılamıyor. Önce bir klip veya kanal seçmen gerekebilir." = "This command is not available now. You may have to select a clip or a track first.";
 "Ayıkla" = "Clean Up";

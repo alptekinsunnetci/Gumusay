@@ -266,6 +266,7 @@ private struct ProjectCommands: Commands {
             Button(L("Makam ve perdeler…")) { session.showsMakam = true }.keyboardShortcut("m", modifiers: [.command, .option, .shift]).disabled(session.isRecording)
         }
         CommandGroup(replacing: .help) {
+            Button(L("Gümüşay Yardım")) { HelpWindow.toggle() }.keyboardShortcut("?")
             Button(L("Klavye kısayolları")) { ShortcutsWindow.toggle() }.keyboardShortcut("/")
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
         }
@@ -283,6 +284,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         launched = true
+        NSApp.registerUserInterfaceItemSearchHandler(HelpSearch.shared)
         let arguments = CommandLine.arguments
         toOpen += CommandLineTool.filesToOpen(arguments)
         let session = Session.shared
@@ -372,6 +374,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if arguments.contains("--speech") { session.askSpeech() }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
+            if let words = CommandLineTool.value(of: "--help-about", arguments) { HelpWindow.toggle(about: words) }
             if let file = CommandLineTool.value(of: "--shortcuts", arguments) {
                 let all = Shortcut.all()
                 let text = all.map { "\($0.menu)\t\($0.title)\t\($0.keys)" } + Shortcut.doubles(all).map { "TWICE \($0)" }

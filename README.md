@@ -269,6 +269,10 @@ A project is one file in the Finder, `Name.gumusay`. It contains all of its audi
 
 **File > Versions…** (⌥⌘S) shows how the project was before. Each time you save, Gümüşay keeps the state that was there: all of the last day, then the last one of each day and each month. Give one a name, such as “Sent to the band”, and it stays until you delete it. Going back changes the open project like any other step, so ⌘Z takes you forward again. The versions share their audio, so they take little space.
 
+### Help and shortcuts
+
+**Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.
@@ -368,6 +372,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.69 | Editing speech by its words, without “um” and long pauses | Released |
 | 0.70 | The sound of a video, with its pictures | Released |
 | 0.71 | Subtitles in the video, and upright or square videos | Released |
+| 0.72 | Help in the app, with a search and the commands it tells about | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -251,6 +251,10 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Dosya > Eski hâlleri…** (⌥⌘S) projenin önceki hâllerini gösterir. Her kaydettiğinizde Gümüşay oradaki hâli saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Birine “Müzisyenlere giden” gibi bir ad verirseniz siz silene kadar kalır. Geri dönmek açık projedeki herhangi bir değişiklik gibidir, ⌘Z sizi yeniden ileri götürür. Hâller aynı ses dosyalarını paylaştığı için az yer tutar.
 
+### Yardım ve kısayollar
+
+**Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
+
 ## Kurulum
 
 Apple silicon işlemcili bir Mac ve macOS 15 Sequoia veya üstü gerekir.
@@ -348,6 +352,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.69 | Konuşmayı sözcüklerinden düzenleme, “ııı”sız ve uzun sessizliksiz | Yayımlandı |
 | 0.70 | Bir videonun sesi, görüntüsüyle birlikte | Yayımlandı |
 | 0.71 | Görüntüye işlenen altyazılar, dikey ve kare videolar | Yayımlandı |
+| 0.72 | Uygulamanın içinde, aranabilen ve komutları açan yardım | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

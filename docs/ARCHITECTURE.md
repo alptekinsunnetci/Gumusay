@@ -58,6 +58,8 @@ A window that draws every clip anew after every click is slow long before a proj
 
 `Shortcut.all` reads the commands and their keys from the menus of the running app, so the window with all shortcuts needs no list of its own. The screenshots check for every version that no keys call two commands: macOS would only do the first, without a word.
 
+The help is README itself: `Guide` splits the README of the app's language, which is in the bundle, into topics and searches them without regard to accents. A button below a topic runs the command of the menus that has the same name as a text in bold (`Shortcut.command`), so nothing has to be listed twice. `scripts/check-strings.py` fails if README names a menu command that is not there, and the tests if a topic is missing in one of the two languages.
+
 `SoundLibrary` knows the sounds in the folders of the user only by their names and paths; it is made anew whenever the window opens and never written down. `SoundName` reads the tempo and the key from a name. A number without "bpm" only counts if the sound has whole bars at that tempo, within 0.02 beats, so that a "Kick 100" does not follow anything. What is heard in the window plays beside the engine: at the tempo of the song by the time stretching of macOS, but not in its key.
 
 ## Audio engine

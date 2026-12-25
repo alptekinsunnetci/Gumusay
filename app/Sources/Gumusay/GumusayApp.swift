@@ -124,6 +124,7 @@ private struct ProjectCommands: Commands {
                 .disabled(splitter.work != nil || session.isRecording)
             Button(L("Sözleri dinle ve yaz…")) { splitter.askingLyrics = session.lyricsQuestion }
                 .disabled(splitter.work != nil || session.lyricsQuestion == nil || session.isRecording)
+            Button(L("Konuşmayı temizle…")) { session.askSpeech() }.disabled(session.speechIsBusy)
             Button(L("Yapay zekâ çalsın…")) { splitter.askingPart = session.partQuestion }.keyboardShortcut("p", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
             Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.keyboardShortcut("y", modifiers: [.command, .option])
@@ -140,10 +141,11 @@ private struct ProjectCommands: Commands {
                 Button(L("Sesini azalt (−1 dB)")) { session.changeGainOfSelection(by: -1) }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
                 Button(L("En yüksek sesi −1 dB yap")) { session.normalizeSelection() }
                 Button(L("Sesini sıfırla")) { session.resetGainOfSelection() }
-                Divider()
-                Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
             }
             .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.isNaming || session.showsTempo)
+            Divider()
+            Button(L("Sil")) { session.deleteSelection() }.keyboardShortcut(.delete, modifiers: [])
+                .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty && session.chosenWords == nil || session.isNaming || session.showsTempo)
             Divider()
             Group {
                 Button(L("Önceki kayıt")) { session.stepTake(-1) }.keyboardShortcut(.upArrow, modifiers: .option)
@@ -340,6 +342,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 SoundWindow.toggle(session: session)
                 SoundDesk.shared.show(URL(filePath: folder))
             }
+            if let words = CommandLineTool.value(of: "--words", arguments)?.split(separator: "-").map({ $0.split(separator: ".").compactMap { Int($0) } }),
+               words.count == 2, words.allSatisfy({ $0.count == 2 }) {
+                session.cutsWords = true
+                session.chosenWords = WordPlace(words[0][0], words[0][1])...WordPlace(words[1][0], words[1][1])
+                if arguments.contains("--cut") { session.cutChosenWords() }
+            }
+            if arguments.contains("--speech") { session.askSpeech() }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
             if let file = CommandLineTool.value(of: "--shortcuts", arguments) {
                 let all = Shortcut.all()
@@ -379,7 +388,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--export", arguments).map({ URL(filePath: $0) }) {
                 let target = CommandLineTool.value(of: "--target", arguments).flatMap(Mastering.Target.init)
                 Task {
-                    while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    while session.tuning != nil || arguments.contains("--cut") && session.chosenWords != nil { try? await Task.sleep(for: .seconds(0.1)) }
                     let format = CommandLineTool.value(of: "--format", arguments).flatMap(SoundFile.Format.init(rawValue:)) ?? .init(fileExtension: file.pathExtension)
                     await session.export(to: file, as: format ?? .wav, target: target, part: arguments.contains("--loop-only") ? session.loopToExport : nil,
                                          slowed: arguments.contains("--slowed"))

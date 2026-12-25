@@ -110,6 +110,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingHarmony) { HarmonyDialog(question: $0) }
         .sheet(item: $session.askingNoise) { NoiseDialog(question: $0) }
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
+        .sheet(item: $session.askingSpeech) { SpeechDialog(question: $0) }
         .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
         .sheet(item: $desk.question) { KnobsDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }

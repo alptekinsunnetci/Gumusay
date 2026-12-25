@@ -266,6 +266,12 @@ A frozen track has the id of a file next to its clips and effects, which stay in
 
 `SoundFinder` measures the level every 10 ms and suggests a limit between the quiet moments and the loud ones, a third of the way up. What is louder is sound, from 50 ms before until 100 ms after it, and pauses under 0.3 s stay. With the 40 vocals of Vocadito, half of them lost none of the moments that are sung and none lost more than 1.3 %; with added noise 20 dB below the voice, none lost more than 2.7 %. `Project.keep` then cuts the clip.
 
+### Speech
+
+`Project.cut` in `Speech.swift` takes words of the lyrics out of the song together with their sound, and pauses. A word is over when the next one begins, because that is all that is known; Whisper is often a tenth of a second off, so `VoiceLevels.quietest` looks for the most quiet moment within 0.12 s of both ends. The pieces between the cuts are put together by the same code that moves the sections of a song, and `withSoftSeams` crosses them over for 10 ms. For the voice alone it does that to a copy of the project with only the tracks that have a voice, and takes them back. The lines of the text stay whole.
+
+`speechFlaws` knows the hesitation sounds of a few languages, but only those that are no word in another of them: “er” is a man in Turkish. A word that was said twice is shown and not chosen, since “yavaş yavaş” is meant so. A pause is where all voices are below the limit that `SoundFinder` suggests; half of what stays of it is before the cut and half after.
+
 ## AI service
 
 `Gumusay.app/Contents/Helpers/GumusayAI.app` is a command-line program in a bundle of its own, which is where MLX finds its Metal shaders. The app starts it for one job (`ServiceJob`) and reads a line of JSON for each step. The process ends with the job, which gives back all of its memory. It also ends when the app is gone, and cancelling is a SIGTERM. The stems appear in their folder all at once or not at all.

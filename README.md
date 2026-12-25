@@ -129,6 +129,14 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which knows about 100 languages. Gümüşay downloads it once if you agree (1.6 GB) and runs it on your Mac; your song is not sent anywhere. Singing is harder to understand than speech: with a clear voice nearly every word is right, with shouting or a loud band many are not. [How many](docs/ARCHITECTURE.md#lyrics) was measured. So read the lines before you use them.
 
+### Editing speech by its words
+
+For a podcast, an interview or a voice-over, cut the text instead of the sound. In the window with the lyrics, **Cut Words** shows every word: click one, or choose several with ⇧, and press ⌫. What is heard while they are spoken goes with them, and the rest moves up. Gümüşay puts the cut where it is quiet between the words and lets one side turn into the other without a click.
+
+**Track > Clean Up Speech…** does it for the whole talk: it lists sounds such as “um” and words that were said twice, each with a button to hear it, and shortens long pauses to a length that you choose. Music on another track can go on as it was. Whisper leaves out many an “um” when it writes the words down, so Gümüşay can only find those that are in the text.
+
+![Words that are cut out of a recording](docs/images/words-en.png)
+
 ### Song sheets
 
 **File > Song Sheet…** (⌘P) writes the lyrics on paper, with the chords above the words where they change and the names of the sections. Choose a capo and the chords become those that your hands play; Gümüşay says which fret makes the song easiest on a guitar. Print the sheet, or save it as a PDF, as ChordPro for apps on a tablet, or as plain text.
@@ -349,6 +357,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.66 | Comparing the mix with a reference song | Released |
 | 0.67 | Freezing tracks | Released |
 | 0.68 | An assistant that adds bands, freezes tracks and opens windows | Released |
+| 0.69 | Editing speech by its words, without “um” and long pauses | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

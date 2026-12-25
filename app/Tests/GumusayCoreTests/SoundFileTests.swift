@@ -140,6 +140,24 @@ final class SoundFileTests: XCTestCase {
         XCTAssertEqual(try SoundFile.export(mix, part: 5..<6, to: file, as: .wav, target: nil).loudness, LoudnessMeter.silence)
     }
 
+    /// A voice is mostly recorded with one channel.
+    func testLevelsOfAVoice() throws {
+        for channels: AVAudioChannelCount in [1, 2] {
+            let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: channels)!
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 88200)!
+            buffer.frameLength = 88200
+            for channel in 0..<Int(channels) {
+                for index in 0..<88200 { buffer.floatChannelData![channel][index] = index >= 44100 && channel == Int(channels) - 1 ? 0.5 : 0 }
+            }
+            let url = folder.appending(path: "voice \(channels).wav")
+            try AVAudioFile(forWriting: url, settings: format.settings).write(from: buffer)
+            let levels = try SoundFile.levels(of: url)
+            XCTAssertEqual(levels.count, 200)
+            XCTAssertLessThan(levels[50], -100)
+            XCTAssertEqual(levels[150], -6.02, accuracy: 0.1)
+        }
+    }
+
     func testNamesOfFiles() {
         XCTAssertEqual(SoundFile.Format(fileExtension: "WAV"), .wav)
         XCTAssertEqual(SoundFile.Format(fileExtension: "flac"), .flac)

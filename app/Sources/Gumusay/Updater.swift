@@ -92,6 +92,7 @@ final class Updater: ObservableObject {
     /// Downloads, checks and installs the new version, then restarts.
     func install() {
         guard let release, phase == .available, Session.shared.confirmClosing() else { return }
+        var answered = Session.shared.project
         phase = .downloading(0)
         download = Task {
             do {
@@ -104,14 +105,25 @@ final class Updater: ObservableObject {
                     }
                 }
                 try Task.checkCancellation()
+                // The work went on during the download.
+                guard Session.shared.confirmClosing(answered: answered) else {
+                    phase = .available
+                    return
+                }
+                answered = Session.shared.project
                 phase = .installing
                 let installer = installer
                 let old = try await Task.detached {
                     try installer.install(try installer.prepare(image: image, version: release.version))
                 }.value
                 try installer.relaunchAfterExit(removing: old)
-                AppDelegate.mayQuit = true
+                // Asks once more if something was changed since then. If that is
+                // answered with "Cancel", the new version starts with the next
+                // time that the app is quit.
+                phase = .idle
+                AppDelegate.answered = answered
                 NSApp.terminate(nil)
+                AppDelegate.answered = nil
             } catch {
                 let cancelled = error is CancellationError || (error as? URLError)?.code == .cancelled
                 phase = cancelled ? .available : .failed(error.localizedDescription)

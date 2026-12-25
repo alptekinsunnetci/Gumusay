@@ -1141,6 +1141,16 @@ static void testInstruments (const fs::path& folder)
     gm_test_control (e, 64, 0);
     run (0.75);
     gm_stop (e);
+    GMKnob knobs[8];
+    check (gm_knobs_moved (e, knobs, 8) == 2 && knobs[0].number == 64 && knobs[0].channel == 1 && knobs[0].value == 127 && knobs[1].value == 0,
+           "every press of a button is told");
+    for (int value : { 10, 20, 30 })
+        gm_test_control (e, 21, value);
+    gm_test_control (e, 22, 5);
+    gm_test_control (e, 21, 40);
+    gm_test_control (e, 123, 0);
+    check (gm_knobs_moved (e, knobs, 1) == 1 && knobs[0].number == 21 && knobs[0].value == 40, "of a turn only the newest value");
+    check (gm_knobs_moved (e, knobs, 8) == 1 && knobs[0].number == 22 && gm_knobs_moved (e, knobs, 8) == 0, "and each knob once");
     check (gm_takes_finish (e) == 2, "two finished takes: " + std::to_string (gm_take_count (e)));
     if (gm_take_count (e) == 2)
     {

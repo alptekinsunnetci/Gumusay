@@ -221,6 +221,7 @@ private struct ProjectCommands: Commands {
             Group {
                 Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
                 Button(L("Akort aleti")) { TunerWindow.toggle(session: session) }.keyboardShortcut("a", modifiers: [.command, .shift])
+                Button(L("MIDI denetleyici…")) { KnobDesk.shared.ask() }
             }
             Button(L("Tempoyu ve tonu şarkıdan bul…")) { if let clip = session.clipToHear { session.listen(to: clip) } }
                 .keyboardShortcut("t", modifiers: [.command, .shift])
@@ -306,6 +307,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.setLyrics(heard)
             }
             if arguments.contains("--sheet") { session.showsSongSheet = true }
+            if let knobs = CommandLineTool.value(of: "--knobs", arguments) { KnobDesk.shared.show(knobs, in: session) }
             if arguments.contains("--meter") { MeterWindow.toggle(session: session) }
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }

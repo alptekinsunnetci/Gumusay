@@ -43,6 +43,7 @@ enum Theme {
 struct ArrangeView: View {
     @EnvironmentObject private var session: Session
     @ObservedObject private var splitter = StemSplitter.shared
+    @ObservedObject private var desk = KnobDesk.shared
     // Not observed: only the lanes are drawn anew when they change.
     @State private var drag = ClipDrag()
     @State private var shown = ShownPart()
@@ -107,6 +108,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingNoise) { NoiseDialog(question: $0) }
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
         .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
+        .sheet(item: $desk.question) { KnobsDialog(question: $0) }
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(isPresented: $session.showsMakam) { MakamDialog() }
         .sheet(isPresented: $session.showsTranspose) { TransposeDialog(session: session) }
@@ -335,6 +337,7 @@ private struct TrackHeader: View {
             }
             Button(L("Efektleriyle sese çevir")) { session.bounce(track.id) }
                 .disabled(track.clips.isEmpty || session.tuning != nil || session.isRecording)
+            Button(L("MIDI düğmesine bağla…")) { KnobDesk.shared.ask(strip: track.id) }
             Divider()
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
         }

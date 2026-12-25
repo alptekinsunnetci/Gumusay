@@ -180,6 +180,8 @@ struct EffectMenu: View {
 
     var body: some View {
         Menu(L("Efekt")) {
+            ChainItems(strip: strip)
+            Divider()
             let effects = session.plugins.filter { !$0.isInstrument }
             ForEach(effects.filter(\.isBuiltIn), id: \.self) { effect in
                 Button(effect.name) { session.addEffect(effect, to: strip.id) }

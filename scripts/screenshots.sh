@@ -142,6 +142,7 @@ project["chords"] = [{"id": new(), "chord": chord, "start": start} for start, ch
 json.dump(document, open(sys.argv[1], "w"))
 END
 # Settings with one dash come first, or macOS takes them for files to open.
+picture chain-en en 6 -mixer YES "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--chain=Full and Bright"
 picture folder-en en 9 -mixer YES "--open=$WORK/Sheet.gumusay" --folder=Band
 picture folder-tr tr 9 -mixer YES "--open=$WORK/Sheet.gumusay" --folder=Grup --closed
 picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet

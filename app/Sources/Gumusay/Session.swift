@@ -1403,13 +1403,20 @@ final class Session: ObservableObject {
         if plugin.identifier == Plugin.ducker { effect.key = project.likelyKey(for: id) }
         var new = project
         new.update(track: id) { $0.effects.append(effect) }
-        guard engine.apply(stretcher.baked(played(new))).isEmpty else {
-            engine.apply(stretcher.baked(played(project))) // without it again
-            errorMessage = L("%@ eklentisi açılamadı.", plugin.name)
-            return
-        }
+        guard tryOut(new).isEmpty else { return errorMessage = L("%@ eklentisi açılamadı.", plugin.name) }
         change { $0 = engine.withEffectStates(new) }
         showEffect(effect.id)
+    }
+
+    /// Plug-ins are set in their own windows; the engine knows how.
+    func keepEffectStates() { project = engine.withEffectStates(project) }
+
+    /// Lets the engine load a project before it takes the place of the open
+    /// one. If that does not work, the open one is back; returns what is missing.
+    func tryOut(_ new: Project) -> [String] {
+        let failed = engine.apply(stretcher.baked(played(new)))
+        if !failed.isEmpty { engine.apply(stretcher.baked(played(project))) }
+        return failed
     }
 
     func removeEffect(_ effect: UUID, of id: UUID) {

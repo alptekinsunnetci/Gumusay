@@ -47,7 +47,7 @@ struct BeatDialog: View {
                     session.addBeat(question)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(session.isRecording || question.beat.played.isEmpty)
+                .disabled(session.isRecording || !question.beat.groups.contains { $0.drum != nil })
             }
         }
         .padding(20)

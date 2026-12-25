@@ -94,6 +94,9 @@ final class HeardBeatTests: XCTestCase {
         // Where they were played, and without the snare.
         beat.groups[1].drum = nil
         XCTAssertEqual(project.notes(of: beat, in: clip, grid: nil).map { ($0.start * 100).rounded() / 100 }, [0.04, 2.06, 2.28])
+        // Triplets in 7/8: every bar begins with one, also the second at 1.75 seconds.
+        project.setTempo(Tempo(bpm: 120, beats: 7, unit: 8))
+        XCTAssertEqual(project.notes(of: self.beat([0.76, 1.09]), in: clip, grid: 1.0 / 3).map { ($0.start * 1000).rounded() / 1000 }, [1.5, 2.167])
         beat.groups[0].drum = nil
         XCTAssertNil(project.addBeat(beat, from: clip, name: "", instrument: Project.Effect(plugin: "Gumusay:drums", name: ""), grid: nil))
     }

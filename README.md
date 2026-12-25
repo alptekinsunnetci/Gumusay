@@ -195,7 +195,7 @@ Drums open in a grid of their own, with a row for each drum and a cell for each 
 
 ### Beatbox
 
-**Clip > Beatbox to Drums…** (⇧⌘D) turns a beat that you say, or tap on the table, into notes for drums. Gümüşay finds the hits, leaves out breaths, and puts those together that sound alike. Then it asks which drum each sound is: a guess is already there, and a button plays one of the hits. You can leave a sound out, and put the hits on the steps of the bars or keep them where you made them. The notes come on a new drum track below, as loud as you made them, and open in the grid; your recording is muted.
+**Clip > Beatbox to Drums…** (⌥⇧⌘D) turns a beat that you say, or tap on the table, into notes for drums. Gümüşay finds the hits, leaves out breaths, and puts those together that sound alike. Then it asks which drum each sound is: a guess is already there, and a button plays one of the hits. You can leave a sound out, and put the hits on the steps of the bars or keep them where you made them. The notes come on a new drum track below, as loud as you made them, and open in the grid; your recording is muted.
 
 It goes best when each sound is clear and the same every time, and with a click in your headphones. In recordings of 28 people Gümüşay heard nine of ten hits, and its guess was the right drum for about three of four. So listen before you accept.
 

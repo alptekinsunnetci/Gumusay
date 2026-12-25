@@ -54,6 +54,46 @@ final class SongPlanTests: XCTestCase {
         XCTAssertNil(SongPlan(project, form: form("pop")))
     }
 
+    func testWhatIsMutedPlaysNowhere() throws {
+        var project = band()
+        project.update(track: project.tracks[2].id) { $0.mute = true }
+        project.updateClips([project.tracks[3].clips[0].id]) { $0.mute = true }
+        XCTAssertEqual(try XCTUnwrap(SongPlan(project, form: form("pop"))).tracks.map(\.name), ["Beat", "Low"])
+        for track in project.tracks { project.update(track: track.id) { $0.mute = true } }
+        XCTAssertNil(SongPlan(project, form: form("pop")))
+    }
+
+    func testAnEndThatIsALittleLong() throws {
+        var project = band()
+        for clip in project.clips { project.updateClips([clip.id]) { $0.length = 8.05 } }
+        project.build(try XCTUnwrap(SongPlan(project, form: form("pop"))))
+        XCTAssertEqual(project.length, 112, accuracy: 0.001)
+        XCTAssertEqual(project.sections.count, 8)
+        // Other music behind the loop stays.
+        project = band()
+        for clip in project.clips { project.updateClips([clip.id]) { $0.length = 10 } }
+        project.build(try XCTUnwrap(SongPlan(project, form: form("pop"))))
+        XCTAssertEqual(project.length, 114, accuracy: 0.001)
+    }
+
+    func testTheFilmAndTheWords() throws {
+        var project = band()
+        project.setVideo(path: "/v.mov", length: 30)
+        let singer = project.addTrack(name: "Vocals", instrument: effect("pluck"))
+        _ = project.addClip(on: singer, start: 0, length: 8)
+        project.setLyrics(text: "One\nTwo")
+        let film = project.video, plan = try XCTUnwrap(SongPlan(project, form: form("pop")))
+        project.build(plan)
+        XCTAssertEqual(project.video, film)
+        var place = 0.0
+        for part in plan.parts {
+            let end = place + 2 * Double(part.bars)
+            XCTAssertEqual(project.lyrics.contains { $0.start >= place && $0.start < end }, part.tracks.contains(singer), part.name)
+            place = end
+        }
+        XCTAssertFalse(plan.parts.allSatisfy { $0.tracks.contains(singer) })
+    }
+
     func testALongLoop() throws {
         var project = band()
         for clip in project.clips { project.updateClips([clip.id]) { $0.length = 32 } }

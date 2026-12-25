@@ -89,12 +89,104 @@ final class PlayedMemoryTests: XCTestCase {
         run(at: 100, from: 3, seconds: 12)
         play(60, from: 103.5, to: 104) // 6.5
         play(62, from: 109, to: 110) // 12
-        let clip = try XCTUnwrap(capture(at: 40).first)
-        XCTAssertEqual([clip.start, clip.length], [6, 8])
-        XCTAssertEqual(clip.notes.map(\.pitch), [60, 62])
-        XCTAssertEqual(clip.notes[0].start, 1, accuracy: 0.03)
-        XCTAssertEqual(clip.notes[1].start, 12, accuracy: 0.03)
-        XCTAssertEqual(clip.notes[1].length, 2, accuracy: 0.01)
+        let clips = capture(at: 40).sorted { $0.start < $1.start }
+        // After a long pause it is another clip.
+        XCTAssertEqual(clips.map { [$0.start, $0.length] }, [[6, 2], [12, 2]])
+        XCTAssertEqual(clips.map { $0.notes.map(\.pitch) }, [[60], [62]])
+        XCTAssertEqual(clips[0].notes[0].start, 1, accuracy: 0.03)
+        XCTAssertEqual(clips[1].notes[0].start, 0, accuracy: 0.03)
+        XCTAssertEqual(clips[1].notes[0].length, 2, accuracy: 0.03)
+    }
+
+    private func add(_ start: Double, _ length: Double, _ pitch: Int) throws {
+        let clip = try XCTUnwrap(project.addClip(on: track, start: start, length: length))
+        project.setNotes([Note(start: 0, length: 1, pitch: pitch), Note(start: 2 * length - 1, length: 1, pitch: pitch + 1)], of: clip)
+    }
+
+    func testOtherClipsStay() throws {
+        for (start, length, pitch) in [(4.0, 2.0, 40), (10, 4, 42), (20, 4, 44)] { try add(start, length, pitch) }
+        run(at: 100, from: 0, seconds: 40)
+        play(60, from: 102.5, to: 103)
+        play(62, from: 121.2, to: 121.4)
+        let before = project.tracks[0].clips
+        let new = capture()
+        XCTAssertEqual(new.map(\.start).sorted(), [2, 20])
+        XCTAssertEqual(project.tracks[0].clips.prefix(3).dropFirst(), before[0...1])
+        // The first two seconds of the last one are a take.
+        let clip = try XCTUnwrap(new.first { $0.start == 20 })
+        XCTAssertEqual(clip.takes.count, 2)
+        XCTAssertEqual(clip.takes[0].notes.first?.pitch, 44)
+    }
+
+    func testClipsAndGapsBecomeOneTake() throws {
+        try add(1, 2, 40)
+        try add(4, 3, 42)
+        run(at: 100, from: 0, seconds: 10)
+        play(60, from: 102.1, to: 105)
+        let clip = try XCTUnwrap(capture().first)
+        XCTAssertEqual([clip.start, clip.length], [2, 4])
+        XCTAssertEqual(clip.takes.count, 2)
+        XCTAssertEqual(clip.takes[0].notes.map(\.pitch), [41, 42])
+        XCTAssertEqual(clip.takes[0].notes.map(\.start), [1, 4])
+        XCTAssertEqual(project.tracks[0].clips.map { [$0.start, $0.length] }, [[1, 1], [2, 4], [6, 1]])
+    }
+
+    func testALoopInALongerClip() throws {
+        try add(0, 16, 40)
+        project.loop = Loop(start: 0, end: 4, on: true)
+        run(at: 100, from: 0, seconds: 6, loop: 0..<4)
+        play(60, from: 101, to: 102)
+        let clip = try XCTUnwrap(capture().first)
+        XCTAssertEqual([clip.start, clip.length], [0, 4])
+        XCTAssertEqual(clip.takes.first?.notes.first?.pitch, 40)
+        XCTAssertEqual(project.tracks[0].clips.map(\.length), [4, 12])
+    }
+
+    func testARoundThatBeganInItsMiddle() throws {
+        project.loop = Loop(start: 0, end: 8, on: true)
+        run(at: 100, from: 2, seconds: 14, loop: 0..<8)
+        play(60, from: 101, to: 101.5) // 3
+        play(62, from: 102, to: 102.5)
+        play(64, from: 107, to: 107.5) // 1
+        let clip = try XCTUnwrap(capture().first)
+        XCTAssertEqual(clip.takes.count, 2)
+        XCTAssertEqual(clip.takes[0].notes.map(\.pitch), [60, 62])
+        XCTAssertEqual(clip.takes[0].notes[0].start, 6, accuracy: 0.03)
+        XCTAssertEqual(clip.notes.map(\.pitch), [64])
+        XCTAssertEqual(clip.notes[0].start, 2, accuracy: 0.03)
+    }
+
+    func testBeforeALoop() throws {
+        project.loop = Loop(start: 4, end: 8, on: true)
+        run(at: 100, from: 0, seconds: 7, loop: 4..<8)
+        play(60, from: 102.5, to: 103)
+        play(62, from: 105, to: 105.5)
+        let clips = capture().sorted { $0.start < $1.start }
+        XCTAssertEqual(clips.map { [$0.start, $0.length] }, [[2, 2], [4, 4]])
+        XCTAssertEqual(clips.map { $0.notes.map(\.pitch) }, [[60], [62]])
+    }
+
+    func testTheLastChordAfterTheSong() throws {
+        run(at: 100, from: 0, seconds: 10)
+        for step in 0..<10 { play(60 + step, from: 100 + Double(step), to: 100.5 + Double(step)) }
+        play(72, from: 110.5, to: 111)
+        let clip = try XCTUnwrap(capture().first)
+        XCTAssertEqual(clip.notes.count, 11)
+        XCTAssertEqual(clip.notes[10].start, 21, accuracy: 0.03)
+        // Something else, that begins after it and goes on, stands alone.
+        for step in 0..<8 { play(40 + step, from: 113 + Double(step), to: 113.5 + Double(step)) }
+        XCTAssertEqual(memory.phrase(now: 130)?.tones.count, 9, "with the chord, but without the song")
+    }
+
+    func testOnePhraseAfterTheOther() throws {
+        play(60, from: 100, to: 101)
+        play(62, from: 110, to: 111)
+        XCTAssertEqual(try XCTUnwrap(capture().first).notes.map(\.pitch), [62])
+        memory.forgetPhrase(now: 1000)
+        XCTAssertEqual(memory.lastKey, 100)
+        XCTAssertEqual(try XCTUnwrap(capture().first).notes.map(\.pitch), [60])
+        memory.forgetPhrase(now: 1000)
+        XCTAssertTrue(memory.isEmpty)
     }
 
     func testAJumpBeginsAnew() throws {

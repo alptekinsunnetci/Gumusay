@@ -35,7 +35,8 @@ struct BeatGridPanel: View {
                 }
                 .fixedSize()
                 .help(L("Klibi bir ritimle doldur"))
-                if let instrument = track.instrument {
+                // Not for the pieces of a loop that was cut up.
+                if let instrument = track.instrument, instrument.isDrums {
                     Menu(L("Geçiş")) { FillList(session: session, clip: clip.id, instrument: instrument) }
                         .fixedSize()
                         .help(L("Çalma çizgisinin ölçüsünü, o klipte değilse son ölçüyü bir geçişle bitir"))

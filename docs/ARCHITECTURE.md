@@ -418,3 +418,5 @@ An update is installed only if all of these hold:
 GitHub's API refuses an internet address that asks too often. `UpdateClient` then takes the version from the address that the page of the latest release leads to, and the same four checks apply, without the digest of GitHub in the second.
 
 Whoever controls the GitHub account controls the updates: the releases do not carry a signature of their own yet.
+
+The app and the AI service are signed with the hardened runtime (`scripts/sign.sh`), with the certificate in the secrets of the repository if there is one, and ad hoc otherwise.

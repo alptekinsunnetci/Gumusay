@@ -2,10 +2,13 @@
 # Copyright (c) 2026 Alptekin Sünnetci
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Builds build/Gumusay.app (ad-hoc signed) and build/Gumusay-<version>.dmg.
+# Builds build/Gumusay.app and build/Gumusay-<version>.dmg.
 # Needs an Apple silicon Mac with Xcode 26, CMake and Ninja.
 #
 #   bash scripts/build.sh [--debug] [--skip-dmg] [--app-only]
+#
+# The app is signed as scripts/sign.sh says, and notarized if there is a key
+# for that (scripts/notarize.sh).
 #
 # --app-only uses the engine and the AI service that are already in
 # build/engine and build/ai.
@@ -54,7 +57,7 @@ echo "==> $APP"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
 cp "$BIN/Gumusay" "$APP/Contents/MacOS/"
-cp -R build/ai/GumusayAI.app "$APP/Contents/Helpers/" # already signed
+cp -R build/ai/GumusayAI.app "$APP/Contents/Helpers/"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD/" resources/Info.plist >"$APP/Contents/Info.plist"
 cp -R resources/AppIcon.icns resources/Logo.png resources/en.lproj resources/tr.lproj "$APP/Contents/Resources/"
 mkdir "$APP/Contents/Resources/Score"
@@ -67,9 +70,15 @@ mkdir "$APP/Contents/Resources/Releases"
 cp docs/releases/*.md "$APP/Contents/Resources/Releases/" # what's new, in the window about the app
 plutil -lint "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 xattr -cr "$APP"
-codesign --force --sign - --timestamp=none "$APP"
+bash scripts/sign.sh "$APP/Contents/Helpers/GumusayAI.app"
+bash scripts/sign.sh "$APP" resources/Gumusay.entitlements
 codesign --verify --deep --strict "$APP"
 
 if [ "$DMG" = 1 ]; then
+	rm -f build/notarization.json
+	# First the app: an update from within the app takes it out of the image.
+	bash scripts/notarize.sh "$APP"
 	bash scripts/make-dmg.sh "$APP" "build/Gumusay-$VERSION.dmg"
+	if [ "${SIGN_IDENTITY:--}" != - ]; then bash scripts/sign.sh "build/Gumusay-$VERSION.dmg"; fi
+	bash scripts/notarize.sh "build/Gumusay-$VERSION.dmg"
 fi

@@ -196,10 +196,35 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ai
+      # Without these secrets the signature is ad hoc.
+      - name: The certificate of Apple
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          CERTIFICATE: ${{ secrets.SIGNING_CERTIFICATE }}
+          CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+          KEY: ${{ secrets.NOTARY_KEY }}
+          KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: |
+          [ -n "$CERTIFICATE" ] || { echo "There is none."; exit 0; }
+          identity="$(bash scripts/signing-keychain.sh "$RUNNER_TEMP")"
+          echo "SIGN_IDENTITY=$identity" >>"$GITHUB_ENV"
+          [ -n "$KEY" ] || { echo "There is no key for the notarization."; exit 0; }
+          (umask 077 && printf '%s' "$KEY" >"$RUNNER_TEMP/notary.p8")
+          {
+            echo "NOTARY_KEY=$RUNNER_TEMP/notary.p8"
+            echo "NOTARY_KEY_ID=$KEY_ID"
+            echo "NOTARY_ISSUER_ID=$ISSUER_ID"
+          } >>"$GITHUB_ENV"
       - name: Build
         run: |
           tar -xf ai.tar -C build
           bash scripts/build.sh --app-only
+      - name: Remove the certificate
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/notary.p8"
+          [ ! -f "$RUNNER_TEMP/signing.keychain-db" ] || security delete-keychain "$RUNNER_TEMP/signing.keychain-db"
       - name: Checksum
         run: cd build && shasum -a 256 Gumusay-*.dmg | tee SHA256SUMS.txt
       - uses: actions/upload-artifact@v7
@@ -208,6 +233,7 @@ jobs:
           path: |
             build/Gumusay-*.dmg
             build/SHA256SUMS.txt
+            build/notarization.json
           if-no-files-found: error
 
   update:
@@ -311,5 +337,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/Gumusay-*.dmg dist/SHA256SUMS.txt --draft \
+          files=(dist/Gumusay-*.dmg dist/SHA256SUMS.txt)
+          # The answer of Apple; scripts/publish.py looks for it.
+          [ ! -f dist/notarization.json ] || files+=(dist/notarization.json)
+          gh release create "$TAG" "${files[@]}" --draft \
             --title "Gümüşay ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md"

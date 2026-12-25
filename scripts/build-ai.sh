@@ -26,6 +26,5 @@ cp resources/AI-Info.plist "$APP/Contents/Info.plist"
 plutil -lint "$APP/Contents/Info.plist"
 python3 scripts/collect-licenses.py ai "$WORK/SourcePackages/checkouts" build/ai/Licenses.txt
 xattr -cr "$APP"
-codesign --force --sign - --timestamp=none "$APP"
-codesign --verify --deep --strict "$APP"
+bash scripts/sign.sh "$APP"
 du -sh "$APP"

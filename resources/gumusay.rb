@@ -19,6 +19,7 @@ cask "gumusay" do
 
   app "Gumusay.app"
 
+  # {not notarized
   # The app is ad-hoc signed, not notarized. Its download is checked against
   # the sha256 above; without the quarantine flag macOS starts it without the
   # "Apple could not verify" warning.
@@ -27,6 +28,7 @@ cask "gumusay" do
         args:         ["-dr", "com.apple.quarantine", "{{appdir}}/Gumusay.app"],
         must_succeed: false
   end
+  # }
 
   zap trash: [
     "~/Library/Application Support/Gumusay",
@@ -34,8 +36,10 @@ cask "gumusay" do
     "~/Library/Saved Application State/net.sunnetci.Gumusay.savedState",
   ]
 
+  # {not notarized
   caveats <<~EOS
     Gümüşay is not notarized by Apple. This cask removes the quarantine
     flag after installing, so the app opens without a Gatekeeper warning.
   EOS
+  # }
 end

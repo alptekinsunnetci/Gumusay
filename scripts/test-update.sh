@@ -24,7 +24,7 @@ echo "==> installed: $("$APP/Contents/MacOS/Gumusay" --version)"
 
 ditto "$APP" "$WORK/next/Gumusay.app"
 plutil -replace CFBundleShortVersionString -string "$NEXT" "$WORK/next/Gumusay.app/Contents/Info.plist"
-codesign --force --preserve-metadata=entitlements --sign - "$WORK/next/Gumusay.app"
+codesign --force --preserve-metadata=entitlements,flags --sign - "$WORK/next/Gumusay.app"
 bash "$ROOT/scripts/make-dmg.sh" "$WORK/next/Gumusay.app" "$WORK/feed/Gumusay-$NEXT.dmg"
 cat >"$WORK/feed/latest.json" <<JSON
 {"tag_name": "v$NEXT", "body": "Test", "assets": [

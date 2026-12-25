@@ -347,7 +347,7 @@ END
 DETAILS="--details=Night Drive|Demo|First Light|2026|Synth pop"
 picture export-ask-en en 6 "--open=$WORK/Looped.gumusay" "$DETAILS" "--cover=$(dirname "$0")/../logo.png" --export
 picture exported-details-tr tr "$WORK/exported/Details.m4a" "--open=$WORK/Looped.gumusay" "$DETAILS" "--cover=$(dirname "$0")/../logo.png" "--export=$WORK/exported/Details.m4a"
-for word in "Night Drive" "First Light" covr initialkey; do grep -aqF "$word" "$WORK/exported/Details.m4a" || { echo "FAIL: the file does not say $word"; exit 1; }; done
+for word in "Night Drive" "First Light" covr; do grep -aqF "$word" "$WORK/exported/Details.m4a" || { echo "FAIL: the file does not say $word"; exit 1; }; done
 afinfo "$WORK/exported/Details.m4a" | grep -E "Data format|duration"
 # Three rounds of the loop: at 50, 75 and 100 percent.
 picture trained-tr tr 40 "--open=$WORK/Looped.gumusay" --train

@@ -52,7 +52,8 @@ private struct ProjectCommands: Commands {
     }
 
     var body: some Commands {
-        CommandGroup(after: .appInfo) {
+        CommandGroup(replacing: .appInfo) {
+            Button(L("Gümüşay Hakkında")) { AboutWindow.show() }
             Button(L("Güncellemeleri denetle…")) { Updater.shared.checkNow() }
         }
         CommandGroup(replacing: .newItem) {
@@ -306,6 +307,7 @@ private struct ProjectCommands: Commands {
             Button(L("Gümüşay Yardım")) { HelpWindow.toggle() }.keyboardShortcut("?")
             Button(L("Klavye kısayolları")) { ShortcutsWindow.toggle() }.keyboardShortcut("/")
             Button(L("Örnek şarkıyı aç")) { session.openExample() }.disabled(session.isRecording)
+            Button(L("Yenilikler")) { AboutWindow.show(.news) }
             Button(L("Sorun bildir…")) { ProblemWindow.toggle() }
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
         }
@@ -449,6 +451,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             if arguments.contains("--speech") { session.askSpeech() }
+            if let page = CommandLineTool.value(of: "--about", arguments).flatMap(AboutWindow.Page.init) { AboutWindow.show(page) }
             if arguments.contains("--problem") { ProblemWindow.toggle() }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
             if let words = CommandLineTool.value(of: "--help-about", arguments) { HelpWindow.toggle(about: words) }

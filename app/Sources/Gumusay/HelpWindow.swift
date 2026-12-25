@@ -166,7 +166,8 @@ private struct HelpPage: View {
     }
 }
 
-private struct HelpBlock: View {
+/// A piece of the help or of the release notes.
+struct HelpBlock: View {
     let block: Guide.Block
 
     var body: some View {

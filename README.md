@@ -351,6 +351,8 @@ The arrow keys go from clip to clip, on one track and to the ones above and belo
 
 ![The report, before you send it](docs/images/problem-en.png)
 
+**Gümüşay > About Gümüşay** shows the version, and more: what every version brought, also without the internet (**Help > What's New** opens the same), what the app does with your data and when it uses the internet, the projects it is built on, and their licenses.
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.
@@ -471,6 +473,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.90 | An example song to begin with | Released |
 | 0.91 | Loud and soft phrases of a voice evened out | Released |
 | 0.92 | Chords for your melody | Released |
+| 0.93 | A window about the app: news, privacy, credits and licenses | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

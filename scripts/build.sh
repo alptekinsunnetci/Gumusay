@@ -61,7 +61,10 @@ mkdir "$APP/Contents/Resources/Score"
 cp resources/Score.html build/score/verovio.js "$APP/Contents/Resources/Score/"
 cp LICENSE "$APP/Contents/Resources/LICENSE.txt"
 cp THIRD_PARTY.md README.md README.tr.md "$APP/Contents/Resources/" # the help is README
-cat LICENSES/*.txt build/engine/Licenses.txt build/ai/Licenses.txt >"$APP/Contents/Resources/Licenses.txt"
+python3 scripts/collect-licenses.py copied LICENSES build/Licenses-copied.txt
+cat build/engine/Licenses.txt build/ai/Licenses.txt build/Licenses-copied.txt >"$APP/Contents/Resources/Licenses.txt"
+mkdir "$APP/Contents/Resources/Releases"
+cp docs/releases/*.md "$APP/Contents/Resources/Releases/" # what's new, in the window about the app
 plutil -lint "$APP/Contents/Info.plist" "$APP"/Contents/Resources/*.lproj/*.strings
 xattr -cr "$APP"
 codesign --force --sign - --timestamp=none "$APP"

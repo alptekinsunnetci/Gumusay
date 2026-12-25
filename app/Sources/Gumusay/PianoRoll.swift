@@ -114,7 +114,9 @@ final class PianoRollView: NSView {
     private static let keysWidth = 58.0, rulerHeight = 18.0, velocityHeight = 54.0
 
     private let session: Session
-    private var clip = Project.Clip(notes: [], start: 0, length: 1)
+    private var clip = Project.Clip(notes: [], start: 0, length: 1) { didSet { placed = nil } }
+    /// The notes of the clip, to be found by VoiceOver.
+    private var placed: [UUID: Note]?
     private var track = UUID()
     private var map = TempoMap(Tempo())
     private var selected: Set<UUID> = []
@@ -611,12 +613,14 @@ final class PianoRollView: NSView {
             elements[note.id] = element
             element.setAccessibilityParent(self)
             element.setAccessibilityRole(.button)
-            element.setAccessibilityLabel(name(of: note))
-            element.setAccessibilityValue(L("vuruş gücü %ld", note.velocity))
+            element.label = { [weak self] in self?.name(of: note) ?? "" }
+            element.value = { L("vuruş gücü %ld", note.velocity) }
             element.setAccessibilitySelected(selected.contains(note.id))
             element.place = { [weak self] in
-                guard let self, let now = clip.notes.first(where: { $0.id == note.id }) else { return .zero }
-                return NSAccessibility.screenRect(fromView: self, rect: frame(now).intersection(grid))
+                guard let self else { return .zero }
+                let notes = placed ?? Dictionary(clip.notes.map { ($0.id, $0) }) { first, _ in first }
+                placed = notes
+                return notes[note.id].map { self.placeOnScreen(self.frame($0), in: self.grid) } ?? .zero
             }
             element.press = { [weak self] in
                 self?.window?.makeFirstResponder(self)

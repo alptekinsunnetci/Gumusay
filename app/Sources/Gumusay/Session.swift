@@ -76,6 +76,7 @@ final class Session: ObservableObject {
     @Published var selection: Set<UUID> = [] { didSet {
         if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] }
         if !selection.isEmpty, chosenWords != nil { chosenWords = nil }
+        if !selection.isEmpty, chosenTrack != nil { chosenTrack = nil }
     } }
     /// The words of the lyrics that ⌫ cuts out of the recording.
     @Published var chosenWords: ClosedRange<WordPlace>?
@@ -84,7 +85,7 @@ final class Session: ObservableObject {
     @Published var askingSpeech: SpeechQuestion?
     /// The track whose name is being edited.
     @Published var renaming: UUID?
-    /// The track whose name was clicked, as long as no clip is selected.
+    /// The track whose name was clicked, until a clip is selected or opened.
     @Published var chosenTrack: UUID?
     @Published var renamingSection: UUID?
     @Published var renamingFolder: UUID?
@@ -1208,6 +1209,7 @@ final class Session: ObservableObject {
     func edit(_ clip: UUID?) {
         selectedNotes = []
         editedClip = clip
+        if clip != nil { chosenTrack = nil }
     }
 
     /// Changes the notes of the clip in the piano roll.
@@ -1768,7 +1770,8 @@ final class Session: ObservableObject {
     private var trackToPlay: UUID? {
         let clips = editedClip.map { [$0] } ?? selection
         let tracks = project.tracks.filter { $0.instrument != nil }
-        return (tracks.first { $0.clips.contains { clips.contains($0.id) } } ?? tracks.first)?.id
+        let chosen = trackInHand
+        return (tracks.first { $0.id == chosen } ?? tracks.first { $0.clips.contains { clips.contains($0.id) } } ?? tracks.first)?.id
     }
 
     /// Which one plays a scale: the same, unless that one is a drum kit.
@@ -3351,10 +3354,16 @@ extension Session {
 
     /// The track of what is selected or open, if that is only one.
     var trackInHand: UUID? {
-        let clips = editedClip.map { [$0] } ?? selection
+        // What was clicked last counts: another clip can be selected while one
+        // is open below.
+        let clips = selection.isEmpty ? Set([editedClip].compactMap(\.self)) : selection
         if clips.isEmpty { return project.tracks.first { $0.id == chosenTrack }?.id }
-        let rows = Set(clips.compactMap { project.trackIndex(ofClip: $0) })
-        return rows.count == 1 ? project.tracks[rows.first!].id : nil
+        var found: UUID?
+        for track in project.tracks where track.clips.contains(where: { clips.contains($0.id) }) {
+            if found != nil { return nil }
+            found = track.id
+        }
+        return found
     }
 
     /// Does what the assistant understood, as one step. What asks something

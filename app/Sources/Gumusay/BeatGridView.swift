@@ -146,7 +146,7 @@ final class BeatCellsView: NSView {
     private var sounding: Int?
     /// The cell that the arrow keys have reached.
     private var cursor: (row: Int, cell: Int)?
-    private var elements: [Int: DrawnElement] = [:]
+    private var elements: [DrawnElement] = []
     private var cellWidth = 24.0
     private var left = 0.0, top = 0.0 // how far it is scrolled
     private var shownOnce = false
@@ -187,7 +187,7 @@ final class BeatCellsView: NSView {
             stopSound()
         }
         let otherStep = self.grid?.step != grid.step
-        if otherStep || self.rows.map(\.pitch) != rows.map(\.pitch) { (cursor, elements) = (nil, [:]) }
+        if otherStep || self.rows.map(\.pitch) != rows.map(\.pitch) { (cursor, elements) = (nil, []) }
         (self.clip, self.track, self.rows, self.grid) = (clip, track, rows, grid)
         if !shownOnce || otherStep { showAll() }
         scroll(x: 0, y: 0)
@@ -438,6 +438,7 @@ final class BeatCellsView: NSView {
     }
 
     private func press(_ row: Int, _ cell: Int, harder: Bool = false) {
+        guard !session.isRecording else { return NSSound.beep() }
         guard let grid, rows.indices.contains(row), grid.cells.indices.contains(cell) else { return }
         let pitch = rows[row].pitch, velocity = velocity(after: velocity(row, cell), harder: harder)
         let new = grid.set(clip.notes, cell: cell, pitch: pitch, velocity: velocity)
@@ -457,28 +458,32 @@ final class BeatCellsView: NSView {
 
     /// "Snare, bar 2, step 5"
     private func name(_ row: Int, _ cell: Int) -> String {
-        let bar = grid?.cells[...cell].last { $0.bar != nil }?.bar ?? 1
-        return L("%@, ölçü %ld, adım %ld", rows[row].name, bar, (grid?.cells[cell].index ?? 0) + 1)
+        guard let grid, rows.indices.contains(row), grid.cells.indices.contains(cell) else { return "" }
+        let bar = grid.cells[...cell].last { $0.bar != nil }?.bar ?? 1
+        return L("%@, ölçü %ld, adım %ld", rows[row].name, bar, grid.cells[cell].index + 1)
     }
 
     override func accessibilityChildren() -> [Any]? {
         guard let grid else { return [] }
-        return rows.indices.flatMap { row in
-            grid.cells.indices.map { cell -> DrawnElement in
-                let key = row * grid.cells.count + cell, element = elements[key] ?? DrawnElement()
-                elements[key] = element
-                element.setAccessibilityParent(self)
-                element.setAccessibilityRole(.checkBox)
-                element.setAccessibilityLabel(name(row, cell))
-                element.setAccessibilityValue(velocity(row, cell) == nil ? 0 : 1)
-                element.place = { [weak self] in
-                    guard let self else { return .zero }
-                    return NSAccessibility.screenRect(fromView: self, rect: CGRect(x: x(cell), y: y(row), width: cellWidth, height: Self.rowHeight).intersection(area))
-                }
-                element.press = { [weak self] in self?.press(row, cell) }
-                return element
-            }
+        // They say what is there now, so they stay as long as the grid has its size.
+        if elements.count != rows.count * grid.cells.count {
+            elements = rows.indices.flatMap { row in grid.cells.indices.map { element(row, $0) } }
         }
+        return elements
+    }
+
+    private func element(_ row: Int, _ cell: Int) -> DrawnElement {
+        let element = DrawnElement()
+        element.setAccessibilityParent(self)
+        element.setAccessibilityRole(.checkBox)
+        element.label = { [weak self] in self?.name(row, cell) ?? "" }
+        element.value = { [weak self] in self?.velocity(row, cell) == nil ? 0 : 1 }
+        element.place = { [weak self] in
+            guard let self else { return .zero }
+            return placeOnScreen(CGRect(x: x(cell), y: y(row), width: cellWidth, height: Self.rowHeight), in: area)
+        }
+        element.press = { [weak self] in self?.press(row, cell) }
+        return element
     }
 
     // MARK: Sound

@@ -10,12 +10,26 @@ final class DrawnElement: NSAccessibilityElement {
     /// Where it is on the screen now.
     var place: () -> NSRect = { .zero }
     var press: () -> Void = {}
+    /// Only asked for when somebody reads it: a drawing can have thousands.
+    var label: (() -> String)?
+    var value: (() -> Any?)?
 
+    override func accessibilityLabel() -> String? { label?() ?? super.accessibilityLabel() }
+    override func accessibilityValue() -> Any? { value.map { $0() } ?? super.accessibilityValue() }
     override func accessibilityFrame() -> NSRect { place() }
 
     override func accessibilityPerformPress() -> Bool {
         press()
         return true
+    }
+}
+
+extension NSView {
+    /// Where a part of the view is on the screen, as far as it can be seen in
+    /// `area`.
+    func placeOnScreen(_ rect: CGRect, in area: CGRect) -> NSRect {
+        let seen = rect.intersection(area)
+        return seen.isNull ? .zero : NSAccessibility.screenRect(fromView: self, rect: seen)
     }
 }
 
@@ -45,14 +59,15 @@ extension Session {
         setLoop(Loop(start: start, end: end))
     }
 
-    /// Lets the selected clip begin or end softly, up to or from the playhead.
+    /// Lets the selected clips begin or end softly, up to or from the playhead.
     func fadeAtPlayhead(_ edge: TimelineMath.TrimEdge) {
         let time = playback.position
-        guard let id = selectedAudioClip, let clip = project.clip(id), clip.start < time, time < clip.end else {
+        let clips = project.clips.filter { selection.contains($0.id) && !$0.hasNotes && $0.start < time && time < $0.end }
+        guard !clips.isEmpty else {
             errorMessage = L("Önce çalma çizgisini seçili klibin içine getirin.")
             return
         }
-        fade(id, edge, to: time)
+        change { project in for clip in clips { project.fadeClip(clip.id, edge, to: time) } }
     }
 
     /// A track is chosen by its name. What is selected belongs to others.

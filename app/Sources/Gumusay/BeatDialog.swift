@@ -63,7 +63,7 @@ struct BeatDialog: View {
             Circle().fill(color(group.wrappedValue.id)).frame(width: 12, height: 12).accessibilityHidden(true)
             Text(count == 1 ? L("1 vuruş") : L("%ld vuruş", count)).monospacedDigit()
             Picker(L("Davul"), selection: group.drum) {
-                ForEach(Self.drums, id: \.self) { Text(verbatim: BeatGrid.name(of: $0) ?? "").tag(Int?.some($0)) }
+                ForEach(Self.drums, id: \.self) { Text(verbatim: Drum.name(of: $0) ?? "").tag(Int?.some($0)) }
                 Divider()
                 Text(L("Dışarıda kalsın")).tag(Int?.none)
             }

@@ -224,6 +224,15 @@ final class PlayedMemoryTests: XCTestCase {
         XCTAssertEqual(project.tracks[0].clips.last?.notes.map(\.pitch), [40])
     }
 
+    func testTheLastChordCameALittleEarly() throws {
+        run(at: 100, from: 0, seconds: 6)
+        play(60, from: 100, to: 101)
+        play(62, from: 103.94, to: 104.34)
+        let clip = try XCTUnwrap(capture().first)
+        XCTAssertEqual([clip.start, clip.length], [0, 6])
+        XCTAssertEqual(clip.notes[1].length, 0.8, accuracy: 0.01)
+    }
+
     func testARecordingThatEndsBeforeTheLoopLeavesTheRest() throws {
         for (index, start) in [0.0, 4, 8, 12].enumerated() {
             let old = try XCTUnwrap(project.addClip(on: track, start: start, length: 4))

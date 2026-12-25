@@ -68,6 +68,7 @@ private struct LyricsPanel: View {
                             .onTapGesture { session.seek(line.start) }
                             .contextMenu { items(line) }
                             .accessibilityAddTraits(.isButton)
+                            .accessibilityAction { session.seek(line.start) }
                             .id(line.id)
                     }
                 }
@@ -75,7 +76,7 @@ private struct LyricsPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .onChange(of: now?.id) { _, id in
-                if let id { withAnimation(.easeOut(duration: 0.3)) { scroll.scrollTo(id, anchor: .center) } }
+                if let id { withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .easeOut(duration: 0.3)) { scroll.scrollTo(id, anchor: .center) } }
             }
         }
     }
@@ -177,6 +178,7 @@ struct LyricStrip: View {
             .gesture(drag(line))
             .help(line.text)
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { session.seek(line.start) }
     }
 
     /// While one is dragged, as it will be.

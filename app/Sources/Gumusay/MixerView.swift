@@ -70,6 +70,7 @@ private struct ChannelStrip: View {
                 }
                 .controlSize(.mini)
                 .named(L("Sol / sağ"))
+                .accessibilityValue(PanText.text(value.map(Automation.pan) ?? strip.pan))
             }
             Automated(automation: strip.automation(of: .volume), playback: playback) { value in
                 let level = value.map(Automation.level) ?? strip.volume
@@ -96,9 +97,12 @@ private struct ChannelStrip: View {
                 .padding(.vertical, 3)
                 .background(kind == .track ? Theme.clip(strip.shownColor) : kind == .bus ? Theme.loop.opacity(0.35) : .white.opacity(0.12), in: .rect(cornerRadius: 4))
                 .onTapGesture(count: 2) { if kind != .master { session.renaming = strip.id } }
+                .onTapGesture { if kind == .track { session.choose(track: strip.id) } }
         }
         .padding(8)
         .frame(width: 100)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(kind == .master ? L("Ana çıkış") : strip.name)
         .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
         .contextMenu {
             if kind != .master {

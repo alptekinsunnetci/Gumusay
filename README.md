@@ -111,7 +111,7 @@ The loop can also get faster by itself: choose **Play the Loop Faster and Faster
 
 ### Tracks
 
-Every track has a colour by what it plays: voices are pink, drums orange, basses red, and so on. **Color** in the menu of a track gives it another one. Drag a track by its name to put it elsewhere, and duplicate it with ⇧⌘N: the copy has the same clips, effects, sends and automation. **Duplicate Without Clips** gives you an empty track with the same sound, for a second voice or guitar.
+Every track has a color by what it plays: voices are pink, drums orange, basses red, and so on. **Color** in the menu of a track gives it another one. Drag a track by its name to put it elsewhere, and duplicate it with ⇧⌘N: the copy has the same clips, effects, sends and automation. **Duplicate Without Clips** gives you an empty track with the same sound, for a second voice or guitar.
 
 ### Copying
 
@@ -169,7 +169,7 @@ If the project has a makam, its notes get the signs that scores of Turkish music
 
 ### Lyric videos
 
-**File > Lyric Video…** (⇧⌘E) makes an MP4 file for YouTube, Instagram or an evening of karaoke: the lyrics line by line, and each word fills with colour while it is sung. After a pause three dots count until the voice comes in. Choose 16:9, square or 9:16, colours or a picture of your own behind the words, and whether the chords are shown. If the voice has a track of its own, after **Split into Stems…** for example, the video can go without it, so that others sing. Mind the rights of a song that is not yours.
+**File > Lyric Video…** (⇧⌘E) makes an MP4 file for YouTube, Instagram or an evening of karaoke: the lyrics line by line, and each word fills with color while it is sung. After a pause three dots count until the voice comes in. Choose 16:9, square or 9:16, colors or a picture of your own behind the words, and whether the chords are shown. If the voice has a track of its own, after **Split into Stems…** for example, the video can go without it, so that others sing. Mind the rights of a song that is not yours.
 
 ![A lyric video](docs/images/video-en.png)
 
@@ -285,7 +285,7 @@ The **Effect** menu of a track begins with **Ready Chains**: several effects tha
 
 **Track > Put into a Folder…** (⇧⌘G) puts the tracks of the selected clips into a folder. Close it with the arrow, and ten tracks take one narrow row that still shows where they play. M and S on the folder count for all that is in it. Drag tracks in and out by their names, or the whole folder to another place; the menu of a track has the same under **Folder**. The stems of a song come in a folder of their own. A folder changes nothing about the sound; for a shared effect, use a bus.
 
-**View > Taller Tracks** (⌃⌘+) and **View > Lower Tracks** (⌃⌘−) change how high all tracks are: low ones to see a whole band at once, high ones to cut a recording exactly. A low track shows its name, its switches and its fader; its effects are in the mixer (X).
+**View > Taller Tracks** (⌃⌘+) and **View > Shorter Tracks** (⌃⌘−) change how high all tracks are: short ones to see a whole band at once, tall ones to cut a recording exactly. A short track shows its name, its switches and its fader; its effects are in the mixer (X).
 
 ![A folder with the players of a band](docs/images/folder-en.png)
 
@@ -351,7 +351,9 @@ That is also how two people can work on one song without a server. Give a friend
 
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
 
-The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. The names of the controls and clips are there for VoiceOver, too.
+The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. A click on the name of a track chooses it for the commands in the Track menu.
+
+In the beat grid the arrows go from cell to cell, Return puts a hit there or takes it away, and ⌥Return changes how hard it is played. In the piano roll ← and → find a note and ⌥← and ⌥→ go to the next one; the arrows then move it. VoiceOver reads the controls, clips, notes and cells and can press them.
 
 **Help > Report a Problem…** writes a report for you: what happened in your words, the versions, and what macOS noted down if Gümüşay stopped unexpectedly. You see every word of it, and nothing is sent by itself: copy it, or open it on GitHub, where you send it with your own account. The names of your projects, tracks and files are not in it.
 
@@ -432,7 +434,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.43 | Practice speed: slower without a change of the pitch | Released |
 | 0.44 | A meter for loudness, frequencies and mono while the song plays | Released |
 | 0.45 | Sustain pedal, pitch bend and modulation: recorded, drawn, exchanged | Released |
-| 0.46 | Colours for tracks, duplicating them, and moving them with the mouse | Released |
+| 0.46 | Colors for tracks, duplicating them, and moving them with the mouse | Released |
 | 0.47 | A tuner for guitar, bass, bağlama and other instruments | Released |
 | 0.48 | Makams: instruments, voices and the tuner with the notes of Turkish music | Released |
 | 0.49 | Big projects answer at once | Released |
@@ -482,6 +484,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.93 | A window about the app: news, privacy, credits and licenses | Released |
 | 0.94 | The hardened runtime of macOS | Released |
 | 0.95 | Projects that survive being moved, missing files and plug-ins that crash; work that can be stopped | Released |
+| 0.96 | More with the keyboard and VoiceOver, more in the menus, clearer messages | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

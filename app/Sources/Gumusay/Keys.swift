@@ -26,6 +26,11 @@ enum KeyGuard {
             text.keyDown(with: event)
             return true
         }
+        // Return is a command too, but not where a cell was reached with the arrows.
+        if let cells = responder as? BeatCellsView, cells.hasCursor, [36, 76].contains(event.keyCode) {
+            cells.keyDown(with: event)
+            return true
+        }
         guard event.modifierFlags.isDisjoint(with: .option), [.leftArrow, .rightArrow, .upArrow, .downArrow].contains(event.specialKey) else { return false }
         let isMain = window.identifier?.rawValue.hasPrefix(AppDelegate.mainWindow) == true
         if isMain, window.attachedSheet == nil, NSApp.modalWindow == nil, !(responder is PianoRollView), !(responder is BeatCellsView) { return false }

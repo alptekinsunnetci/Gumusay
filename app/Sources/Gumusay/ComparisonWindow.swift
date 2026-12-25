@@ -98,7 +98,7 @@ private struct ComparisonPanel: View {
                 .pickerStyle(.segmented).labelsHidden().controlSize(.large)
                 .disabled(session.isRecording)
                 wave(comparison)
-                Text(L("Oynatma çizgisinde şarkının neresinin duyulacağını seçmek için tıklayın.")).font(.caption).foregroundStyle(.secondary)
+                Text(L("Çalma çizgisinde şarkının neresinin duyulacağını seçmek için tıklayın.")).font(.caption).foregroundStyle(.secondary)
                 HStack(alignment: .top, spacing: 0) {
                     level(L("Miksim"), comparison.mixLoudness)
                     level(L("Referans"), comparison.loudness)

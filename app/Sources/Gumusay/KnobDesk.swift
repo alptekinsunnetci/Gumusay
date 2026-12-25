@@ -226,6 +226,7 @@ struct KnobsDialog: View {
         }
         .padding(20)
         .frame(width: 520)
+        .closes(withEscape: { dismiss() })
         .onAppear { target = question.target }
         .onDisappear { desk.learning = nil }
     }

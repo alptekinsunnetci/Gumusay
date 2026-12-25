@@ -114,7 +114,9 @@ final class PianoRollView: NSView {
     private static let keysWidth = 58.0, rulerHeight = 18.0, velocityHeight = 54.0
 
     private let session: Session
-    private var clip = Project.Clip(notes: [], start: 0, length: 1)
+    private var clip = Project.Clip(notes: [], start: 0, length: 1) { didSet { placed = nil } }
+    /// The notes of the clip, to be found by VoiceOver.
+    private var placed: [UUID: Note]?
     private var track = UUID()
     private var map = TempoMap(Tempo())
     private var selected: Set<UUID> = []
@@ -129,6 +131,7 @@ final class PianoRollView: NSView {
     /// How long the next new note is.
     private var newLength = 1.0
     private var shownOnce = false
+    private var elements: [UUID: DrawnElement] = [:]
     private let playhead = CALayer()
     private var following: AnyCancellable?
 
@@ -188,7 +191,7 @@ final class PianoRollView: NSView {
         let heard = session.project.heardQuarters(of: clip)
         (first, last, origin) = (heard.lowerBound, heard.upperBound, session.project.origin(of: clip))
         if other {
-            (preview, drag, shownOnce) = (nil, nil, false)
+            (preview, drag, elements, shownOnce) = (nil, nil, [:], false)
             stopSound()
         }
         if !shownOnce, bounds.width > Self.keysWidth { showAll() }
@@ -578,7 +581,60 @@ final class PianoRollView: NSView {
 
     override func selectAll(_ sender: Any?) { select(Set(clip.notes.map(\.id))) }
 
+    /// Goes to the note before or after the selected ones, or to the one that
+    /// is nearest to the playhead.
+    private func step(later: Bool) {
+        let all = clip.notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }
+        guard !all.isEmpty else { return NSSound.beep() }
+        let places = all.indices.filter { selected.contains(all[$0].id) }
+        let new: Int
+        if let end = later ? places.last : places.first {
+            new = min(max(0, end + (later ? 1 : -1)), all.count - 1)
+        } else {
+            let time = map.quarters(at: session.playback.position) - origin
+            new = all.indices.min { abs(all[$0].start - time) < abs(all[$1].start - time) } ?? 0
+        }
+        select([all[new].id])
+        let frame = frame(all[new])
+        scroll(x: min(0, frame.minX - grid.minX - 20) + max(0, frame.maxX - grid.maxX + 20), y: min(0, frame.minY - grid.minY) + max(0, frame.maxY - grid.maxY))
+        AccessibilityNotification.Announcement(name(of: all[new])).post()
+    }
+
+    // MARK: VoiceOver
+
+    /// "C4, bar 2, beat 3"
+    private func name(of note: Note) -> String {
+        L("%@, konum %@", Note.name(of: note.pitch), map.position(map.seconds(at: origin + note.start)))
+    }
+
+    override func accessibilityChildren() -> [Any]? {
+        clip.notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }.map { note -> DrawnElement in
+            let element = elements[note.id] ?? DrawnElement()
+            elements[note.id] = element
+            element.setAccessibilityParent(self)
+            element.setAccessibilityRole(.button)
+            element.label = { [weak self] in self?.name(of: note) ?? "" }
+            element.value = { L("vuruş gücü %ld", note.velocity) }
+            element.setAccessibilitySelected(selected.contains(note.id))
+            element.place = { [weak self] in
+                guard let self else { return .zero }
+                let notes = placed ?? Dictionary(clip.notes.map { ($0.id, $0) }) { first, _ in first }
+                placed = notes
+                return notes[note.id].map { self.placeOnScreen(self.frame($0), in: self.grid) } ?? .zero
+            }
+            element.press = { [weak self] in
+                self?.window?.makeFirstResponder(self)
+                self?.select([note.id])
+            }
+            return element
+        }
+    }
+
     override func keyDown(with event: NSEvent) {
+        // Without a selected note the arrows find one, and with ⌥ the next one.
+        if let key = event.specialKey, key == .leftArrow || key == .rightArrow, selected.isEmpty || event.modifierFlags.contains(.option) {
+            return step(later: key == .rightArrow)
+        }
         guard !selected.isEmpty, let key = event.specialKey else {
             if event.keyCode == 53 { session.escape() } else { super.keyDown(with: event) }
             return

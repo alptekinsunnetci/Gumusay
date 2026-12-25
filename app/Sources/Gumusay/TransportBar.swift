@@ -47,7 +47,7 @@ struct TransportBar: View {
                         Text(verbatim: "\(tempo.beats)/\(tempo.unit)")
                         if let key = session.project.key { Text(verbatim: key.symbol) }
                     }
-                    .font(.caption).foregroundStyle(.secondary)
+                    .font(.caption).foregroundStyle(Theme.silver.opacity(0.8))
                 }
             }
             .help(L("Tempo, ölçü ve ton"))
@@ -73,7 +73,7 @@ struct TransportBar: View {
             toggle("slider.vertical.3", on: session.showsMixer, color: Theme.silver, help: L("Mikser")) { session.showsMixer.toggle() }
             Slider(value: $session.pointsPerSecond, in: Session.zoomRange) { Image(systemName: "plus.magnifyingglass") }
                 .frame(width: 140)
-                .named(L("Yakınlaştır"))
+                .named(L("Yakınlık"))
             Button { session.chooseFiles() } label: { Image(systemName: "square.and.arrow.down") }
                 .named(L("Ses, MIDI veya nota ekle…"))
             Button { session.exporting = true } label: { Image(systemName: "square.and.arrow.up") }
@@ -324,13 +324,13 @@ private struct TempoView: View {
 
     private var signatureRow: some View {
         GridRow {
-            Text(L("Ölçü"))
+            Text(L("Ölçü birimi"))
             HStack(spacing: 6) {
-                Picker(L("Ölçü"), selection: Binding(
+                Picker(L("Ölçüdeki vuruş sayısı"), selection: Binding(
                     get: { tempo.beats }, set: { set(beats: $0) }
                 )) { ForEach(1...16, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
                 Text(verbatim: "/")
-                Picker(L("Ölçü"), selection: Binding(
+                Picker(L("Vuruşun nota değeri"), selection: Binding(
                     get: { tempo.unit }, set: { set(unit: $0) }
                 )) { ForEach(Tempo.units, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
             }

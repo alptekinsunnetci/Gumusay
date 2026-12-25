@@ -116,6 +116,8 @@ struct FolderHeader: View {
         .onTapGesture(count: 2) { session.renamingFolder = folder.id }
         .gesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag($0.translation.height) }.onEnded { _ in drag(nil) })
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(folder.name)
         .contextMenu {
             Button(L("Adını değiştir…")) { session.renamingFolder = folder.id }
             Button(folder.isClosed ? L("Klasörü aç") : L("Klasörü kapat")) { session.toggleFolder(folder.id) }
@@ -182,6 +184,8 @@ struct FolderStrip: View {
         .frame(width: 32)
         .background(Theme.loop.opacity(0.07))
         .overlay(alignment: .trailing) { Theme.line.frame(width: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(folder.name)
     }
 }
 

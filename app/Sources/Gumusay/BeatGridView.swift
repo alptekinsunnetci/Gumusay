@@ -78,9 +78,9 @@ struct NotesToggle: View {
     @Binding var showsNotes: Bool
 
     var body: some View {
-        Picker("", selection: $showsNotes) {
-            Image(systemName: "square.grid.3x3.fill").help(L("Vuruş ızgarası")).tag(false)
-            Image(systemName: "pianokeys").help(L("Piano roll")).tag(true)
+        Picker(L("Notaların görünüşü"), selection: $showsNotes) {
+            Image(systemName: "square.grid.3x3.fill").named(L("Vuruş ızgarası")).tag(false)
+            Image(systemName: "pianokeys").named(L("Piano roll")).tag(true)
         }
         .pickerStyle(.segmented).labelsHidden().fixedSize()
     }
@@ -144,6 +144,9 @@ final class BeatCellsView: NSView {
     private var preview: [Note]?
     private var painting: (row: Int, velocity: Int?, last: Int)?
     private var sounding: Int?
+    /// The cell that the arrow keys have reached.
+    private var cursor: (row: Int, cell: Int)?
+    private var elements: [DrawnElement] = []
     private var cellWidth = 24.0
     private var left = 0.0, top = 0.0 // how far it is scrolled
     private var shownOnce = false
@@ -180,10 +183,11 @@ final class BeatCellsView: NSView {
 
     func show(_ clip: Project.Clip, on track: UUID, rows: [Drum.Row], grid: BeatGrid) {
         if clip.id != self.clip.id {
-            (preview, painting, shownOnce) = (nil, nil, false)
+            (preview, painting, cursor, shownOnce) = (nil, nil, nil, false)
             stopSound()
         }
         let otherStep = self.grid?.step != grid.step
+        if otherStep || self.rows.map(\.pitch) != rows.map(\.pitch) { (cursor, elements) = (nil, []) }
         (self.clip, self.track, self.rows, self.grid) = (clip, track, rows, grid)
         if !shownOnce || otherStep { showAll() }
         scroll(x: 0, y: 0)
@@ -277,6 +281,12 @@ final class BeatCellsView: NSView {
                     NSBezierPath(roundedRect: CGRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height), xRadius: 3, yRadius: 3).fill()
                 }
             }
+            if let cursor, cursor.cell == cell, window?.firstResponder === self {
+                NSColor.white.setStroke()
+                let frame = NSBezierPath(roundedRect: CGRect(x: x(cell), y: y(cursor.row), width: cellWidth, height: Self.rowHeight).insetBy(dx: 1, dy: 1), xRadius: 4, yRadius: 4)
+                frame.lineWidth = 1.5
+                frame.stroke()
+            }
             if grid.cells[cell].bar != nil {
                 NSColor.white.withAlphaComponent(0.3).setFill()
                 CGRect(x: x(cell), y: 0, width: 1, height: bounds.height).fill(using: .sourceOver)
@@ -320,6 +330,7 @@ final class BeatCellsView: NSView {
 
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
+        cursor = nil
         if !session.selection.isEmpty { session.selection = [] } // so that the keys mean the notes
         let place = convert(event.locationInWindow, from: nil)
         guard place.y >= area.minY else {
@@ -331,21 +342,28 @@ final class BeatCellsView: NSView {
         guard let row = row(at: place.y) else { return }
         guard place.x >= area.minX else { return play(rows[row].pitch, velocity: Self.normal) }
         guard let grid, let cell = cell(at: place.x) else { return }
-        let there = grid.notes(clip.notes, in: cell, pitch: rows[row].pitch).map(\.velocity).max()
-        let velocity: Int? = if event.modifierFlags.contains(.option) {
-            switch there {
-            case nil: Self.loud
-            case let old? where old > (Self.normal + Self.loud) / 2: Self.normal
-            case let old? where old > (Self.normal + Self.soft) / 2: Self.soft
-            default: Self.loud
-            }
-        } else {
-            there == nil ? Self.normal : nil
-        }
+        let velocity = velocity(after: velocity(row, cell), harder: event.modifierFlags.contains(.option))
         painting = (row, velocity, cell)
         preview = grid.set(clip.notes, cell: cell, pitch: rows[row].pitch, velocity: velocity)
         if let velocity { play(rows[row].pitch, velocity: velocity) }
         needsDisplay = true
+    }
+
+    /// How hard the drum is played there; nil if it is not.
+    private func velocity(_ row: Int, _ cell: Int) -> Int? {
+        guard let grid, rows.indices.contains(row), grid.cells.indices.contains(cell) else { return nil }
+        return grid.notes(clip.notes, in: cell, pitch: rows[row].pitch).map(\.velocity).max()
+    }
+
+    /// What a click makes of it. nil takes the note away.
+    private func velocity(after there: Int?, harder: Bool) -> Int? {
+        guard harder else { return there == nil ? Self.normal : nil }
+        return switch there {
+        case nil: Self.loud
+        case let old? where old > (Self.normal + Self.loud) / 2: Self.normal
+        case let old? where old > (Self.normal + Self.soft) / 2: Self.soft
+        default: Self.loud
+        }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -391,7 +409,81 @@ final class BeatCellsView: NSView {
     }
 
     override func keyDown(with event: NSEvent) {
-        if event.keyCode == 53 { session.escape() } else { super.keyDown(with: event) }
+        switch event.keyCode {
+        case 53 where cursor != nil: (cursor, needsDisplay) = (nil, true)
+        case 53: session.escape()
+        case 36, 76:
+            guard let cursor else { return super.keyDown(with: event) }
+            press(cursor.row, cursor.cell, harder: event.modifierFlags.contains(.option))
+        case 123: go(rows: 0, cells: -1)
+        case 124: go(rows: 0, cells: 1)
+        case 125: go(rows: 1, cells: 0)
+        case 126: go(rows: -1, cells: 0)
+        default: super.keyDown(with: event)
+        }
+    }
+
+    /// Whether Return belongs to a cell now.
+    var hasCursor: Bool { cursor != nil }
+
+    private func go(rows down: Int, cells right: Int) {
+        guard let grid, !rows.isEmpty, !grid.cells.isEmpty else { return }
+        if !session.selection.isEmpty { session.selection = [] }
+        let new: (row: Int, cell: Int) = cursor.map { (row: min(max(0, $0.row + down), rows.count - 1), cell: min(max(0, $0.cell + right), grid.cells.count - 1)) } ?? (row: 0, cell: Int(left / cellWidth))
+        cursor = new
+        // So that it can be seen.
+        let x = x(new.cell), y = y(new.row)
+        scroll(x: min(0, x - area.minX) + max(0, x + cellWidth - bounds.width), y: min(0, y - area.minY) + max(0, y + Self.rowHeight - bounds.height))
+        AccessibilityNotification.Announcement("\(name(new.row, new.cell)), \(velocity(new.row, new.cell) == nil ? L("Kapalı") : L("Açık"))").post()
+    }
+
+    private func press(_ row: Int, _ cell: Int, harder: Bool = false) {
+        guard !session.isRecording else { return NSSound.beep() }
+        guard let grid, rows.indices.contains(row), grid.cells.indices.contains(cell) else { return }
+        let pitch = rows[row].pitch, velocity = velocity(after: velocity(row, cell), harder: harder)
+        let new = grid.set(clip.notes, cell: cell, pitch: pitch, velocity: velocity)
+        clip.notes = new // until the project comes back with it
+        session.changeNotes { _ in new }
+        if let velocity {
+            play(pitch, velocity: velocity)
+            Task {
+                try? await Task.sleep(for: .seconds(0.2))
+                stopSound()
+            }
+        }
+        needsDisplay = true
+    }
+
+    // MARK: VoiceOver
+
+    /// "Snare, bar 2, step 5"
+    private func name(_ row: Int, _ cell: Int) -> String {
+        guard let grid, rows.indices.contains(row), grid.cells.indices.contains(cell) else { return "" }
+        let bar = grid.cells[...cell].last { $0.bar != nil }?.bar ?? 1
+        return L("%@, ölçü %ld, adım %ld", rows[row].name, bar, grid.cells[cell].index + 1)
+    }
+
+    override func accessibilityChildren() -> [Any]? {
+        guard let grid else { return [] }
+        // They say what is there now, so they stay as long as the grid has its size.
+        if elements.count != rows.count * grid.cells.count {
+            elements = rows.indices.flatMap { row in grid.cells.indices.map { element(row, $0) } }
+        }
+        return elements
+    }
+
+    private func element(_ row: Int, _ cell: Int) -> DrawnElement {
+        let element = DrawnElement()
+        element.setAccessibilityParent(self)
+        element.setAccessibilityRole(.checkBox)
+        element.label = { [weak self] in self?.name(row, cell) ?? "" }
+        element.value = { [weak self] in self?.velocity(row, cell) == nil ? 0 : 1 }
+        element.place = { [weak self] in
+            guard let self else { return .zero }
+            return placeOnScreen(CGRect(x: x(cell), y: y(row), width: cellWidth, height: Self.rowHeight), in: area)
+        }
+        element.press = { [weak self] in self?.press(row, cell) }
+        return element
     }
 
     // MARK: Sound

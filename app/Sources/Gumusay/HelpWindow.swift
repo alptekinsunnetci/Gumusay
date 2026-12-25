@@ -143,7 +143,7 @@ private struct HelpPage: View {
                     ForEach(names, id: \.self) { name in
                         Button(name.last ?? "") { run(name) }
                     }
-                    if refused { Text(L("Bu komut şu an kullanılamıyor. Önce bir klip veya kanal seçmen gerekebilir.")).foregroundStyle(.secondary) }
+                    if refused { Text(L("Bu komut şu an kullanılamıyor. Önce bir klip veya kanal seçmeniz gerekebilir.")).foregroundStyle(.secondary) }
                 }
             }
             .textSelection(.enabled)

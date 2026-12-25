@@ -114,6 +114,11 @@ private struct LoopStrip: View {
                 }
         )
         .help(L("Döngü: seçmek için sürükleyin, açıp kapatmak için tıklayın"))
+        .accessibilityElement()
+        .accessibilityLabel(L("Döngü"))
+        .accessibilityValue(session.project.loop.map { "\($0.on ? L("Açık") : L("Kapalı")), \(Timecode.text($0.start)) – \(Timecode.text($0.end))" } ?? L("Yok"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { session.toggleLoop() }
     }
 }
 

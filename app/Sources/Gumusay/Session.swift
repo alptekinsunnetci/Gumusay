@@ -48,6 +48,9 @@ final class Session: ObservableObject {
 
     @Published private(set) var project = Project() { didSet { if project.barGroups != oldValue.barGroups { applyGroups() } } }
     @Published private(set) var package: ProjectPackage?
+    /// Those that somebody made here.
+    @Published private(set) var templates: [ProjectPackage] = []
+    private let templateStore = TemplateStore(folder: .applicationSupportDirectory.appending(path: "Gumusay/Templates"))
     @Published private(set) var recentProjects: [URL] = NSDocumentController.shared.recentDocumentURLs
     @Published private(set) var waveforms: [UUID: Waveform] = [:]
     /// The files that are being stretched. Their clips are not heard yet.
@@ -218,6 +221,7 @@ final class Session: ObservableObject {
         engine = AudioEngine(settingsFolder: folder)
         recovery = RecoveryStore(folder: folder.appending(path: "Recovery"))
         recordings = folder.appending(path: "Recordings")
+        templates = templateStore.all
         let timer = Timer(timeInterval: 1 / 30, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
@@ -1661,6 +1665,47 @@ final class Session: ObservableObject {
 
     func newProject() {
         if confirmClosing() { replace(with: Project(), saved: Project(), package: nil) }
+    }
+
+    /// As long as nothing is changed, there is nothing to save.
+    func newProject(from template: ProjectTemplate) {
+        guard confirmClosing() else { return }
+        let new = template.project
+        replace(with: new, saved: new, package: nil)
+    }
+
+    func newProject(from template: ProjectPackage) {
+        guard confirmClosing() else { return }
+        do {
+            let new = try template.read()
+            replace(with: new, saved: new, package: nil)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Asks for a name, and keeps the tracks without their music.
+    func askTemplate() {
+        let alert = NSAlert(), field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
+        alert.messageText = L("Şablonun adı")
+        alert.informativeText = L("Kanallar, efektler, enstrümanlar ve tempo saklanır; klipler, sözler ve otomasyon saklanmaz. Aynı adlı şablonun yerine geçer.")
+        field.stringValue = package?.name ?? ""
+        alert.accessoryView = field
+        alert.addButton(withTitle: L("Sakla"))
+        alert.addButton(withTitle: L("İptal"))
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn, !TemplateStore.fileName(field.stringValue).isEmpty else { return }
+        do {
+            try templateStore.save(engine.withEffectStates(project), named: field.stringValue, current: package)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+        templates = templateStore.all
+    }
+
+    func remove(template: ProjectPackage) {
+        do { try FileManager.default.trashItem(at: template.url, resultingItemURL: nil) } catch { errorMessage = error.localizedDescription }
+        templates = templateStore.all
     }
 
     func openProject() {

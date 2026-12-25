@@ -22,6 +22,7 @@ import GumusayEngine
 ///   --stretch[=<speed>,<semitones>]
 ///                              plays the first clip that much faster and
 ///                              higher, or asks how
+///   --template=<name>          begins with it (ProjectTemplate.swift)
 ///   --versions                 shows the earlier states of the project
 ///   --rhythm=<name>            adds a drum track that plays it (Rhythm.swift)
 ///   --tune[=now]               shows how the pitch of the first clip would be

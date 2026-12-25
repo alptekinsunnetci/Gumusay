@@ -372,7 +372,7 @@ The model learned from films and videos. Where nobody sings it thanks for watchi
 
 ## Reports of problems
 
-The app has no telemetry. `ProblemReport` puts a text together that the user reads and sends: versions, the model of the Mac, how many tracks and clips there are, the file names of plug-ins from others, and the last crash that macOS wrote into `~/Library/Logs/DiagnosticReports`. Of that it takes only the kind of crash and the names of the functions of one thread. What the program said last is left out, because the path of a project can be in it. GitHub gets the text in the address of a new issue, which the user then sends.
+The app has no telemetry. `ProblemReport` puts a text together that the user reads and sends: versions, the model of the Mac, how many tracks and clips there are, the names of installed plug-ins from others, and the last crash that macOS wrote into `~/Library/Logs/DiagnosticReports`. Of that it takes only the kind of crash and the names of the functions of one thread. What the program said last is left out, because the path of a project can be in it. GitHub gets the text in the address of a new issue, which the user then sends.
 
 ## Exporting
 

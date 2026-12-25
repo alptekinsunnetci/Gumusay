@@ -46,6 +46,12 @@ public struct ProblemReport: Equatable, Sendable {
         return lines.joined(separator: "\n") + "\n"
     }
 
+    /// Whether the address of a new issue has room for all of it.
+    public static func fits(_ text: String, title: String, in repository: URL) -> Bool {
+        let address = issue(in: repository, title: title, text: text)
+        return URLComponents(url: address, resolvingAgainstBaseURL: false)?.queryItems?.last?.value == text
+    }
+
     /// Where a new issue is written with this text. An address cannot be of
     /// any length, so a long text loses its end.
     public static func issue(in repository: URL, title: String, text: String) -> URL {
@@ -101,7 +107,7 @@ extension ProblemReport.Crash {
     /// Without the name of the user in a path, and on one line.
     static func plain(_ text: String) -> String {
         let line = text.split(whereSeparator: \.isNewline).joined(separator: " ").replacingOccurrences(of: "```", with: "'''")
-        return String(line.replacingOccurrences(of: "/Users/[^/ ]+", with: "~", options: .regularExpression).prefix(300))
+        return String(line.replacingOccurrences(of: "/Users/[^/]+", with: "~", options: .regularExpression).prefix(300))
     }
 
     /// The last one in the folders where macOS keeps them, not older than some days.
@@ -123,8 +129,11 @@ extension Project {
         ].filter { $0.1 > 0 }.map { "\($0.0): \($0.1)" }
     }
 
-    /// Effects and instruments that are not from here.
-    public var foreignPlugins: [String] {
-        Array(Set(effects.map(\.plugin).filter { !Plugin.isOwn($0) && !$0.hasPrefix("GM:") })).map { ProblemReport.Crash.plain(($0 as NSString).lastPathComponent) }.sorted()
+    /// Effects and instruments that are not from here, as those that are
+    /// installed call themselves. A name in the project could be anybody's.
+    public func foreignPlugins(of installed: [Plugin]) -> [String] {
+        let names = Dictionary(installed.map { ($0.identifier, $0.name) }) { first, _ in first }
+        let used = Set(effects.map(\.plugin).filter { !Plugin.isOwn($0) && !$0.hasPrefix("GM:") })
+        return used.map { id in ProblemReport.Crash.plain(names[id] ?? "\(id.prefix { $0 != ":" }.prefix(20)), not installed") }.sorted()
     }
 }

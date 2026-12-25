@@ -139,7 +139,8 @@ final class SoundTagsTests: XCTestCase {
 
     /// With files of another program: SOUNDS=<folder> has plain.wav, .flac, .m4a.
     func testRealFiles() throws {
-        let sounds = URL(filePath: try XCTUnwrap(ProcessInfo.processInfo.environment["SOUNDS"].map { $0 } ?? { throw XCTSkip("no files") }()))
+        guard let folder = ProcessInfo.processInfo.environment["SOUNDS"] else { throw XCTSkip("no files") }
+        let sounds = URL(filePath: folder)
         for kind in ["wav", "flac", "m4a"] {
             let file = sounds.appending(path: "tagged.\(kind)")
             try? FileManager.default.removeItem(at: file)

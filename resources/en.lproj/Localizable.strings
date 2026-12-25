@@ -1421,3 +1421,13 @@
 "Şarkıya not düş: %@" = "Comment on the song: %@";
 "Az önce çaldığınızı klip yap" = "Make a clip of what you just played";
 "Ağızla ritmi davula çevir: %@ (pencerede onaylarsınız)" = "Turn the beatbox into drums: %@ (you decide in the window)";
+"Şarkı bilgileri" = "About the song";
+"Albüm" = "Album";
+"Yıl" = "Year";
+"Sözleri de ekle" = "Include the lyrics";
+"Kapak" = "Cover";
+"Kapak resmi seç veya buraya bırak" = "Choose a cover picture, or drop one here";
+"Resim açılamadı" = "This picture cannot be opened";
+"Kaldır" = "Remove";
+"Müzik türü" = "Genre";
+"Tür" = "Genre";

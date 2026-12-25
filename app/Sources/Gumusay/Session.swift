@@ -2342,8 +2342,9 @@ final class Session: ObservableObject {
             try await finishStretching(slowed: slowed)
             let part = part.map { $0.lowerBound / practiceSpeed..<$0.upperBound / practiceSpeed }
             try self.mix(to: mix)
+            let tags = project.tags(name: package?.name)
             exported = try await Task.detached {
-                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target) { done in
+                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target, tags: tags) { done in
                     Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
                 }
                 return Exported(file: file, target: target, result: result)
@@ -3179,7 +3180,8 @@ extension Session {
                 try await finishStretching()
                 try self.mix(song.alone(track.id), to: mix)
                 let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
-                _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil) }.value
+                let tags = song.tags(name: package?.name, track: track.name)
+                _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil, tags: tags) }.value
                 files.append(file)
                 exportProgress = Double(index + 1) / Double(tracks.count)
             }

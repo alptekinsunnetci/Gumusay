@@ -399,6 +399,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let parts = remark.dropFirst(9).split(separator: ":", maxSplits: 1).map(String.init)
                 if parts.count == 2 { session.addRemark(parts[1], at: Double(parts[0])) }
             }
+            if let list = CommandLineTool.value(of: "--details", arguments) {
+                session.setDetails(list, cover: CommandLineTool.value(of: "--cover", arguments).map { URL(filePath: $0) })
+            }
             if arguments.contains("--remarks") { RemarksWindow.show(session: session) }
             if arguments.contains("--lyrics") { StemSplitter.shared.askingLyrics = session.lyricsQuestion }
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),

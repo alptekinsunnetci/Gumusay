@@ -888,6 +888,9 @@ private struct ClipView: View, Equatable {
         Button(clip.mute ? L("Klibin sesini aç") : L("Klibi sustur")) { perform { session.toggleMuteOfSelection() } }
         if clip.hasNotes {
             Button(L("Notaları düzenle")) { session.edit(clip.id) }
+            if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }), track.instrument?.isDrums == false {
+                Button(L("Ezgiye akor bul…")) { session.askMelody(for: clip.id) }.disabled(look.isBusy)
+            }
         } else if let track = session.project.tracks.first(where: { $0.clips.contains { $0.id == clip.id } }) {
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion(for: clip.id) }.disabled(look.isRecording)
             Button(L("Ters çevir")) { session.reverse(clip.id) }.disabled(look.isBusy)
@@ -895,6 +898,7 @@ private struct ClipView: View, Equatable {
             Button(L("Ses yüksekliğini eşitle…")) { session.askRide(for: clip.id) }.disabled(look.isBusy)
             Button(L("Gürültüyü azalt…")) { session.askNoise(for: clip.id) }.disabled(look.isBusy)
             Button(L("Perdeyi düzelt…")) { session.askTuning(for: clip.id) }.disabled(look.isBusy)
+            Button(L("Ezgiye akor bul…")) { session.askMelody(for: clip.id) }.disabled(look.isBusy)
             Button(L("İkinci ses ekle…")) { session.askHarmony(for: clip.id) }.disabled(look.isBusy)
             Button(L("Zamanlamayı düzelt…")) { session.askTiming(for: clip.id) }.disabled(look.isBusy)
             Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(look.isRecording)

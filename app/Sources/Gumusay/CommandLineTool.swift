@@ -35,6 +35,8 @@ import GumusayEngine
 ///                              clip is to be, or makes it 15 dB quieter
 ///   --silence[=now]            shows the silence in the first clip, or cuts
 ///                              it out
+///   --melody                   finds chords for the first clip and asks for a
+///                              band that plays them
 ///   --even[=now]               shows how loud the phrases of the first clip
 ///                              are, or evens them out with automation
 ///   --beatbox[=now]            asks which drums the hits of the first clip

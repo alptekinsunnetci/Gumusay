@@ -127,6 +127,8 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 ![Choosing a backing band](docs/images/band-en.png)
 
+**No chords yet, only a melody?** Sing, whistle or play it, select its clip and choose **Clip > Find Chords for the Melody…** (⌥⇧⌘C). Gümüşay finds the key and suggests simple, lively, darker and jazzy chords, and the band plays them to your melody while you choose. Every chord can be changed. They are places to begin from: a melody has more than one right answer. Sing to the metronome, so that the recording lies on the bars.
+
 ### Lyrics
 
 **Track > Write Down the Lyrics…** listens to the singing in your project and writes down the words, each with the time at which it is sung. **View > Lyrics** (⇧⌘Y) shows them large while the song plays, with the word that is being sung lit up; click a line to go there. **Edit** corrects the text, and words that you leave alone keep their times; you can also type or paste lyrics that you already have. They can be saved as LRC for players, SRT for videos, or plain text.
@@ -462,6 +464,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.89 | Reporting a problem | Released |
 | 0.90 | An example song to begin with | Released |
 | 0.91 | Loud and soft phrases of a voice evened out | Released |
+| 0.92 | Chords for your melody | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

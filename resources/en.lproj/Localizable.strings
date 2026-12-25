@@ -1460,3 +1460,11 @@
 "En gür ve en hafif cümlenin farkı" = "From the loudest phrase to the softest";
 "Çizgi, kanal faderinin her cümlede nereye gideceğidir; otomasyon olarak yazılır ve sonra değiştirilebilir. Bu kliplerin altında çizilmiş ses yüksekliği yenisiyle değişir. Nefesler ve cümlenin içi olduğu gibi kalır." = "The line is where the fader of the track will go in each phrase. It is written as automation that you can change afterwards, and replaces a volume that was drawn along these clips. Breaths, and what happens within a phrase, stay as they are.";
 "“%@” içinde eşitlenecek en az iki cümle duyulmadı." = "Gümüşay did not hear two phrases in “%@” that could be evened out.";
+"Ezgiye akor bul…" = "Find Chords for the Melody…";
+"Ezgiye uyan akorlar" = "Idea";
+"Ezginize uyan akorlar" = "Chords for Your Melody";
+"“%@” içinde tek sesli bir ezgi duyulmadı. Bir ezgi söyleyin, ıslıkla çalın veya notalarını yazın." = "Gümüşay did not hear a melody with one voice in “%@”. Sing or whistle one, or write its notes.";
+"Sade" = "Simple";
+"Hareketli" = "Lively";
+"Daha hüzünlü" = "Darker";
+"Caz gibi" = "Jazzy";

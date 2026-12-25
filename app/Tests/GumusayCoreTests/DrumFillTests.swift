@@ -50,6 +50,24 @@ final class DrumFillTests: XCTestCase {
         XCTAssertEqual(project.clips[0].notes.map(\.start).sorted(), once.clips[0].notes.map(\.start).sorted())
     }
 
+    func testPlayedByHand() throws {
+        var project = drums()
+        let clip = project.clips[0].id
+        project.setNotes(project.clips[0].notes.map { var note = $0; note.start = max(0, note.start - 0.03); return note }, of: clip)
+        project.add(DrumFill.all.first { $0.id == "snare" }!, to: clip, bar: 0..<2)
+        let notes = project.clips[0].notes
+        XCTAssertEqual(notes.filter { $0.start > 3.9 && $0.start < 4.1 }.map(\.pitch).sorted(), [36, 49], "the kick on the next one stays")
+        XCTAssertFalse(notes.contains { $0.start > 1.9 && $0.start < 1.99 }, "nothing twice where it begins")
+    }
+
+    func testAClipThatEndsALittleLate() throws {
+        var project = drums()
+        let clip = project.clips[0].id
+        project.updateClips([clip]) { $0.length = 8.1 }
+        XCTAssertEqual(project.barForFill(in: clip, near: 90), 6..<8)
+        XCTAssertEqual(project.barForFill(in: clip, near: 8.05), 8..<10)
+    }
+
     func testInShortBarsOnlyItsEnd() throws {
         var project = drums(tempo: Tempo(bpm: 120, beats: 3, unit: 8))
         let clip = project.clips[0].id

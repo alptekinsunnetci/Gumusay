@@ -982,7 +982,9 @@ final class Session: ObservableObject {
     /// last one of the clip.
     func add(_ fill: DrumFill, to clip: UUID) {
         guard let bar = project.barForFill(in: clip, near: playback.position) else { return NSSound.beep() }
-        change { $0.add(fill, to: clip, bar: bar) }
+        var isDone = false
+        change { isDone = $0.add(fill, to: clip, bar: bar) }
+        if !isDone { NSSound.beep() }
     }
 
     /// The one clip that is selected or open, if drums play it.

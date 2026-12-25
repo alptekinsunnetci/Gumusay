@@ -191,6 +191,8 @@ Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı b
 
 **Nota > Kolay çalma** ile tuşlar yalnızca şarkıya uyanı çalar; hem MIDI klavyede hem Mac'in tuşlarında: şarkının tonunda olmayan tuş yanındaki notayı çalar, ya da beyaz tuşlar şarkının gamını (istenirse pentatonik veya blues gamını), ya da her tuş o an çalan akorun bir notasını çalar. Tek bir tuş tondaki bir akoru, bir power chord'u veya yedili akoru, altında bas sesiyle birlikte de çalabilir. Alttaki çubuk hangi tuşun ne çaldığını gösterir. Notalar duyduğunuz gibi kaydedilir, sonradan öbürleri gibi düzenlenir. Bunun için şarkının tonu bilinmelidir: **Akor > Akorları bul** bulur, bilinmiyorsa do majör sayılır.
 
+Aynı menüdeki **Basılı tutulan notalar**, bastığınız notaları art arda çalar: yukarı, aşağı, ikisi birden veya hepsini birlikte tekrar tekrar; dörtlükten otuz ikiliğe kadar, şarkıyla aynı tempoda. **Tuşlar bırakılınca da sürsün** açıksa başka tuşlara basana veya şarkıyı durdurana kadar kendiliğinden sürer. Davul takımında bununla tremololar çalınır.
+
 ![Şarkının akorları tek tuşlarda](docs/images/easy-keys-en.png)
 
 MIDI dosyalarını pencereye bırakabilir, **Dosya > MIDI olarak dışa aktar…** ile MIDI dosyası yazabilirsiniz. MuseScore, Sibelius, Dorico ve Finale'nin yazdığı MusicXML notalarını da (.musicxml, .mxl) pencereye bırakabilirsiniz: her parti bir kanal olur; proje boşsa tempo, ton, akorlar, sözler ve bölüm işaretleri de gelir. Tekrarlar yazıldığı gibi çalınır. Donanım bir makamınsa çalgılar o makama göre akortlanır. Gümüşay'ın yazdığı dosyalarda enstrümanlar da yazılıdır; org, öbür programda da org olarak açılır.
@@ -379,6 +381,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.76 | Alçak ve yüksek kanallar; notalarda ve MIDI dosyalarında enstrümanlar | Yayımlandı |
 | 0.77 | Ok tuşlarıyla klipten klibe, M ve S tuşları, VoiceOver için adlar | Yayımlandı |
 | 0.78 | Kolay çalma: yalnız şarkıya uyan notalar, tek tuşla akorlar | Yayımlandı |
+| 0.79 | Çalarken arpej, şarkıyla aynı tempoda | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

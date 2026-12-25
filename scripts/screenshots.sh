@@ -295,6 +295,15 @@ picture shortcuts-en en 6 "--open=$WORK/song/Song.wav" --shortcuts
 picture shortcuts-tr tr 6 "--open=$WORK/song/Song.wav" --shortcuts "--shortcuts=$WORK/shortcuts.txt"
 cat "$WORK/shortcuts.txt"
 [ "$(grep -c "⌘" "$WORK/shortcuts.txt")" -gt 40 ] || { echo "FAIL: shortcuts are missing"; exit 1; }
+# With the report of a crash, as macOS writes it.
+mkdir -p "$HOME/Library/Logs/DiagnosticReports"
+CRASH="$HOME/Library/Logs/DiagnosticReports/Gumusay-test.ips"
+{
+	echo "{\"app_name\":\"Gumusay\",\"timestamp\":\"$(date "+%Y-%m-%d %H:%M:%S.00 %z")\",\"app_version\":\"0.1.0\"}"
+	echo '{"faultingThread":0,"exception":{"type":"EXC_CRASH","signal":"SIGABRT"},"usedImages":[{"name":"Gumusay"}],"threads":[{"frames":[{"imageIndex":0,"symbol":"an example"}]}]}'
+} > "$CRASH"
+picture problem-en en 6 "--open=$WORK/song/Song.wav" --problem
+rm "$CRASH"
 picture help-en en 6 "--open=$WORK/song/Song.wav" "--help-about=pitch"
 picture help-tr tr 6 "--open=$WORK/song/Song.wav" "--help-about=sözler"
 ! grep "^TWICE" "$WORK/shortcuts.txt" || { echo "FAIL: keys that call two commands"; exit 1; }

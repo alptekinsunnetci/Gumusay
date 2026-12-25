@@ -301,6 +301,7 @@ private struct ProjectCommands: Commands {
         CommandGroup(replacing: .help) {
             Button(L("Gümüşay Yardım")) { HelpWindow.toggle() }.keyboardShortcut("?")
             Button(L("Klavye kısayolları")) { ShortcutsWindow.toggle() }.keyboardShortcut("/")
+            Button(L("Sorun bildir…")) { ProblemWindow.toggle() }
             Link(L("Kaynak kodu"), destination: AppInfo.sourceURL)
         }
     }
@@ -438,6 +439,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
             if arguments.contains("--speech") { session.askSpeech() }
+            if arguments.contains("--problem") { ProblemWindow.toggle() }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
             if let words = CommandLineTool.value(of: "--help-about", arguments) { HelpWindow.toggle(about: words) }
             if let file = CommandLineTool.value(of: "--shortcuts", arguments) {

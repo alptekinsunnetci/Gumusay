@@ -335,6 +335,8 @@ That is also how two people can work on one song without a server. Give a friend
 
 The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. The names of the controls and clips are there for VoiceOver, too.
 
+**Help > Report a Problem…** writes a report for you: what happened in your words, the versions, and what macOS noted down if Gümüşay stopped unexpectedly. You see every word of it, and nothing is sent by itself: copy it, or open it on GitHub, where you send it with your own account. The names of your projects, tracks and files are not in it.
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.
@@ -451,6 +453,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.86 | An assistant that builds songs, adds fills and writes comments | Released |
 | 0.87 | Title, artist, cover and lyrics in exported files | Released |
 | 0.88 | Notes with the feel of another clip | Released |
+| 0.89 | Reporting a problem | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

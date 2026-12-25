@@ -315,6 +315,8 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Denetimlerin ve kliplerin adlarını VoiceOver da okur.
 
+**Yardım > Sorun bildir…** sizin için bir rapor hazırlar: sizin sözlerinizle ne olduğu, sürümler ve Gümüşay beklenmedik biçimde kapandıysa macOS'un tuttuğu kayıt. Her sözcüğünü görürsünüz ve kendiliğinden hiçbir şey gönderilmez: raporu kopyalayın veya GitHub'da açıp kendi hesabınızla gönderin. Projelerinizin, kanallarınızın ve dosyalarınızın adları raporda yoktur.
+
 ## Kurulum
 
 Apple silicon işlemcili bir Mac ve macOS 15 Sequoia veya üstü gerekir.
@@ -429,6 +431,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.86 | Şarkı kuran, davula geçiş çaldıran ve not alan asistan | Yayımlandı |
 | 0.87 | Dışa aktarılan dosyada başlık, sanatçı, kapak ve sözler | Yayımlandı |
 | 0.88 | Başka bir klibin hissiyle çalınan notalar | Yayımlandı |
+| 0.89 | Sorun bildirme | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

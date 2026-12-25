@@ -259,6 +259,8 @@ assert sum(found) == len(notes) and len(found) == 5 and project["chords"], "FAIL
 END
 
 # What was played while nothing was recorded comes back where it was heard.
+# One key plays one note again.
+defaults delete net.sunnetci.Gumusay easyKeys
 picture capture-en en "$WORK/Captured.gumusay/project.json" --band-now=pop --capture "--captured=$WORK/Captured.gumusay"
 python3 - "$WORK/Captured.gumusay/project.json" <<'END'
 import json, sys

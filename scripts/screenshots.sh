@@ -258,6 +258,16 @@ print(found, "notes,", len(notes), "were written;", len(project["chords"]), "cho
 assert sum(found) == len(notes) and len(found) == 5 and project["chords"], "FAIL: the sheet music is not the same"
 END
 
+# A loop becomes a song.
+picture build-en en 9 --band-now=pop --build=pop
+picture built-tr tr "$WORK/Built.gumusay/project.json" --band-now=pop --build-now=pop "--built=$WORK/Built.gumusay"
+python3 - "$WORK/Built.gumusay/project.json" <<'END'
+import json, sys
+project = json.load(open(sys.argv[1]))["project"]
+print([(section["name"], section["start"]) for section in project["sections"]], [len(track["clips"]) for track in project["tracks"]])
+assert len(project["sections"]) == 8 and len({len(track["clips"]) for track in project["tracks"]}) > 1, "FAIL: this is not the song"
+END
+
 # What was played while nothing was recorded comes back where it was heard.
 # One key plays one note again.
 defaults delete net.sunnetci.Gumusay easyKeys

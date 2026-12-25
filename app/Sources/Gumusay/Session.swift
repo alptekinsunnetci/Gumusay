@@ -194,6 +194,7 @@ final class Session: ObservableObject {
     @Published var askingSilence: SilenceQuestion?
     @Published var askingBeat: BeatQuestion?
     @Published var askingOther: OtherQuestion?
+    @Published var askingPlan: PlanQuestion?
     @Published var askingTone: ToneQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
@@ -270,6 +271,8 @@ final class Session: ObservableObject {
     private var recoveryTask: Task<Void, Never>?
     /// What was played and not recorded.
     private var memory = PlayedMemory()
+    /// The song that was made from a loop last, and that loop.
+    var built: (song: Project, loop: Loop?)?
     /// What was captured last, for capturing it again after ⌘Z.
     private var captured: (memory: PlayedMemory, now: Double, clips: Set<UUID>)?
     private var timer: Timer?
@@ -409,6 +412,8 @@ final class Session: ObservableObject {
         finishWriting()
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
         old.loop = project.loop
+        // The loop goes off when a song is made from it.
+        if let built, built.song.loop == project.loop, project.isSameSong(as: built.song) { old.loop = built.loop }
         old.close(as: project)
         show(old)
     }
@@ -416,6 +421,7 @@ final class Session: ObservableObject {
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
         new.loop = project.loop
+        if let built, new.isSameSong(as: built.song) { new.loop = built.song.loop }
         new.close(as: project)
         show(new)
     }

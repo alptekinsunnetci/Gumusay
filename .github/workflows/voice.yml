@@ -1,0 +1,24 @@
+name: Voice
+on:
+  push:
+    branches: ["film/voice"]
+permissions:
+  contents: read
+jobs:
+  try:
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: [f1, f2, m1, m2]
+    name: ${{ matrix.voice }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu && pip install -q voxcpm soundfile --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir out && python voice/try.py ${{ matrix.voice }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "${{ matrix.voice }}", path: out }

@@ -210,6 +210,14 @@ final class Session: ObservableObject {
     }
     @Published var typingOctave = 3 { didSet { typing.octave = typingOctave } }
     private lazy var typing = TypingMonitor(session: self)
+    /// What the keys play, those of the computer and those of MIDI keyboards.
+    @Published var easyKeys = UserDefaults.standard.data(forKey: "easyKeys").flatMap { try? JSONDecoder().decode(EasyKeys.self, from: $0) } ?? EasyKeys() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(easyKeys), forKey: "easyKeys") }
+    }
+    /// What they go by at the moment.
+    @Published private(set) var keySong = EasyKeys.Song()
+    /// What the engine was told last; nil if every key plays its own note.
+    private var usedKeys: (keys: EasyKeys, song: EasyKeys.Song)?
     let playback = Playback()
     let engine: AudioEngine
     private let stretcher = Stretcher()
@@ -326,6 +334,7 @@ final class Session: ObservableObject {
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
         searches += 1
         if searches % 90 == 0, !playing { findKeyboards() } // every 3 seconds
+        followSong(at: position)
         for (knob, value) in engine.movedKnobs() { KnobDesk.shared.move(knob, to: value, in: self) }
         var levels: [UUID: Double] = [:]
         for track in project.strips {
@@ -1541,7 +1550,7 @@ final class Session: ObservableObject {
     private var needsInput: Bool { recordsSound || engine.listensToInput }
 
     /// The keyboards play this track and no other one.
-    private func armOnly(_ id: UUID) {
+    func armOnly(_ id: UUID) {
         guard !isRecording else { return }
         for other in armedInstruments where other != id { toggleArmed(other) }
         if !armed.contains(id) { toggleArmed(id) }
@@ -1567,6 +1576,28 @@ final class Session: ObservableObject {
 
     /// The names of the tracks that the keyboards play.
     var played: [String] { project.tracks.filter { $0.instrument != nil && armed.contains($0.id) }.map(\.name) }
+
+    /// Whether the keys play what fits the song. A drum kit has a drum on each
+    /// of them.
+    var playsEasily: Bool {
+        easyKeys.isOn && !project.tracks.contains { armed.contains($0.id) && $0.instrument?.isDrums == true }
+    }
+
+    /// Tells the engine what the keys play, if that has changed.
+    private func followSong(at position: Double) {
+        guard playsEasily else {
+            if usedKeys != nil { engine.setKeyMap(nil) }
+            usedKeys = nil
+            return
+        }
+        // Who plays along presses the keys of a new chord a little early.
+        let chord = easyKeys.notes == .chord ? project.chordMark(at: position + 0.1)?.chord : nil
+        let song = EasyKeys.Song(key: project.key, intonation: project.intonation, chord: chord)
+        if let usedKeys, usedKeys == (easyKeys, song) { return }
+        usedKeys = (easyKeys, song)
+        if keySong != song { keySong = song }
+        engine.setKeyMap(easyKeys.map(in: song))
+    }
 
     private func findKeyboards() {
         let now = engine.findKeyboards()

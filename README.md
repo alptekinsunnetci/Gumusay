@@ -203,6 +203,10 @@ The lane at the bottom can also show the sustain pedal, the pitch wheel or the m
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
+**Notes > Easy Keys** lets the keys play only what fits the song, on a MIDI keyboard and on the keys of the Mac: a key that is not in the key of the song plays its neighbour, or the white keys play the scale of the song, also as a pentatonic or blues scale, or every key plays a note of the chord that sounds at that moment. One key can also play a whole chord of the key, a power chord or a seventh chord, with the bass note below it. The bar at the bottom shows what each key plays. The notes are recorded as you hear them, so you can edit them afterwards like all others. The song needs a key for it: **Chord > Find the Chords** finds it, and without one it is C major.
+
+![Chords of the song on single keys](docs/images/easy-keys-en.png)
+
 MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one. So can sheet music as MusicXML (.musicxml, .mxl), which MuseScore, Sibelius, Dorico and Finale write: every part becomes a track, and in an empty project the tempo, the key, the chords, the lyrics and the rehearsal marks come along. Repeats are played as they are written. If the signature is that of a makam, the instruments are tuned to it. What Gümüşay writes names the instruments too, so an organ is an organ in the other program.
 
 ![The notes of an electric piano in the piano roll](docs/images/notes-en.png)
@@ -396,6 +400,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.75 | An assistant that knows sounds, folders, videos and the help | Released |
 | 0.76 | Low and high tracks, and instruments in sheet music and MIDI files | Released |
 | 0.77 | From clip to clip with the arrow keys, M and S, and names for VoiceOver | Released |
+| 0.78 | Easy keys: only notes that fit the song, and chords with one key | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

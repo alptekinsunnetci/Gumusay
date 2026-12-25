@@ -244,6 +244,7 @@ private struct ProjectCommands: Commands {
             .disabled(session.selectedNotes.isEmpty || session.isNaming)
             Divider()
             Toggle(L("Bilgisayarın klavyesiyle çal"), isOn: $session.isTyping).keyboardShortcut("k")
+            Menu(L("Kolay çalma")) { EasyKeysItems(session: session) }
         }
         CommandMenu(L("Çalma")) {
             Group {
@@ -360,6 +361,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let style = CommandLineTool.value(of: "--band", arguments) { session.askBand(style: style) }
             if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
+            if arguments.contains("--typing") { session.isTyping = true }
+            if let chords = CommandLineTool.value(of: "--easy", arguments).flatMap(EasyKeys.Chords.init) {
+                session.easyKeys = EasyKeys(notes: .white, chords: chords, bass: true)
+                if let track = session.project.tracks.last(where: { $0.instrument?.isDrums == false }) { session.armOnly(track.id) }
+            }
             if arguments.contains("--freeze"), let track = session.project.tracks.first { session.toggleFrozen(track.id) }
             if arguments.contains("--trainer") { session.askingTrainer = true }
             if arguments.contains("--train") { session.train(LoopTrainer(first: 0.5, goal: 1, step: 0.25, rounds: 1)) }

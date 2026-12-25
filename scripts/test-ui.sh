@@ -576,6 +576,36 @@ ui key 49
 sleep 1
 ui key 40 command
 notes "record from a keyboard" "[x[2:] for x in n] == [(60, 100), (64, 100)] and 0.5 < n[1][0] / 2 - n[0][0] / 2 < 2"
+# The same keys with a chord on each of them, chosen in the bar at the bottom.
+undo
+ui key 36
+ui key 40 command
+sleep 1
+ui click 85 690
+sleep 1
+ui type "One Key"
+ui key 124
+sleep 1
+ui type "Triad"
+screencapture -x "$OUT/easy-keys-menu-en.png"
+ui key 36
+sleep 1
+ui key 15
+sleep 1
+ui key 0
+sleep 1
+ui key 2
+sleep 1
+screencapture -x "$OUT/easy-keys-en.png"
+ui key 49
+sleep 1
+notes "a key plays a chord" "sorted(x[2] for x in n) == [60, 64, 64, 67, 67, 71]"
+ui click 85 690
+sleep 1
+ui type "Keys Play Their"
+ui key 36
+sleep 1
+ui key 40 command
 for _ in $(seq 14); do undo; done
 expect "undo the instrument" "$EDITED"
 

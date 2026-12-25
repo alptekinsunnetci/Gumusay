@@ -132,7 +132,7 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.isWorking || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
-            Button(L("Adını değiştir…")) { session.renaming = session.trackInHand }.disabled(session.trackInHand == nil)
+            Button(L("Adını değiştir…")) { session.renaming = session.trackInHand }.disabled(session.trackInHand == nil || session.isRecording)
             Button(L("Kanalı sil")) { if let track = session.trackInHand { session.remove(track: track) } }
                 .disabled(session.trackInHand == nil || session.isRecording || session.isNaming)
             Group {

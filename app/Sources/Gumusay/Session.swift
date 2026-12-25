@@ -76,6 +76,7 @@ final class Session: ObservableObject {
     @Published var selection: Set<UUID> = [] { didSet {
         if !selection.isEmpty, !selectedNotes.isEmpty { selectedNotes = [] }
         if !selection.isEmpty, chosenWords != nil { chosenWords = nil }
+        if !selection.isEmpty, chosenTrack != nil { chosenTrack = nil }
     } }
     /// The words of the lyrics that ⌫ cuts out of the recording.
     @Published var chosenWords: ClosedRange<WordPlace>?
@@ -84,7 +85,7 @@ final class Session: ObservableObject {
     @Published var askingSpeech: SpeechQuestion?
     /// The track whose name is being edited.
     @Published var renaming: UUID?
-    /// The track whose name was clicked, as long as no clip is selected.
+    /// The track whose name was clicked, until a clip is selected or opened.
     @Published var chosenTrack: UUID?
     @Published var renamingSection: UUID?
     @Published var renamingFolder: UUID?
@@ -1208,6 +1209,7 @@ final class Session: ObservableObject {
     func edit(_ clip: UUID?) {
         selectedNotes = []
         editedClip = clip
+        if clip != nil { chosenTrack = nil }
     }
 
     /// Changes the notes of the clip in the piano roll.
@@ -1768,7 +1770,8 @@ final class Session: ObservableObject {
     private var trackToPlay: UUID? {
         let clips = editedClip.map { [$0] } ?? selection
         let tracks = project.tracks.filter { $0.instrument != nil }
-        return (tracks.first { $0.clips.contains { clips.contains($0.id) } } ?? tracks.first)?.id
+        let chosen = trackInHand
+        return (tracks.first { $0.id == chosen } ?? tracks.first { $0.clips.contains { clips.contains($0.id) } } ?? tracks.first)?.id
     }
 
     /// Which one plays a scale: the same, unless that one is a drum kit.
@@ -2349,6 +2352,14 @@ final class Session: ObservableObject {
         scheduleRecovery()
     }
 
+    /// A song that is worked on for a while follows the project as well. `place`
+    /// is where the project was when it was copied.
+    private func follow(_ song: inout Project, from place: inout ProjectPackage?) {
+        guard let old = place, let package, package.url != old.url, !old.exists else { return }
+        song = package.moved(song, from: old)
+        place = package
+    }
+
     private func reload() {
         needsReload = false
         if engine.isPlaying { stop() }
@@ -2443,7 +2454,7 @@ final class Session: ObservableObject {
         }
         followPackage()
         project = engine.withEffectStates(project)
-        guard isEdited, project != answered else { return true }
+        guard isEdited, project != answered else { return confirmLosing() }
         let alert = NSAlert()
         alert.messageText = L("“%@” projesindeki değişiklikler kaydedilsin mi?", name)
         alert.informativeText = L("Kaydetmezseniz değişiklikler kaybolur.")
@@ -2451,18 +2462,21 @@ final class Session: ObservableObject {
         alert.addCancelButton()
         alert.addButton(withTitle: L("Kaydetme")).hasDestructiveAction = true
         switch alert.runModal() {
-        case .alertFirstButtonReturn: return save() && (missing.isEmpty || confirmLosing(missing))
+        case .alertFirstButtonReturn: return save() && confirmLosing()
         case .alertThirdButtonReturn: return true
         default: return false
         }
     }
 
     /// The files can only be put back while the project knows where they were.
-    private func confirmLosing(_ missing: [String]) -> Bool {
+    private func confirmLosing() -> Bool {
+        if missing.isEmpty { return true }
         errorMessage = nil // it says the same
-        return NSAlert.confirms(L("Şu ses dosyaları bulunamadı: %@", missing.joined(separator: ", ")),
+        guard NSAlert.confirms(L("Şu ses dosyaları bulunamadı: %@", missing.joined(separator: ", ")),
                                 L("Proje onlar olmadan kaydedildi. Eski yerlerine koyup yeniden kaydederseniz eklenirler; proje kapandıktan sonra bu olmaz."),
-                                L("Yine de kapat"), cancel: L("Açık kalsın"))
+                                L("Yine de kapat"), cancel: L("Açık kalsın")) else { return false }
+        missing = [] // it is not asked twice
+        return true
     }
 
     // MARK: - Recovery
@@ -3340,10 +3354,16 @@ extension Session {
 
     /// The track of what is selected or open, if that is only one.
     var trackInHand: UUID? {
-        let clips = editedClip.map { [$0] } ?? selection
+        // What was clicked last counts: another clip can be selected while one
+        // is open below.
+        let clips = selection.isEmpty ? Set([editedClip].compactMap(\.self)) : selection
         if clips.isEmpty { return project.tracks.first { $0.id == chosenTrack }?.id }
-        let rows = Set(clips.compactMap { project.trackIndex(ofClip: $0) })
-        return rows.count == 1 ? project.tracks[rows.first!].id : nil
+        var found: UUID?
+        for track in project.tracks where track.clips.contains(where: { clips.contains($0.id) }) {
+            if found != nil { return nil }
+            found = track.id
+        }
+        return found
     }
 
     /// Does what the assistant understood, as one step. What asks something
@@ -3431,10 +3451,12 @@ extension Session {
         defer { try? FileManager.default.removeItem(at: file) }
         do {
             try await finishStretching(job: job)
-            let song = project, number = opened, tracks = song.heardTracks
+            var song = project, place = package
+            let number = opened, tracks = song.heardTracks
             var heard: [MixBalance.Heard] = []
             for (index, track) in tracks.enumerated() {
                 try await finishStretching(job: job)
+                follow(&song, from: &place)
                 try mix(song.beforeFader(track.id), to: file)
                 heard.append(.init(track, sound: try await Task.detached { try SoundFile.listen(to: file) }.value))
                 balanceProgress = Double(index + 1) / Double(tracks.count)
@@ -3474,10 +3496,12 @@ extension Session {
         do {
             try await finishStretching(job: job)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let song = project, tracks = song.heardTracks
+            var song = project, place = package
+            let tracks = song.heardTracks
             var files: [URL] = []
             for (index, track) in tracks.enumerated() {
                 try await finishStretching(job: job)
+                follow(&song, from: &place)
                 try self.mix(song.alone(track.id), to: mix)
                 let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
                 let tags = song.tags(name: package?.name, track: track.name)

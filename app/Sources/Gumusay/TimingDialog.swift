@@ -39,7 +39,7 @@ struct TimingDialog: View {
                     session.correctTiming(question)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(session.isRecording)
+                .disabled(session.isRecording || session.isWorking)
             }
         }
         .padding(20)

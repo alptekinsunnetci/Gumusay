@@ -422,6 +422,7 @@ extension Project {
             part = map.barStart(at: first.start)..<map.barEnd(at: last.end)
         }
         if key == nil { key = wish.key }
+        countLike(style.rhythm)
         let origin = map.quarters(at: part.lowerBound), last = map.quarters(at: part.upperBound) - origin
         let places = chordSpans.filter { $0.end > part.lowerBound + 0.01 && $0.start < part.upperBound - 0.01 }.map {
             BandStyle.Place(chord: $0.chord, start: map.quarters(at: $0.start) - origin, end: min(last, map.quarters(at: $0.end) - origin))

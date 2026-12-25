@@ -138,6 +138,8 @@ picture sounds-tr tr 6 "--sounds=$WORK/sounds"
 # A loop takes the tempo of the song: the bass begins with a number that is one.
 picture sound-placed-tr tr "$WORK/Placed.gumusay/project.json" "--sound=$WORK/sounds/Loops/Bass/Demo bass 120 Am.wav" "--save=$WORK/Placed.gumusay"
 python3 -c 'import json, sys; clip = json.load(open(sys.argv[1]))["project"]["tracks"][0]["clips"][0]; print(clip); assert clip["tempo"] == 120 and clip["length"] == 16' "$WORK/Placed.gumusay/project.json"
+picture metronome-en en 8 --rhythm=aksak --tempo
+picture trainer-en en 8 "--open=$WORK/song/Bass.wav" --trainer
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
 # All keys on one page. None may call two commands.
@@ -178,6 +180,8 @@ document["project"]["loop"] = {"start": 2, "end": 6, "on": True}
 json.dump(document, open(sys.argv[1], "w"))
 END
 picture export-ask-en en 6 "--open=$WORK/Looped.gumusay" --export
+# Three rounds of the loop: at 50, 75 and 100 percent.
+picture trained-tr tr 40 "--open=$WORK/Looped.gumusay" --train
 for name in All.wav Loop.wav Loop.cd.wav Loop.flac; do
 	option=(); [ $name = All.wav ] || option=(--loop-only)
 	[ $name != Loop.cd.wav ] || option+=(--format=cd)

@@ -115,6 +115,8 @@ public final class AudioEngine {
     /// For the program that `scanPlugins` starts for each file.
     nonisolated public static func scan(plugin file: String, result: String) -> Bool { gm_plugin_scan_file(file, result) }
 
+    /// What the metronome was told.
+    private var counted: [BarGroups] = []
     /// Effects that could not be loaded.
     private var missing: Set<UUID> = []
 
@@ -546,6 +548,16 @@ public final class AudioEngine {
     /// Whether the beats are heard, and how many bars are counted before a
     /// recording.
     public func setMetronome(_ on: Bool, countIn: Int) { gm_set_metronome(engine, on, Int32(countIn)) }
+
+    /// How loud it is, 0 to 1.
+    public func setMetronomeVolume(_ volume: Double) { gm_metronome_volume(Float(volume)) }
+
+    /// How its bars are counted; other signatures beat by beat.
+    public func setBarGroups(_ groups: [BarGroups], only: Bool) {
+        for old in counted where !groups.contains(old) { gm_metronome_groups(Int32(old.beats), Int32(old.unit), 0, false) }
+        for new in groups { gm_metronome_groups(Int32(new.beats), Int32(new.unit), new.starts, only) }
+        counted = groups
+    }
 
     public func play() { gm_play(engine) }
     public func stop() { gm_stop(engine) }

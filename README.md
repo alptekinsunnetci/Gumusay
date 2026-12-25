@@ -85,6 +85,8 @@ You can also click the tempo to type it or to tap it along with a song; the metr
 
 A song can change its tempo and its signature on the way. Put the playhead where the new part begins and choose **Playback > New Tempo from Here…** (⌥⇧⌘T), and type the tempo. The tempo window shows all changes, the ruler shows where they are, and the metronome, the grid and the notes follow them. When you move or repeat sections, they take their tempo along. The changes also go to other programs, and come from there, in MIDI and DAWproject files.
 
+In bars such as 5/8, 7/8, 9/8 or 10/8 the metronome can stress groups of beats, 2 + 2 + 2 + 3 for example: choose them in the tempo window. For fast music let it play only the first beat of each group. If you begin with a rhythm such as aksak, its groups are chosen already.
+
 ### Speed and pitch
 
 A clip can play faster or slower without getting higher or lower, and the other way round: **Speed and Pitch…** in its menu (⌥⌘E) takes both. Or hold ⌥ and drag its right edge, and the sound fills the new length. A clip that follows the tempo of the project keeps its beats on the grid when you change the tempo.
@@ -96,6 +98,8 @@ To fit a song or a loop to the project you have, choose **Find Tempo and Key…*
 ### Practising
 
 The tortoise beside the play button plays the whole song slower, down to half its speed, and as high as before; faster works too. ⌥⌘− and ⌥⌘+ go one step. The metronome, the notes and the loop follow, so you can go through a hard passage again and again: split a song into stems, mute your own instrument, let Gümüşay find the chords, loop four bars and play along at 70 %. Your project does not change. Recordings and exports go back to the speed of the song; in the export window you can choose the practice speed instead, for a file to take along.
+
+The loop can also get faster by itself: choose **Play the Loop Faster and Faster…** there, say how fast it begins and ends, how much it gains and after how many rounds. The number beside the tortoise shows where you are.
 
 ### Tracks
 
@@ -309,6 +313,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.56 | All keyboard shortcuts in a window | Released |
 | 0.57 | Chord progressions and a backing band in 24 styles | Released |
 | 0.58 | A browser for loops and sounds that fit the song | Released |
+| 0.59 | A metronome for 9/8 and other usuls, and loops that get faster | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

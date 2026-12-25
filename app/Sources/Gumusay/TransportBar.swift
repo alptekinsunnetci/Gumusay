@@ -96,13 +96,20 @@ struct TransportBar: View {
         let speed = session.practiceSpeed
         return Menu {
             PracticeSpeedPicker(session: session).pickerStyle(.inline)
+            Divider()
+            TrainerItems(session: session)
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: speed == 1 ? "tortoise" : "tortoise.fill")
-                if speed != 1 { Text(speed.formatted(.percent)).font(.callout.monospacedDigit()) }
+                if speed != 1 || session.training != nil { Text(speed.formatted(.percent)).font(.callout.monospacedDigit()) }
+                if let training = session.training {
+                    // Which of the rounds with this speed it is.
+                    let rounds = training.trainer.rounds
+                    Text(verbatim: speed < training.trainer.goal ? "\(training.played % rounds + 1)/\(rounds)" : "✓").font(.caption.monospacedDigit())
+                }
                 if speed != 1, !session.stretching.isEmpty { ProgressView().controlSize(.mini) }
             }
-            .foregroundStyle(speed == 1 ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.loop))
+            .foregroundStyle(speed == 1 && session.training == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Theme.loop))
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
         .fixedSize()
@@ -136,6 +143,61 @@ struct PracticeSpeedPicker: View {
             }
         }
         .disabled(session.isRecording)
+    }
+}
+
+struct TrainerItems: View {
+    @ObservedObject var session: Session
+
+    var body: some View {
+        if session.training != nil {
+            Button(L("Hızlanmayı bırak")) { session.setPracticeSpeed(1) }
+        } else {
+            Button(L("Döngüyü hızlanarak çal…")) { session.askingTrainer = true }.disabled(session.project.loop == nil || session.isRecording)
+        }
+    }
+}
+
+/// Asks how a loop is to get faster.
+struct TrainerDialog: View {
+    @EnvironmentObject private var session: Session
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage("trainerFirst") private var first = 0.7
+    @AppStorage("trainerGoal") private var goal = 1.0
+    @AppStorage("trainerStep") private var step = 0.05
+    @AppStorage("trainerRounds") private var rounds = 2
+
+    private var trainer: LoopTrainer { LoopTrainer(first: first, goal: goal, step: step, rounds: rounds) }
+
+    var body: some View {
+        let speeds = trainer.speeds
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Döngüyü hızlanarak çal")).font(.headline)
+            Form {
+                Picker(L("İlk hız"), selection: $first) { ForEach([0.4, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9], id: \.self) { Text(title($0)).tag($0) } }
+                Picker(L("Son hız"), selection: $goal) { ForEach([0.8, 0.9, 1, 1.05, 1.1, 1.2], id: \.self) { Text(title($0)).tag($0) } }
+                Picker(L("Her seferinde"), selection: $step) { ForEach([0.02, 0.05, 0.1], id: \.self) { Text(verbatim: "+" + $0.formatted(.percent)).tag($0) } }
+                Stepper(value: $rounds, in: 1...16) { Text(L("%d turda bir hızlanır", rounds)) }
+            }
+            Text(first < goal ? L("%d turda son hıza varır ve orada kalır. Perdesi değişmez, proje de değişmez.", (speeds.count - 1) * rounds) : L("Son hız ilk hızdan yüksek olmalı."))
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Başlat")) {
+                    dismiss()
+                    session.train(trainer)
+                }
+                .keyboardShortcut(.defaultAction).disabled(first >= goal)
+            }
+        }
+        .padding(20)
+        .frame(width: 400)
+    }
+
+    private func title(_ speed: Double) -> String {
+        let tempo = session.project.loop.map { session.project.tempo(at: $0.start) } ?? session.project.tempo
+        return "\(speed.formatted(.percent))  ·  \((tempo.bpm * speed).formatted(.number.precision(.fractionLength(0)))) bpm"
     }
 }
 
@@ -213,13 +275,18 @@ private struct TempoView: View {
             }
             tempoRow
             signatureRow
+            groupsRow
             changesRow(map, at: part.bar)
             GridRow {
                 Text(L("Ton"))
                 KeyPicker(key: Binding(get: { session.project.key }, set: { session.setKey($0) }), none: L("Belirtilmedi")).labelsHidden().fixedSize()
             }
             songRow
-            Toggle(L("Metronom"), isOn: $session.metronome)
+            GridRow {
+                Toggle(L("Metronom"), isOn: $session.metronome)
+                Slider(value: $session.metronomeVolume, in: 0.05...1).frame(width: 120).disabled(!session.metronome)
+                    .help(L("Metronomun sesi")).accessibilityLabel(L("Metronomun sesi"))
+            }
             Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
         }
         .padding(16)
@@ -255,6 +322,26 @@ private struct TempoView: View {
                 )) { ForEach(Tempo.units, id: \.self) { Text(verbatim: "\($0)").tag($0) } }
             }
             .labelsHidden().fixedSize()
+        }
+    }
+
+    /// Bars of 9/8 and the like are counted in groups.
+    @ViewBuilder private var groupsRow: some View {
+        let ways = BarGroups.ways(tempo), groups = session.project.groups(of: tempo)?.groups
+        if !ways.isEmpty {
+            GridRow {
+                Text(L("Vuruş grupları"))
+                HStack(spacing: 10) {
+                    Picker(L("Vuruş grupları"), selection: Binding(get: { groups }, set: { session.setGroups($0, of: tempo) })) {
+                        Text(L("Tek tek")).tag([Int]?.none)
+                        ForEach(ways, id: \.self) { Text(BarGroups.text($0)).tag([Int]?.some($0)) }
+                    }
+                    .labelsHidden().fixedSize()
+                    if groups != nil {
+                        Toggle(L("Yalnız grup başları"), isOn: $session.countsGroups).help(L("Metronom yalnız grupların ilk vuruşunda çalar; hızlı usuller için"))
+                    }
+                }
+            }
         }
     }
 

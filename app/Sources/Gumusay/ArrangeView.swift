@@ -112,6 +112,7 @@ struct ArrangeView: View {
         .sheet(isPresented: $session.exporting) { ExportDialog() }
         .sheet(item: $session.askingBand) { BandDialog(question: $0) }
         .sheet(isPresented: $session.showsMakam) { MakamDialog() }
+        .sheet(isPresented: $session.askingTrainer) { TrainerDialog() }
         .sheet(isPresented: $session.showsTranspose) { TransposeDialog(session: session) }
         .sheet(isPresented: $session.showsVersions) { if let package = session.package { VersionsDialog(package: package) } }
         .sheet(item: $session.exported) { ExportedView(exported: $0) }

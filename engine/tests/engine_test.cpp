@@ -487,6 +487,26 @@ static void testTempo (const fs::path& folder)
     checkNear (beat (0.25) / beat (0.5), 1, 0.05, "two ordinary beats");
     check (std::abs (beat (1.5) / beat (0.5) - 1) > 0.05, "the first beat of the second bar is another: " + std::to_string (beat (1.5) / beat (0.5)));
 
+    // 9/8 as 2 + 2 + 2 + 3: the groups sound like the first beat, but softer.
+    setTempo (e, { { 0, 120, 9, 8 } });
+    gm_metronome_groups (9, 8, 1 | 1 << 2 | 1 << 4 | 1 << 6, false);
+    checkClicks (playFrom (0, 2.2), 0, 0.25, 9, "nine eighths");
+    for (const int group : { 2, 4, 6 })
+        checkNear (beat (group * 0.25) / beat (0), 0.5, 0.05, "a group begins at beat " + std::to_string (group));
+    checkNear (beat (0.25) / beat (1.75), 1, 0.05, "the beats between them are the same");
+    gm_metronome_groups (9, 8, 1 | 1 << 2 | 1 << 4 | 1 << 6, true);
+    const auto groups = playFrom (0, 2.2);
+    check (groups.size() == 4 && std::abs (groups[1] - 0.5) < 0.03 && std::abs (groups[3] - 1.5) < 0.03, "only the groups: " + text (groups));
+    // Another signature has none, and it can be softer.
+    setTempo (e, { { 0, 120, 6, 8 } });
+    checkClicks (playFrom (0, 1.1), 0, 0.25, 5, "eighths again");
+    const auto loud = beat (0);
+    gm_metronome_volume (0.25f);
+    playFrom (0, 1.1);
+    checkNear (beat (0) / loud, 0.25, 0.02, "a softer metronome");
+    gm_metronome_volume (1);
+    gm_metronome_groups (9, 8, 0, false);
+
     // One bar of 4/4 at 120, two of 3/8 at 90 and then 4/4 at 240.
     const std::vector<GMTempo> changes { { 0, 120, 4, 4 }, { 1, 90, 3, 8 }, { 3, 240, 4, 4 } };
     const auto checkChanges = [&] (const std::string& what) {

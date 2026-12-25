@@ -46,7 +46,7 @@ final class Session: ObservableObject {
         }
     }
 
-    @Published private(set) var project = Project()
+    @Published private(set) var project = Project() { didSet { if project.barGroups != oldValue.barGroups { applyGroups() } } }
     @Published private(set) var package: ProjectPackage?
     @Published private(set) var recentProjects: [URL] = NSDocumentController.shared.recentDocumentURLs
     @Published private(set) var waveforms: [UUID: Waveform] = [:]
@@ -54,6 +54,17 @@ final class Session: ObservableObject {
     @Published private(set) var stretching: Set<StretchedFile> = []
     /// 1 is as fast as the song is.
     @Published private(set) var practiceSpeed = 1.0
+    /// The loop gets faster by itself.
+    @Published private(set) var training: Training?
+    @Published var askingTrainer = false
+
+    struct Training: Equatable {
+        let trainer: LoopTrainer
+        /// How often the loop came to its end.
+        var played = 0
+    }
+    /// Where the loop was the last time somebody looked.
+    private var trainedAt = -1.0
     /// Goes on playing after another speed was chosen.
     private var resuming: Task<Void, Never>?
     /// The selected clips.
@@ -84,6 +95,20 @@ final class Session: ObservableObject {
         didSet {
             UserDefaults.standard.set(metronome, forKey: "metronome")
             applyMetronome()
+        }
+    }
+    /// 0 to 1.
+    @Published var metronomeVolume = UserDefaults.standard.object(forKey: "metronomeVolume") as? Double ?? 1 {
+        didSet {
+            UserDefaults.standard.set(metronomeVolume, forKey: "metronomeVolume")
+            engine.setMetronomeVolume(metronomeVolume)
+        }
+    }
+    /// Only where a group of beats begins, in bars that have groups.
+    @Published var countsGroups = UserDefaults.standard.bool(forKey: "countsGroups") {
+        didSet {
+            UserDefaults.standard.set(countsGroups, forKey: "countsGroups")
+            applyGroups()
         }
     }
     /// Counts one bar before a recording.
@@ -196,6 +221,7 @@ final class Session: ObservableObject {
         RunLoop.main.add(timer, forMode: .common) // also while a menu is open
         self.timer = timer
         applyMetronome()
+        engine.setMetronomeVolume(metronomeVolume)
         plugins = engine.plugins
         stretcher.changed = { [weak self] failed in
             guard let self else { return }
@@ -238,6 +264,7 @@ final class Session: ObservableObject {
         let position = engine.position
         if playback.position != position { playback.position = position }
         if !playing { finishWriting() }
+        if training != nil { train(at: position, playing: playing) }
         if isRecording {
             if engine.isRecording {
                 watchTakes()
@@ -357,6 +384,49 @@ final class Session: ObservableObject {
     /// Plays the song slower or faster, as high as before. Recordings, the AI
     /// and exports go back to its own speed.
     func setPracticeSpeed(_ speed: Double) {
+        if training != nil { training = nil }
+        play(atSpeed: speed)
+    }
+
+    /// Plays the loop, first slowly and then faster and faster.
+    func train(_ trainer: LoopTrainer) {
+        guard !isRecording, var loop = project.loop else { return NSSound.beep() }
+        if !loop.on {
+            loop.on = true
+            setLoop(loop)
+        }
+        if engine.isPlaying { stop() }
+        (training, trainedAt) = (Training(trainer: trainer), -1)
+        play(atSpeed: trainer.speed(after: 0))
+        seek(loop.start)
+        // The others are made meanwhile, so that nobody waits between the rounds.
+        stretcher.prepare(played(project), then: trainer.speeds.map(project.slowed))
+        resuming?.cancel()
+        resuming = Task {
+            _ = await stretcher.finish()
+            if Task.isCancelled { return }
+            resuming = nil
+            if !engine.isPlaying { togglePlay() }
+        }
+    }
+
+    private func train(at position: Double, playing: Bool) {
+        guard let loop = project.loop, loop.on else { return training = nil }
+        guard var now = training, playing, !isRecording else { return trainedAt = -1 }
+        let turned = position < trainedAt - (loop.end - loop.start) / 2
+        trainedAt = position
+        guard turned else { return }
+        now.played += 1
+        training = now
+        let speed = now.trainer.speed(after: now.played)
+        guard speed != practiceSpeed else { return }
+        play(atSpeed: speed)
+        engine.position = loop.start
+        trainedAt = -1
+        stretcher.prepare(played(project), then: now.trainer.speeds.filter { $0 > speed }.map(project.slowed))
+    }
+
+    private func play(atSpeed speed: Double) {
         guard speed != practiceSpeed else { return }
         guard !isRecording else { return NSSound.beep() }
         let position = engine.position, plays = engine.isPlaying
@@ -1007,6 +1077,8 @@ final class Session: ObservableObject {
 
     func removeTempoChange(bar: Int) { change { $0.removeTempoChange(bar: bar) } }
 
+    private func applyGroups() { engine.setBarGroups(project.barGroups, only: countsGroups) }
+    func setGroups(_ groups: [Int]?, of tempo: Tempo) { change { $0.setGroups(groups, of: tempo) } }
     private func applyMetronome() { engine.setMetronome(metronome, countIn: countsIn ? 1 : 0) }
 
     private var loops: Bool { project.loop?.on ?? false }

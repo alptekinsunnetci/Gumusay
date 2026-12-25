@@ -25,6 +25,7 @@ FetchContent_Declare(tracktion
     SOURCE_SUBDIR modules # without the examples and the JUCE submodule
     EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(juce tracktion)
+include(click_groups.cmake)
 
 add_library(GumusayEngine STATIC src/gumusay_engine.cpp src/effects.cpp src/instruments.cpp src/sampler.cpp src/stretch.cpp src/listener.cpp src/note_tuning.cpp src/audio_unit_maker.cpp)
 target_include_directories(GumusayEngine PUBLIC include)

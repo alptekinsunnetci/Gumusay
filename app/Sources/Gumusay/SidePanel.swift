@@ -35,6 +35,10 @@ final class SidePanel: NSObject, NSWindowDelegate {
         window = new
         (self.closed, self.left) = (closed, left)
         if let main { main.addChildWindow(new, ordered: .above) } else { new.orderFront(nil) }
+        // It would choose its first text field by itself, and the keys of the
+        // main window would seem to belong to that.
+        new.makeFirstResponder(nil)
+        DispatchQueue.main.async { [weak new] in if let new, !new.isKeyWindow { new.makeFirstResponder(nil) } }
     }
 
     /// Nobody writes in it anymore, or its text field would go on taking the

@@ -8,7 +8,8 @@ things out:  python3 scripts/make-demo.py <folder> [--mix] [--project]
 three times that song by people who get faster and slower. --voice also writes
 Voice.wav, a voice that sings out of tune. --loose also writes Loose.wav, drums
 that are played beside the beat. --noisy also writes Noisy.wav, plucked notes
-with hiss and hum. --project also writes
+with hiss and hum. --beatbox also writes Beatbox.wav, "boom ts ka ts" as
+somebody would say it. --project also writes
 Demo.gumusay, a project with the three files in several clips."""
 import json
 import math
@@ -88,6 +89,23 @@ if "--noisy" in sys.argv:
         return note + 0.006 * noise.uniform(-1, 1) + 0.005 * math.sin(2 * math.pi * 50 * t)
 
     save("Noisy.wav", noisy)
+if "--beatbox" in sys.argv:
+    # One letter for each sixteenth: boom, ts and ka.
+    SAID = "b.t.k.t.b.b.k.t."
+    dull = [0.0, 0.0, 0.0]
+
+    def beatbox(t):
+        step, at = divmod(t, BEAT / 4)
+        letter, breath = SAID[int(step) % 16], noise.uniform(-1, 1)
+        dull[0], dull[1], dull[2] = dull[0] + 0.5 * (breath - dull[0]), breath - dull[2], breath
+        end = min(1, (BEAT / 4 - at) * 40)
+        if letter == "b":
+            return 0.7 * end * math.sin(2 * math.pi * (60 * at + 2.5 * (1 - math.exp(-at * 40)))) * math.exp(-at * 18)
+        if letter == "k":
+            return end * (0.4 * dull[0] * math.exp(-at * 16) + 0.6 * math.sin(2 * math.pi * 200 * at) * math.exp(-at * 25))
+        return 0.25 * dull[1] * math.exp(-at * 60) if letter == "t" else 0.0
+
+    save("Beatbox.wav", beatbox)
 if "--loose" in sys.argv:
     # Eighth notes that are up to 24 ms too early or too late.
     LATE = [0.012, -0.02, 0.024, 0.0, -0.015, 0.018, -0.022, 0.009, -0.01, 0.02, 0.005, -0.018]

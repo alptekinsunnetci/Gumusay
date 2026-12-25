@@ -35,11 +35,35 @@ public struct HeardBeat: Sendable {
         try progress(1)
     }
 
-    init(_ sound: [Float], rate: Double, hits: [PlayedHit]) {
+    /// `found` is everything that begins suddenly: also a breath, or the end of
+    /// a sound.
+    init(_ sound: [Float], rate: Double, hits found: [PlayedHit]) {
+        let hits = Self.real(found, Self.features(sound, rate: rate, hits: found))
+        // Once more, because each hit now has more time until the next.
         let (features, levels) = Self.features(sound, rate: rate, hits: hits)
-        let logs = features.map(Self.guess)
-        let groups = Self.groups(features, logs)
-        self.init(hits: hits, groups: groups, levels: levels)
+        self.init(hits: hits, groups: Self.groups(features, features.map { HeardBeatModel.drum($0) }), levels: levels)
+    }
+
+    /// Those that somebody meant.
+    private static func real(_ found: [PlayedHit], _ heard: (features: [[Float]], levels: [Double])) -> [PlayedHit] {
+        /// Louder than nine of ten.
+        func high(_ values: [Double]) -> Double {
+            let sorted = values.sorted()
+            return sorted.isEmpty ? 0 : sorted[sorted.count - 1 - (sorted.count > 10 ? sorted.count / 10 : 0)]
+        }
+        let levels = heard.levels, loud = high(levels), strong = max(high(found.map(\.strength)), 1e-9)
+        return found.indices.filter { index in
+            let time = found[index].time, isFirst = index == 0, isLast = index == found.count - 1
+            let before = min(1, isFirst ? time + 1 : time - found[index - 1].time), after = min(1, isLast ? 1 : found[index + 1].time - time)
+            let more = [
+                min(1, max(-3, (levels[index] - loud) / 20)),
+                min(1, max(-3, log10(max(found[index].strength, 1e-9) / strong))),
+                log10(before + 0.01), log10(after + 0.01),
+                min(2, max(-2, isFirst ? 0 : (levels[index] - levels[index - 1]) / 20)),
+                min(2, max(-2, isLast ? 0 : (levels[index + 1] - levels[index]) / 20)),
+            ]
+            return exp(HeardBeatModel.isHit(heard.features[index] + more.map(Float.init))[1]) > 0.35
+        }.map { found[$0] }
     }
 
     /// How strong each band is at five moments of each hit, compared with the
@@ -75,21 +99,6 @@ public struct HeardBeat: Sendable {
             }
         }
         return (features, levels)
-    }
-
-    /// The logarithms of how likely each of the drums is.
-    private static func guess(_ features: [Float]) -> [Double] {
-        func layer(_ input: [Float], _ weights: [Float], _ bias: [Float]) -> [Float] {
-            bias.indices.map { row in
-                var sum = bias[row]
-                for (place, value) in input.enumerated() { sum += value * weights[row * input.count + place] }
-                return sum
-            }
-        }
-        let middle = layer(features, HeardBeatModel.first, HeardBeatModel.firstBias).map { max(0, $0) }
-        let last = layer(middle, HeardBeatModel.second, HeardBeatModel.secondBias).map(Double.init)
-        let most = last.max() ?? 0, sum = log(last.reduce(0) { $0 + exp($1 - most) }) + most
-        return last.map { $0 - sum }
     }
 
     /// The hits that sound alike, and the most likely drum for each group.

@@ -19,10 +19,10 @@ final class HeardBeatTests: XCTestCase {
                 switch letter {
                 case "b":
                     phase += 2 * .pi * (60 + 120 * exp(-time * 40)) / rate
-                    sound[begin + frame] = Float(0.6 * sin(phase) * exp(-time * 22))
+                    sound[begin + frame] = Float(0.6 * sin(phase) * exp(-time * 22) * min(1, (0.15 - time) / 0.03))
                 case "t":
                     slow += 0.35 * (noise - slow)
-                    sound[begin + frame] = Float(0.7 * slow * exp(-time * 28) + 0.15 * sin(2 * .pi * 210 * time) * exp(-time * 30))
+                    sound[begin + frame] = Float((0.7 * slow * exp(-time * 16) + 0.4 * sin(2 * .pi * 200 * time) * exp(-time * 25)) * min(1, (0.15 - time) / 0.03))
                 default:
                     sound[begin + frame] = Float(0.12 * (noise - last) * exp(-time * 70))
                     last = noise
@@ -107,16 +107,12 @@ final class HeardBeatTests: XCTestCase {
             let lines = try String(contentsOfFile: "\(folder)/\(name)", encoding: .utf8).split(separator: "\n").map { $0.split(separator: " ") }
             let written = lines.map { (time: Double($0[0])!, drum: Int($0[1])!) }
             let data = try Data(contentsOf: URL(filePath: "\(folder)/\(name.dropLast(4)).f32"))
-            let beat = try HeardBeat(data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }, rate: 44_100)
+            let beat = try HeardBeat(data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }, rate: Double(ProcessInfo.processInfo.environment["BEATS_RATE"] ?? "44100")!)
             found += beat.hits.count
             wanted += written.count
             groups += beat.groups.count
             files += 1
             var left = written
-            let loudest = beat.levels.max() ?? 0, strongest = beat.hits.map(\.strength).max() ?? 1
-            for (index, hit) in beat.hits.enumerated() {
-                print("LEVEL", written.contains { abs($0.time - hit.time) < 0.05 } ? 1 : 0, Int(beat.levels[index] - loudest), Int(1000 * hit.strength / strongest), Int(1000 * (hit.time - (index > 0 ? beat.hits[index - 1].time : -1))), index > 0 ? Int(beat.levels[index] - beat.levels[index - 1]) : 0)
-            }
             for group in beat.groups {
                 var counts: [Int: Int] = [:]
                 for hit in group.hits {

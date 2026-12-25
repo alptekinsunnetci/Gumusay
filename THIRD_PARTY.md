@@ -13,6 +13,15 @@ Apart from the files in the next section, the build downloads the sources. The a
 | [Whisper](https://github.com/openai/whisper), © 2022 OpenAI, and [mlx-whisper](https://github.com/ml-explore/mlx-examples/tree/main/whisper), © 2023 Apple Inc. | [MIT](LICENSES/whisper.txt) | Writing down what is sung, in `ai/Sources/ACEStep/Whisper.swift` and `WhisperWords.swift`, written anew in Swift |
 | [DAWproject](https://github.com/bitwig/dawproject), © 2020 Bitwig | [MIT](LICENSES/dawproject.txt) | The example of the format, in the test `app/Tests/GumusayCoreTests/DAWProjectTests.swift` |
 
+## Recordings that networks were trained with
+
+The numbers in `app/Sources/GumusayCore/HeardBeatModel.swift` were made for Gümüşay and have its license. The recordings are not part of the app or of this repository.
+
+| Recordings | License | Used for |
+| --- | --- | --- |
+| [Amateur Vocal Percussion Dataset](https://zenodo.org/records/5036529), Alejandro Delgado and others | CC BY 4.0 | Hearing which drum somebody means |
+| [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove), Google LLC | CC BY 4.0 | The same, 35 of its recordings |
+
 ## Audio engine
 
 The versions are fixed in [engine/CMakeLists.txt](engine/CMakeLists.txt).

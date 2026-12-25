@@ -21,7 +21,7 @@ hdiutil detach "$WORK/mount" >/dev/null
 
 APP="$WORK/Gumusay.app/Contents/MacOS/Gumusay"
 DATA="$HOME/Library/Application Support/Gumusay"
-python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --voice --loose --noisy --project
+python3 "$(dirname "$0")/make-demo.py" "$WORK/song" --mix --live --voice --loose --noisy --beatbox --project
 
 # What the last picture left for recovery; a killed app counts as crashed.
 forget() { rm -rf "$DATA/Recovery"; }
@@ -339,6 +339,9 @@ python3 "$(dirname "$0")/check-tone.py" "$WORK/song/Song.wav" "$WORK/exported/To
 picture silence-ask-en en 8 "--open=$WORK/song/Noisy.wav" --silence
 picture silence-tr tr "$WORK/exported/Cut.wav" "--open=$WORK/song/Noisy.wav" --silence=now "--export=$WORK/exported/Cut.wav"
 python3 "$(dirname "$0")/check-noise.py" "$WORK/song/Noisy.wav" "$WORK/exported/Cut.wav"
+picture beatbox-ask-en en 9 "--open=$WORK/song/Beatbox.wav" --beatbox
+picture beatbox-en en 9 "--open=$WORK/song/Beatbox.wav" --beatbox=now "--save=$WORK/Beatbox.gumusay"
+python3 "$(dirname "$0")/check-beatbox.py" "$WORK/Beatbox.gumusay/project.json"
 for name in Forwards Backwards; do
 	option=(); [ $name = Forwards ] || option=(--reverse)
 	picture "$name-tr" tr "$WORK/exported/$name.wav" "--open=$WORK/song/Pad.wav" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name.wav"

@@ -692,20 +692,21 @@ struct SynthPlugin final : te::FourOscPlugin, Adjustable
 
     double normal (int setting) const override { return normals[(size_t) setting]; }
 
-    /// What is at nothing is off.
+    /// What is at nothing is off, unless a curve moves it.
     void adjusted (int setting, double value) override
     {
         const auto put = [] (auto& property, auto wanted) { if (property.get() != wanted) property = wanted; };
+        const bool moves = parameter (setting).hasAutomationPoints(), isUsed = moves || value > 0;
         switch (setting)
         {
-            case brightness: put (filterTypeValue, value < open * 0.999 ? 1 : 0); break;
-            case distortionAmount: put (distortionOnValue, value > 0); break;
-            case chorusAmount: put (chorusOnValue, value > 0); break;
-            case delayAmount: put (delayOnValue, value > 0); break;
+            case brightness: put (filterTypeValue, moves || value < open * 0.999 ? 1 : 0); break;
+            case distortionAmount: put (distortionOnValue, isUsed); break;
+            case chorusAmount: put (chorusOnValue, isUsed); break;
+            case delayAmount: put (delayOnValue, isUsed); break;
             case reverbAmount:
-                if (value > 0 && ! reverbOnValue && reverbWidth->getCurrentValue() < 0.01f)
+                if (isUsed && ! reverbOnValue && reverbWidth->getCurrentValue() < 0.01f)
                     reverbWidth->setParameter (1, sendNotification);
-                put (reverbOnValue, value > 0);
+                put (reverbOnValue, isUsed);
                 break;
             default: break;
         }

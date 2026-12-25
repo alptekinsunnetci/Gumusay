@@ -1356,6 +1356,8 @@ static void testKeys (const fs::path& folder)
         checkNear (chords[48][1].second, 0.5, 0.06, "the chord ends with its key");
         checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
     }
+    gm_destroy (e);
+}
 
 /// Parts of an instrument that are off by hand have to sound if a curve moves
 /// them, and nothing is left out of a big project.

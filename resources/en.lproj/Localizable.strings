@@ -1455,3 +1455,4 @@
 "Davul buraya bir geçişle giriyor. Başka bir geçiş için davul klibini açıp Geçiş'e tıklayın." = "The drums play a fill into this part. For another one, open the drum clip and click Fill.";
 "Köprü sizin: + ile bir ses kanalı ekleyin, R'ye, sonra kırmızı düğmeye basıp söyleyin." = "The bridge is yours: add an audio track with +, click R, then the red button, and sing.";
 "Beğendiniz mi? Dosya > Dışa aktar… şarkıyı bir dosyaya yazar." = "Do you like it? File > Export… writes the song to a file.";
+"Bu rapor bir bağlantı için çok uzun, GitHub'da sonu eksik kalır. Bütünü panoya kopyalanır; orada metnin yerine yapıştırın." = "This report is too long for a link, so its end is missing on GitHub. All of it is copied to the clipboard; paste it there in place of the text.";

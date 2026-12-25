@@ -54,13 +54,15 @@ final class ProblemReportTests: XCTestCase {
         var project = Project()
         let track = project.addTrack(name: "Ella's secret", instrument: Project.Effect(plugin: "Gumusay:piano", name: "Piano"))
         _ = project.addClip(on: track, start: 0, length: 70)
-        project.update(track: track) { $0.effects.append(Project.Effect(plugin: "/Users/ella/Library/Audio/Plug-Ins/VST3/Big Reverb.vst3", name: "Ella's reverb")) }
-        (report.project, report.plugins) = (project.counted, project.foreignPlugins)
+        project.update(track: track) { $0.effects.append(Project.Effect(plugin: "VST3:1a2b3c", name: "Ella's reverb")) }
+        project.update(track: track) { $0.effects.append(Project.Effect(plugin: "AudioUnit:Effects/aufx,FQ3p,FabF", name: "Ella's equalizer")) }
+        let installed = [Plugin(identifier: "VST3:1a2b3c", name: "Big Reverb", maker: "Demo")]
+        (report.project, report.plugins) = (project.counted, project.foreignPlugins(of: installed))
         report.crash = ProblemReport.Crash(file(), name: "a.ips")
         let text = report.text(whatHappened: " It stopped + broke \n")
         XCTAssertTrue(text.hasPrefix("**What happened**\n\nIt stopped + broke\n\n**Where**\n\n- Gümüşay 0.89.0\n- macOS 15.5, Mac14,2, 16 GB, language: tr\n"))
-        XCTAssertTrue(text.contains("- Project: tracks: 1, note clips: 1, effects: 2, minutes: 2\n"), text)
-        XCTAssertTrue(text.contains("Big Reverb"), text)
+        XCTAssertTrue(text.contains("- Project: tracks: 1, note clips: 1, effects: 3, minutes: 2\n"), text)
+        XCTAssertTrue(text.contains("- Plug-ins: AudioUnit, not installed, Big Reverb\n"), text)
         XCTAssertTrue(text.hasSuffix("?  open ~/x\n```\n"))
         XCTAssertFalse(text.lowercased().contains("ella"), text)
         XCTAssertFalse(text.contains("ecret"))
@@ -69,6 +71,9 @@ final class ProblemReportTests: XCTestCase {
         XCTAssertTrue(url.absoluteString.hasPrefix("https://github.com/a/b/issues/new?title=It%20broke&body="))
         XCTAssertFalse(url.absoluteString.contains("+"))
         XCTAssertEqual(URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.last?.value, text)
+        XCTAssertTrue(ProblemReport.fits(text, title: "It broke", in: URL(string: "https://github.com/a/b")!))
+        XCTAssertFalse(ProblemReport.fits(String(repeating: "ş", count: 9000), title: "It broke", in: URL(string: "https://github.com/a/b")!))
+        XCTAssertEqual(ProblemReport.Crash.plain("open /Users/Ella Smith/x"), "open ~/x")
     }
 
     func testALongText() throws {

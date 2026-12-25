@@ -431,4 +431,4 @@ GitHub's API refuses an internet address that asks too often. `UpdateClient` the
 
 Whoever controls the GitHub account controls the updates: the releases do not carry a signature of their own yet.
 
-The app and the AI service are signed with the hardened runtime (`scripts/sign.sh`), with the certificate in the secrets of the repository if there is one, and ad hoc otherwise. [SIGNING.md](SIGNING.md) describes the certificate, the notarization and what they change for updates.
+The app and the AI service are signed with the hardened runtime (`scripts/sign.sh`), with the certificate in the secrets of the repository if there is one, and ad hoc otherwise.

@@ -460,7 +460,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.91 | Bir sesin gür ve hafif cümlelerini eşitleme | Yayımlandı |
 | 0.92 | Ezginize uyan akorlar | Yayımlandı |
 | 0.93 | Uygulama hakkında pencere: yenilikler, gizlilik, teşekkürler ve lisanslar | Yayımlandı |
-| 0.94 | macOS'un sıkılaştırılmış çalışma ortamı, Apple onayına hazırlık | Yayımlandı |
+| 0.94 | macOS'un sıkılaştırılmış çalışma ortamı | Yayımlandı |
 | 0.95 | Taşınan projeler, eksik dosyalar ve çöken eklentiler iş kaybettirmez; uzun işler durdurulabilir | Yayımlandı |
 | 0.96 | Klavye ve VoiceOver ile daha fazlası, menülerde daha çok komut, daha açık mesajlar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |

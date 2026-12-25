@@ -167,7 +167,17 @@ public enum Assistant {
             }
             tracks = different(project.tracks.map { ($0.name, $0.id) }, besides: [Self.master], unnamed: "Track")
             sections = different(project.sections.map { ($0.name, $0.id) }, besides: [], unnamed: "Section")
-            folders = different(project.folders.map { ($0.name, $0.id) }, besides: [], unnamed: "Folder")
+            // They can stand among the tracks, so none is called like one.
+            folders = different(project.folders.map { ($0.name, $0.id) }, besides: Set([Self.master] + tracks.map(\.name)), unnamed: "Folder")
+        }
+
+        /// With the tracks of a folder in the place of its name.
+        func opened(_ wanted: [String], in project: Project) -> [String] {
+            wanted.flatMap { name -> [String] in
+                guard let folder = folders.first(where: { $0.name == name }) else { return [name] }
+                let inside = project.tracks(in: folder.id).map { tracks[$0].name }
+                return inside.isEmpty ? [name] : inside
+            }
         }
     }
 
@@ -177,10 +187,12 @@ public enum Assistant {
     /// list of them.
     public static func forms(for project: Project) -> [String] {
         let names = Names(project), tracks = names.tracks.map(\.name).joined(separator: "|"), sections = names.sections.map(\.name).joined(separator: "|")
+        // Several tracks, which can be named by their folder.
+        let several = (names.tracks + names.folders).map(\.name).joined(separator: "|")
         // With the whole song among them, or without it.
-        let any = tracks.isEmpty ? #""tracks":<+\#(Names.master)>"# : #""tracks":<+\#(Names.master)|\#(tracks)>"#
+        let any = tracks.isEmpty ? #""tracks":<+\#(Names.master)>"# : #""tracks":<+\#(Names.master)|\#(several)>"#
         var forms = [any]
-        if !tracks.isEmpty { forms.append(#""all_except":<+\#(tracks)>"#) }
+        if !tracks.isEmpty { forms.append(#""all_except":<+\#(several)>"#) }
         forms = forms.flatMap { which in [
             #"{"do":"<=louder|quieter|set_volume>",\#(which),"db":<number>}"#,
             #"{"do":"pan",\#(which),"to":<number>}"#,
@@ -190,17 +202,17 @@ public enum Assistant {
         ] }
         if !tracks.isEmpty {
             forms += [
-                #"{"do":"<=mute|unmute|solo|unsolo|delete|duplicate|fix_timing|reduce_noise|soften_s|remove_silence|freeze|unfreeze>","tracks":<+\#(tracks)>}"#,
-                #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(tracks)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete|duplicate|fix_timing|reduce_noise|soften_s|remove_silence|freeze|unfreeze>","tracks":<+\#(several)>}"#,
+                #"{"do":"<=mute|unmute|solo|unsolo|delete>","all_except":<+\#(several)>}"#,
                 #"{"do":"rename","track":"<=\#(tracks)>","name":<text>}"#,
-                #"{"do":"folder","tracks":<+\#(tracks)>,"name":<text>}"#,
-                #"{"do":"play_notes","tracks":<+\#(tracks)>,"how":"<=\#(NoteFeel.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
+                #"{"do":"folder","tracks":<+\#(several)>,"name":<text>}"#,
+                #"{"do":"play_notes","tracks":<+\#(several)>,"how":"<=\#(NoteFeel.allCases.map(\.rawValue).joined(separator: "|"))>"}"#,
                 #"{"do":"<=tune|add_harmony|to_audio|beatbox>","track":"<=\#(tracks)>"}"#,
             ]
             if project.tracks.count > 1 {
                 forms += [
-                    #"{"do":"duck","tracks":<+\#(tracks)>,"under":"<=\#(tracks)>"}"#,
-                    #"{"do":"duck","all_except":<+\#(tracks)>,"under":"<=\#(tracks)>"}"#,
+                    #"{"do":"duck","tracks":<+\#(several)>,"under":"<=\#(tracks)>"}"#,
+                    #"{"do":"duck","all_except":<+\#(several)>,"under":"<=\#(tracks)>"}"#,
                 ]
             }
         }
@@ -245,7 +257,7 @@ public enum Assistant {
         {"do":"add_effect","tracks":["A"],"effect":"reverb"} with one of eq, compressor, gate, reverb, delay, chorus, drive, de-esser, amp, limiter, tremolo, phaser, width; an echo is delay, distortion is drive, a room or hall is reverb, a guitar amplifier is amp, wider or narrower stereo is width
         {"do":"remove_effect","tracks":["A"],"effect":"reverb"}
         {"do":"sound","tracks":["A"],"like":"warm_voice"} gives a track a whole ready sound in place of its effects, when the user describes how something is to sound: for voices clear_voice, warm_voice, rap_voice, dreamy_voice, podcast (speech), telephone; for drums big_drums, crushed_drums, lofi_tape, room_drums; for a bass solid_bass, dirty_bass, bass_amp; for guitar or bağlama acoustic, clean_electric, crunch, rock_solo, metal_rhythm; for keys electric_piano, wide_and_far, piano_under_voice; for "Master" light_polish, warm_and_loud, safety. An effect that the user names is add_effect
-        {"do":"folder","tracks":["A","B"],"name":"Drums"} puts tracks together into a folder; {"do":"remove_folder","folder":"Drums"} takes the folder away, and the tracks stay. The name of a folder in "tracks" is not allowed: write the names of the tracks that are in it
+        {"do":"folder","tracks":["A","B"],"name":"Drums"} puts tracks together into a folder; {"do":"remove_folder","folder":"Drums"} takes the folder away, and the tracks stay. The name of a folder in "tracks" or "all_except" means all tracks that are in it, and no others
         {"do":"duck","tracks":["A"],"under":"B"} makes A quieter only while B is heard, such as music under a voice or a bass under the kick: A is to make room for B, or to step back when B comes in (ducking, sidechain). It is never pan, louder or quieter
         {"do":"tempo","bpm":120} sets the tempo; for faster or slower without a number change it by 10 percent
         {"do":"repeat_section","section":"B"} plays a section twice
@@ -283,7 +295,7 @@ public enum Assistant {
         {"do":"none"} if none of the commands does what the user wants, or if the project has no such track or section
 
         Do only what the request says and nothing more. "This track" is the selected one. Drums may be several tracks, such as kick, snare and hats.
-        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "orkestra", "grup" and "altyapı" about band; "dondur" about freeze and "çöz" about unfreeze; "nota kâğıdı" and "notaya dök" about sheet_music; "referans" and "gibi tınlasın" about match_tone. "Amfi" is amp; "yarım ses" is a semitone, "tam ses" a whole tone, "tizleştir" and "pesleştir" mean transpose; "makine gibi" and "robot gibi" ask for human; "prova", "çalışmak için" and "yavaş çal" about practice; "bu hâlini sakla" about save_version. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
+        Turkish words: "kıs", "azalt" and "düşür" mean quieter; "aç", "yükselt" and "artır" mean louder, but of a muted track "aç" means unmute; "sustur" means mute; "dursun" and "kalsın" mean that something stays as it is, which needs no command; "sadece" and "yalnız" with "dinle" or "çal" mean solo; "hariç" and "dışında" mean all_except; "ölçü" is a bar, so numbers with "ölçü" are for loop_bars or fades and never a section; "bölüm" is a section; "genel ses" and "tüm şarkı" mean only Master; "yankı" is delay; "döngü" is a loop; an instrument with "ekle" is new_part, an effect with "ekle" is add_effect: "yaylı" is strings, "vurmalı" is percussion, "üflemeli" is brass or woodwinds, "tuşlu" is keyboard, "koro" is backing_vocals. "Ortala" and "ortaya" mean pan to 0; "duyulmuyor" means louder. "Detone", "akort" and "yanlış perdeden" are about tune; "ritim kaçırmış", "zamanlama" and "vuruşa oturt" about fix_timing; "ikinci ses", "üçlü" and "çift ses" about add_harmony; "hışırtı", "cızırtı", "uğultu" and "gürültü" about reduce_noise; "s'leri", "s sesleri" and "ş harfleri" about soften_s; "sessiz yerler" and "boşluklar" about remove_silence; "yer açsın", and "B girince", "B başlayınca" or "B söylerken" with "A kısılsın" or "A geri çekilsin", about duck; "sese çevir" about to_audio; "orkestra", "grup" and "altyapı" about band; "dondur" about freeze and "çöz" about unfreeze; "nota kâğıdı" and "notaya dök" about sheet_music; "referans" and "gibi tınlasın" about match_tone. "Amfi" is amp; "yarım ses" is a semitone, "tam ses" a whole tone, "tizleştir" and "pesleştir" mean transpose; "makine gibi" and "robot gibi" ask for human; "prova", "çalışmak için" and "yavaş çal" about practice; "bu hâlini sakla" about save_version. When the song is to end or begin gradually, that is fade_out or fade_in, never quieter.
         """
 
     /// What a request is worth without knowing the project: for the model, a
@@ -465,9 +477,15 @@ public enum Assistant {
     public static func plan(_ text: String, for project: Project) -> Plan {
         let unknown = L("Bunu yapamadım. Başka türlü söylemeyi deneyin veya ne yapabildiğime bakın.")
         guard let first = text.firstIndex(of: "["), let last = text.lastIndex(of: "]"), first < last,
-              let answers = try? JSONDecoder().decode([Answer].self, from: Data(text[first...last].utf8)) else { return Plan(problems: [unknown]) }
+              var answers = try? JSONDecoder().decode([Answer].self, from: Data(text[first...last].utf8)) else { return Plan(problems: [unknown]) }
         var plan = Plan()
-        let names = Names(project), levels = answers.filter { ["louder", "quieter", "set_volume"].contains($0.action) }.flatMap(\.tracks)
+        let names = Names(project)
+        // What is done with a folder is done with its tracks; a single track is never one.
+        for place in answers.indices where !["rename", "tune", "add_harmony", "to_audio", "beatbox"].contains(answers[place].action) {
+            answers[place].tracks = names.opened(answers[place].tracks, in: project)
+            answers[place].except = answers[place].except.map { names.opened($0, in: project) }
+        }
+        let levels = answers.filter { ["louder", "quieter", "set_volume"].contains($0.action) }.flatMap(\.tracks)
         let mutes = answers.contains { ["mute", "solo"].contains($0.action) }
         for answer in answers.prefix(20) {
             // "Open it by 3 dB" is one thing. And where others are muted, what

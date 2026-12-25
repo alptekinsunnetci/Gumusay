@@ -299,6 +299,8 @@ The model is [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Güm
 
 **About the song** in that window goes into the file: title, artist, album, year, genre and a cover picture. Music players show them, and so does the phone of whoever gets the song. Gümüşay adds the key and the tempo of the project, and the lyrics if you like. The project remembers all of it, and the artist is there for your next song.
 
+![Title, artist and cover in the export window](docs/images/export-en.png)
+
 **Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin at the same place, so they line up.
 
 If your project has a loop, **Only the loop** exports just that part, as a song or as a file of each track. The file is exactly as long as the loop, so it repeats without a gap in a sampler or another program.

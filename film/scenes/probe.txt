@@ -1,0 +1,14 @@
+window	0	25	1440	785
+wait	1
+dump	start
+mark	start
+press	Eşlik eden orkestra…
+wait	2
+dump	band
+press	Dinle
+wait	8
+mark	heard
+press	Ekle
+wait	2
+dump	added
+wait	1

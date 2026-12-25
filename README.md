@@ -325,6 +325,12 @@ A project is one file in the Finder, `Name.gumusay`. It contains all of its audi
 
 **File > Versions…** (⌥⌘S) shows how the project was before. Each time you save, Gümüşay keeps the state that was there: all of the last day, then the last one of each day and each month. Give one a name, such as “Sent to the band”, and it stays until you delete it. Going back changes the open project like any other step, so ⌘Z takes you forward again. The versions share their audio, so they take little space.
 
+### Your work is safe
+
+While you work, Gümüşay keeps a copy of the project. If the app or the Mac stops unexpectedly, it offers that copy at the next start, with the recording that was running. If a plug-in stops the app while a project is opened, you can open the project without its plug-ins; their settings stay for later.
+
+You can move or rename a project in the Finder while it is open. If an audio file is gone, everything else is still saved, and Gümüşay names the file: put it back where it was and save again. Sounds from a USB stick are copied as soon as you add them. Whatever takes long can be stopped with the button beside its progress.
+
 ### Working on a song together
 
 **File > Add Tracks from a Project…** (⌃⌘I) takes tracks out of another project: with their clips, instruments, effects, folder and the buses they send to, in the same bars even if the tempo is another one.

@@ -105,4 +105,24 @@ final class CopyingTests: XCTestCase {
         XCTAssertEqual(project.heardTracks.map(\.id), [audio])
         XCTAssertEqual(Project.Track(name: "AC/DC: live\n").fileName(number: 3), "03 AC-DC- live-")
     }
+
+    /// A recording is copied from the project that keeps it.
+    func testCopiedFilesOfAPackage() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString), package = ProjectPackage(url: folder.appending(path: "A.gumusay"))
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let recording = folder.appending(path: "Recording 1.wav")
+        try Data([1]).write(to: recording)
+        var project = Project()
+        project.addTrack(name: "A", file: project.addFile(recording.path, length: 4))
+        let copy = try XCTUnwrap(project.copy(of: Set(project.clips.map(\.id))))
+        XCTAssertEqual(copy.paths, [recording.path])
+        XCTAssertNil(package.stored(project.files[0]))
+        try package.write(project, current: nil)
+        try FileManager.default.removeItem(at: recording)
+        var other = Project()
+        _ = other.paste(copy.withFiles { package.stored($0)?.path ?? $0.path }, at: 0)
+        try ProjectPackage(url: folder.appending(path: "B.gumusay")).write(other, current: nil)
+        XCTAssertEqual(other.files.map(\.length), [4])
+    }
 }

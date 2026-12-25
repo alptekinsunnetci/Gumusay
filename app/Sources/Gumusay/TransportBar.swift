@@ -20,7 +20,18 @@ struct TransportBar: View {
                 Image(systemName: session.isRecording ? "record.circle.fill" : "record.circle").font(.title2)
                     .foregroundStyle(.red)
             }
-            .help(session.isRecording ? L("Kaydı bitir") : L("Kayda başla"))
+            .help(session.isRecording ? L("Kaydı bitir") : session.recordsInside ? L("Döngünün içini kaydet") : L("Kayda başla"))
+            .overlay(alignment: .bottomTrailing) {
+                if session.recordsInside {
+                    Image(systemName: "arrow.right.and.line.vertical.and.arrow.left").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.loop).offset(x: 5, y: 4)
+                        .allowsHitTesting(false).accessibilityHidden(true)
+                }
+            }
+            .contextMenu {
+                Toggle(L("Yalnızca döngünün içini kaydet"), isOn: Binding(get: { session.recordsInside }, set: { _ in session.toggleRecordingInside() }))
+                LeadInPicker(session: session)
+                Toggle(L("Kayıttan önce bir ölçü say"), isOn: $session.countsIn)
+            }
             toggle("repeat", on: session.project.loop?.on ?? false, color: Theme.loop, help: L("Döngü")) { session.toggleLoop() }
             toggle("metronome", on: session.metronome, color: Theme.loop, help: L("Metronom")) { session.metronome.toggle() }
             toggle("pianokeys", on: session.isTyping, color: Theme.loop, help: L("Bilgisayarın klavyesiyle çal")) { session.isTyping.toggle() }
@@ -412,5 +423,19 @@ private struct TempoView: View {
     private func set(bpm: Double? = nil, beats: Int? = nil, unit: Int? = nil) {
         let old = tempo
         session.setTempo(Tempo(bpm: bpm ?? old.bpm, beats: beats ?? old.beats, unit: unit ?? old.unit))
+    }
+}
+
+/// How many bars of the song are heard before the part that is recorded.
+struct LeadInPicker: View {
+    @ObservedObject var session: Session
+
+    var body: some View {
+        Picker(L("Önden çalınan"), selection: $session.leadInBars) {
+            Text(L("Hiç")).tag(0)
+            ForEach([1, 2, 4], id: \.self) { Text($0 == 1 ? L("1 ölçü") : L("%ld ölçü", $0)).tag($0) }
+        }
+        .pickerStyle(.menu)
+        .disabled(!session.recordsInside || session.isRecording)
     }
 }

@@ -41,6 +41,8 @@ Kaydedilecek kanalları **R** ile hazırlayın, her birinin girişini seçin ve 
 
 Bir bölümü olana kadar söylemek veya çalmak için döngü aralığını üzerine getirip kayda başlayın: şarkı başa döne döne çalar, her tur ayrı bir kayıt olur. Klip hangisini duyduğunuzu gösterir (2/5 gibi); başka birini oradan veya ⌥↑ ve ⌥↓ ile seçersiniz. Klibi bölerseniz (⌘T) her parçasında başka bir kayıt duyulabilir, böylece her turun en iyi satırı tek kanalda birleşir. İki kaydın buluştuğu yerde ses çıtırtısız geçer. Aynı döngüde yeniden kaydederseniz yeni kayıtlar eskilerine eklenir. Seste de notalarda da çalışır.
 
+Tek bir satırı düzeltip çevresini olduğu gibi bırakmak için döngü aralığını satırın üzerine getirin ve **Yalnızca döngünün içini kaydet**'i açın (⇧R; kırmızı düğmeye sağ tıklayınca da var). Kayıt artık iki ölçü önceden başlar, siz de kendinizle birlikte söyleyerek girersiniz. Döngünün başında kanalınız susar, siz söylersiniz, sonunda Gümüşay kendiliğinden durur. Kanala yalnızca döngünün içinde söylediğiniz girer; önceden orada olan, yeni klibin ilk kaydı olarak kalır. Yeniden denemek için R'ye basın.
+
 ### Doğru perdeden söylemek
 
 Klip menüsündeki **Perdeyi düzelt…** (⌥⌘U) ne söylendiğini ve her notanın yerini gösterir. Vokaller ve aynı anda tek nota çalan enstrümanlar içindir. Tonu seçerseniz her nota o tonun en yakın notasına, seçmezseniz on iki notanın en yakınına gider. Ne kadar düzeltileceğine, vibrato ve kaymaların söylendiği gibi kalıp kalmayacağına siz karar verirsiniz. Başka bir nota olması gerekeni oraya sürükleyin.
@@ -323,6 +325,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.62 | Başka programların notalarını açma (MusicXML) | Yayımlandı |
 | 0.63 | Söz ve karaoke videoları | Yayımlandı |
 | 0.64 | Yeni projeler için şablonlar | Yayımlandı |
+| 0.65 | Bir yerin üzerine kayıt (punch in/out) | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

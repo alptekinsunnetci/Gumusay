@@ -1161,3 +1161,8 @@
 "Şablonun adı" = "Name of the template";
 "Şarkı kaydı" = "Song recording";
 "Son açtıklarınız" = "Recent projects";
+"%ld ölçü" = "%ld bars";
+"Döngünün içini kaydet" = "Record inside the loop";
+"Yalnızca döngünün içini kaydet" = "Record Only Inside the Loop";
+"Önden çalınan" = "Lead-in";
+"1 ölçü" = "1 bar";

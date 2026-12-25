@@ -56,18 +56,26 @@ extension Project {
         public init(notes: [Note], controls: [Control] = [], start: Double, length: Double) {
             (file, self.notes, self.controls, self.start, self.length) = (nil, notes, ControlEditing.sorted(controls), start, length)
         }
+
+        /// The same without what came later.
+        init(_ all: Recorded, until end: Double) {
+            (file, notes, controls, start, length) = (all.file, all.notes, all.controls, all.start, min(all.length, end - all.start))
+        }
     }
 
     /// Puts what was recorded in a loop on a track: one clip that has a take
     /// for each round, and plays the last whole one. If a clip of the same
-    /// passage is there, its takes stay the first ones. Returns the clip.
-    public mutating func addTakes(_ recorded: [Recorded], on track: UUID, loop: Range<Double>) -> UUID? {
+    /// passage is there, its takes stay the first ones. If it was played `once`,
+    /// what was recorded before the passage is no round. Returns the clip.
+    public mutating func addTakes(_ recorded: [Recorded], on track: UUID, loop: Range<Double>, once: Bool = false) -> UUID? {
         guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
         let span = loop.upperBound - loop.lowerBound
         var new: [(take: Clip.Take, length: Double)] = []
         let map = tempoMap
         for part in recorded {
-            for round in Self.rounds(from: part.start, length: part.length, loop: loop) {
+            let before = loop.lowerBound - part.start
+            let rounds = once ? [(origin: before, length: part.length - before)] : Self.rounds(from: part.start, length: part.length, loop: loop)
+            for round in rounds {
                 let isWhole = round.length >= span - 0.05
                 if let file = part.file {
                     // A little of a new round comes with every recording.
@@ -101,7 +109,12 @@ extension Project {
         var takes = old?.takes ?? []
         if let old, takes.isEmpty { takes = [Clip.Take(file: old.file, notes: old.notes, controls: old.controls, origin: old.offset)] }
         // It was heard until now, so its notes are in the clip.
-        if let old, !old.takes.isEmpty { (takes[old.take].notes, takes[old.take].controls) = (old.notes, old.controls) }
+        if let old, !old.takes.isEmpty {
+            (takes[old.take].notes, takes[old.take].controls) = (old.notes, old.controls)
+            // It can be a piece of a longer passage.
+            let later = old.offset - takes[old.take].origin
+            for index in takes.indices { takes[index].origin += later }
+        }
         let chosen = new.lastIndex { $0.length == span } ?? new.count - 1
         let index = takes.count + chosen, take = new[chosen]
         takes += new.map(\.take)
@@ -151,15 +164,20 @@ extension Project {
         }
     }
 
+    /// Which take each clip plays that has some.
+    public var takesHeard: [UUID: Clip.Take] {
+        Dictionary(clips.filter { $0.takes.indices.contains($0.take) }.map { ($0.id, $0.takes[$0.take]) }) { first, _ in first }
+    }
+
     /// Lets a clip play a changed copy of its file, as one more take: what was
     /// there stays the one before. The copy begins `start` seconds into the
-    /// file.
-    public mutating func addTake(_ copy: AudioFile, to id: UUID, startingAt start: Double) {
+    /// file of `take`, which was heard when the copy was begun.
+    public mutating func addTake(_ copy: AudioFile, to id: UUID, startingAt start: Double, of take: Clip.Take? = nil) {
         addFile(copy)
         updateClips([id]) { clip in
             guard let file = clip.file else { return }
             if clip.takes.isEmpty { (clip.takes, clip.take) = ([Clip.Take(file: file, origin: clip.offset * clip.speed)], 0) }
-            clip.takes.append(Clip.Take(file: copy.id, origin: clip.takes[clip.take].origin - start))
+            clip.takes.append(Clip.Take(file: copy.id, origin: (clip.takes.first { $0 == take } ?? clip.takes[clip.take]).origin - start))
             clip.choose(take: clip.takes.count - 1)
         }
     }

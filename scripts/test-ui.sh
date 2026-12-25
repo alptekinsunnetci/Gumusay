@@ -691,6 +691,33 @@ ui key 125 option
 takes "another take for one piece" "2 1"
 screencapture -x "$OUT/takes-en.png"
 
+# Only inside the loop: it begins two bars before it and stops by itself. The
+# second time, what was there becomes the first take.
+# punched <what was done> <takes>
+punched() { soon "$1" has_punched "$2"; }
+has_punched() {
+	same "$1" "$(python3 - "$PROJECT/project.json" <<'END'
+import json, sys
+clips = json.load(open(sys.argv[1]))["project"]["tracks"][-1]["clips"]
+new = [c for c in clips if c["start"] == 4]
+assert len(new) == 1 and abs(new[0]["length"] - 4) < 0.01, "FAIL: not the loop"
+assert all(c["start"] + c["length"] < 4.01 for c in clips if c["start"] < 4), "FAIL: the clips before it"
+assert new[0]["offset"] > 3.5, "FAIL: it did not begin before the loop"
+print(len(new[0]["takes"]))
+END
+)"
+}
+ui key 15 shift
+ui key 15
+sleep 5
+screencapture -x "$OUT/inside-recording-en.png"
+sleep 6
+punched "record inside the loop" 0
+ui key 15
+sleep 11
+punched "record inside it once more" 2
+screencapture -x "$OUT/inside-en.png"
+
 ui key 12 command
 sleep 2
 ! pgrep -x Gumusay >/dev/null || { screencapture -x "$OUT/ui-failed.png"; echo "FAIL: the app did not quit"; exit 1; }

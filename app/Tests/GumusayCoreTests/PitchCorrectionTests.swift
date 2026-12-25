@@ -194,4 +194,17 @@ final class PitchCorrectionTests: XCTestCase {
         XCTAssertEqual(project.clip(id)?.file, second.id)
         XCTAssertEqual(project.clip(id)?.offset, 3)
     }
+
+    /// Another take can be chosen while the copy is written.
+    func testCopyOfTheTakeThatWasHeard() throws {
+        var (project, id) = try project()
+        let second = project.addFile("/second.wav", length: 30)
+        project.addTake(second, to: id, startingAt: -10) // its passage begins 10 seconds later
+        let heard = try XCTUnwrap(project.takesHeard[id])
+        XCTAssertEqual(project.clip(id)?.offset, 13)
+        project.chooseTake(0, clips: [id])
+        project.addTake(copy, to: id, startingAt: 12, of: heard)
+        XCTAssertEqual(project.clip(id)?.offset, 1)
+        XCTAssertEqual(project.clip(id)?.file, copy.id)
+    }
 }

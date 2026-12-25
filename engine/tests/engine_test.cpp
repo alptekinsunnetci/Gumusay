@@ -240,6 +240,29 @@ static void testDevice (const fs::path& folder, const fs::path& file)
             checkNear (gm_take_start (e, 0), 1, 0.001, "its start");
             checkNear (gm_take_length (e, 0), 3, 0.3, "its length");
             checkNear (readWav (gm_take_file (e, 0)).seconds(), gm_take_length (e, 0), 0.05, "the length of its file");
+
+            // As the app does it for one passage: what is there is taken out
+            // of the way, and at once it records.
+            const std::string file = gm_take_file (e, 0);
+            gm_set_loop (e, true, 1, 3);
+            for (int round = 0; round < 3; ++round)
+            {
+                gm_clip_set (e, "old", "take", file.c_str(), 1, 0, 2, false);
+                gm_set_position (e, 1);
+                CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.5, false);
+                gm_set_loop (e, false, 1, 3);
+                gm_clip_set (e, "old", "take", file.c_str(), 1, 0, 0.5, false);
+                gm_clip_set (e, "rest", "take", file.c_str(), 2.5, 1.5, 0.5, false);
+                gm_set_position (e, 0);
+                const bool again = gm_record (e, takes.c_str());
+                check (again, again ? "record over a passage" : std::string ("record over a passage: ") + gm_last_error (e));
+                CFRunLoopRunInMode (kCFRunLoopDefaultMode, 1, false);
+                gm_stop (e);
+                check (gm_takes_finish (e) == 1, "one take of it");
+                checkNear (gm_take_start (e, 0), 0, 0.001, "its start");
+                gm_clip_remove (e, "rest");
+                gm_set_loop (e, true, 1, 3);
+            }
             gm_input_close (e);
             check (gm_input_channels (e) == 0 && std::string (gm_device_name (e, false)) == device, "close the input");
         }
@@ -381,6 +404,20 @@ static void testRecording (const fs::path& folder)
     checkNear (gm_take_length (e, 0), 1, 0.05, "and is as long");
     check (std::string (gm_take_file (e, 0)).find ("Recording 4.wav") != std::string::npos, "in a new file");
     const auto mixed = folder / "recording mix.wav";
+
+    // A clip is taken out of the way, and at once it records there.
+    gm_set_loop (e, true, 1, 3);
+    gm_clip_set (e, "old", "a", tone.string().c_str(), 1, 0, 2, false);
+    run (0.2);
+    gm_set_loop (e, false, 1, 3);
+    gm_clip_remove (e, "old");
+    gm_set_position (e, 0);
+    const bool again = gm_record (e, takes.string().c_str());
+    check (again, again ? "record over a passage" : std::string ("record over a passage: ") + gm_last_error (e));
+    run (1);
+    gm_stop (e);
+    check (gm_takes_finish (e) == 1, "one take of it");
+    checkNear (gm_take_start (e, 0), 0, 0.001, "its start");
 
     // Round and round: one file with everything.
     gm_set_loop (e, true, 1, 3.5);
@@ -1262,6 +1299,67 @@ static void testInstruments (const fs::path& folder)
     gm_destroy (e);
 }
 
+/// Parts of an instrument that are off by hand have to sound if a curve moves
+/// them, and nothing is left out of a big project.
+static void testLimits (const fs::path& folder)
+{
+    const auto out = folder / "limits.wav", tone = folder / "limits tone.wav";
+    auto* e = gm_create ((folder / "limit settings").string().c_str(), false);
+    gm_track_add (e, "a");
+    gm_effect_add (e, "instrument", "a", 0, "Gumusay:sub-bass", "");
+    const GMNote note[] = { { 0, 0.2, 69, 127 }, { 3, 0.5, 69, 127 } };
+    gm_notes_set (e, "notes", "a", 0, 4, false, note, 2);
+    const auto render = [&] {
+        check (gm_export_wav (e, out.string().c_str()), std::string ("export: ") + gm_last_error (e));
+        return readWav (out);
+    };
+    const auto echo = [] (const Wav& w) {
+        double highest = 0;
+        for (size_t i = (size_t) (0.4 * w.rate); i < (size_t) (2.9 * w.rate); ++i)
+            highest = std::max (highest, std::abs (w.samples[i * (size_t) w.channels]));
+        return highest;
+    };
+    const auto before = std::string (gm_effect_state (e, "instrument"));
+    const double times[] = { 0, 4 };
+    const float on[] = { 0.9f, 0.9f };
+    check (echo (render()) < 1e-3, "no reverb by itself");
+    check (gm_automation_set (e, "a", "instrument", "reverbMix", times, on, 2), "a curve for the reverb");
+    check (gm_effect_state (e, "instrument") == before, "the settings stay as they are");
+    const double heard = echo (render());
+    check (heard > 1e-3, "it is heard: " + std::to_string (heard));
+    gm_automation_set (e, "a", "instrument", "reverbMix", nullptr, nullptr, 0);
+    check (echo (render()) < 1e-3 && gm_effect_state (e, "instrument") == before, "without the curve it is off again");
+
+    const auto loud = [] (const Wav& w) { return w.tone (440, 0, 3.1, 3.4); };
+    // Each time the synthesizer begins with another phase, so it differs a little.
+    const double open = loud (render());
+    const float dark[] = { 0.05f, 0.05f };
+    gm_automation_set (e, "a", "instrument", "filterFreq", times, dark, 2);
+    check (gm_effect_state (e, "instrument") == before, "the filter is still open by hand: " + std::string (gm_effect_state (e, "instrument")));
+    const double closed = loud (render());
+    check (closed < open / 4, "a curve closes it: " + std::to_string (open) + ", " + std::to_string (closed));
+    gm_automation_set (e, "a", "instrument", "filterFreq", nullptr, nullptr, 0);
+    const double again = loud (render());
+    check (std::abs (again - open) < 0.3 * open && gm_effect_state (e, "instrument") == before, "and then it is open again: " + std::to_string (again));
+
+    // Each of them lowers the level by 1 dB.
+    for (int i = 0; i < 20; ++i)
+    {
+        check (gm_effect_add (e, ("track" + std::to_string (i)).c_str(), "a", 1, "Gumusay:eq", "firstFrequency=440;firstGain=-1"), "an effect");
+        check (gm_effect_add (e, ("master" + std::to_string (i)).c_str(), GM_MASTER, 0, "Gumusay:eq", "firstFrequency=440;firstGain=-1"), "an effect of the master");
+    }
+    const double low = 20 * std::log10 (loud (render()) / open);
+    checkNear (low, -40, 3.5, "twenty effects on a track and on the master");
+
+    writeTone (tone, 440, 0.25, 0.25, 48000);
+    gm_track_add (e, "b");
+    int put = 0;
+    for (int i = 0; i < 1600; ++i)
+        put += gm_clip_set (e, ("clip" + std::to_string (i)).c_str(), "b", tone.string().c_str(), i * 0.01, 0, 0.01, true);
+    check (put == 1600, "many clips: " + std::to_string (put));
+    gm_destroy (e);
+}
+
 /// Where the level first rises above a tenth of full scale, in seconds.
 static double begins (const Wav& wav, double from = 0)
 {
@@ -1782,7 +1880,7 @@ int main (int argc, char** argv)
         { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
         { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
-        { "sampler", [&] { testSampler (folder); } },
+        { "sampler", [&] { testSampler (folder); } },     { "limits", [&] { testLimits (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)

@@ -10,6 +10,8 @@ public struct Take: Codable, Equatable, Sendable {
     public let start: Double
     /// If it goes round and round.
     public var loop: Loop?
+    /// If only what is played there counts.
+    public var part: Loop?
 
     public init(track: UUID, path: String, start: Double) {
         (self.track, self.path, self.start) = (track, path, start)

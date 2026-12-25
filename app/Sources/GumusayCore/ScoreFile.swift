@@ -263,7 +263,7 @@ public struct ScoreFile: Sendable {
             if let transpose = element["transpose"] { up = Int((transpose["chromatic"]?.value ?? 0) + 12 * (transpose["octave-change"]?.value ?? 0)) }
             if let time = element["time"], let unit = time["beat-type"]?.value, let beats = time["beats"]?.text {
                 // Also "2+2+2+3".
-                (read.beats, read.unit) = (beats.split { !$0.isNumber }.compactMap { Int($0) }.reduce(0, +), Int(unit))
+                (read.beats, read.unit) = (beats.split { !$0.isNumber }.compactMap { Int($0) }.reduce(0) { $0 + min($1, 99) }, Int(unit))
             }
             guard fifths == nil, signature == nil, let key = element["key"] else { return }
             if let value = key["fifths"]?.value {

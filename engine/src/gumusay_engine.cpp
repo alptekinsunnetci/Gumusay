@@ -11,6 +11,7 @@
 
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <tracktion_engine/tracktion_engine.h>
+#include <tracktion_graph/tracktion_graph.h>
 
 #include <array>
 #include <atomic>
@@ -143,6 +144,16 @@ struct Behaviour final : te::EngineBehaviour
             list.push_back (te::WaveDeviceDescription::withNumChannels ({}, i, 2, true));
         if (! isInput && channels == 1)
             list.push_back (te::WaveDeviceDescription::withNumChannels ({}, 0, 1, true));
+    }
+
+    // What does not fit would be missing without a word: Tracktion allows four
+    // effects on the master, 16 on a track and 1500 clips.
+    te::EditLimits getEditLimits() override
+    {
+        te::EditLimits limits;
+        limits.maxNumTracks = limits.maxClipsInTrack = 1000000;
+        limits.maxPluginsOnTrack = limits.maxNumMasterPlugins = 1000;
+        return limits;
     }
 
     bool muteTrackContentsWhilstRecording() override { return true; }
@@ -695,6 +706,10 @@ struct GMEngine
             playhead = tempos.toTime (tempos.toBeats (start) - te::BeatDuration::fromBeats (countIn + 0.5));
         transport.setPosition (start);
         auto* context = transport.getCurrentPlaybackContext();
+        // The transport tells it only now and then that a loop has ended, and
+        // until then there is no way to a place before the loop.
+        if (auto* head = context->getNodePlayHead())
+            head->setLoopRange (false, {});
         context->postPosition (playhead);
         for (int i = 0; context->getPendingPositionChange() || std::abs ((context->getPosition() - playhead).inSeconds()) > 0.001; ++i)
         {
@@ -1505,9 +1520,10 @@ int gm_takes_finish (GMEngine* e)
     return (int) e->takes.size();
 }
 
-static GMEngine::Take takeAt (GMEngine* e, int index)
+static const GMEngine::Take& takeAt (GMEngine* e, int index)
 {
-    return isPositiveAndBelow (index, (int) e->takes.size()) ? e->takes[(size_t) index] : GMEngine::Take();
+    static const GMEngine::Take none;
+    return isPositiveAndBelow (index, (int) e->takes.size()) ? e->takes[(size_t) index] : none;
 }
 
 const char* gm_take_track (GMEngine* e, int index) { return e->text (String::fromUTF8 (takeAt (e, index).track.c_str())); }
@@ -1518,7 +1534,7 @@ int gm_take_notes (GMEngine* e, int index) { return (int) takeAt (e, index).note
 
 GMNote gm_take_note (GMEngine* e, int index, int note)
 {
-    const auto take = takeAt (e, index);
+    const auto& take = takeAt (e, index);
     return isPositiveAndBelow (note, (int) take.notes.size()) ? take.notes[(size_t) note] : GMNote();
 }
 
@@ -1526,7 +1542,7 @@ int gm_take_controls (GMEngine* e, int index) { return (int) takeAt (e, index).c
 
 GMControl gm_take_control (GMEngine* e, int index, int control)
 {
-    const auto take = takeAt (e, index);
+    const auto& take = takeAt (e, index);
     return isPositiveAndBelow (control, (int) take.controls.size()) ? take.controls[(size_t) control] : GMControl();
 }
 
@@ -2122,10 +2138,18 @@ void gm_setting_set (GMEngine* e, const char* effect, int index, float value)
 bool gm_automation_set (GMEngine* e, const char* track, const char* effect, const char* name, const double* times, const float* values, int count)
 {
     te::AutomatableParameter::Ptr parameter;
+    Adjustable* own = nullptr;
+    int setting = 0;
     if (*effect != 0)
     {
         if (auto* plugin = e->effect (effect))
+        {
             parameter = plugin->getAutomatableParameterByID (String::fromUTF8 (name));
+            own = dynamic_cast<Adjustable*> (plugin);
+        }
+        while (own != nullptr && &own->parameter (setting) != parameter.get())
+            if (++setting == (int) own->settings().size())
+                own = nullptr;
     }
     else if (auto* volume = e->strip (track).volume)
     {
@@ -2136,13 +2160,16 @@ bool gm_automation_set (GMEngine* e, const char* track, const char* effect, cons
 
     auto& curve = parameter->getCurve();
     if (count > 0 && curve.getNumPoints() == 0)
-        e->byHand[parameter] = parameter->getCurrentValue();
+        e->byHand[parameter] = own != nullptr ? own->raw (setting, own->value (setting, parameter->getCurrentValue())) : parameter->getCurrentValue();
     curve.clear (nullptr);
     const auto range = parameter->getValueRange();
     for (int i = 0; i < count; ++i)
         curve.addPoint (te::TimePosition::fromSeconds (jmax (0.0, times[i])),
                         range.getStart() + jlimit (0.0f, 1.0f, values[i]) * range.getLength(), 0.0f, nullptr);
     parameter->updateStream();
+    // A part of an instrument that is off by hand has to be on for its curve.
+    if (own != nullptr)
+        own->adjusted (setting, own->value (setting, e->valueByHand (*parameter)));
     if (count > 0)
         parameter->updateToFollowCurve (e->edit->getTransport().getPosition()); // also while it is stopped
     else if (auto before = e->byHand.extract (parameter))

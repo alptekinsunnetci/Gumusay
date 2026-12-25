@@ -265,7 +265,7 @@ final class ParsedXML {
     init(_ name: String, _ attributes: [String: String]) { (self.name, self.attributes) = (name, attributes) }
 
     subscript(_ name: String) -> ParsedXML? { children.first { $0.name == name } }
-    func number(_ name: String) -> Double? { attributes[name].flatMap(Double.init).flatMap { $0.isFinite ? $0 : nil } }
+    func number(_ name: String) -> Double? { attributes[name].flatMap(Double.init).flatMap { abs($0) < 1e9 ? $0 : nil } } // no other one makes sense
 
     static func read(_ data: Data) -> ParsedXML? {
         final class Builder: NSObject, XMLParserDelegate {

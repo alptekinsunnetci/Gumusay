@@ -1431,3 +1431,8 @@
 "Kaldır" = "Remove";
 "Müzik türü" = "Genre";
 "Tür" = "Genre";
+"Şunun gibi çal" = "Play it like";
+"Başka bir klibin zamanlamasını ve vurgularını bu notalara verir" = "Gives these notes the timing and the accents of another clip";
+"Bu klipte yeterince ayrı vuruş yok." = "This clip has too few separate hits.";
+"Ne kadar" = "How much";
+"%@, %ld. ölçü" = "%@, bar %ld";

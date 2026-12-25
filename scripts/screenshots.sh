@@ -285,6 +285,9 @@ print("captured at", found[0]["start"], "with", len(found[0].get("takes", [])), 
 assert all(a < b for a, b in zip(starts, starts[1:])) and 0 <= starts[0] < 4 and starts[-1] - starts[0] < 12, "FAIL: they are in the wrong places"
 END
 
+# Notes that take over the feel of a recording.
+picture feel-en en 8 "--open=$WORK/song/Drums.wav" --band-now=pop --feel
+
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
 # All keys on one page. None may call two commands.

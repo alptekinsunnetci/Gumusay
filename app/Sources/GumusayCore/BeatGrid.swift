@@ -51,6 +51,8 @@ public struct BeatGrid: Equatable, Sendable {
 
     public let step: Step
     public let cells: [Cell]
+    /// Where the clip ends, in the time of its notes.
+    let end: Double
     /// 0.5 is straight, 2/3 is that of a triplet.
     public var swing: Double
     public static let swings = 0.5...0.7
@@ -78,7 +80,7 @@ public struct BeatGrid: Equatable, Sendable {
                 number += 1
             }
         }
-        (self.step, self.cells, self.swing) = (step, cells, step.canSwing ? min(max(Self.swings.lowerBound, swing), Self.swings.upperBound) : 0.5)
+        (self.step, self.cells, self.end, self.swing) = (step, cells, last, step.canSwing ? min(max(Self.swings.lowerBound, swing), Self.swings.upperBound) : 0.5)
     }
 
     /// When a cell sounds.

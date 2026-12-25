@@ -472,6 +472,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     if let file = CommandLineTool.value(of: "--captured", arguments) { session.save(to: ProjectPackage(url: URL(filePath: file))) }
                 }
             }
+            if arguments.contains("--feel") { session.feelExample() }
             if arguments.contains("--write") { Task { await session.writeExample() } }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }

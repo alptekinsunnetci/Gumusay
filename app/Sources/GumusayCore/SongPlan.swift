@@ -69,6 +69,10 @@ public struct SongPlan: Equatable, Sendable {
     public var parts: [Part] = []
     /// Everything is silent for a beat before a part in which all play.
     public var pauses = true
+    /// The drums lead over from each part to the next.
+    public var fills = false
+    /// Whether there are drums that can play one.
+    public let hasDrums: Bool
 
     /// Of the loop, or of the whole song if there is none; nil if nothing is
     /// in it.
@@ -84,7 +88,9 @@ public struct SongPlan: Equatable, Sendable {
         tracks = project.tracks.filter { track in !track.mute && track.clips.contains { !$0.mute && $0.piece(in: loop) != nil } }.map {
             Track(id: $0.id, name: $0.name, color: $0.shownColor, role: Self.role(of: $0))
         }
+        hasDrums = project.tracks.contains { track in track.instrument?.isDrums == true && !track.mute && track.clips.contains { !$0.mute && $0.piece(in: loop) != nil } }
         guard !tracks.isEmpty else { return nil }
+        fills = hasDrums
         use(form)
     }
 
@@ -160,8 +166,17 @@ extension Project {
             for (index, span) in spans.enumerated() {
                 if !plan.parts[index].tracks.contains(tracks[row].id) {
                     clear(span, on: row)
-                } else if plan.pauses, spans.indices.contains(index + 1), isFull(index + 1), !isFull(index) {
+                } else if plan.pauses, spans.indices.contains(index + 1), isFull(index + 1), !isFull(index), !(plan.fills && tracks[row].instrument?.isDrums == true) {
                     clear(span.upperBound - new.tempo(at: span.upperBound - 0.01).beat..<span.upperBound, on: row)
+                }
+            }
+        }
+        if plan.fills {
+            for track in tracks where track.instrument?.isDrums == true && plan.tracks.contains(where: { $0.id == track.id }) {
+                for index in spans.indices.dropLast() where plan.parts[index].tracks.contains(track.id) {
+                    let end = spans[index].upperBound, bar = new.barStart(at: end - 0.01)..<end
+                    guard let clip = track.clips.first(where: { $0.hasNotes && $0.start < end - 0.01 && $0.end > end - 0.01 }) else { continue }
+                    add(.suited(to: track.instrument!, isLong: isFull(index + 1) && !isFull(index)), to: clip.id, bar: bar)
                 }
             }
         }

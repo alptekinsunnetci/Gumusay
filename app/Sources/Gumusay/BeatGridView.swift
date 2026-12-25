@@ -35,6 +35,12 @@ struct BeatGridPanel: View {
                 }
                 .fixedSize()
                 .help(L("Klibi bir ritimle doldur"))
+                // Not for the pieces of a loop that was cut up.
+                if let instrument = track.instrument, instrument.isDrums {
+                    Menu(L("Geçiş")) { FillList(session: session, clip: clip.id, instrument: instrument) }
+                        .fixedSize()
+                        .help(L("Çalma çizgisinin ölçüsünü, o klipte değilse son ölçüyü bir geçişle bitir"))
+                }
                 Picker(L("Adım"), selection: Binding(get: { straight.step }, set: { step = $0 })) {
                     ForEach(BeatGrid.Step.allCases, id: \.self) { Text($0.name) }
                 }
@@ -77,6 +83,19 @@ struct NotesToggle: View {
             Image(systemName: "pianokeys").help(L("Piano roll")).tag(true)
         }
         .pickerStyle(.segmented).labelsHidden().fixedSize()
+    }
+}
+
+/// What a drummer plays to lead over to the next bar.
+struct FillList: View {
+    @ObservedObject var session: Session
+    let clip: UUID
+    let instrument: Project.Effect
+
+    var body: some View {
+        ForEach(DrumFill.all.filter { $0.suits(instrument) }) { fill in
+            Button(fill.name) { session.add(fill, to: clip) }.disabled(session.isRecording)
+        }
     }
 }
 

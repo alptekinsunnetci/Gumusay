@@ -265,6 +265,8 @@ python3 - "$WORK/Built.gumusay/project.json" <<'END'
 import json, sys
 project = json.load(open(sys.argv[1]))["project"]
 print([(section["name"], section["start"]) for section in project["sections"]], [len(track["clips"]) for track in project["tracks"]])
+drums = project["tracks"][0]["clips"]
+assert any(note["pitch"] == 49 for clip in drums for note in clip["notes"]), "FAIL: no fill, no cymbal"
 assert len(project["sections"]) == 8 and len({len(track["clips"]) for track in project["tracks"]}) > 1, "FAIL: this is not the song"
 END
 

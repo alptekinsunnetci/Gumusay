@@ -1403,3 +1403,12 @@
 "Yükseliş" = "Build-up";
 "Patlama" = "Drop";
 "Ara bölüm" = "Break";
+"Geçiş" = "Fill";
+"Çalma çizgisinin ölçüsünü, o klipte değilse son ölçüyü bir geçişle bitir" = "End the bar at the playhead with a fill, or the last bar if the playhead is outside the clip";
+"Davullar bölümden bölüme bir geçişle girsin" = "The drums play a fill from each part to the next";
+"Davul geçişi" = "Drum Fill";
+"Kısa" = "Short";
+"Yükselen" = "Rising";
+"Kesik" = "Stops";
+"Tek ke" = "Tek ke";
+"Düm tek" = "Düm tek";

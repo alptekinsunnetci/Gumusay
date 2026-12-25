@@ -36,6 +36,7 @@ struct SongPlanDialog: View {
             }
             .padding(10)
             .background(Theme.background, in: .rect(cornerRadius: 8))
+            if plan.hasDrums { Toggle(L("Davullar bölümden bölüme bir geçişle girsin"), isOn: $plan.fills) }
             Toggle(L("Herkesin çaldığı yerlerden önce bir vuruş sussun"), isOn: $plan.pauses)
             Text(L("Bir kareye tıklayınca o kanal o bölümde çalar veya susar. Döngüden sonra gelen müzik şarkının arkasına kayar. ⌘Z hepsini geri alır."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)

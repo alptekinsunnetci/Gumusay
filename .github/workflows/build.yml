@@ -105,6 +105,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ai: ${{ steps.look.outputs.ai }}
+      assistant: ${{ steps.look.outputs.assistant }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -118,8 +119,15 @@ jobs:
             ai scripts/build-ai.sh scripts/test-ai.sh scripts/test-parts.sh resources/AI-Info.plist; then
             echo "The AI service is that of $before."
             echo "ai=false" >>"$GITHUB_OUTPUT"
+            if git diff --quiet "$before" HEAD -- 'app/Sources/*/Assistant*' scripts/test-assistant.sh; then
+              echo "And the assistant."
+              echo "assistant=false" >>"$GITHUB_OUTPUT"
+            else
+              echo "assistant=true" >>"$GITHUB_OUTPUT"
+            fi
           else
             echo "ai=true" >>"$GITHUB_OUTPUT"
+            echo "assistant=true" >>"$GITHUB_OUTPUT"
           fi
 
   ai-test:
@@ -260,7 +268,8 @@ jobs:
 
   assistant-test:
     name: Assistant test
-    needs: [engine, ai, app]
+    needs: [changes, engine, ai, app]
+    if: needs.changes.outputs.assistant == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:

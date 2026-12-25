@@ -168,15 +168,16 @@ public struct HeardBeat: Sendable {
     }
 
     /// From 30 to 127, compared with the other hits of its group.
-    func velocity(of hit: Int, in group: Group) -> Int {
-        let sorted = group.hits.map { levels[$0] }.sorted(), usual = sorted[sorted.count / 2]
-        return min(127, max(30, Int((100 + 2.5 * (levels[hit] - usual)).rounded())))
+    private func velocity(of hit: Int, usual: Double) -> Int {
+        min(127, max(30, Int((100 + 2.5 * (levels[hit] - usual)).rounded())))
     }
 
     /// Every hit that has a drum, in time.
     public var played: [(time: Double, drum: Int, velocity: Int)] {
-        groups.flatMap { group in
-            group.hits.compactMap { hit in group.drum.map { (hits[hit].time, $0, velocity(of: hit, in: group)) } }
+        groups.flatMap { group -> [(time: Double, drum: Int, velocity: Int)] in
+            guard let drum = group.drum else { return [] }
+            let usual = group.hits.map { levels[$0] }.sorted()[group.hits.count / 2]
+            return group.hits.map { (hits[$0].time, drum, velocity(of: $0, usual: usual)) }
         }.sorted { ($0.0, $0.1) < ($1.0, $1.1) }
     }
 }
@@ -190,8 +191,13 @@ extension Project {
         let map = tempoMap, begin = map.quarters(at: source.start), end = map.quarters(at: source.end)
         var all: [(start: Double, drum: Int, velocity: Int)] = []
         for hit in beat.played {
-            var place = map.quarters(at: source.start + hit.time / source.speed)
-            if let grid { place = (place / grid).rounded() * grid }
+            let time = source.start + hit.time / source.speed
+            var place = map.quarters(at: time)
+            if let grid {
+                // Every bar begins with a step, also one that is not a whole number of them.
+                let bar = map.bar(at: time), first = map.quarters(at: map.start(ofBar: bar))
+                place = min(first + ((place - first) / grid).rounded() * grid, map.quarters(at: map.start(ofBar: bar + 1)))
+            }
             guard place < end - 1e-6 else { continue }
             place = max(begin, place)
             // Two of them on one step are one note.

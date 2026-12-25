@@ -181,7 +181,7 @@ Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutu
 
 ### Ağızla ritim
 
-**Klip > Ağızla ritmi davula çevir…** (⇧⌘D), ağzınızla yaptığınız veya masaya vurduğunuz bir ritmi davul notalarına çevirir. Gümüşay vuruşları bulur, nefesleri dışarıda bırakır ve birbirine benzeyenleri bir araya toplar. Sonra her sesin hangi davul olduğunu sorar: bir tahmin hazırdır, düğme de vuruşlardan birini dinletir. Bir sesi dışarıda bırakabilir, vuruşları ölçünün adımlarına oturtabilir veya yaptığınız yerde tutabilirsiniz. Notalar, sizin yaptığınız kadar güçlü, alttaki yeni bir davul kanalına gelir ve ızgarada açılır; kaydınız susturulur.
+**Klip > Ağızla ritmi davula çevir…** (⌥⇧⌘D), ağzınızla yaptığınız veya masaya vurduğunuz bir ritmi davul notalarına çevirir. Gümüşay vuruşları bulur, nefesleri dışarıda bırakır ve birbirine benzeyenleri bir araya toplar. Sonra her sesin hangi davul olduğunu sorar: bir tahmin hazırdır, düğme de vuruşlardan birini dinletir. Bir sesi dışarıda bırakabilir, vuruşları ölçünün adımlarına oturtabilir veya yaptığınız yerde tutabilirsiniz. Notalar, sizin yaptığınız kadar güçlü, alttaki yeni bir davul kanalına gelir ve ızgarada açılır; kaydınız susturulur.
 
 En iyisi, her sesin belirgin ve hep aynı olması, kulaklığınızda da metronom çalmasıdır. 28 kişinin kayıtlarında Gümüşay on vuruştan dokuzunu duydu ve tahmini yaklaşık dörtte üçünde doğru davuldu. Bu yüzden onaylamadan önce dinleyin.
 

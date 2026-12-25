@@ -1397,19 +1397,24 @@ final class Session: ObservableObject {
 
     func moveEffect(_ effect: UUID, by places: Int) { change { $0.moveEffect(effect, by: places) } }
 
+    /// The engine does not have an effect while its track is frozen. Whether it
+    /// has it now.
+    private func thaw(for effect: UUID) -> Bool {
+        guard let track = project.tracks.first(where: { $0.frozen != nil && $0.chain.contains { $0.id == effect } }) else { return true }
+        if !isRecording { change { $0.thaw(track.id) } }
+        return !isRecording
+    }
+
     func showEffect(_ id: UUID) {
         guard let effect = project.effects.first(where: { $0.id == id }) else { return }
-        // The engine does not have it while the track is frozen.
-        if let track = project.tracks.first(where: { $0.frozen != nil && $0.chain.contains { $0.id == id } }) {
-            if isRecording { return NSSound.beep() }
-            change { $0.thaw(track.id) }
-        }
+        guard thaw(for: id) else { return NSSound.beep() }
         if Plugin.isOwn(effect.plugin) { EffectWindows.show(effect, session: self) } else { engine.showEffect(id) }
     }
 
     /// One setting of an effect or an instrument that comes with the app, from
     /// 0 to 1.
     func set(_ setting: AudioEngine.Setting, to value: Double, of effect: UUID) {
+        guard thaw(for: effect) else { return NSSound.beep() }
         let written = write(value, of: setting.id, in: effect)
         engine.set(setting, to: value, of: effect)
         if written {
@@ -1422,6 +1427,7 @@ final class Session: ObservableObject {
 
     /// Several at once, or all of them.
     func setState(_ state: String, of effect: UUID, gesture: String? = nil) {
+        guard thaw(for: effect) else { return NSSound.beep() }
         engine.setState(state, of: effect)
         keepState(of: effect, gesture: gesture)
     }

@@ -421,6 +421,7 @@ final class Session: ObservableObject {
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
         new.loop = project.loop
+        if let built, new.isSameSong(as: built.song) { new.loop = built.song.loop }
         new.close(as: project)
         show(new)
     }

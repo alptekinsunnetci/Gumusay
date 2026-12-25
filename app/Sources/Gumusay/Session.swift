@@ -151,6 +151,8 @@ final class Session: ObservableObject {
     @Published var editedClip: UUID?
     /// The sliders over the notes.
     @Published var showsShape = false
+    /// The clip whose feel they begin with.
+    var wantedFeel: UUID?
     @Published var isWritingLyrics = false
     @Published var isWritingRemark = false
     /// Whether the window with the lyrics shows words that can be cut.

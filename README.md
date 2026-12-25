@@ -223,6 +223,8 @@ The lane at the bottom can also show the sustain pedal, the pitch wheel or the m
 
 **Shape…** above the notes changes how the selected ones are played, or all of them if none is selected: nearer to the grid or looser, with swing, louder or softer, with more or less difference between soft and hard, longer, shorter or legato, strummed like a guitar, or in a key. You hear every slider while the song plays, and one ⌘Z takes all of it back. **Notes > Turn Chords into Arpeggios** plays the notes of the selected chords one after the other.
 
+**Play it like** gives the notes the feel of another clip: a drum loop, a guitar you recorded, or the notes of another track. Gümüşay measures for each sixteenth of the bar how late or early it comes there and how loud it is, and your notes go to the same places, as far as you like. So a stiff bass line sits with a drummer who plays behind the beat.
+
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
 **Notes > Easy Keys** lets the keys play only what fits the song, on a MIDI keyboard and on the keys of the Mac: a key that is not in the key of the song plays its neighbour, or the white keys play the scale of the song, also as a pentatonic or blues scale, or every key plays a note of the chord that sounds at that moment. One key can also play a whole chord of the key, a power chord or a seventh chord, with the bass note below it. The bar at the bottom shows what each key plays. The notes are recorded as you hear them, so you can edit them afterwards like all others. The song needs a key for it: **Chord > Find the Chords** finds it, and without one it is C major.
@@ -448,6 +450,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.85 | Drum fills | Released |
 | 0.86 | An assistant that builds songs, adds fills and writes comments | Released |
 | 0.87 | Title, artist, cover and lyrics in exported files | Released |
+| 0.88 | Notes with the feel of another clip | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -209,6 +209,8 @@ En alttaki şerit sustain pedalını, pitch bend'i veya modülasyon tekerleğini
 
 Notaların üstündeki **Şekillendir…** seçili notaların, seçim yoksa hepsinin nasıl çalındığını değiştirir: ızgaraya yakın veya serbest, swing'li, güçlü veya hafif, yumuşakla sert arasındaki fark az veya çok, uzun, kısa veya legato, gitar gibi tıngırdatılmış ya da bir tona oturtulmuş. Her sürgüyü şarkı çalarken duyarsınız, tek bir ⌘Z hepsini geri alır. **Nota > Akorları arpeje çevir** seçili akorların notalarını art arda çalar.
 
+**Şunun gibi çal** notalara başka bir klibin hissini verir: bir davul döngüsünün, kaydettiğiniz gitarın veya başka bir kanalın notalarının. Gümüşay, orada ölçünün her on altılığının ne kadar geç veya erken geldiğini ve ne kadar güçlü çalındığını ölçer; notalarınız istediğiniz ölçüde aynı yerlere gider. Böylece makine gibi duran bir bas, vuruşun biraz gerisinden çalan davulcuyla birlikte yürür.
+
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
 
 **Nota > Kolay çalma** ile tuşlar yalnızca şarkıya uyanı çalar; hem MIDI klavyede hem Mac'in tuşlarında: şarkının tonunda olmayan tuş yanındaki notayı çalar, ya da beyaz tuşlar şarkının gamını (istenirse pentatonik veya blues gamını), ya da her tuş o an çalan akorun bir notasını çalar. Tek bir tuş tondaki bir akoru, bir power chord'u veya yedili akoru, altında bas sesiyle birlikte de çalabilir. Alttaki çubuk hangi tuşun ne çaldığını gösterir. Notalar duyduğunuz gibi kaydedilir, sonradan öbürleri gibi düzenlenir. Bunun için şarkının tonu bilinmelidir: **Akor > Akorları bul** bulur, bilinmiyorsa do majör sayılır.
@@ -426,6 +428,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.85 | Davul geçişleri | Yayımlandı |
 | 0.86 | Şarkı kuran, davula geçiş çaldıran ve not alan asistan | Yayımlandı |
 | 0.87 | Dışa aktarılan dosyada başlık, sanatçı, kapak ve sözler | Yayımlandı |
+| 0.88 | Başka bir klibin hissiyle çalınan notalar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

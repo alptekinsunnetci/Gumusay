@@ -32,11 +32,15 @@ struct BandDialog: View {
             _progression = State(initialValue: nil)
             _text = State(initialValue: chords)
         }
+        if let melody = question.melody {
+            (_usesOwn, _progression, _repeats) = (State(initialValue: true), State(initialValue: nil), State(initialValue: 1))
+            (_key, _text) = (State(initialValue: melody.key), State(initialValue: melody.line(.simple).text(in: melody.key)))
+        }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("Eşlik eden orkestra")).font(.headline)
+            Text(question.melody == nil ? L("Eşlik eden orkestra") : L("Ezginize uyan akorlar")).font(.headline)
             if question.styles.isEmpty {
                 Text(L("Bu ölçü (%@) için bir tarz yok.", signature)).foregroundStyle(.secondary)
             } else {
@@ -86,9 +90,13 @@ struct BandDialog: View {
                     ForEach(Key.all.filter(\.minor), id: \.self) { Text($0.name).tag($0) }
                 }
                 .fixedSize()
-                Picker(L("Yürüyüş"), selection: Binding(get: { progression }, set: { choose($0) })) {
-                    if progression == nil { Text(L("Kendi akorlarım")).tag(String?.none) }
-                    ForEach(ChordProgression.all.filter { $0.minor == key.minor }) { Text($0.title ?? $0.steps).tag(String?.some($0.id)) }
+                if let melody = question.melody {
+                    suggestions(melody.with(key))
+                } else {
+                    Picker(L("Yürüyüş"), selection: Binding(get: { progression }, set: { choose($0) })) {
+                        if progression == nil { Text(L("Kendi akorlarım")).tag(String?.none) }
+                        ForEach(ChordProgression.all.filter { $0.minor == key.minor }) { Text($0.title ?? $0.steps).tag(String?.some($0.id)) }
+                    }
                 }
             }
             TextField(L("Akorlar"), text: Binding(get: { text }, set: { new in
@@ -99,8 +107,17 @@ struct BandDialog: View {
             HStack {
                 note.font(.callout)
                 Spacer()
-                Stepper(value: $repeats, in: 1...16) { Text(L("%d kez", repeats)).monospacedDigit() }.fixedSize()
+                if question.melody == nil { Stepper(value: $repeats, in: 1...16) { Text(L("%d kez", repeats)).monospacedDigit() }.fixedSize() }
             }
+        }
+    }
+
+    /// Which chords would go with the melody.
+    private func suggestions(_ melody: MelodyChords) -> some View {
+        let all = melody.suggestions.map { (taste: $0.taste, text: $0.line.text(in: key)) }
+        return Picker(L("Ezgiye uyan akorlar"), selection: Binding(get: { all.contains { $0.text == text } ? text : "" }, set: { if !$0.isEmpty { text = $0 } })) {
+            if !all.contains(where: { $0.text == text }) { Text(L("Kendi akorlarım")).tag("") }
+            ForEach(all, id: \.text) { Text($0.taste.name).tag($0.text) }
         }
     }
 
@@ -118,6 +135,12 @@ struct BandDialog: View {
     private func change(to new: Key) {
         let old = key
         key = new
+        if let melody = question.melody {
+            // The same taste, if one was chosen.
+            let taste = melody.with(old).suggestions.first { $0.line.text(in: old) == text }?.taste ?? .simple
+            text = melody.with(new).line(taste).text(in: new)
+            return
+        }
         if let id = progression, let same = ChordProgression.all.first(where: { $0.id == id }), same.minor == new.minor {
             choose(id)
         } else if progression != nil {
@@ -191,6 +214,40 @@ extension Session {
         let start: Double
         let styles: [BandStyle]
         var style, chords: String?
+        /// If the chords are to go with one.
+        var melody: MelodyChords?
+    }
+
+    /// Finds chords for the melody of a clip, and lets a band play them to it.
+    func askMelody(for id: UUID) {
+        guard !isRecording, tuning == nil, let clip = project.clip(id), let row = project.trackIndex(ofClip: id), project.tracks[row].instrument?.isDrums != true else { return NSSound.beep() }
+        let name = project.tracks[row].name
+        func ask(_ found: (start: Double, chords: MelodyChords)?) {
+            guard let found else {
+                errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Bir ezgi söyleyin, ıslıkla çalın veya notalarını yazın.", name)
+                return
+            }
+            players = [:]
+            askingBand = BandQuestion(base: project, start: found.start, styles: project.bandStyles(at: found.start), melody: found.chords)
+        }
+        if clip.hasNotes { return ask(project.melody(of: clip)) }
+        guard let file = clip.file.flatMap(project.file) else { return NSSound.beep() }
+        let part = clip.heardPart
+        guard part.upperBound - part.lowerBound <= LoadedSound.longest else {
+            errorMessage = L("Bu en çok 10 dakikalık kayıtta yapılabilir. Klipleri önce bölün veya daha azını seçin.")
+            return
+        }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task { [opened = opened] in
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) {
+                PitchCorrection(try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).pitch { report($0) }, scale: nil)
+            }.value
+            tuning = nil
+            // It may be gone or changed in the meantime.
+            guard self.opened == opened, project.clip(id) == clip else { return }
+            ask(heard.flatMap { project.melody(of: clip, heard: ($0, part.lowerBound)) })
+        }
     }
 
     func askBand(style: String? = nil, chords: String? = nil) {

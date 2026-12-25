@@ -121,6 +121,8 @@ Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar tu
 
 ![Eşlik eden orkestrayı seçmek](docs/images/band-en.png)
 
+**Akoru yok, yalnızca ezgi mi var?** Söyleyin, ıslıkla çalın veya bir enstrümanla çalın, klibini seçin ve **Klip > Ezgiye akor bul…** (⌥⇧⌘C) deyin. Gümüşay tonu bulur; sade, hareketli, daha hüzünlü ve caz gibi akorlar önerir, siz seçerken orkestra bunları ezginizle çalar. Her akoru değiştirebilirsiniz. Bunlar başlangıç noktasıdır: bir ezginin birden çok doğru cevabı vardır. Kaydın ölçülere oturması için metronomla söyleyin.
+
 ### Sözler
 
 **Kanal > Sözleri dinle ve yaz…** projenizde söylenenleri dinler ve sözleri, her kelimenin söylendiği anla birlikte yazar. **Görünüm > Sözler** (⇧⌘Y) onları şarkı çalarken büyük harflerle gösterir, o an söylenen kelime parlar; bir satıra tıklamak sizi oraya götürür. **Düzenle** metni düzeltir, dokunmadığınız kelimelerin zamanı korunur; hazır sözleri kendiniz de yazabilir veya yapıştırabilirsiniz. Sözler oynatıcılar için LRC, videolar için SRT veya düz metin olarak kaydedilir.
@@ -212,6 +214,8 @@ En alttaki şerit sustain pedalını, pitch bend'i veya modülasyon tekerleğini
 Notaların üstündeki **Şekillendir…** seçili notaların, seçim yoksa hepsinin nasıl çalındığını değiştirir: ızgaraya yakın veya serbest, swing'li, güçlü veya hafif, yumuşakla sert arasındaki fark az veya çok, uzun, kısa veya legato, gitar gibi tıngırdatılmış ya da bir tona oturtulmuş. Her sürgüyü şarkı çalarken duyarsınız, tek bir ⌘Z hepsini geri alır. **Nota > Akorları arpeje çevir** seçili akorların notalarını art arda çalar.
 
 **Şunun gibi çal** notalara başka bir klibin hissini verir: bir davul döngüsünün, kaydettiğiniz gitarın veya başka bir kanalın notalarının. Gümüşay, orada ölçünün her on altılığının ne kadar geç veya erken geldiğini ve ne kadar güçlü çalındığını ölçer; notalarınız istediğiniz ölçüde aynı yerlere gider. Böylece makine gibi duran bir bas, vuruşun biraz gerisinden çalan davulcuyla birlikte yürür.
+
+![Bir davul döngüsünün hissiyle çalınan notalar](docs/images/feel-en.png)
 
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
 
@@ -317,11 +321,15 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Yeni misiniz?** Boş pencerede **Önce bir örnek şarkı dinleyin**'e tıklayın veya **Yardım > Örnek şarkıyı aç**'ı seçin. Bu uygulamanın araçlarıyla yapılmış bütün bir şarkıdır: orkestra, ezgi, bölümler ve davul geçişleri. Üstündeki notlar neleri deneyebileceğinizi söyler; ne değiştirirseniz değiştirin, aslı hep burada durur.
 
+![Açıklama notlarıyla örnek şarkı](docs/images/example-en.png)
+
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
 
 Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Denetimlerin ve kliplerin adlarını VoiceOver da okur.
 
 **Yardım > Sorun bildir…** sizin için bir rapor hazırlar: sizin sözlerinizle ne olduğu, sürümler ve Gümüşay beklenmedik biçimde kapandıysa macOS'un tuttuğu kayıt. Her sözcüğünü görürsünüz ve kendiliğinden hiçbir şey gönderilmez: raporu kopyalayın veya GitHub'da açıp kendi hesabınızla gönderin. Projelerinizin, kanallarınızın ve dosyalarınızın adları raporda yoktur.
+
+![Göndermeden önce gördüğünüz rapor](docs/images/problem-en.png)
 
 ## Kurulum
 
@@ -440,6 +448,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.89 | Sorun bildirme | Yayımlandı |
 | 0.90 | Başlamak için örnek bir şarkı | Yayımlandı |
 | 0.91 | Bir sesin gür ve hafif cümlelerini eşitleme | Yayımlandı |
+| 0.92 | Ezginize uyan akorlar | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

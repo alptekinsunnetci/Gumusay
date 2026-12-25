@@ -771,6 +771,11 @@ final class Session: ObservableObject {
     }
 
     /// The clip that the menu works on.
+    /// A clip in which a melody can be: anything but drums.
+    var selectedMelody: UUID? {
+        project.tracks.lazy.filter { $0.instrument?.isDrums != true }.flatMap(\.clips).first { self.selection.contains($0.id) }?.id
+    }
+
     var selectedAudioClip: UUID? { project.clips.first { selection.contains($0.id) && !$0.hasNotes }?.id }
 
     func rewrite(_ request: PartRequest, on track: UUID, with url: URL) {
@@ -3107,7 +3112,7 @@ extension Session {
         change { $0.update(track: Project.masterID) { $0.effects.append(effect) } }
     }
 
-    private var tuningReport: @Sendable (Double) -> Void {
+    var tuningReport: @Sendable (Double) -> Void {
         { progress in Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = progress } } }
     }
 

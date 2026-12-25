@@ -127,6 +127,8 @@ Every track has a colour by what it plays: voices are pink, drums orange, basses
 
 ![Choosing a backing band](docs/images/band-en.png)
 
+**No chords yet, only a melody?** Sing, whistle or play it, select its clip and choose **Clip > Find Chords for the Melody…** (⌥⇧⌘C). Gümüşay finds the key and suggests simple, lively, darker and jazzy chords, and the band plays them to your melody while you choose. Every chord can be changed. They are places to begin from: a melody has more than one right answer. Sing to the metronome, so that the recording lies on the bars.
+
 ### Lyrics
 
 **Track > Write Down the Lyrics…** listens to the singing in your project and writes down the words, each with the time at which it is sung. **View > Lyrics** (⇧⌘Y) shows them large while the song plays, with the word that is being sung lit up; click a line to go there. **Edit** corrects the text, and words that you leave alone keep their times; you can also type or paste lyrics that you already have. They can be saved as LRC for players, SRT for videos, or plain text.
@@ -226,6 +228,8 @@ The lane at the bottom can also show the sustain pedal, the pitch wheel or the m
 **Shape…** above the notes changes how the selected ones are played, or all of them if none is selected: nearer to the grid or looser, with swing, louder or softer, with more or less difference between soft and hard, longer, shorter or legato, strummed like a guitar, or in a key. You hear every slider while the song plays, and one ⌘Z takes all of it back. **Notes > Turn Chords into Arpeggios** plays the notes of the selected chords one after the other.
 
 **Play it like** gives the notes the feel of another clip: a drum loop, a guitar you recorded, or the notes of another track. Gümüşay measures for each sixteenth of the bar how late or early it comes there and how loud it is, and your notes go to the same places, as far as you like. So a stiff bass line sits with a drummer who plays behind the beat.
+
+![The notes of the strings with the feel of a drum loop](docs/images/feel-en.png)
 
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
@@ -337,11 +341,15 @@ That is also how two people can work on one song without a server. Give a friend
 
 **New here?** Click **Listen to an example song first** in the empty window, or choose **Help > Open the Example Song**. It is a whole song made with the tools of this app: a band, a melody, sections and drum fills. Comments along it say what you can try, and whatever you change, the original is always there.
 
+![The example song with its comments](docs/images/example-en.png)
+
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
 
 The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. The names of the controls and clips are there for VoiceOver, too.
 
 **Help > Report a Problem…** writes a report for you: what happened in your words, the versions, and what macOS noted down if Gümüşay stopped unexpectedly. You see every word of it, and nothing is sent by itself: copy it, or open it on GitHub, where you send it with your own account. The names of your projects, tracks and files are not in it.
+
+![The report, before you send it](docs/images/problem-en.png)
 
 ## Installing
 
@@ -462,6 +470,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.89 | Reporting a problem | Released |
 | 0.90 | An example song to begin with | Released |
 | 0.91 | Loud and soft phrases of a voice evened out | Released |
+| 0.92 | Chords for your melody | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

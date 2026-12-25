@@ -600,6 +600,31 @@ screencapture -x "$OUT/easy-keys-en.png"
 ui key 49
 sleep 1
 notes "a key plays a chord" "sorted(x[2] for x in n) == [60, 64, 64, 67, 67, 71]"
+# One note of it after the other, without a hand.
+undo
+ui click 85 690
+sleep 1
+ui type "Held"
+ui key 124
+sleep 1
+ui type "One by One, Up"
+screencapture -x "$OUT/arpeggio-menu-en.png"
+ui key 36
+sleep 1
+ui click 85 690
+sleep 1
+ui type "Go On"
+ui key 36
+sleep 1
+ui key 36
+ui key 15
+sleep 1
+ui key 0
+sleep 2
+ui key 49
+sleep 1
+# A key that comes a little late plays at once, so the first note can be anywhere.
+notes "an arpeggio in time with the song" "len(n) >= 6 and [x[2] for x in n] == [60, 64, 67] * (len(n) // 3) + [60, 64, 67][:len(n) % 3] and all(abs(x[0] * 2 - round(x[0] * 2)) < 0.15 for x in n[1:])"
 ui click 85 690
 sleep 1
 ui type "Keys Play Their"

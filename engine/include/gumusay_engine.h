@@ -111,6 +111,27 @@ typedef struct GMKeyMap {
 /// is held plays what it played until it is let go.
 void gm_keys_map(GMEngine *, const GMKeyMap *map);
 
+typedef enum GMArpeggioPattern {
+    GM_ARPEGGIO_UP,
+    GM_ARPEGGIO_DOWN,
+    GM_ARPEGGIO_UP_AND_DOWN,
+    GM_ARPEGGIO_TOGETHER
+} GMArpeggioPattern;
+
+typedef struct GMArpeggio {
+    GMArpeggioPattern pattern;
+    /// Quarter notes from one note to the next.
+    double step;
+    /// The notes go on after the keys were let go, until others are pressed
+    /// or the song is stopped.
+    bool hold;
+} GMArpeggio;
+
+/// Plays the notes of the held keys one after the other, or together again and
+/// again, in time with the song, or with its tempo while it stands still. They
+/// are recorded like that. NULL ends it.
+void gm_keys_arpeggio(GMEngine *, const GMArpeggio *);
+
 /// A knob, a fader or a button of a MIDI keyboard or controller that was
 /// moved: its channel from 1 to 16, its number and its value, both up to 127.
 /// Those above 119 are not among them, because they are no controls.

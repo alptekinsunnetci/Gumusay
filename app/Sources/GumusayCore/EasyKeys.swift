@@ -3,6 +3,39 @@
 
 import Foundation
 
+/// The notes of the held keys one after the other, in time with the song.
+public struct KeyArpeggio: Codable, Equatable, Sendable {
+    public enum Pattern: String, Codable, CaseIterable, Sendable {
+        /// They just sound.
+        case none
+        case up, down, upAndDown
+        /// All of them, again and again.
+        case together
+    }
+
+    /// Of quarter notes, with their names.
+    public static var steps: [(length: Double, name: String)] {
+        [(1, "1/4"), (0.5, "1/8"), (1.0 / 3, L("1/8 üçleme")), (0.25, "1/16"), (1.0 / 6, L("1/16 üçleme")), (0.125, "1/32")]
+    }
+
+    public var pattern = Pattern.none
+    /// The place of a step in `steps`.
+    public var speed = 1 { didSet { speed = min(max(speed, 0), Self.steps.count - 1) } }
+    /// They go on after the keys were let go.
+    public var holds = false
+
+    public init(pattern: Pattern = .none, speed: Int = 1, holds: Bool = false) { (self.pattern, self.speed, self.holds) = (pattern, min(max(speed, 0), Self.steps.count - 1), holds) }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(pattern: try values.decode(Pattern.self, forKey: .pattern), speed: try values.decode(Int.self, forKey: .speed), holds: try values.decode(Bool.self, forKey: .holds))
+    }
+
+    private enum CodingKeys: CodingKey { case pattern, speed, holds }
+
+    public var step: Double { Self.steps[speed].length }
+}
+
 /// Playing without wrong notes: the keys of a keyboard play only what fits the
 /// song, and one of them can play a whole chord.
 public struct EasyKeys: Codable, Equatable, Sendable {

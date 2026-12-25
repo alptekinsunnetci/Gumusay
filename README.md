@@ -205,6 +205,8 @@ A new instrument track is armed, so that you can play it right away: on any conn
 
 **Notes > Easy Keys** lets the keys play only what fits the song, on a MIDI keyboard and on the keys of the Mac: a key that is not in the key of the song plays its neighbour, or the white keys play the scale of the song, also as a pentatonic or blues scale, or every key plays a note of the chord that sounds at that moment. One key can also play a whole chord of the key, a power chord or a seventh chord, with the bass note below it. The bar at the bottom shows what each key plays. The notes are recorded as you hear them, so you can edit them afterwards like all others. The song needs a key for it: **Chord > Find the Chords** finds it, and without one it is C major.
 
+In the same menu, **Held Notes** plays what you hold one note after the other, up, down or both, or all of it again and again, in quarters up to thirty-seconds and in time with the song. With **Go On When the Keys Are Let Go** it needs no hand until you press other keys or stop the song. On a drum kit this gives rolls.
+
 ![Chords of the song on single keys](docs/images/easy-keys-en.png)
 
 MIDI files can be dropped into the window, and **File > Export as MIDI…** writes one. So can sheet music as MusicXML (.musicxml, .mxl), which MuseScore, Sibelius, Dorico and Finale write: every part becomes a track, and in an empty project the tempo, the key, the chords, the lyrics and the rehearsal marks come along. Repeats are played as they are written. If the signature is that of a makam, the instruments are tuned to it. What Gümüşay writes names the instruments too, so an organ is an organ in the other program.
@@ -401,6 +403,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.76 | Low and high tracks, and instruments in sheet music and MIDI files | Released |
 | 0.77 | From clip to clip with the arrow keys, M and S, and names for VoiceOver | Released |
 | 0.78 | Easy keys: only notes that fit the song, and chords with one key | Released |
+| 0.79 | Arpeggios while you play, in time with the song | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

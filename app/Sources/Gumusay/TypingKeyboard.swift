@@ -88,7 +88,26 @@ struct EasyKeysItems: View {
         }
         Toggle(L("Altına bas sesi ekle"), isOn: $session.easyKeys.bass)
         Divider()
-        Button(L("Tuşlar kendi notalarını çalsın")) { session.easyKeys = EasyKeys() }.disabled(!session.easyKeys.isOn)
+        Picker(L("Basılı tutulan notalar"), selection: $session.keyArpeggio.pattern) {
+            Text(L("Uzun çalınsın")).tag(KeyArpeggio.Pattern.none)
+            Text(L("Yukarı doğru sırayla")).tag(KeyArpeggio.Pattern.up)
+            Text(L("Aşağı doğru sırayla")).tag(KeyArpeggio.Pattern.down)
+            Text(L("Yukarı ve aşağı sırayla")).tag(KeyArpeggio.Pattern.upAndDown)
+            Text(L("Hep birlikte, tekrar tekrar")).tag(KeyArpeggio.Pattern.together)
+        }
+        Group {
+            Picker(L("Arpejin hızı"), selection: $session.keyArpeggio.speed) {
+                ForEach(KeyArpeggio.steps.indices, id: \.self) { Text(verbatim: KeyArpeggio.steps[$0].name).tag($0) }
+            }
+            Toggle(L("Tuşlar bırakılınca da sürsün"), isOn: $session.keyArpeggio.holds)
+        }
+        .disabled(session.keyArpeggio.pattern == .none)
+        Divider()
+        Button(L("Tuşlar kendi notalarını çalsın")) {
+            session.easyKeys = EasyKeys()
+            session.keyArpeggio.pattern = .none
+        }
+        .disabled(!session.easyKeys.isOn && session.keyArpeggio.pattern == .none)
     }
 }
 
@@ -123,11 +142,11 @@ struct TypingBar: View {
         let played = session.played
         // On a MIDI keyboard one plays without a word, unless its keys play
         // other notes than usual.
-        if session.isTyping || session.playsEasily && !session.keyboards.isEmpty && !played.isEmpty {
+        if session.isTyping || session.changesKeys && !session.keyboards.isEmpty && !played.isEmpty {
             HStack(spacing: 14) {
                 Image(systemName: "pianokeys").foregroundStyle(Theme.loop)
                 Menu(L("Kolay çalma")) { EasyKeysItems(session: session) }
-                    .menuStyle(.borderlessButton).fixedSize().foregroundStyle(session.easyKeys.isOn ? Theme.loop : .primary)
+                    .menuStyle(.borderlessButton).fixedSize().foregroundStyle(session.changesKeys ? Theme.loop : .primary)
                 if played.isEmpty {
                     Text(L("Çalmak için bir enstrüman kanalını R ile seçin"))
                 } else {

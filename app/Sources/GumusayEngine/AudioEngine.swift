@@ -491,6 +491,21 @@ public final class AudioEngine {
         gm_keys_map(engine, &map)
     }
 
+    /// How the notes of the held keys are played from now on; nil as they are
+    /// held.
+    public func setArpeggio(_ wanted: KeyArpeggio?) {
+        let pattern: GMArpeggioPattern
+        switch wanted?.pattern ?? .none {
+        case .none: return gm_keys_arpeggio(engine, nil)
+        case .up: pattern = GM_ARPEGGIO_UP
+        case .down: pattern = GM_ARPEGGIO_DOWN
+        case .upAndDown: pattern = GM_ARPEGGIO_UP_AND_DOWN
+        case .together: pattern = GM_ARPEGGIO_TOGETHER
+        }
+        var arpeggio = GMArpeggio(pattern: pattern, step: wanted?.step ?? 1, hold: wanted?.holds ?? false)
+        gm_keys_arpeggio(engine, &arpeggio)
+    }
+
     /// The MIDI keyboards that are connected. Looks for new ones, unless
     /// something is playing.
     public func findKeyboards() -> [String] {

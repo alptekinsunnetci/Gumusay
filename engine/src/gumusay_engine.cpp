@@ -6,6 +6,7 @@
 #include "listener.h"
 #include "gumusay_engine.h"
 #include "instruments.h"
+#include "key_notes.h"
 #include "note_tuning.h"
 #include "sampler.h"
 
@@ -350,63 +351,6 @@ struct PluginScan
     std::vector<std::thread> threads;
 };
 
-/// Turns the keys of the keyboards into the notes that they are to play.
-struct KeyNotes
-{
-    KeyNotes()
-    {
-        for (auto& notes : held)
-            notes.fill (-1);
-    }
-
-    void set (const GMKeyMap* wanted)
-    {
-        const std::scoped_lock guard (lock);
-        isOn = wanted != nullptr;
-        if (isOn)
-            map = *wanted;
-    }
-
-    /// Calls `send` with everything that is played instead of a message.
-    template <typename Send>
-    void play (const MidiMessage& message, Send&& send)
-    {
-        if (! message.isNoteOnOrOff())
-        {
-            // The pressure of a single key has no note of its own any more.
-            if (! (message.isAftertouch() && isOn))
-                send (message);
-            return;
-        }
-        const auto key = (size_t) message.getNoteNumber();
-        const int channel = message.getChannel();
-        const std::scoped_lock guard (lock);
-        // Two keys can play the same note, which ends with the last of them.
-        for (auto& entry : held[key])
-            if (const int note = std::exchange (entry, (signed char) -1); note >= 0 && --playing[(size_t) note] == 0)
-                send (MidiMessage::noteOff (channel, note).withTimeStamp (message.getTimeStamp()));
-        if (! message.isNoteOn())
-            return;
-        for (size_t i = 0; i < GM_KEY_NOTES; ++i)
-        {
-            const int note = isOn ? map.notes[key][i] : i == 0 ? (int) key : -1;
-            if (note < 0)
-                continue;
-            if (playing[(size_t) note]++ > 0)
-                send (MidiMessage::noteOff (channel, note).withTimeStamp (message.getTimeStamp()));
-            send (MidiMessage::noteOn (channel, note, message.getVelocity()).withTimeStamp (message.getTimeStamp()));
-            held[key][i] = (signed char) note;
-        }
-    }
-
-private:
-    std::mutex lock;
-    std::atomic<bool> isOn { false };
-    GMKeyMap map {};
-    std::array<std::array<signed char, GM_KEY_NOTES>, 128> held;
-    std::array<int, 128> playing {};
-};
-
 /// Keeps what is moved on the keyboards and controllers until the app asks,
 /// and hands on what is played.
 struct Knobs final : te::PhysicalMidiInputDevice::Listener
@@ -503,7 +447,7 @@ struct GMEngine
         // stays in the settings, so from the second time on it is there.
         [[maybe_unused]] auto result = devices.createVirtualMidiDevice (keysName);
         findMidiDevices();
-        knobs.played = [this] (auto& message) { play (message); };
+        knobs.played = [this] (auto& message) { keyNotes.play (message); };
 
         edit = te::Edit::createEdit ({ .engine = engine,
                                        .editState = te::createEmptyEdit (engine),
@@ -580,6 +524,8 @@ struct GMEngine
 
     ~GMEngine()
     {
+        keyClock.stopTimer();
+        keyNotes.setArpeggio (nullptr);
         edit->getTransport().stop (false, true);
         engine.getDeviceManager().deviceManager.removeAudioCallback (&inputMeter);
         meters.clear();
@@ -684,11 +630,11 @@ struct GMEngine
         return nullptr;
     }
 
-    /// Something of a keyboard, on any thread.
-    void play (const MidiMessage& message)
+    /// What the armed tracks play, on any thread.
+    void hear (const MidiMessage& message)
     {
         if (auto keys = keyboard())
-            keyNotes.play (message, [&] (const MidiMessage& note) { keys->handleIncomingMidiMessage (note, {}); });
+            keys->handleIncomingMidiMessage (message, {});
     }
 
     void connectInputs()
@@ -855,7 +801,30 @@ struct GMEngine
     };
 
     ScopedJuceInitialiser_GUI juce;
-    KeyNotes keyNotes;
+    /// Tells the arpeggio where the song is.
+    struct KeyClock final : Timer
+    {
+        explicit KeyClock (GMEngine& engine) : owner (engine) {}
+        void timerCallback() override { owner.setKeyClock(); }
+        GMEngine& owner;
+    };
+
+    void setKeyClock()
+    {
+        auto& transport = edit->getTransport();
+        auto* context = edit->getCurrentPlaybackContext();
+        const bool moves = transport.isPlaying() && context != nullptr;
+        const auto position = moves ? context->getAudibleTimelineTime() : transport.getPosition();
+        auto& tempos = edit->tempoSequence;
+        const auto place = tempos.toBarsAndBeats (position);
+        // The beats of Tracktion are those of the signature.
+        const auto& signature = tempos.getTimeSigAt (position);
+        const double quarters = 4.0 / signature.denominator;
+        keyNotes.setClock (moves, place.bars, place.beats.inBeats() * quarters, signature.numerator * quarters, tempos.getBpmAt (position) / 60);
+    }
+
+    KeyNotes keyNotes { [this] (const MidiMessage& message) { hear (message); } };
+    KeyClock keyClock { *this };
     Knobs knobs; // before the devices, which call it until they are gone
     te::Engine engine;
     std::unique_ptr<te::Edit> edit;
@@ -1228,10 +1197,22 @@ const char* gm_keyboard_name (GMEngine* e, int index) { return e->text (e->keybo
 void gm_keys_play (GMEngine* e, int pitch, int velocity)
 {
     if (isPositiveAndBelow (pitch, 128))
-        e->play (noteMessage (pitch, velocity));
+        e->keyNotes.play (noteMessage (pitch, velocity));
 }
 
-void gm_keys_map (GMEngine* e, const GMKeyMap* map) { e->keyNotes.set (map); }
+void gm_keys_map (GMEngine* e, const GMKeyMap* map) { e->keyNotes.setMap (map); }
+
+void gm_keys_arpeggio (GMEngine* e, const GMArpeggio* arpeggio)
+{
+    if (arpeggio == nullptr)
+        e->keyClock.stopTimer();
+    else
+    {
+        e->setKeyClock();
+        e->keyClock.startTimer (20);
+    }
+    e->keyNotes.setArpeggio (arpeggio);
+}
 
 //==============================================================================
 bool gm_clip_set (GMEngine* e, const char* id, const char* trackID, const char* path,
@@ -1469,6 +1450,7 @@ static void letPedalsUp (GMEngine* e)
 
 void gm_stop (GMEngine* e)
 {
+    e->keyNotes.endHold();
     auto& transport = e->edit->getTransport();
     if (gm_is_recording (e) && transport.looping)
     {
@@ -1638,6 +1620,9 @@ extern "C" void gm_test_control (GMEngine* e, int kind, int value)
 /// on two channels, and what is played replaces them.
 extern "C" void gm_test_process (GMEngine* e, float* left, float* right, int frames)
 {
+    // The timers of the engine do not run in the tests.
+    if (e->keyClock.isTimerRunning())
+        e->setKeyClock();
     float* channels[] { left, right };
     AudioBuffer<float> buffer (channels, 2, frames);
     // Input and output share the buffer here, unlike in a real device.

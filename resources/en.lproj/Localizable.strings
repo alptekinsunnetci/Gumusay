@@ -44,9 +44,8 @@
 "Çal" = "Play";
 "Durdur" = "Stop";
 "Başa dön" = "Return to Start";
-"Yakınlaştır" = "Zoom";
+"Yakınlaştır" = "Zoom In";
 "Ses çıkışı yok" = "No audio output";
-"Ses çıkışı bulunamadı." = "No audio output was found.";
 "Sustur" = "Mute";
 "Yalnızca bunu çal" = "Solo";
 "Ses düzeyi" = "Volume";
@@ -126,7 +125,6 @@
 "Tüm klipleri seç" = "Select All Clips";
 "Kanalın adı" = "Track name";
 "Adını değiştir…" = "Rename…";
-"Adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin" = "Double-click to rename, drag to move";
 "Yukarı taşı" = "Move Up";
 "Aşağı taşı" = "Move Down";
 
@@ -148,8 +146,6 @@
 "Yalnızca seçili kayıt kalsın" = "Keep Only the Chosen Take";
 "Hangi kaydın duyulacağını seçin. Bölünmüş bir klibin her parçasında başka bir kayıt duyulabilir." = "Choose which take is heard. Each piece of a clip that was split can play another one.";
 "Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik." = "A track has no recording, because no sound came in or the disk could not be written.";
-"Ses girişi açılamadı." = "The audio input could not be opened.";
-"Ses çıkışı açılamadı." = "The audio output could not be opened.";
 "Ses aygıtları" = "Audio devices";
 "Çıkış" = "Output";
 "Giriş" = "Input";
@@ -577,7 +573,7 @@
 "Tavan" = "Ceiling";
 "Sertlik" = "Hardness";
 "Şunun altı ortada" = "In the Middle Below";
-"Kırık" = "Broken";
+"Kırık" = "Breakup";
 "Gitar uğultusu" = "Guitar Hum";
 
 /* The settings of the instruments of the app */
@@ -977,7 +973,7 @@
 "Kaynak" = "Source";
 "Vokal kanalları" = "Vocal Tracks";
 "Bütün şarkı" = "Whole Song";
-"Kendisi bulsun" = "Find Out";
+"Kendisi bulsun" = "Detect Automatically";
 "Önce sesi müzikten ayır" = "Take the voice out of the music first";
 "Projedeki sözlerin yerini yenileri alır." = "The new lyrics replace those in the project.";
 "Sözler bu Mac'te yazılır; şarkınız hiçbir yere gönderilmez." = "The lyrics are written down on this Mac; your song is not sent anywhere.";
@@ -1084,7 +1080,7 @@
 "“%@” klasörünü çıkar" = "Remove the Folder “%@”";
 "Vuruş grupları" = "Groups of beats";
 "%d turda bir hızlanır" = "Faster after every %d rounds";
-"%d turda son hıza varır ve orada kalır. Perdesi değişmez, proje de değişmez." = "It gets to the last speed after %d rounds and stays there. Its pitch does not change, nor does the project.";
+"%d turda son hıza varır ve orada kalır. Perdesi değişmez, proje de değişmez." = "It reaches the target speed after %d rounds and stays there. Its pitch does not change, nor does the project.";
 "Başlat" = "Start";
 "Döngüyü hızlanarak çal" = "Play the Loop Faster and Faster";
 "Döngüyü hızlanarak çal…" = "Play the Loop Faster and Faster…";
@@ -1092,11 +1088,11 @@
 "Hızlanmayı bırak" = "Stop Getting Faster";
 "Metronom yalnız grupların ilk vuruşunda çalar; hızlı usuller için" = "The metronome only plays the first beat of each group; for fast rhythms";
 "Metronomun sesi" = "Volume of the metronome";
-"Son hız" = "Last speed";
-"Son hız ilk hızdan yüksek olmalı." = "The last speed must be higher than the first.";
+"Son hız" = "Target speed";
+"Son hız ilk hızdan yüksek olmalı." = "The target speed must be higher than the starting speed.";
 "Tek tek" = "One by one";
 "Yalnız grup başları" = "Only their first beats";
-"İlk hız" = "First speed";
+"İlk hız" = "Starting speed";
 "Nota kâğıdı" = "Sheet Music";
 "Nota kâğıdı…" = "Sheet Music…";
 "MusicXML olarak kaydet…" = "Save as MusicXML…";
@@ -1130,7 +1126,7 @@
 "Vokal olmadan (karaoke)" = "Without the voice (karaoke)";
 "Ses yüksekliği yayın platformları için" = "As loud as streaming services want it";
 "Karaoke için önce kanalın menüsündeki Stem'lere ayır… ile vokali ayrı bir kanala alın." = "For karaoke, first give the voice a track of its own: Split into Stems… in the menu of the track.";
-"Her söz söylendiği anda renklenir. Uzun aralardan sonra üç nokta geri sayar. Şarkının ve resmin haklarına siz dikkat edin." = "Each word gets its colour when it is sung. After a long pause three dots count down. Mind the rights of the song and the picture.";
+"Her söz söylendiği anda renklenir. Uzun aralardan sonra üç nokta geri sayar. Şarkının ve resmin haklarına siz dikkat edin." = "Each word gets its color when it is sung. After a long pause three dots count down. Mind the rights of the song and the picture.";
 "Beat" = "Beat";
 "Davul, bas, iki gitar, klavye ve vokal" = "Drums, bass, two guitars, keys and vocals";
 "Gitar 1" = "Guitar 1";
@@ -1170,7 +1166,6 @@
 "Miksi değiştirdikten sonra. Çalma durur." = "After you changed the mix. Playback stops.";
 "Miksim" = "My mix";
 "Miksinizi karşılaştırmak istediğiniz bir şarkı seçin" = "Choose a song to compare your mix with";
-"Oynatma çizgisinde şarkının neresinin duyulacağını seçmek için tıklayın." = "Click to choose what of the song is heard at the playhead.";
 "Referans" = "Reference";
 "Referans %@ dB ile çalınıyor." = "The reference plays at %@ dB.";
 "Referans şarkı" = "Reference Song";
@@ -1238,7 +1233,6 @@
 "Gümüşay Yardım" = "Gümüşay Help";
 "Yardımda bu sözler geçmiyor." = "The help has nothing about this.";
 "Buradan aç" = "Open from here";
-"Bu komut şu an kullanılamıyor. Önce bir klip veya kanal seçmen gerekebilir." = "This command is not available now. You may have to select a clip or a track first.";
 "Klasör %ld" = "Folder %ld";
 "Klasörü sustur" = "Mute the folder";
 "Yalnızca bu klasörü çal" = "Play only this folder";
@@ -1296,7 +1290,7 @@
 "Alçak" = "Low";
 "Yüksek" = "High";
 "Kanalları yükselt" = "Taller Tracks";
-"Kanalları alçalt" = "Lower Tracks";
+"Kanalları alçalt" = "Shorter Tracks";
 "Normal" = "Normal";
 "Alt kanaldaki klip" = "Clip on the Track Below";
 "Alttakini de seç" = "Also Select the One Below";
@@ -1525,3 +1519,24 @@
 "Şarkı karıştırılıyor…" = "Mixing the song…";
 "“%@” modeli silinsin mi?" = "Delete the model “%@”?";
 "“%@” çöp sepetine atılmış. Üzerinde çalışmayı sürdürebilirsiniz; saklamak için yeni bir yere kaydedin." = "“%@” was moved to the Trash. You can go on working on it; to keep it, save it somewhere else.";
+"%@, konum %@" = "%@, position %@";
+"%@, ölçü %ld, adım %ld" = "%@, bar %ld, step %ld";
+"Bu komut şu an kullanılamıyor. Önce bir klip veya kanal seçmeniz gerekebilir." = "This command is not available now. You may have to select a clip or a track first.";
+"Notaların görünüşü" = "View of the Notes";
+"Ortada" = "Center";
+"Ses girişi açılamadı. Mikrofonu veya ses kartını bağlayın ya da Gümüşay > Ayarlar'da başka bir giriş seçin." = "The audio input could not be opened. Connect a microphone or an audio interface, or choose another input in Gümüşay > Settings.";
+"Ses çıkışı açılamadı. Gümüşay > Ayarlar'da başka bir çıkış seçin." = "The audio output could not be opened. Choose another one in Gümüşay > Settings.";
+"Ses çıkışı bulunamadı. Bir hoparlör veya kulaklık bağlayın ya da Gümüşay > Ayarlar'da bir çıkış seçin." = "No audio output was found. Connect loudspeakers or headphones, or choose an output in Gümüşay > Settings.";
+"Seçimi döngüye al" = "Loop the Selection";
+"Seçmek için tıklayın, adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin" = "Click to choose it, double-click to rename it, drag to move it";
+"Vuruşun nota değeri" = "Note value of a beat";
+"Yakınlık" = "Zoom";
+"Yüzde %ld sağ" = "%ld percent right";
+"Yüzde %ld sol" = "%ld percent left";
+"vuruş gücü %ld" = "velocity %ld";
+"Çalma çizgisinde şarkının neresinin duyulacağını seçmek için tıklayın." = "Click to choose which part of the song is heard at the playhead.";
+"Çalma çizgisinden sonra yumuşak bitsin" = "Fade Out from the Playhead";
+"Çalma çizgisine kadar yumuşak girsin" = "Fade In to the Playhead";
+"Ölçü birimi" = "Time signature";
+"Ölçüdeki vuruş sayısı" = "Beats in a bar";
+"Önce çalma çizgisini seçili klibin içine getirin." = "Move the playhead into the selected clip first.";

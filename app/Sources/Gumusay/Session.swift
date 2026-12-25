@@ -84,6 +84,8 @@ final class Session: ObservableObject {
     @Published var askingSpeech: SpeechQuestion?
     /// The track whose name is being edited.
     @Published var renaming: UUID?
+    /// The track whose name was clicked, as long as no clip is selected.
+    @Published var chosenTrack: UUID?
     @Published var renamingSection: UUID?
     @Published var renamingFolder: UUID?
     /// The chord whose name is asked for.
@@ -363,7 +365,7 @@ final class Session: ObservableObject {
             }
             // What comes a little late is still on its way through the device.
             if let recordedPart, position > recordedPart.part.end + 0.3 { stop() }
-        } else if playing, !loops, position > project.end + 1 { // a second for echoes to fade
+        } else if playing, !loops, project.end > 0, position > project.end + 1 { // a second for echoes to fade
             stop()
         }
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
@@ -1688,9 +1690,10 @@ final class Session: ObservableObject {
         if engine.isPlaying {
             stop()
         } else if engine.device(.output) == nil {
-            errorMessage = L("Ses çıkışı bulunamadı.")
-        } else if project.end > 0 || loops {
-            if engine.position >= project.end, !loops { engine.position = 0 }
+            errorMessage = L("Ses çıkışı bulunamadı. Bir hoparlör veya kulaklık bağlayın ya da Gümüşay > Ayarlar'da bir çıkış seçin.")
+        } else {
+            // An empty song plays too: its metronome is heard.
+            if project.end > 0, engine.position >= project.end, !loops { engine.position = 0 }
             engine.play()
         }
     }
@@ -1870,7 +1873,8 @@ final class Session: ObservableObject {
         do {
             try engine.open(direction, name)
         } catch {
-            errorMessage = direction == .input ? L("Ses girişi açılamadı.") : L("Ses çıkışı açılamadı.")
+            errorMessage = direction == .input ? L("Ses girişi açılamadı. Mikrofonu veya ses kartını bağlayın ya da Gümüşay > Ayarlar'da başka bir giriş seçin.")
+                : L("Ses çıkışı açılamadı. Gümüşay > Ayarlar'da başka bir çıkış seçin.")
         }
         inputChannels = engine.inputChannels
         for id in armed { applyInput(of: id) }
@@ -2101,7 +2105,7 @@ final class Session: ObservableObject {
         for id in wasArmed { applyInput(of: id) }
         if inputChannels > 0, !needsInput { closeInput() }
         history = History()
-        selection = []
+        (selection, chosenTrack) = ([], nil)
         edit(nil)
         (isWritingLyrics, cutsWords, chosenWords) = (false, false, nil)
         waveforms = [:]
@@ -3297,6 +3301,7 @@ extension Session {
     /// The track of what is selected or open, if that is only one.
     var trackInHand: UUID? {
         let clips = editedClip.map { [$0] } ?? selection
+        if clips.isEmpty { return project.tracks.first { $0.id == chosenTrack }?.id }
         let rows = Set(clips.compactMap { project.trackIndex(ofClip: $0) })
         return rows.count == 1 ? project.tracks[rows.first!].id : nil
     }

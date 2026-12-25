@@ -318,8 +318,11 @@ private struct TrackHeader: View {
                 Text(track.name).fontWeight(.medium).lineLimit(1).truncationMode(.middle)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
-                    .help(L("Adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin"))
+                    .help(L("Seçmek için tıklayın, adını değiştirmek için çift tıklayın, yerini değiştirmek için sürükleyin"))
                     .onTapGesture(count: 2) { session.renaming = track.id }
+                    .onTapGesture { session.choose(track: track.id) }
+                    .accessibilityAddTraits(session.trackInHand == track.id ? [.isButton, .isSelected] : .isButton)
+                    .accessibilityAction { session.choose(track: track.id) }
                     .gesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag($0.translation.height) }.onEnded { _ in drag(nil) })
                 if track.frozen != nil {
                     Button { session.toggleFrozen(track.id) } label: { Image(systemName: "snowflake").foregroundStyle(.cyan) }
@@ -346,6 +349,7 @@ private struct TrackHeader: View {
                 Theme.clip(track.shownColor, selected: true).frame(width: 3)
             }
         }
+        .background(session.trackInHand == track.id ? .white.opacity(0.06) : .clear)
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(track.name)
@@ -394,6 +398,7 @@ private struct TrackHeader: View {
                 Slider(value: Binding(get: { value.map(Automation.pan) ?? track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
                        onEditingChanged: endGesture)
                     .named(L("Sol / sağ"))
+                    .accessibilityValue(PanText.text(value.map(Automation.pan) ?? track.pan))
             }
             .frame(width: 56)
         }
@@ -759,6 +764,7 @@ private struct ClipView: View, Equatable {
         .accessibilityValue(spoken(clip))
         .accessibilityAction { select(adding: false) }
         .accessibilityAction(named: L("Seçime ekle veya çıkar")) { select(adding: true) }
+        .accessibilityAction(named: L("Notaları düzenle")) { if clip.hasNotes { session.edit(clip.id) } else { NSSound.beep() } }
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
     }
 

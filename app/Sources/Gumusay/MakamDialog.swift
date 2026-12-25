@@ -49,6 +49,7 @@ struct MakamDialog: View {
         }
         .padding(20)
         .frame(width: 640)
+        .closes(withEscape: { dismiss() })
         .disabled(session.isRecording)
         .onDisappear {
             playing?.cancel()

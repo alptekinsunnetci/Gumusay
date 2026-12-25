@@ -28,6 +28,8 @@ struct SectionStrip: View {
                         .gesture(drag(section))
                         .contextMenu { SectionItems(session: session) { section.id } }
                         .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { session.seek(section.start) }
+                        .accessibilityAction(named: L("Adını değiştir…")) { session.renamingSection = section.id }
                         .offset(x: span.lowerBound * scale, y: 1)
                 }
             }

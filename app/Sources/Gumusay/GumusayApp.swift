@@ -132,6 +132,9 @@ private struct ProjectCommands: Commands {
                 .disabled(session.project.heardTracks.isEmpty || session.tuning != nil || session.isRecording)
             Button(L("Kanalı çoğalt")) { if let track = session.trackInHand { session.duplicate(track: track) } }.keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(session.trackInHand == nil || session.isRecording)
+            Button(L("Adını değiştir…")) { session.renaming = session.trackInHand }.disabled(session.trackInHand == nil)
+            Button(L("Kanalı sil")) { if let track = session.trackInHand { session.remove(track: track) } }
+                .disabled(session.trackInHand == nil || session.isRecording || session.isNaming)
             Group {
                 Button(L("Kanalı sustur / aç")) { session.toggleMuteOfTracks() }.keyboardShortcut("m", modifiers: [])
                 Button(L("Yalnız bu kanalı çal")) { session.toggleSoloOfTracks() }.keyboardShortcut("s", modifiers: [])
@@ -148,6 +151,8 @@ private struct ProjectCommands: Commands {
             Divider()
             Button(L("Asistana söyle…")) { splitter.askingAssistant = AssistantQuestion() }.keyboardShortcut("j")
                 .disabled(splitter.work != nil || session.isRecording)
+            Button(L("Kanalı notalara çevir…")) { splitter.askingNotes = session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }.flatMap(session.noteRequest) }
+                .disabled(splitter.work != nil || session.isRecording || session.trackInHand.flatMap { id in session.project.tracks.first { $0.id == id } }?.instrument != nil || session.trackInHand == nil)
             Button(L("Sözleri dinle ve yaz…")) { splitter.askingLyrics = session.lyricsQuestion }
                 .disabled(splitter.work != nil || session.lyricsQuestion == nil || session.isRecording)
             Button(L("Konuşmayı temizle…")) { session.askSpeech() }.disabled(session.speechIsBusy)
@@ -167,6 +172,8 @@ private struct ProjectCommands: Commands {
                 Button(L("Sesini azalt (−1 dB)")) { session.changeGainOfSelection(by: -1) }.keyboardShortcut(.downArrow, modifiers: [.command, .option])
                 Button(L("En yüksek sesi −1 dB yap")) { session.normalizeSelection() }
                 Button(L("Sesini sıfırla")) { session.resetGainOfSelection() }
+                Button(L("Çalma çizgisine kadar yumuşak girsin")) { session.fadeAtPlayhead(.leading) }.disabled(session.selectedAudioClip == nil)
+                Button(L("Çalma çizgisinden sonra yumuşak bitsin")) { session.fadeAtPlayhead(.trailing) }.disabled(session.selectedAudioClip == nil)
             }
             .disabled(session.selection.isEmpty && session.selectedNotes.isEmpty || session.isNaming || session.showsTempo)
             Divider()
@@ -180,6 +187,7 @@ private struct ProjectCommands: Commands {
             }
             .disabled(!session.selectionHasTakes || session.isRecording || session.isNaming || session.showsTempo)
             Divider()
+            Button(L("Notaları düzenle")) { session.edit(session.selectedNotesClip) }.disabled(session.selectedNotesClip == nil)
             Button(L("Hız ve perde…")) { session.askingStretch = session.stretchQuestion() }.keyboardShortcut("e", modifiers: [.command, .option])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Ters çevir")) { if let clip = session.selectedAudioClip { session.reverse(clip) } }.keyboardShortcut("r", modifiers: [.command, .shift])
@@ -271,6 +279,7 @@ private struct ProjectCommands: Commands {
                 Divider()
                 Toggle(L("Döngü"), isOn: Binding(get: { session.project.loop?.on ?? false }, set: { _ in session.toggleLoop() }))
                     .keyboardShortcut("c", modifiers: [])
+                Button(L("Seçimi döngüye al")) { session.loopSelection() }.keyboardShortcut("c", modifiers: .shift).disabled(session.selection.isEmpty || session.isRecording)
                 Toggle(L("Metronom"), isOn: $session.metronome).keyboardShortcut("k", modifiers: [])
             }
             .disabled(session.isNaming)

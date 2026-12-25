@@ -151,6 +151,7 @@ struct ExportedView: View {
         }
         .padding(20)
         .frame(width: 420)
+        .closes(withEscape: { dismiss() })
     }
 
     private var note: String? {

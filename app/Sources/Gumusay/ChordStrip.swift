@@ -35,6 +35,8 @@ struct ChordStrip: View {
             .gesture(drag(span.mark))
             .contextMenu { ChordItems(session: session) { session.project.chordMark(span.id) } }
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction { session.seek(span.mark.start) }
+            .accessibilityAction(named: L("Akoru değiştir…")) { session.askingChord = .init(time: span.mark.start, chord: span.mark) }
     }
 
     /// While one is dragged, as it will be.

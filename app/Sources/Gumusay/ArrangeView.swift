@@ -93,7 +93,7 @@ struct ArrangeView: View {
                 HStack(spacing: 12) {
                     Text(session.exportProgress != nil ? L("Dışa aktarılıyor…") : session.tuning?.title ?? L("Kanallar dinleniyor…"))
                     ProgressView(value: progress)
-                    if let video = session.videoTask { Button(L("Durdur")) { video.cancel() } }
+                    Button(L("Durdur")) { session.stopWork() }
                 }
                 .font(.callout)
                 .padding(.horizontal, 14)

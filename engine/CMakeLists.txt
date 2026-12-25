@@ -27,6 +27,7 @@ FetchContent_Declare(tracktion
 FetchContent_MakeAvailable(juce tracktion)
 include(click_groups.cmake)
 include(safe_files.cmake)
+include(whole_takes.cmake)
 
 add_library(GumusayEngine STATIC src/gumusay_engine.cpp src/effects.cpp src/instruments.cpp src/sampler.cpp src/stretch.cpp src/listener.cpp src/note_tuning.cpp src/audio_unit_maker.cpp)
 target_include_directories(GumusayEngine PUBLIC include)

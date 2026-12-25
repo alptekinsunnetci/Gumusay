@@ -105,7 +105,9 @@ final class Updater: ObservableObject {
                     }
                 }
                 try Task.checkCancellation()
-                // The work went on during the download.
+                // The work went on during the download. What is recorded, tried or
+                // computed now is not ended by an update.
+                while Session.shared.isBusy { try await Task.sleep(for: .seconds(0.5)) }
                 guard Session.shared.confirmClosing(answered: answered) else {
                     phase = .available
                     return

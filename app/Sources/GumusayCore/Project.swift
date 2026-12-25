@@ -442,6 +442,11 @@ public struct Project: Codable, Equatable, Sendable {
         return copy
     }
 
+    /// The files are elsewhere now.
+    mutating func changePaths(_ path: (String) -> String) {
+        for index in files.indices { files[index].path = path(files[index].path) }
+    }
+
     // MARK: - Tracks
 
     /// Remembers a file; the same path is not added twice.
@@ -892,6 +897,9 @@ public struct History: Sendable {
         self.gesture = nil
         return past.popLast()
     }
+
+    /// Changes what is not a step of the user, such as where the files are.
+    public mutating func forAll(_ change: (Project) -> Project) { (past, future) = (past.map(change), future.map(change)) }
 
     /// Returns the project before the last change.
     public mutating func undo(from current: Project) -> Project? {

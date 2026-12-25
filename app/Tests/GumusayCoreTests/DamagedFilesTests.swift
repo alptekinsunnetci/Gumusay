@@ -177,6 +177,22 @@ final class DamagedFilesTests: XCTestCase {
         XCTAssertGreaterThan(opened, count / 10)
     }
 
+    func testDAWproject() throws {
+        var dice = Dice(state: 5), opened = 0, project = smallSong()
+        project.loop = Loop(start: 2, end: 6, on: true)
+        project.update(track: project.tracks[0].id) { $0.set(Automation(target: .volume, points: [.init(time: 1, value: 0.5), .init(time: 3, value: 0.7)])) }
+        let parts = pieces(DAWProject.xml(project, version: "1", audio: [:]).replacingOccurrences(of: "\"", with: " \" "))
+        for _ in 0..<count {
+            // The numbers are in quotation marks there.
+            let data = Data(String(decoding: changed(parts, &dice), as: UTF8.self).replacingOccurrences(of: " \" ", with: "\"").utf8)
+            keep(data)
+            guard let read = try? DAWProject.read(data, instrument: { Project.Effect(plugin: "Gumusay:piano", name: $0) }, preset: { _ in nil }, audio: { _, _ in nil }) else { continue }
+            opened += 1
+            use(read.project)
+        }
+        XCTAssertGreaterThan(opened, count / 10)
+    }
+
     func testMidi() throws {
         var dice = Dice(state: 3), opened = 0
         let file = smallSong().midiFile.data

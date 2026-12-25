@@ -241,9 +241,10 @@ extension Session {
         Task { [opened = opened] in
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) {
-                PitchCorrection(try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).pitch { report($0) }, scale: nil)
+                PitchCorrection(try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).pitch { try report($0) }, scale: nil)
             }.value
             tuning = nil
+            if job.isStopped { return }
             // It may be gone or changed in the meantime.
             guard self.opened == opened, project.clip(id) == clip else { return }
             ask(heard.flatMap { project.melody(of: clip, heard: ($0, part.lowerBound)) })
@@ -260,6 +261,7 @@ extension Session {
 
     /// The song with this band instead of the last one that was tried.
     func tryBand(_ wish: Project.BandWish?, for question: BandQuestion) {
+        guard askingBand?.id == question.id else { return } // of another project
         var new = question.base, band: [BandRole: Project.Track] = [:]
         if let wish { band = new.addBand(wish, keeping: players, instrument: instrument) }
         // One that is silent for now keeps its track for when it plays again.
@@ -271,6 +273,7 @@ extension Session {
     }
 
     func finishBand(_ question: BandQuestion, keeping: Bool) {
+        guard askingBand?.id == question.id else { return }
         if !keeping {
             if engine.isPlaying { stop() }
             cancel(gesture: "band")

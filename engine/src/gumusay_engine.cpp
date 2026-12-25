@@ -1590,6 +1590,8 @@ static GMEngine::Take takeOf (te::MidiClip& clip, const std::string& track)
     return take;
 }
 
+const char* gm_take_message (GMEngine* e) { return e->text (static_cast<UI&> (e->engine.getUIBehaviour()).lastMessage); }
+
 int gm_takes_finish (GMEngine* e)
 {
     e->edit->getTransport().looping = e->looping;
@@ -1651,6 +1653,9 @@ GMControl gm_take_control (GMEngine* e, int index, int control)
     const auto& take = takeAt (e, index);
     return isPositiveAndBelow (control, (int) take.controls.size()) ? take.controls[(size_t) control] : GMControl();
 }
+
+/// Only for the test: the engine stops by itself, as when the disk is full.
+extern "C" void gm_test_give_up (GMEngine* e) { te::TransportControl::stopAllTransports (e->engine, false, false); }
 
 /// Only for the test: a pedal or a wheel of the keyboard moves.
 extern "C" void gm_test_control (GMEngine* e, int kind, int value)
@@ -1742,7 +1747,9 @@ static bool endWithSound (const File& file, double length)
     return shorter.overwriteTargetFileWithTemporary();
 }
 
-bool gm_export_wav (GMEngine* e, const char* path)
+bool gm_export_wav (GMEngine* e, const char* path) { return gm_export_wav_while (e, path, nullptr, nullptr); }
+
+bool gm_export_wav_while (GMEngine* e, const char* path, GMGoesOn goesOn, void* context)
 {
     const File file (String::fromUTF8 (path));
     if (e->edit->getLength().inSeconds() <= 0.0)
@@ -1776,7 +1783,15 @@ bool gm_export_wav (GMEngine* e, const char* path)
     auto task = te::render_utils::createRenderTask (parameters, "Export", nullptr, nullptr);
     if (task == nullptr)
         return e->fail (file.getFileName());
-    while (task->runJob() == ThreadPoolJob::jobNeedsRunningAgain) {}
+    auto asked = Time::getMillisecondCounter();
+    while (task->runJob() == ThreadPoolJob::jobNeedsRunningAgain)
+    {
+        if (goesOn == nullptr || Time::getMillisecondCounter() - asked < 50)
+            continue;
+        if (! goesOn (context, jlimit (0.0, 1.0, (double) task->getCurrentTaskProgress())))
+            return e->fail ({});
+        asked = Time::getMillisecondCounter(); // without the time that the question took
+    }
     const auto message = task->errorMessage;
     task.reset(); // closes the file
     if (message.isNotEmpty() || ! temporary.getFile().existsAsFile())

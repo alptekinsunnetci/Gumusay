@@ -557,10 +557,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Often from the installer of a plug-in.
-    func applicationDidBecomeActive(_ notification: Notification) { if launched { Session.shared.scanPlugins() } }
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard launched else { return }
+        Session.shared.scanPlugins()
+        // The project may have been moved in the Finder.
+        Session.shared.followPackage()
+    }
 
     func application(_ application: NSApplication, open urls: [URL]) {
-        if launched { Session.shared.open(urls) } else { toOpen += urls }
+        guard launched else { return toOpen += urls }
+        // Not into a mix that is being written.
+        Task {
+            while Session.shared.isMixing { try? await Task.sleep(for: .seconds(0.2)) }
+            Session.shared.open(urls)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }

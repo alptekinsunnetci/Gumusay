@@ -89,8 +89,7 @@ struct SettingsView: View {
         LabeledContent {
             if isThere {
                 Button(L("Sil")) {
-                    do { try delete() } catch { NSAlert(error: error).runModal() }
-                    refresh()
+                    remove(title, size, delete)
                 }
                 .disabled(splitter.work != nil)
             } else {
@@ -117,11 +116,12 @@ struct SettingsView: View {
     }
 
     private func delete(_ model: StemModel) {
-        do {
-            try splitter.store.delete(model)
-        } catch {
-            Session.shared.errorMessage = error.localizedDescription
-        }
+        remove(model.title, model.downloadSize) { try splitter.store.delete(model) }
+    }
+
+    private func remove(_ title: String, _ size: Int64, _ delete: () throws -> Void) {
+        guard NSAlert.confirms(L("“%@” modeli silinsin mi?", title), L("Yeniden gerektiğinde %@ indirilir.", size.formatted(.byteCount(style: .file))), L("Sil")) else { return }
+        do { try delete() } catch { NSAlert(error: error).runModal() }
         refresh()
     }
 

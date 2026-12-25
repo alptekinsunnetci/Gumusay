@@ -324,7 +324,7 @@ extension Session {
                     let fit = SoundDesk.shared.fit(file, length: length, key: project.key)
                     // The first loop says how fast the song is.
                     if project.clips.isEmpty, project.tempo == Tempo(), let bpm = fit.bpm { project.setTempo(Tempo(bpm: bpm)) }
-                    guard let clip = project.addClip(project.addFile(file.path, length: length), named: name, on: track, at: time, fit: fit) else { continue }
+                    guard let clip = project.addClip(project.addFile(lasting(file).path, length: length), named: name, on: track, at: time, fit: fit) else { continue }
                     new.insert(clip)
                     track = project.trackIndex(ofClip: clip).map { project.tracks[$0].id }
                 } else {

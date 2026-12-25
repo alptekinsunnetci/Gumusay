@@ -47,7 +47,9 @@ final class Session: ObservableObject {
     }
 
     @Published private(set) var project = Project() { didSet { if project.barGroups != oldValue.barGroups { applyGroups() } } }
-    @Published private(set) var package: ProjectPackage?
+    @Published private(set) var package: ProjectPackage? { didSet { place = try? package?.url.bookmarkData() } }
+    /// Finds the open project again when the Finder has moved or renamed it.
+    private var place: Data?
     /// Those that somebody made here.
     @Published private(set) var templates: [ProjectPackage] = []
     private let templateStore = TemplateStore(folder: .applicationSupportDirectory.appending(path: "Gumusay/Templates"))
@@ -179,13 +181,17 @@ final class Session: ObservableObject {
     private var listeningTask: Task<Void, Never>?
     /// Whether the window asks how to export the song.
     @Published var exporting = false
-    @Published var exportProgress: Double?
+    @Published var exportProgress: Double? { didSet { if oldValue == nil, exportProgress != nil { job = Job() } } }
     @Published var exportsFilm = false
     /// The tracks are listened to one after the other, from 0 to 1.
-    @Published private(set) var balanceProgress: Double?
+    @Published private(set) var balanceProgress: Double? { didSet { if oldValue == nil, balanceProgress != nil { job = Job() } } }
     @Published var askingBalance: BalanceQuestion?
     /// How far a voice has been listened to or corrected, from 0 to 1.
-    @Published var tuning: (title: String, progress: Double)?
+    @Published var tuning: (title: String, progress: Double)? { didSet { if oldValue == nil, tuning != nil { job = Job() } } }
+    /// What the button beside the progress stops; the last one after its end.
+    private(set) var job = Job()
+    /// The engine has something else than the project now.
+    private(set) var isMixing = false
     @Published var askingTuning: TuningQuestion?
     @Published var askingTiming: TimingQuestion?
     @Published var askingHarmony: HarmonyQuestion?
@@ -256,6 +262,16 @@ final class Session: ObservableObject {
     private var recordedLoop: Loop?
     /// The part that is recorded over, and on which tracks.
     private var recordedPart: (part: Loop, tracks: Set<UUID>)?
+    /// The notes of the recording until now, for the recovery copy.
+    private var running: RunningNotes?
+    /// The files have moved while something was recorded.
+    private var needsReload = false
+    /// Sounds that were missing when the project was saved, said once.
+    private var toldMissing: Set<String> = []
+    private var lastingCopies: [URL: URL] = [:]
+    /// What the recovery copy has.
+    private var kept: Project?
+    private var keptAt = 0.0
     /// The song that the mix is compared with.
     @Published var comparison: Comparison? {
         didSet {
@@ -298,14 +314,14 @@ final class Session: ObservableObject {
         stretcher.changed = { [weak self] failed in
             guard let self else { return }
             // Not into a recording; it follows when that ends.
-            if !isRecording { playStretched() }
+            if !isRecording, !isMixing { playStretched() }
             if let failed { errorMessage = L("%@ dosyasının hızı ve perdesi değiştirilemedi.", failed) }
         }
     }
 
     /// Finds plug-ins that were installed, changed or removed.
     func scanPlugins(again: Bool = false) {
-        guard pluginsLeft == 0, !isRecording else { return }
+        guard pluginsLeft == 0, !isRecording, !isMixing else { return }
         engine.scanPlugins(again: again)
         watchPlugins()
     }
@@ -331,6 +347,8 @@ final class Session: ObservableObject {
     }
 
     private func poll() {
+        // The engine is busy with what is in the window of the mix.
+        guard !isMixing else { return }
         let playing = engine.isPlaying
         if playback.isPlaying != playing { playback.isPlaying = playing }
         let position = engine.position
@@ -351,9 +369,10 @@ final class Session: ObservableObject {
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
         searches += 1
         if searches % 90 == 0, !playing { findKeyboards() } // every 3 seconds
+        if searches % 900 == 0, !playing { keepForeignSettings() }
         followSong(at: position)
         remember(at: position, playing: playing)
-        for (knob, value) in engine.movedKnobs() { KnobDesk.shared.move(knob, to: value, in: self) }
+        for (knob, value) in engine.movedKnobs() where askingBand == nil { KnobDesk.shared.move(knob, to: value, in: self) }
         var levels: [UUID: Double] = [:]
         for track in project.strips {
             var level = engine.level(of: track.id)
@@ -381,14 +400,16 @@ final class Session: ObservableObject {
     /// What took long goes into the project when nothing is recorded, or it
     /// would be lost. Throws if the project is not open anymore.
     func recordingEnds(in number: Int) async throws {
-        while isRecording { try await Task.sleep(for: .seconds(0.2)) }
+        while isRecording || isMixing || askingBand != nil && number == opened { try await Task.sleep(for: .seconds(0.2)) }
         if number != opened { throw CancellationError() }
     }
 
     /// Changes the project so that it can be undone. The steps of one
     /// `gesture`, up to `endGesture`, are undone together.
     func change(gesture: String? = nil, whileRecording: Bool = false, _ body: (inout Project) -> Void) {
-        guard whileRecording || !isRecording else { return NSSound.beep() }
+        guard whileRecording || !isRecording, !isMixing else { return NSSound.beep() }
+        // While a band is tried, all of its steps are taken back together.
+        guard askingBand == nil || gesture == "band" else { return NSSound.beep() }
         var new = project
         body(&new)
         new.tidyFolders()
@@ -408,8 +429,8 @@ final class Session: ObservableObject {
         if let old = history.cancel(gesture: gesture) { show(old) }
     }
 
-    var canUndo: Bool { history.canUndo && !isRecording }
-    var canRedo: Bool { history.canRedo && !isRecording }
+    var canUndo: Bool { history.canUndo && !isRecording && !isMixing && askingBand == nil }
+    var canRedo: Bool { history.canRedo && !isRecording && !isMixing && askingBand == nil }
 
     func undo() {
         finishWriting()
@@ -482,10 +503,12 @@ final class Session: ObservableObject {
     /// recorded.
     func finishStretching(slowed: Bool = false) async throws {
         repeat {
-            while isRecording { try await Task.sleep(for: .seconds(0.2)) }
+            while isRecording || isMixing { try await Task.sleep(for: .seconds(0.2)) }
             if !slowed { setPracticeSpeed(1) }
-            if await !stretcher.finish() { throw CocoaError(.fileReadUnknown) }
-        } while isRecording || !slowed && practiceSpeed != 1
+            let made = await stretcher.finish { self.runningJob?.isStopped ?? false }
+            try runningJob?.check()
+            if !made { throw CocoaError(.fileReadUnknown) }
+        } while isRecording || isMixing || !slowed && practiceSpeed != 1
         resuming?.cancel()
         resuming = nil
     }
@@ -547,7 +570,7 @@ final class Session: ObservableObject {
 
     private func play(atSpeed speed: Double) {
         guard speed != practiceSpeed else { return }
-        guard !isRecording else { return NSSound.beep() }
+        guard !isRecording, !isMixing else { return NSSound.beep() }
         let position = engine.position, plays = engine.isPlaying
         if plays { engine.stop() }
         practiceSpeed = speed
@@ -586,7 +609,7 @@ final class Session: ObservableObject {
             return others.isEmpty ? () : add(others)
         }
         var failed: [String] = []
-        let isFirst = project.clips.isEmpty
+        let isFirst = project.clips.isEmpty, files = files.map(lasting)
         change { project in
             for file in files {
                 let name = file.deletingPathExtension().lastPathComponent
@@ -707,7 +730,7 @@ final class Session: ObservableObject {
             try project.midiFile.data.write(to: file, options: .atomic)
             NSWorkspace.shared.activateFileViewerSelecting([file])
         } catch {
-            errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+            fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
         }
     }
 
@@ -788,10 +811,39 @@ final class Session: ObservableObject {
     /// Mixes the project as it would be with a change that is only for this.
     func mix(to file: URL) throws { try mix(played(project, comparing: false), to: file) }
 
+    /// Throws `CancellationError` if the user stops it.
     func mix(_ other: Project, to file: URL) throws {
+        guard !isMixing else { throw CancellationError() }
+        isMixing = true
+        defer { isMixing = false }
         engine.apply(stretcher.baked(other))
         defer { engine.apply(stretcher.baked(played(project))) }
-        try engine.exportWAV(to: file)
+        // Not one that was stopped because another project was opened.
+        let job = runningJob.flatMap { $0.isStopped ? nil : $0 } ?? Job(), panel = MixPanel()
+        defer { panel.close() }
+        try engine.exportWAV(to: file) { !job.isStopped && panel.goesOn($0) }
+    }
+
+    /// A copy of a file that may be gone tomorrow. It goes into the project when
+    /// that is saved.
+    func lasting(_ file: URL) -> URL {
+        guard isFleeting(file) else { return file }
+        if let copy = lastingCopies[file], FileManager.default.fileExists(atPath: copy.path) { return copy }
+        return keep(copy(file, into: recordings), of: file)
+    }
+
+    /// The same for a big one, without waiting for it.
+    func lasting(film file: URL) async -> URL {
+        guard isFleeting(file) else { return file }
+        let recordings = recordings
+        return keep(await Task.detached { copy(file, into: recordings) }.value, of: file)
+    }
+
+    private func keep(_ copy: URL?, of file: URL) -> URL {
+        guard let copy else { return file }
+        recorded.append(copy.deletingLastPathComponent())
+        lastingCopies[file] = copy
+        return copy
     }
 
     func addParts(_ files: [URL], name: String, start: Double) {
@@ -1083,10 +1135,10 @@ final class Session: ObservableObject {
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) {
                 let sound = try LoadedSound(file.url, from: part.lowerBound, length: length)
-                return (peaks: sound.peaks(520), beat: try sound.beat { report($0) })
+                return (peaks: sound.peaks(520), beat: try sound.beat { try report($0) })
             }.value
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -1211,6 +1263,7 @@ final class Session: ObservableObject {
 
     /// The selected notes, or else the selected clips.
     func copySelection() {
+        followPackage()
         let data: Data?, type: NSPasteboard.PasteboardType
         if let clip = editedClip.flatMap(project.clip), !selectedNotes.isEmpty {
             (data, type) = (try? JSONEncoder().encode(clip.notes.filter { selectedNotes.contains($0.id) }), Self.notesType)
@@ -1298,7 +1351,7 @@ final class Session: ObservableObject {
     /// Not a step of undo, like the position of the playhead.
     func setLoop(_ loop: Loop?) {
         guard loop != project.loop else { return }
-        guard !isRecording else { return NSSound.beep() }
+        guard !isRecording, !isMixing else { return NSSound.beep() }
         var new = project
         new.loop = loop
         show(new)
@@ -1496,7 +1549,7 @@ final class Session: ObservableObject {
             try Data(kind.text(of: project, title: file.deletingPathExtension().lastPathComponent).utf8).write(to: file, options: .atomic)
             NSWorkspace.shared.activateFileViewerSelecting([file])
         } catch {
-            errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+            fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
         }
     }
 
@@ -1526,8 +1579,7 @@ final class Session: ObservableObject {
                 if showing { NSWorkspace.shared.activateFileViewerSelecting([file]) }
             } catch is CancellationError {
             } catch {
-                NSLog("Video: \(error)")
-                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+                fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
             }
         }
     }
@@ -1628,6 +1680,7 @@ final class Session: ObservableObject {
     // MARK: - Playback
 
     func togglePlay() {
+        guard !isMixing else { return }
         if let waiting = resuming { // it was about to go on
             waiting.cancel()
             return resuming = nil
@@ -1830,8 +1883,9 @@ final class Session: ObservableObject {
 
     /// Records on the armed tracks, or on a new one if there are none.
     private func record() async {
+        guard !isMixing, askingBand == nil else { return NSSound.beep() }
         if armed.isEmpty || recordsSound {
-            guard await openInput(), !isRecording else { return }
+            guard await openInput(), !isRecording, !isMixing else { return }
         }
         if armed.isEmpty {
             addTrack()
@@ -1869,6 +1923,7 @@ final class Session: ObservableObject {
         recorded += takes.filter { !$0.path.isEmpty }.map { URL(filePath: $0.path) }
         playback.takes = Dictionary(takes.map { ($0.track, LiveTake(start: $0.start)) }) { first, _ in first }
         isRecording = true
+        running = armedInstruments.isEmpty ? nil : RunningNotes(start: takes.first { $0.path.isEmpty }?.start ?? engine.position)
         writeRecovery()
     }
 
@@ -1892,7 +1947,15 @@ final class Session: ObservableObject {
     /// Keeps what is played while nothing is recorded.
     private func remember(at position: Double, playing: Bool) {
         let played = engine.playedKeys(), now = Self.clock
-        guard !isRecording else { return memory.forget() }
+        guard !isRecording else {
+            memory.forget()
+            guard running != nil else { return }
+            let loop = recordedLoop.map { $0.start..<$0.end }
+            for (event, _) in played { running?.add(event, at: position, loop: loop) }
+            running?.add(at: position, loop: loop)
+            if now - keptAt > 5, running?.isEmpty == false { writeRecovery() }
+            return
+        }
         if !played.isEmpty, !armedInstruments.isEmpty {
             for (event, ago) in played { memory.add(event, at: now - ago) }
         }
@@ -1940,13 +2003,23 @@ final class Session: ObservableObject {
 
     private func finishRecording() {
         isRecording = false
+        running = nil
         playback.takes = [:]
-        let finished = engine.finishTakes().map { AudioEngine.Recording(take: inLoop($0.take), length: $0.length, notes: $0.notes, controls: $0.controls) }
-        if !recordedTracks.isSubset(of: finished.map(\.take.track)) { errorMessage = L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik.") }
+        let message = engine.takeMessage
+        var finished = engine.finishTakes().map { AudioEngine.Recording(take: inLoop($0.take), length: $0.length, notes: $0.notes, controls: $0.controls) }
+        // What is on the disk is not lost, whatever the engine says about it.
+        let known = Set(finished.map(\.take.path))
+        finished += takes.filter { !$0.path.isEmpty && !known.contains($0.path) }.compactMap(rescued)
+        if !recordedTracks.isSubset(of: finished.map(\.take.track)) {
+            errorMessage = [L("Bir kanala ses gelmediği veya diske yazılamadığı için kaydı eksik."), message].filter { !$0.isEmpty }.joined(separator: "\n")
+        } else if !message.isEmpty {
+            errorMessage = L("Kayıt kendiliğinden bitti. O ana kadar kaydedilenler duruyor.") + "\n" + message
+        }
         takes = []
         let part = recordedPart?.part
         recordedPart = nil
         let clips = addTakes(finished)
+        if needsReload { reload() }
         if let part { engine.position = clips.isEmpty ? part.start : project.leadIn(to: part.start, bars: leadInBars) }
         playStretched()
         if !clips.isEmpty { selection = clips }
@@ -1984,9 +2057,18 @@ final class Session: ObservableObject {
         return clips
     }
 
+    /// What a recording has in its file although the engine knows nothing of
+    /// it any more.
+    private func rescued(_ take: Take) -> AudioEngine.Recording? {
+        let file = URL(filePath: take.path)
+        guard (try? WavRepair.repair(file)) == true, let length = engine.length(of: file) else { return nil }
+        return AudioEngine.Recording(take: take, length: length)
+    }
+
     /// But not what was copied and can still be pasted into another project.
     private func removeRecordings() {
-        let copied = Set(copiedClips?.paths ?? [])
+        let paths = copiedClips?.paths ?? []
+        let copied = Set(paths + paths.map { ($0 as NSString).deletingLastPathComponent })
         for file in recorded where !copied.contains(file.path) { try? FileManager.default.removeItem(at: file) }
         recorded = recorded.filter { copied.contains($0.path) }
     }
@@ -1999,9 +2081,12 @@ final class Session: ObservableObject {
     var name: String { package?.name ?? L("Adsız") }
     var isEdited: Bool { !project.isSameSong(as: saved) }
 
-    /// Shows a project in place of the open one.
-    func replace(with new: Project, saved: Project, package: ProjectPackage?) {
+    /// Shows a project in place of the open one, on request with the settings
+    /// of the plug-ins of other makers, but without loading them.
+    func replace(with new: Project, saved: Project, package: ProjectPackage?, withoutPlugins: Bool = false) {
         StemSplitter.shared.cancel()
+        stopWork()
+        forgetQuestions()
         comparison?.isHeard = false
         listeningTask?.cancel()
         filmTask?.cancel()
@@ -2022,11 +2107,16 @@ final class Session: ObservableObject {
         waveforms = [:]
         self.package = package
         self.saved = saved
+        (toldMissing, kept, needsReload) = ([], nil, false)
         opened += 1
         // A copy of the open project has the same effects. They would keep the
         // settings that they have now.
         engine.apply(Project())
+        engine.skipsForeign = withoutPlugins
+        let loads = !withoutPlugins && new.effects.contains { !Plugin.isOwn($0.plugin) }
+        if loads { recovery.beginLoading(package: package?.url) }
         show(new)
+        if loads { recovery.endLoading() }
         if new == saved { // plug-ins may write the same settings in another way
             project = engine.withEffectStates(project)
             self.saved = project
@@ -2050,7 +2140,7 @@ final class Session: ObservableObject {
             let new = try template.read()
             replace(with: new, saved: new, package: nil)
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
         }
     }
 
@@ -2062,19 +2152,19 @@ final class Session: ObservableObject {
         field.stringValue = package?.name ?? ""
         alert.accessoryView = field
         alert.addButton(withTitle: L("Sakla"))
-        alert.addButton(withTitle: L("İptal"))
+        alert.addCancelButton()
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn, !TemplateStore.fileName(field.stringValue).isEmpty else { return }
         do {
             try templateStore.save(engine.withEffectStates(project), named: field.stringValue, current: package)
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
         }
         templates = templateStore.all
     }
 
     func remove(template: ProjectPackage) {
-        do { try FileManager.default.trashItem(at: template.url, resultingItemURL: nil) } catch { errorMessage = error.localizedDescription }
+        do { try FileManager.default.trashItem(at: template.url, resultingItemURL: nil) } catch { fail("", error) }
         templates = templateStore.all
     }
 
@@ -2127,7 +2217,7 @@ final class Session: ObservableObject {
             question.replaces = true
             addTracks(question)
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
         }
     }
 
@@ -2150,6 +2240,7 @@ final class Session: ObservableObject {
             do {
                 let result = try await Task.detached { try DAWProjectFile.read(url, into: folder, plugins: plugins, instrument: instrument) }.value
                 // Now, because one could go on working meanwhile.
+                while isRecording || isMixing { try await Task.sleep(for: .seconds(0.2)) }
                 guard confirmClosing() else { return }
                 replace(with: result.project, saved: Project(), package: nil)
                 let losses = DAWProject.Loss.allCases.filter(result.losses.contains).map { loss in
@@ -2157,7 +2248,7 @@ final class Session: ObservableObject {
                 }
                 if !losses.isEmpty { errorMessage = L("Proje açıldı, ama şunlar aktarılamadı: %@", losses.joined(separator: ", ")) }
             } catch {
-                errorMessage = L("Şu dosyalar açılamadı: %@", url.lastPathComponent)
+                fail(L("Şu dosyalar açılamadı: %@", url.lastPathComponent), error)
             }
         }
     }
@@ -2183,7 +2274,7 @@ final class Session: ObservableObject {
                 try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, presets: presets, to: file) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } catch {
-                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+                fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
             }
         }
     }
@@ -2198,15 +2289,56 @@ final class Session: ObservableObject {
             let package = ProjectPackage(url: url)
             let project = try package.read()
             guard confirmClosing() else { return }
-            replace(with: project, saved: project, package: package)
+            var withoutPlugins = false
+            if let crashed, crashed.package?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() {
+                withoutPlugins = asksWithoutPlugins()
+                self.crashed = nil
+            }
+            replace(with: project, saved: project, package: package, withoutPlugins: withoutPlugins)
             noteRecent(url)
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
         }
+    }
+
+    /// The Finder can move or rename the open project, also into the Trash.
+    /// Without this the next save would make a new one at the old place, with
+    /// none of its sounds.
+    func followPackage() {
+        guard let old = package, !old.exists, let place else { return }
+        var isStale = false
+        guard let url = try? URL(resolvingBookmarkData: place, options: [.withoutUI, .withoutMounting], relativeTo: nil, bookmarkDataIsStale: &isStale) else { return }
+        let new = ProjectPackage(url: url)
+        guard new.exists, new.url.path != old.url.path else { return }
+        project = new.moved(engine.withEffectStates(project), from: old)
+        saved = new.moved(saved, from: old)
+        history.forAll { new.moved($0, from: old) }
+        var relation = FileManager.URLRelationship.other
+        try? FileManager.default.getRelationship(&relation, of: .trashDirectory, in: .userDomainMask, toItemAt: url)
+        if relation == .contains {
+            (package, saved) = (nil, Project())
+            errorMessage = L("“%@” çöp sepetine atılmış. Üzerinde çalışmayı sürdürebilirsiniz; saklamak için yeni bir yere kaydedin.", old.name)
+        } else {
+            package = new
+            noteRecent(url)
+        }
+        // The engine still has the old places.
+        if isRecording || isMixing { needsReload = true } else { reload() }
+        scheduleRecovery()
+    }
+
+    private func reload() {
+        needsReload = false
+        if engine.isPlaying { stop() }
+        project = engine.withEffectStates(project)
+        engine.apply(Project())
+        stretcher.prepare(played(project))
+        playStretched()
     }
 
     @discardableResult
     func save() -> Bool {
+        followPackage()
         if let package { return save(to: package) }
         return saveAs()
     }
@@ -2224,16 +2356,20 @@ final class Session: ObservableObject {
     func save(to new: ProjectPackage) -> Bool {
         do {
             project = engine.withEffectStates(project)
-            try new.write(project, current: package)
+            let missing = try new.write(project, current: package)
             package = new
             saved = project
             recoveryTask?.cancel()
             // What is being recorded is not saved yet.
             if isRecording { writeRecovery() } else { recovery.clear() }
             noteRecent(new.url)
+            if !toldMissing.isSuperset(of: missing) {
+                toldMissing.formUnion(missing)
+                errorMessage = L("Proje kaydedildi, ama şu ses dosyaları bulunamadı: %@. Eski yerlerine koyarsanız sonraki kayıtta projeye eklenirler.", missing.joined(separator: ", "))
+            }
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
             return false
         }
     }
@@ -2245,13 +2381,14 @@ final class Session: ObservableObject {
             try package.keepVersion(named: name)
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
             return false
         }
     }
 
     /// The project becomes what it was then, which can be undone.
     func goBack(to version: ProjectVersion) -> Bool {
+        followPackage()
         guard let package, !isRecording else { return false }
         do {
             var old = try package.read(version)
@@ -2261,7 +2398,7 @@ final class Session: ObservableObject {
             change { [old] in $0 = old.loadedAnew(over: project) }
             return true
         } catch {
-            errorMessage = error.localizedDescription
+            fail("", error)
             return false
         }
     }
@@ -2274,14 +2411,21 @@ final class Session: ObservableObject {
     /// Asks what to do with changes. False if the project is to stay open.
     /// What was `answered` already is not asked again.
     func confirmClosing(answered: Project? = nil) -> Bool {
+        guard !isMixing, confirmStopping() else { return false }
+        // The band that is being tried is not wanted yet.
+        if let band = askingBand {
+            finishBand(band, keeping: false)
+            askingBand = nil
+        }
         if isRecording { stop() } // the recording is a change too
+        followPackage()
         project = engine.withEffectStates(project)
         guard isEdited, project != answered else { return true }
         let alert = NSAlert()
         alert.messageText = L("“%@” projesindeki değişiklikler kaydedilsin mi?", name)
         alert.informativeText = L("Kaydetmezseniz değişiklikler kaybolur.")
         alert.addButton(withTitle: L("Kaydet"))
-        alert.addButton(withTitle: L("İptal"))
+        alert.addCancelButton()
         alert.addButton(withTitle: L("Kaydetme")).hasDestructiveAction = true
         switch alert.runModal() {
         case .alertFirstButtonReturn: return save()
@@ -2303,7 +2447,35 @@ final class Session: ObservableObject {
     }
 
     private func writeRecovery() {
-        recovery.writeSoon(engine.withEffectStates(project), package: package?.url, takes: takes.filter { !$0.path.isEmpty })
+        // Now the engine has something else.
+        if isMixing { return scheduleRecovery() }
+        write(engine.withEffectStates(project))
+    }
+
+    private func write(_ now: Project) {
+        (kept, keptAt) = (now, Self.clock)
+        let song = running.map { $0.added(to: now, on: Set(armedInstruments)) } ?? now
+        recovery.writeSoon(song, package: package?.url, takes: takes.filter { !$0.path.isEmpty })
+    }
+
+    /// What is set in the window of a plug-in is no change that the app hears
+    /// of. It is looked for from time to time.
+    private func keepForeignSettings() {
+        guard !isRecording, askingBand == nil, project.effects.contains(where: { !Plugin.isOwn($0.plugin) }) else { return }
+        let now = engine.withEffectStates(project)
+        if now != kept, !now.isSameSong(as: saved) { write(now) }
+    }
+
+    /// The project whose plug-ins were being loaded when the app ended.
+    private var crashed: RecoveryStore.Loading?
+
+    private func asksWithoutPlugins() -> Bool {
+        let alert = NSAlert()
+        alert.messageText = L("Proje eklentiler olmadan açılsın mı?")
+        alert.informativeText = L("Gümüşay bu projenin eklentilerini yüklerken kapanmış. Eklentisiz açılan projede ayarları durur; projeyi yeniden açtığınızda eklentiler de yüklenir.")
+        alert.addButton(withTitle: L("Eklentisiz aç"))
+        alert.addButton(withTitle: L("Eklentilerle dene"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// Offers what was open when the app ended unexpectedly, with what was
@@ -2311,27 +2483,27 @@ final class Session: ObservableObject {
     func offerRecovery() {
         // Not while another copy of the app works with these files.
         guard NSRunningApplication.runningApplications(withBundleIdentifier: Bundle.main.bundleIdentifier ?? "").count < 2 else { return }
+        crashed = recovery.interruptedLoading()
         guard let (project, url, takes) = recovery.read() else {
-            // Of a time long ago. Not if this version cannot read the copy.
-            if !recovery.exists { try? FileManager.default.removeItem(at: recordings) }
+            // Of a time long ago. A copy that this version cannot read stays
+            // for one that can, with its recordings.
+            if recovery.exists { recovery.setAside() } else { try? FileManager.default.removeItem(at: recordings) }
             return
         }
         let alert = NSAlert()
         alert.messageText = L("Kaydedilmemiş proje kurtarılsın mı?")
         alert.informativeText = L("Gümüşay beklenmedik biçimde kapanmış. Son değişiklikleriniz duruyor.")
         alert.addButton(withTitle: L("Kurtar"))
-        alert.addButton(withTitle: L("Sil")).hasDestructiveAction = true
+        alert.addButton(withTitle: L("Çöp sepetine at")).hasDestructiveAction = true
         guard alert.runModal() == .alertFirstButtonReturn else {
-            try? FileManager.default.removeItem(at: recordings)
+            crashed = nil
+            for folder in [recovery.folder, recordings] { try? FileManager.default.trashItem(at: folder, resultingItemURL: nil) }
             return recovery.clear()
         }
-        let package = url.map(ProjectPackage.init(url:))
-        replace(with: project, saved: (try? package?.read()) ?? Project(), package: package)
-        _ = addTakes(takes.compactMap { take in
-            let file = URL(filePath: take.path)
-            guard (try? WavRepair.repair(file)) == true, let length = engine.length(of: file) else { return nil }
-            return AudioEngine.Recording(take: take, length: length)
-        })
+        let package = url.map(ProjectPackage.init(url:)), withoutPlugins = crashed != nil && asksWithoutPlugins()
+        crashed = nil
+        replace(with: project, saved: (try? package?.read()) ?? Project(), package: package, withoutPlugins: withoutPlugins)
+        _ = addTakes(takes.compactMap(rescued))
         recorded = (try? FileManager.default.contentsOfDirectory(at: recordings, includingPropertiesForKeys: nil)) ?? []
     }
 
@@ -2369,17 +2541,16 @@ final class Session: ObservableObject {
             try await finishStretching(slowed: slowed)
             let part = part.map { $0.lowerBound / practiceSpeed..<$0.upperBound / practiceSpeed }
             try self.mix(to: mix)
+            let report = exportReport
             var tags = project.tags(name: package?.name)
             tags.bpm = tags.bpm.map { $0 * practiceSpeed }
             if part != nil { tags.lyrics = nil } // those of the whole song
             exported = try await Task.detached { [tags] in
-                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target, tags: tags) { done in
-                    Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
-                }
+                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target, tags: tags) { try report($0) }
                 return Exported(file: file, target: target, result: result)
             }.value
         } catch {
-            errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+            fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
         }
     }
 }
@@ -2412,15 +2583,15 @@ extension Session {
             let report = tuningReport
             guard let (recording, pitch) = try? await Task.detached(priority: .userInitiated, operation: {
                 let recording = try LoadedSound(file.url, from: start, length: length)
-                return (recording, try recording.pitch { report($0) })
+                return (recording, try recording.pitch { try report($0) })
             }).value else {
                 tuning = nil
-                guard self.opened == opened else { return }
+                guard self.opened == opened, !job.isStopped else { return }
                 errorMessage = L("“%@” okunamadı.", name)
                 return
             }
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, takes: takes, correction: PitchCorrection(pitch, scale: project.key, intonation: project.intonation, transposed: clip.pitch))
             guard !question.correction.notes.isEmpty else {
                 errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir.", name)
@@ -2436,14 +2607,14 @@ extension Session {
         guard tuning == nil else { return }
         tuning = (L("“%@” akort ediliyor…", question.name), 0)
         let source = project.clip(question.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
-        let file = StemSplitter.shared.store.corrected.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
+        let file = StemSplitter.shared.store.corrected.appending(path: "\(ProjectPackage.shortened(source)) \(UUID().uuidString.prefix(8)).wav")
         Task { [opened = opened] in
             defer { tuning = nil }
             let report = tuningReport
             do {
                 try await Task.detached(priority: .userInitiated) {
                     var recording = question.recording
-                    try recording.correct(question.correction) { report($0) }
+                    try recording.correct(question.correction) { try report($0) }
                     try recording.write(to: file)
                 }.value
                 guard let length = engine.length(of: file) else { throw CocoaError(.fileReadCorruptFile) }
@@ -2452,7 +2623,7 @@ extension Session {
                 selection = [question.clip] // so that the keys choose between both
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” düzeltilemedi.", question.name)
+                fail(L("“%@” düzeltilemedi.", question.name), error)
             }
         }
     }
@@ -2512,7 +2683,7 @@ extension Session {
                 for (index, file) in files.enumerated() {
                     let sound = try LoadedSound(file.url, padded: file.span)
                     parts.append(.init(clip: file.clip.id, sound: sound, start: file.span.lowerBound))
-                    let all = try sound.hits { report((Double(index) + $0) / Double(files.count)) }
+                    let all = try sound.hits { try report((Double(index) + $0) / Double(files.count)) }
                     hits.append(all.map { PlayedHit(time: start + $0.time / speed, strength: $0.strength) }
                         .filter { $0.time > file.clip.start - 0.01 && $0.time < file.clip.end })
                 }
@@ -2524,7 +2695,7 @@ extension Session {
                 return (parts, TimingCorrection.together(hits), peaks)
             }.value
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             guard let (parts, hits, peaks) = heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2551,7 +2722,7 @@ extension Session {
         let folder = StemSplitter.shared.store.corrected
         let files = question.parts.map { part -> URL in
             let source = project.clip(part.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
-            return folder.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
+            return folder.appending(path: "\(ProjectPackage.shortened(source)) \(UUID().uuidString.prefix(8)).wav")
         }
         let hits = question.correction.hits.map(\.time), targets = question.correction.targets
         Task { [opened = opened] in
@@ -2561,7 +2732,7 @@ extension Session {
                 try await Task.detached(priority: .userInitiated) {
                     var sounds = question.parts.map(\.sound)
                     let moves = zip(hits, targets).map { (from: ($0 - question.start) * question.speed, to: ($1 - question.start) * question.speed) }
-                    try LoadedSound.move(&sounds, hits: moves) { report(0.8 * $0) }
+                    try LoadedSound.move(&sounds, hits: moves) { try report(0.8 * $0) }
                     for (sound, file) in zip(sounds, files) { try sound.write(to: file) }
                 }.value
                 let lengths = files.map { engine.length(of: $0) }
@@ -2578,7 +2749,7 @@ extension Session {
                 selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” düzeltilemedi.", question.name)
+                fail(L("“%@” düzeltilemedi.", question.name), error)
             }
         }
     }
@@ -2626,12 +2797,12 @@ extension Session {
             let heard = try? await Task.detached(priority: .userInitiated) { () -> [HarmonyQuestion.Part] in
                 try files.enumerated().map { index, file in
                     let sound = try LoadedSound(file.url, from: file.start, length: file.length)
-                    let pitch = try sound.pitch { report((Double(index) + $0) / Double(files.count)) }
+                    let pitch = try sound.pitch { try report((Double(index) + $0) / Double(files.count)) }
                     return .init(clip: file.clip, sound: sound, start: file.start, melody: PitchCorrection(pitch, scale: key, transposed: file.clip.pitch))
                 }
             }.value
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2674,7 +2845,7 @@ extension Session {
                                 return spans.last { $0.start <= time && time < $0.end }?.chord
                             }
                             let before = done
-                            try sound.sing(own, number: number) { report((before + $0) / all) }
+                            try sound.sing(own, number: number) { try report((before + $0) / all) }
                             let file = folder.appending(path: "\(question.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(voice.rawValue) \(UUID().uuidString.prefix(8)).wav")
                             try sound.write(to: file)
                             files[part.clip.id] = file
@@ -2696,7 +2867,7 @@ extension Session {
                 change { _ = $0.addVoices(sung, below: question.track, effects: effects) }
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” için ikinci ses yapılamadı.", question.name)
+                fail(L("“%@” için ikinci ses yapılamadı.", question.name), error)
             }
         }
     }
@@ -2738,12 +2909,12 @@ extension Session {
             let heard = try? await Task.detached(priority: .userInitiated) { () -> [NoiseQuestion.Part] in
                 try files.enumerated().map { index, file in
                     let sound = try LoadedSound(file.url, from: file.start, length: file.length)
-                    let noise = try sound.noise { report((Double(index) + $0) / Double(files.count)) }
+                    let noise = try sound.noise { try report((Double(index) + $0) / Double(files.count)) }
                     return .init(clip: file.clip, sound: sound, start: file.start, noise: noise)
                 }
             }.value
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2766,7 +2937,7 @@ extension Session {
         let folder = StemSplitter.shared.store.corrected
         let files = question.parts.map { part -> URL in
             let source = project.clip(part.clip)?.file.flatMap(project.file)?.url.deletingPathExtension().lastPathComponent ?? question.name
-            return folder.appending(path: "\(source) \(UUID().uuidString.prefix(8)).wav")
+            return folder.appending(path: "\(ProjectPackage.shortened(source)) \(UUID().uuidString.prefix(8)).wav")
         }
         Task { [opened = opened] in
             defer { tuning = nil }
@@ -2776,7 +2947,7 @@ extension Session {
                     for (index, part) in question.parts.enumerated() {
                         var sound = part.sound, noise = part.noise
                         noise.amount = question.amount
-                        try sound.reduce(noise) { report((Double(index) + $0) / Double(question.parts.count)) }
+                        try sound.reduce(noise) { try report((Double(index) + $0) / Double(question.parts.count)) }
                         try sound.write(to: files[index])
                     }
                 }.value
@@ -2791,7 +2962,7 @@ extension Session {
                 selection = Set(question.parts.map(\.clip)) // so that the keys choose between both
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” düzeltilemedi.", question.name)
+                fail(L("“%@” düzeltilemedi.", question.name), error)
             }
         }
     }
@@ -2847,12 +3018,12 @@ extension Session {
                 try files.enumerated().map { index, file in
                     let part = file.clip.heardPart
                     let sound = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).sounds
-                    report(Double(index + 1) / Double(files.count))
+                    try report(Double(index + 1) / Double(files.count))
                     return .init(clip: file.clip, sound: sound)
                 }
             }.value
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2901,12 +3072,12 @@ extension Session {
                 try files.enumerated().map { index, file in
                     let part = file.clip.heardPart
                     let sound = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).ride
-                    report(Double(index + 1) / Double(files.count))
+                    try report(Double(index + 1) / Double(files.count))
                     return (clip: file.clip, sound: sound)
                 }
             }.value
             tuning = nil
-            guard self.opened == opened else { return } // of another project
+            guard self.opened == opened, !job.isStopped else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2933,7 +3104,7 @@ extension Session {
         let folder = StemSplitter.shared.store.corrected
         let jobs = clips.compactMap { clip -> (clip: UUID, from: URL, part: Range<Double>, to: URL)? in
             guard let file = clip.file.flatMap(project.file), let part = project.mirror(of: clip.id) else { return nil }
-            return (clip.id, file.url, part, folder.appending(path: "\(file.url.deletingPathExtension().lastPathComponent) \(UUID().uuidString.prefix(8)).wav"))
+            return (clip.id, file.url, part, folder.appending(path: "\(ProjectPackage.shortened(file.url.deletingPathExtension().lastPathComponent)) \(UUID().uuidString.prefix(8)).wav"))
         }
         tuning = (L("“%@” ters çevriliyor…", name), 0)
         let takes = project.takesHeard
@@ -2946,7 +3117,7 @@ extension Session {
                         var sound = try LoadedSound(job.from, from: job.part.lowerBound, length: job.part.upperBound - job.part.lowerBound)
                         sound.reverse()
                         try sound.write(to: job.to)
-                        report(Double(index + 1) / Double(jobs.count))
+                        try report(Double(index + 1) / Double(jobs.count))
                     }
                 }.value
                 let lengths = jobs.map { engine.length(of: $0.to) }
@@ -2960,7 +3131,7 @@ extension Session {
                 selection = Set(jobs.map(\.clip)) // so that the keys choose between both
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” ters çevrilemedi.", name)
+                fail(L("“%@” ters çevrilemedi.", name), error)
             }
         }
     }
@@ -2992,7 +3163,7 @@ extension Session {
                 if let clip { selection = [clip] }
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” sese çevrilemedi.", track.name)
+                fail(L("“%@” sese çevrilemedi.", track.name), error)
             }
         }
     }
@@ -3028,7 +3199,7 @@ extension Session {
             change { $0.freeze(id, into: Project.AudioFile(path: file.path, length: length)) }
         } catch is CancellationError {
         } catch {
-            errorMessage = L("“%@” dondurulamadı.", track.name)
+            fail(L("“%@” dondurulamadı.", track.name), error)
         }
     }
 
@@ -3080,14 +3251,14 @@ extension Session {
             }
             let report = tuningReport
             do {
-                guard let wanted = try await Task.detached(operation: { try ToneCurve.of(other) { report($0 / 2) } }).value else {
+                guard let wanted = try await Task.detached(operation: { try ToneCurve.of(other) { try report($0 / 2) } }).value else {
                     errorMessage = L("“%@” içinde ses duyulmadı.", name)
                     return
                 }
                 try await finishStretching()
                 try self.mix(to: mix)
                 guard let match = try await Task.detached(operation: { () -> ToneMatch? in
-                    try ToneCurve.of(mix) { report(0.5 + $0 / 2) }.map { ToneMatch(own: $0, wanted: wanted) }
+                    try ToneCurve.of(mix) { try report(0.5 + $0 / 2) }.map { ToneMatch(own: $0, wanted: wanted) }
                 }).value else {
                     errorMessage = L("Şarkı henüz boş.")
                     return
@@ -3096,7 +3267,7 @@ extension Session {
                 if asking { askingTone = ToneQuestion(name: name, match: match) } else { apply(match) }
             } catch is CancellationError {
             } catch {
-                errorMessage = L("“%@” okunamadı.", name)
+                fail(L("“%@” okunamadı.", name), error)
             }
         }
     }
@@ -3108,8 +3279,19 @@ extension Session {
         change { $0.update(track: Project.masterID) { $0.effects.append(effect) } }
     }
 
-    var tuningReport: @Sendable (Double) -> Void {
-        { progress in Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = progress } } }
+    /// Says how far something is. Throws when the user has stopped it.
+    var tuningReport: @Sendable (Double) throws -> Void {
+        { [job] progress in
+            try job.check()
+            Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = progress } }
+        }
+    }
+
+    var exportReport: @Sendable (Double) throws -> Void {
+        { [job] progress in
+            try job.check()
+            Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = progress } }
+        }
     }
 
     /// The track of what is selected or open, if that is only one.
@@ -3219,7 +3401,7 @@ extension Session {
             }
             askingBalance = BalanceQuestion(balance: MixBalance(heard))
         } catch {
-            errorMessage = L("Kanallar dinlenemedi.")
+            fail(L("Kanallar dinlenemedi."), error)
         }
     }
 
@@ -3254,13 +3436,13 @@ extension Session {
                 try self.mix(song.alone(track.id), to: mix)
                 let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
                 let tags = song.tags(name: package?.name, track: track.name)
-                _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil, tags: tags) }.value
+                _ = try await Task.detached { [job] in try SoundFile.export(mix, part: part, to: file, as: format, target: nil, tags: tags) { _ in try job.check() } }.value
                 files.append(file)
                 exportProgress = Double(index + 1) / Double(tracks.count)
             }
             if showing { NSWorkspace.shared.activateFileViewerSelecting(files) }
         } catch {
-            errorMessage = L("%@ dışa aktarılamadı.", folder.lastPathComponent)
+            fail(L("%@ dışa aktarılamadı.", folder.lastPathComponent), error)
         }
     }
 }
@@ -3282,4 +3464,19 @@ struct Exported: Identifiable {
     let file: URL
     let target: Mastering.Target?
     let result: Mastering.Result
+}
+
+/// Copies a file into a folder of its own; nil if that fails.
+private func copy(_ file: URL, into folder: URL) -> URL? {
+    let folder = folder.appending(path: "Imported \(UUID().uuidString)")
+    let name = ProjectPackage.shortened(file.deletingPathExtension().lastPathComponent)
+    let copy = folder.appending(path: file.pathExtension.isEmpty ? name : "\(name).\(file.pathExtension)")
+    do {
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: file, to: copy)
+        return copy
+    } catch {
+        try? FileManager.default.removeItem(at: folder)
+        return nil
+    }
 }

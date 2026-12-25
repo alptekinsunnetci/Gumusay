@@ -203,10 +203,11 @@ extension Session {
     func addVideo(_ url: URL) {
         guard tuning == nil, !isRecording else { return NSSound.beep() }
         let name = url.deletingPathExtension().lastPathComponent
-        let file = StemSplitter.shared.store.corrected.appending(path: "\(name) \(UUID().uuidString.prefix(8)).wav")
+        let file = StemSplitter.shared.store.corrected.appending(path: "\(ProjectPackage.shortened(name)) \(UUID().uuidString.prefix(8)).wav")
         tuning = (L("“%@” açılıyor…", name), 0)
         filmTask = Task {
             defer { (tuning, filmTask) = (nil, nil) }
+            let url = await lasting(film: url)
             do {
                 let length = try await VideoFile.length(of: url)
                 let hasSound = try await VideoFile.writeSound(of: url, to: file) { done in
@@ -214,7 +215,7 @@ extension Session {
                 }
                 guard length != nil || hasSound else { throw VideoFile.Failed() }
                 // A recording that was begun meanwhile goes first.
-                while isRecording { try await Task.sleep(for: .seconds(0.2)) }
+                while isRecording || isMixing { try await Task.sleep(for: .seconds(0.2)) }
                 try Task.checkCancellation() // another project was opened
                 let sound = hasSound ? engine.length(of: file) : nil
                 change { project in
@@ -227,8 +228,7 @@ extension Session {
                     try? FileManager.default.removeItem(at: file)
                     return
                 }
-                NSLog("Video: \(error)")
-                errorMessage = L("%@ açılamadı.", url.lastPathComponent)
+                fail(L("%@ açılamadı.", url.lastPathComponent), error)
             }
         }
     }
@@ -256,8 +256,7 @@ extension Session {
                 if showing { NSWorkspace.shared.activateFileViewerSelecting([file]) }
             } catch is CancellationError {
             } catch {
-                NSLog("Video: \(error)")
-                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+                fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
             }
         }
     }

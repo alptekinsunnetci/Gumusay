@@ -278,6 +278,7 @@ extension Session {
                     return nil
                 }
                 fileLevels[url] = levels
+                if job.isStopped { return nil }
                 tuning?.progress = Double(index + 1) / Double(new.count)
             }
         }

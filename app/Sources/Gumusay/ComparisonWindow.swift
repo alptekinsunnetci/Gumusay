@@ -72,7 +72,7 @@ extension Session {
                 let loudness = try await Task.detached { try SoundFile.loudness(of: mix) }.value
                 if comparison?.file.id == wanted.file.id { comparison?.mixLoudness = loudness }
             } catch {
-                errorMessage = L("“%@” okunamadı.", wanted.file.url.lastPathComponent)
+                fail(L("“%@” okunamadı.", wanted.file.url.lastPathComponent), error)
             }
         }
     }

@@ -89,11 +89,14 @@ enum AssistantExamples {
         gitarı biraz kıs | {"do":"quieter","tracks":["Gitar"],"db":2}
         flütü 5 dB azalt | {"do":"quieter","tracks":["Flüt"],"db":5}
         piyanonun sesi çok yüksek | {"do":"quieter","tracks":["Piyano"],"db":4}
+        gitar çok yüksek | {"do":"quieter","tracks":["Gitar"],"db":4}
+        vokal fazla önde, diğerlerini bastırıyor | {"do":"quieter","tracks":["Vokal"],"db":3}
         zilleri iyice düşür | {"do":"quieter","tracks":["Zil"],"db":8}
         vokal arkada kalmış, duyulmuyor | {"do":"louder","tracks":["Vokal"],"db":4}
         solo gitar biraz öne çıksın | {"do":"louder","tracks":["Solo Gitar"],"db":2}
         flütü öne al | {"do":"louder","tracks":["Flüt"],"db":3}
         bağlama geride duruyor, öne getir | {"do":"louder","tracks":["Bağlama"],"db":4}
+        keman çok alçak | {"do":"louder","tracks":["Keman"],"db":4}
         bring the violin forward in the mix | {"do":"louder","tracks":["Violin"],"db":3}
         bütün davulları biraz yükselt | {"do":"louder","tracks":["Kick","Trampet","Zil"],"db":2}
         kemanın sesini 3 dB aç | {"do":"louder","tracks":["Keman"],"db":3}

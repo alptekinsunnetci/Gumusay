@@ -254,6 +254,10 @@ It was measured with ten of the vocals of Vocadito, to which hiss, pink noise or
 
 It was tried with 75 pairs of songs of the same genre (pop, rock, disco, country and hip hop), with half a minute of each. They were 5.2 dB apart (the middle one of all pairs) and 3.1 dB after the equalizer had done all it can, and every pair came nearer. The window suggests 70 % of that. Whether it sounds better is for ears to say.
 
+### Frozen tracks
+
+A frozen track has the id of a file next to its clips and effects, which stay in the project. `Project.withFrozen` gives the engine a track with one clip of that file and nothing else, so the plug-ins are removed from the engine and get out of the memory. `Session.change` calls `thawChanged`, which compares the clips, the effects and what else would be heard with the project before the change, and thaws a track that would sound different. The recording is made as for Bounce to Audio: before the fader, with what still sounds at the end.
+
 ### Reference song
 
 `Comparison` is not in the project. `Session.played`, which makes what the engine gets, adds the song as one more track with `Project.compared`: muted while the mix is heard; while the song is heard, everything else is muted and the effects of the master are off. No clip changes between the two, so playback goes on. `SoundFile.loudness` measures both files, and the fader of the hidden track takes the difference. `Session.mix`, which every export and every AI job uses, leaves the song out.

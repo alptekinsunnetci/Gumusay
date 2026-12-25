@@ -234,6 +234,8 @@ public struct Project: Codable, Equatable, Sendable {
         public var sends: [Send] = []
         /// nil: what is usual for what it plays.
         public var color: TrackColor?
+        /// The file that is played in place of its clips and effects.
+        public internal(set) var frozen: UUID?
         /// At most one for each target, all with points.
         public fileprivate(set) var automation: [Automation] = []
 
@@ -256,6 +258,7 @@ public struct Project: Codable, Equatable, Sendable {
             instrument = try values.decodeIfPresent(Effect.self, forKey: .instrument) // new in version 0.3
             automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.1
             color = try values.decodeIfPresent(String.self, forKey: .color).flatMap(TrackColor.init) // new in version 0.46
+            frozen = try values.decodeIfPresent(UUID.self, forKey: .frozen) // new in version 0.67
         }
 
         /// Everything the sound goes through.
@@ -404,7 +407,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// The files that clips and instruments use, also for takes that are not
     /// heard.
     public var usedFiles: [AudioFile] {
-        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file))
+        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file) + tracks.compactMap(\.frozen))
         return files.filter { used.contains($0.id) }
     }
 

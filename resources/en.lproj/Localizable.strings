@@ -1179,3 +1179,8 @@
 "Referans şarkıyla karşılaştır…" = "Compare with a Reference Song…";
 "Yeniden ölç" = "Measure Again";
 "İkisi de eşit yükseklikte duyulsun" = "Play both equally loud";
+"Donmuş: enstrümanı ve efektleri çalışmıyor. Çözmek için tıklayın." = "Frozen: its instrument and effects are not running. Click to unfreeze it.";
+"Kanalı dondur" = "Freeze Track";
+"Kanalı çöz" = "Unfreeze Track";
+"“%@” dondurulamadı." = "“%@” could not be frozen.";
+"“%@” donduruluyor…" = "Freezing “%@”…";

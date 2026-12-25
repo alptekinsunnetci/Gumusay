@@ -342,6 +342,7 @@ final class Session: ObservableObject {
         var new = project
         body(&new)
         guard new != project else { return }
+        new.thawChanged(since: project)
         history.record(withStates(goingTo: new), gesture: gesture)
         show(new)
     }
@@ -387,7 +388,8 @@ final class Session: ObservableObject {
         }
         stretcher.prepare(played(new))
         playStretched()
-        armed.formIntersection(new.tracks.map(\.id))
+        // Going back can freeze a track again that was to be recorded.
+        armed.formIntersection(new.tracks.filter { $0.frozen == nil }.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
         for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
@@ -420,7 +422,8 @@ final class Session: ObservableObject {
     /// The song as the engine plays it.
     private func played(_ project: Project, comparing: Bool = true) -> Project {
         let heard = recordedPart.map { project.open($0.part.start..<$0.part.end, on: $0.tracks) } ?? project
-        let all = comparing && recordedPart == nil ? comparison.map(heard.compared) ?? heard : heard
+        let light = heard.withFrozen
+        let all = comparing && recordedPart == nil ? comparison.map(light.compared) ?? light : light
         return all.slowed(to: practiceSpeed)
     }
 
@@ -1394,14 +1397,24 @@ final class Session: ObservableObject {
 
     func moveEffect(_ effect: UUID, by places: Int) { change { $0.moveEffect(effect, by: places) } }
 
+    /// The engine does not have an effect while its track is frozen. Whether it
+    /// has it now.
+    private func thaw(for effect: UUID) -> Bool {
+        guard let track = project.tracks.first(where: { $0.frozen != nil && $0.chain.contains { $0.id == effect } }) else { return true }
+        if !isRecording { change { $0.thaw(track.id) } }
+        return !isRecording
+    }
+
     func showEffect(_ id: UUID) {
         guard let effect = project.effects.first(where: { $0.id == id }) else { return }
+        guard thaw(for: id) else { return NSSound.beep() }
         if Plugin.isOwn(effect.plugin) { EffectWindows.show(effect, session: self) } else { engine.showEffect(id) }
     }
 
     /// One setting of an effect or an instrument that comes with the app, from
     /// 0 to 1.
     func set(_ setting: AudioEngine.Setting, to value: Double, of effect: UUID) {
+        guard thaw(for: effect) else { return NSSound.beep() }
         let written = write(value, of: setting.id, in: effect)
         engine.set(setting, to: value, of: effect)
         if written {
@@ -1414,6 +1427,7 @@ final class Session: ObservableObject {
 
     /// Several at once, or all of them.
     func setState(_ state: String, of effect: UUID, gesture: String? = nil) {
+        guard thaw(for: effect) else { return NSSound.beep() }
         engine.setState(state, of: effect)
         keepState(of: effect, gesture: gesture)
     }
@@ -1459,6 +1473,7 @@ final class Session: ObservableObject {
 
     func toggleArmed(_ id: UUID) {
         guard !isRecording else { return NSSound.beep() }
+        if !armed.contains(id), project.tracks.contains(where: { $0.id == id && $0.frozen != nil }) { change { $0.thaw(id) } }
         if armed.remove(id) != nil {
             monitored.remove(id)
             applyInput(of: id)
@@ -1836,7 +1851,11 @@ final class Session: ObservableObject {
         Task {
             do {
                 try await finishStretching()
-                let project = stretcher.baked(project), presets = engine.presets(of: project)
+                let project = stretcher.baked(project), hasFrozen = project.tracks.contains { $0.frozen != nil }
+                // Those of frozen tracks are not in the engine otherwise.
+                if hasFrozen { engine.apply(project) }
+                let presets = engine.presets(of: project)
+                if hasFrozen { playStretched() }
                 try await Task.detached { try DAWProjectFile.write(project, title: title, version: AppInfo.version, presets: presets, to: file) }.value
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             } catch {
@@ -2601,6 +2620,34 @@ extension Session {
             } catch is CancellationError {
             } catch {
                 errorMessage = L("“%@” sese çevrilemedi.", track.name)
+            }
+        }
+    }
+
+    /// Lets the engine play a recording of the track, so that its instrument
+    /// and its effects need no computing any more, or takes that back.
+    func toggleFrozen(_ id: UUID) {
+        guard tuning == nil, !isRecording, exportProgress == nil, balanceProgress == nil,
+              let track = project.tracks.first(where: { $0.id == id }) else { return NSSound.beep() }
+        if track.frozen != nil { return change { $0.thaw(id) } }
+        guard !track.clips.isEmpty else { return NSSound.beep() }
+        if armed.contains(id) { toggleArmed(id) }
+        let folder = StemSplitter.shared.store.corrected
+        let file = folder.appending(path: "\(track.name.replacingOccurrences(of: "/", with: "-").prefix(60)) \(UUID().uuidString.prefix(8)).wav")
+        tuning = (L("“%@” donduruluyor…", track.name), 0)
+        Task {
+            defer { tuning = nil }
+            do {
+                try await finishStretching()
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                try await Task.sleep(for: .seconds(0.1)) // so that the window says what takes a while
+                // Plug-ins may write their settings only when they are asked.
+                project = engine.withEffectStates(project)
+                try mix(project.soundOnly(of: id), to: file)
+                guard let length = engine.length(of: file) else { throw CocoaError(.fileReadUnknown) }
+                change { $0.freeze(id, into: Project.AudioFile(path: file.path, length: length)) }
+            } catch {
+                errorMessage = L("“%@” dondurulamadı.", track.name)
             }
         }
     }

@@ -71,7 +71,7 @@ public struct ProjectTemplate: Identifiable, Sendable {
     }
 }
 
-private extension Project {
+extension Project {
     mutating func add(_ kind: String, _ preset: String, to strip: UUID, key: UUID? = nil) {
         let plugin = "Gumusay:" + kind
         var effect = Effect(plugin: plugin, name: Plugin.name(ofBuiltIn: plugin) ?? "")

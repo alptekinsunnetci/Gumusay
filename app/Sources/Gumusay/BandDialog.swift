@@ -232,6 +232,22 @@ extension Session {
         endGesture()
     }
 
+    /// A whole song to listen to and to take apart. As long as nothing is
+    /// changed, there is nothing to save.
+    func openExample() {
+        guard confirmClosing() else { return }
+        let song = ExampleSong(instrument: instrument)
+        replace(with: song.project, saved: song.project, package: nil)
+        _ = levels(of: song.band, style: "pop", tried: false)
+        // The melody is a little louder than the guitar would be in its place.
+        if let track = project.tracks.first(where: { $0.id == song.melody }), let level = levels(of: [.arpeggio: track], style: "example", tried: false)[.arpeggio] {
+            change(gesture: "band") { $0.update(track: track.id) { $0.volume = min(level + 3, Project.loudest) } }
+        }
+        let ready = project
+        replace(with: ready, saved: ready, package: nil)
+        RemarksWindow.show(session: self)
+    }
+
     /// Hears each player for a moment and sets the faders so that all of them
     /// are heard, whatever instruments they have. Those that were `tried`
     /// before keep theirs.

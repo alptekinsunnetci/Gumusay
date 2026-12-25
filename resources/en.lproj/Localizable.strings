@@ -1446,4 +1446,13 @@
 "GitHub'da aç…" = "Open on GitHub…";
 "Sorun bildir" = "Report a Problem";
 "Sorun bildir…" = "Report a Problem…";
+"Önce bir örnek şarkı dinleyin" = "Listen to an example song first";
+"Örnek şarkıyı aç" = "Open the Example Song";
+"Örnek şarkı" = "Example Song";
+"Boşluk tuşu çalar ve durdurur. Bu şarkıda her şeyi deneyebilirsiniz: ⌘Z geri alır, aslı da hep burada." = "The space bar plays and stops. Try anything in this song: ⌘Z takes it back, and the original is always there.";
+"⌘J ile asistana isteğinizi yazın: “bası biraz kıs”, “nakaratı bir kez daha çal”. İlk kullanımda modeli indirmeyi sorar." = "Press ⌘J and tell the assistant what you want: “turn the bass down a little”, “play the chorus once more”. The first time it asks to download its model.";
+"Bir klibe çift tıklayın: notaları altta açılır, sürükleyerek değiştirirsiniz." = "Double-click a clip: its notes open below, and you change them by dragging.";
+"Davul buraya bir geçişle giriyor. Başka bir geçiş için davul klibini açıp Geçiş'e tıklayın." = "The drums play a fill into this part. For another one, open the drum clip and click Fill.";
+"Köprü sizin: + ile bir ses kanalı ekleyin, R'ye, sonra kırmızı düğmeye basıp söyleyin." = "The bridge is yours: add an audio track with +, click R, then the red button, and sing.";
+"Beğendiniz mi? Dosya > Dışa aktar… şarkıyı bir dosyaya yazar." = "Do you like it? File > Export… writes the song to a file.";
 "Bu rapor bir bağlantı için çok uzun, GitHub'da sonu eksik kalır. Bütünü panoya kopyalanır; orada metnin yerine yapıştırın." = "This report is too long for a link, so its end is missing on GitHub. All of it is copied to the clipboard; paste it there in place of the text.";

@@ -313,6 +313,8 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 ### Yardım ve kısayollar
 
+**Yeni misiniz?** Boş pencerede **Önce bir örnek şarkı dinleyin**'e tıklayın veya **Yardım > Örnek şarkıyı aç**'ı seçin. Bu uygulamanın araçlarıyla yapılmış bütün bir şarkıdır: orkestra, ezgi, bölümler ve davul geçişleri. Üstündeki notlar neleri deneyebileceğinizi söyler; ne değiştirirseniz değiştirin, aslı hep burada durur.
+
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
 
 Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Denetimlerin ve kliplerin adlarını VoiceOver da okur.
@@ -434,6 +436,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.87 | Dışa aktarılan dosyada başlık, sanatçı, kapak ve sözler | Yayımlandı |
 | 0.88 | Başka bir klibin hissiyle çalınan notalar | Yayımlandı |
 | 0.89 | Sorun bildirme | Yayımlandı |
+| 0.90 | Başlamak için örnek bir şarkı | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

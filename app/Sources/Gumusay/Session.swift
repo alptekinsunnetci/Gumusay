@@ -1998,7 +1998,7 @@ final class Session: ObservableObject {
     var isEdited: Bool { !project.isSameSong(as: saved) }
 
     /// Shows a project in place of the open one.
-    private func replace(with new: Project, saved: Project, package: ProjectPackage?) {
+    func replace(with new: Project, saved: Project, package: ProjectPackage?) {
         StemSplitter.shared.cancel()
         comparison?.isHeard = false
         listeningTask?.cancel()

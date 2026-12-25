@@ -121,6 +121,14 @@ END
 picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 
 # The knobs of a MIDI controller move the level, the pan and an effect.
+picture band-en en 9 --band=pop
+picture band-tr tr 9 --band=aksak
+# Every player is heard, and together they are not too loud.
+for style in pop duyek; do
+	picture "banded-$style-tr" tr "$WORK/exported/$style.wav" "--band-now=$style" "--export=$WORK/exported/$style.wav"
+	picture "banded-$style-tracks-tr" tr "$WORK/exported/$style/05*.wav" "--band-now=$style" "--export-tracks=$WORK/exported/$style"
+	python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/$style.wav" "$WORK/exported/$style" 5
+done
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
 # All keys on one page. None may call two commands.

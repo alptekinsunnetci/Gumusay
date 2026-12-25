@@ -133,6 +133,8 @@ If a tempo has been chosen for the project, chords change on the beats of the pr
 
 Neither is part of the repository or the app. In a project a `ChordMark` has a chord, or none, and a start, like a section; it is saved by its name, so that a chord which only a later version knows is simply left out.
 
+`BandStyle` writes the notes of a band over such chords, in `Band.swift`. The instruments of macOS are up to 20 dB quieter than our own, so the app hears the first eight seconds of each new player and sets its fader for the loudness that its role has in a band. A style belongs to a rhythm of the drums, and its bars have a sign for each step of that rhythm, so that all players swing together: the bass says which note of the chord it takes, or that it leads to the next one, and the chords and the arpeggio say when they play. The hands of the pianist go the shortest way from chord to chord. While its window is open the project has the band already; each choice builds it anew from the project before, players whose instrument stays keep their tracks, so that nothing is loaded again, and giving up leaves nothing to undo. The tests let every style play and check each note against the chord that it sounds in.
+
 ### Sections
 
 A section only has a name and a start; it ends where the next one begins. `Project.arrange` puts a song together anew from pieces of time, and repeating, moving and deleting a section are three lists of such pieces. Pieces that still follow each other stay in one, so that no clip is cut without need. Automation gets points at the seams only where its value jumps.

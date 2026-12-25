@@ -815,6 +815,14 @@ public struct History: Sendable {
 
     public mutating func endGesture() { gesture = nil }
 
+    /// Takes back a gesture that is going on as if it had never been. Returns
+    /// the project before it.
+    public mutating func cancel(gesture: String) -> Project? {
+        guard gesture == self.gesture else { return nil }
+        self.gesture = nil
+        return past.popLast()
+    }
+
     /// Returns the project before the last change.
     public mutating func undo(from current: Project) -> Project? {
         gesture = nil

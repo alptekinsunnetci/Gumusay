@@ -103,6 +103,12 @@ Her kanalın, çaldığına göre bir rengi vardır: vokaller pembe, davullar tu
 
 **Akor > Akorları bul** (⇧⌘K) şarkıyı dinler veya seçtiğiniz notaları okur, akorları cetvelin üstüne yazar. Çoğunlukla doğrudur ama her zaman değil: başka bir akor yazmak için çift tıklayın, yanlış yerde başlıyorsa sürükleyin. **Akorları çalan kanal ekle** onları istediğiniz enstrümana çaldırır.
 
+### Eşlik eden orkestra
+
+**Akor > Eşlik eden orkestra…** (⌥⇧⌘B) akorları üzerine çalıp söyleyebileceğiniz bir altyapıya çevirir: davul, bas, akorlar, arpej ve zemin, her biri kendi kanalında. İstediğiniz tonda hazır bir yürüyüş seçin (I – V – vi – IV, 12 ölçülük blues, Endülüs inişi…), kendi akorlarınızı yazın (`Am | F G | C`) veya orkestra şarkınızda zaten yazılı olan akorları çalsın. 24 tarz var: pop, rock, funk, bossa nova, caz ve başkaları; Türk müziği için düyek, sofyan, semai, aksak ve diğerleri. Seçerken dinleyin, orkestra çalarken değişir. Hepsi yapay zekâ olmadan, kurallarla ve nota olarak yazılır; her birini değiştirebilir, başka bir enstrüman seçebilirsiniz.
+
+![Eşlik eden orkestrayı seçmek](docs/images/band-en.png)
+
 ### Sözler
 
 **Kanal > Sözleri dinle ve yaz…** projenizde söylenenleri dinler ve sözleri, her kelimenin söylendiği anla birlikte yazar. **Görünüm > Sözler** (⇧⌘Y) onları şarkı çalarken büyük harflerle gösterir, o an söylenen kelime parlar; bir satıra tıklamak sizi oraya götürür. **Düzenle** metni düzeltir, dokunmadığınız kelimelerin zamanı korunur; hazır sözleri kendiniz de yazabilir veya yapıştırabilirsiniz. Sözler oynatıcılar için LRC, videolar için SRT veya düz metin olarak kaydedilir.
@@ -285,6 +291,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.54 | MIDI denetleyicilerin düğme ve kaydırıcıları | Yayımlandı |
 | 0.55 | Fader ve düğmeleri oynatarak yazılan otomasyon | Yayımlandı |
 | 0.56 | Bütün klavye kısayolları bir pencerede | Yayımlandı |
+| 0.57 | Hazır akor yürüyüşleri ve 24 tarzda eşlik eden orkestra | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

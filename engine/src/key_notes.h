@@ -195,6 +195,8 @@ private:
         velocity = loud;
         if (isFirst)
         {
+            // The first note need not wait for the length of the last one.
+            begun = -1e9;
             const bool isSilent = std::none_of (latched.begin(), latched.end(), [] (bool is) { return is; });
             latched.fill (false);
             turn = 0;
@@ -231,13 +233,22 @@ private:
             return;
         double part = 0;
         const auto here = stepNow (&part);
-        // The clock may go back a little across the beginning of a step.
-        const bool isNew = here != step && here != step - 1;
+        const double time = now();
+        if ((time - begun) * clock.perSecond < 0.5 * arpeggio.step)
+        {
+            // The clock was corrected right after the step had begun: back
+            // over a bar line, or to the start of a loop. It is still the same.
+            step = here;
+            return;
+        }
+        // It may also go back a little across the beginning of a step.
+        const bool isNew = here != step && ! (here == step - 1 && part > 0.5);
         if (isNew || part > 0.8)
             endStep();
         if (! isNew)
             return;
         step = here;
+        begun = time;
 
         std::array<int, 128> found;
         int count = 0;
@@ -288,6 +299,8 @@ private:
     juce::uint8 velocity = 100;
     Clock clock;
     std::int64_t step = -1;
+    /// When it began.
+    double begun = -1e9;
     int turn = 0;
     std::array<int, 12> sounding { -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 };
 };

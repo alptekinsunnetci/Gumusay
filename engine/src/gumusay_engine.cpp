@@ -1654,6 +1654,33 @@ GMControl gm_take_control (GMEngine* e, int index, int control)
     return isPositiveAndBelow (control, (int) take.controls.size()) ? take.controls[(size_t) control] : GMControl();
 }
 
+/// For tests: what an arpeggio of eighths with three keys plays at 120 to the
+/// minute, if the clock of the song comes at these times (seconds, bar and
+/// quarter). Returns how many notes there were.
+extern "C" int gm_test_arpeggio (const double* clocks, int count, double end, int* pitches, int most)
+{
+    std::atomic<int> found { 0 };
+    KeyNotes keys { [&] (const MidiMessage& message) {
+        if (message.isNoteOn() && found < most)
+            pitches[found++] = message.getNoteNumber();
+    } };
+    const GMArpeggio up { GM_ARPEGGIO_UP, 0.5, false };
+    keys.setArpeggio (&up);
+    const double start = Time::getMillisecondCounterHiRes();
+    const auto until = [start] (double seconds) { Thread::sleep (jmax (0, roundToInt (start + seconds * 1000 - Time::getMillisecondCounterHiRes()))); };
+    for (int i = 0; i < count; ++i)
+    {
+        until (clocks[3 * i]);
+        keys.setClock (true, (int) clocks[3 * i + 1], clocks[3 * i + 2], 4, 2);
+        if (i == 0)
+            for (const int key : { 60, 64, 67 })
+                keys.play (MidiMessage::noteOn (1, key, (uint8) 100));
+    }
+    until (end);
+    keys.setArpeggio (nullptr);
+    return found;
+}
+
 /// Only for the test: the engine stops by itself, as when the disk is full.
 extern "C" void gm_test_give_up (GMEngine* e) { te::TransportControl::stopAllTransports (e->engine, false, false); }
 

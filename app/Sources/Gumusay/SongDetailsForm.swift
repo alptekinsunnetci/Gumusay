@@ -96,12 +96,19 @@ extension SongDetails {
     /// wrote into it, such as the place.
     static func cover(from file: URL) -> Data? {
         let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1400,
+            kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1000,
         ]
-        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { return nil }
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil), let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
+              let paper = CGContext(data: nil, width: picture.width, height: picture.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        // What is transparent would become black.
+        let all = CGRect(x: 0, y: 0, width: picture.width, height: picture.height)
+        paper.setFillColor(CGColor(gray: 1, alpha: 1))
+        paper.fill(all)
+        paper.draw(picture, in: all)
+        guard let image = paper.makeImage() else { return nil }
         let data = NSMutableData()
         guard let output = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
-        CGImageDestinationAddImage(output, image, [kCGImageDestinationLossyCompressionQuality: 0.88] as CFDictionary)
+        CGImageDestinationAddImage(output, image, [kCGImageDestinationLossyCompressionQuality: 0.85] as CFDictionary)
         guard CGImageDestinationFinalize(output) else { return nil }
         return data as Data
     }
@@ -117,9 +124,7 @@ extension Session {
 
     func setDetails(_ details: SongDetails) {
         UserDefaults.standard.set(details.artist, forKey: "artist")
-        var new = project
-        new.setDetails(details)
-        if new.details != project.details { change { $0.setDetails(details) } }
+        keep(details)
     }
 
     /// For pictures and checks: title, artist, album, year and genre between
@@ -130,6 +135,6 @@ extension Session {
         (details.title, details.artist, details.album) = (parts[0], parts[1], parts[2])
         (details.year, details.genre) = (parts[3], parts[4])
         details.cover = cover.flatMap(SongDetails.cover)
-        change { $0.setDetails(details) }
+        keep(details)
     }
 }

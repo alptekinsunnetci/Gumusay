@@ -1338,3 +1338,14 @@
 "Hep birlikte, tekrar tekrar" = "Together, Again and Again";
 "Arpejin hızı" = "Speed";
 "Tuşlar bırakılınca da sürsün" = "Go On When the Keys Are Let Go";
+"“%@” içindeki vuruşlar davula çevrilsin mi?" = "Turn the hits in “%@” into drums?";
+"Yerleri" = "Their places";
+"Çalındığı gibi" = "As they were made";
+"Birbirine benzeyen vuruşlar bir aradadır; hangi davul oldukları bir tahmindir. Dinleyin ve gerekiyorsa değiştirin. Notalar yeni bir davul kanalına gelir, kaydınız susturulur ama silinmez." = "Hits that sound alike are together; which drum they are is a guess. Listen to them and change it where needed. The notes go to a new drum track; your recording is muted, not deleted.";
+"Davula çevir" = "Turn into Drums";
+"Bu vuruşlardan birini dinle" = "Hear one of these hits";
+"1 vuruş" = "1 hit";
+"%ld vuruş" = "%ld hits";
+"Dışarıda kalsın" = "Leave out";
+"“%@” içinde vuruş duyulmadı." = "No hits were heard in “%@”.";
+"Ağızla ritmi davula çevir…" = "Beatbox to Drums…";

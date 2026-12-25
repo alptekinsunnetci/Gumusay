@@ -179,6 +179,14 @@ Ses klibinin menüsündeki **Bu sesten enstrüman yap** klibi tuşlara yerleşti
 
 Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutudur. Tıklayınca davul orada çalar veya susar, sürükleyince birkaç kutu birden değişir, ⌥ ile tıklamak vuruşu sert, normal veya hafif yapar. Adımı sekizlikten 1/32'ye kadar, üçlemeler dahil seçebilir, ritme swing verebilirsiniz. Izgara kendi çaldıklarınızı da gösterir ve zamanlamalarına dokunmaz. Sağdaki klavye simgesi piano roll'a geçirir.
 
+### Ağızla ritim
+
+**Klip > Ağızla ritmi davula çevir…** (⌥⇧⌘D), ağzınızla yaptığınız veya masaya vurduğunuz bir ritmi davul notalarına çevirir. Gümüşay vuruşları bulur, nefesleri dışarıda bırakır ve birbirine benzeyenleri bir araya toplar. Sonra her sesin hangi davul olduğunu sorar: bir tahmin hazırdır, düğme de vuruşlardan birini dinletir. Bir sesi dışarıda bırakabilir, vuruşları ölçünün adımlarına oturtabilir veya yaptığınız yerde tutabilirsiniz. Notalar, sizin yaptığınız kadar güçlü, alttaki yeni bir davul kanalına gelir ve ızgarada açılır; kaydınız susturulur.
+
+En iyisi, her sesin belirgin ve hep aynı olması, kulaklığınızda da metronom çalmasıdır. 28 kişinin kayıtlarında Gümüşay on vuruştan dokuzunu duydu ve tahmini yaklaşık dörtte üçünde doğru davuldu. Bu yüzden onaylamadan önce dinleyin.
+
+![Hangi ses hangi davul](docs/images/beatbox-en.png)
+
 ### Notalar
 
 Klip için kanala, nota için alttaki piano roll'a çift tıklayın. Notaları sürükleyerek taşıyın, uçlarından sürükleyerek uzatın; en alttaki şerit ne kadar sert çalındıklarını gösterir. Q seçili notaları ızgaraya oturtur, ok tuşları onları bir adım veya yarım ses (⇧ ile bir oktav) taşır, soldaki tuşlara tıklayınca sesi duyarsınız. Seslerin aksine notalar tempoya uyar.
@@ -382,6 +390,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.77 | Ok tuşlarıyla klipten klibe, M ve S tuşları, VoiceOver için adlar | Yayımlandı |
 | 0.78 | Kolay çalma: yalnız şarkıya uyan notalar, tek tuşla akorlar | Yayımlandı |
 | 0.79 | Çalarken arpej, şarkıyla aynı tempoda | Yayımlandı |
+| 0.80 | Ağızla yapılan ritim davul notası olur | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

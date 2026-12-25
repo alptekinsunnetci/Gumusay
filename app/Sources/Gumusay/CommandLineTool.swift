@@ -35,6 +35,8 @@ import GumusayEngine
 ///                              clip is to be, or makes it 15 dB quieter
 ///   --silence[=now]            shows the silence in the first clip, or cuts
 ///                              it out
+///   --beatbox[=now]            asks which drums the hits of the first clip
+///                              are, or puts them on a drum track
 ///   --reverse                  plays the first clip backwards
 ///   --tone=<file>              asks how near the tone is to come to that of
 ///                              a song; --tone-now=<file> does it

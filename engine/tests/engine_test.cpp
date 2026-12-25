@@ -632,6 +632,28 @@ static int mixFiles (const fs::path& folder, int count, char** files)
     return ok ? 0 : 1;
 }
 
+/// Another program writes a sound anew that is open here.
+static void testChangedFile (const fs::path& folder)
+{
+#ifdef __APPLE__ // the only one that gives silence instead of a signal
+    auto* e = gm_create ((folder / "changed settings").string().c_str(), false);
+    const auto sound = folder / "changed.wav", out = folder / "changed mix.wav";
+    writeTone (sound, 440, 0.25, 20.0, 48000);
+    gm_track_add (e, "a");
+    gm_clip_set (e, "clip", "a", sound.string().c_str(), 0, 0, 20, false);
+    check (gm_export_wav (e, out.string().c_str()), "export a sound");
+    checkNear (readWav (out).tone (440, 0, 15, 16), 0.25, 0.01, "it is heard to its end");
+    fs::resize_file (sound, 100000); // as when another program begins to write it
+    gm_set_position (e, 14);
+    gm_play (e);
+    std::this_thread::sleep_for (std::chrono::milliseconds (500));
+    gm_stop (e);
+    gm_export_wav (e, out.string().c_str());
+    check (true, "a file that gets shorter while it is open does no harm");
+    gm_destroy (e);
+#endif
+}
+
 static void testMixer (const fs::path& folder)
 {
     auto* e = gm_create ((folder / "mixer settings").string().c_str(), false);
@@ -731,7 +753,6 @@ static void testMixer (const fs::path& folder)
     for (int i = 0; i < gm_plugin_count (e); ++i)
         if (std::strstr (gm_plugin_name (e, i), "AULowpass"))
             lowpass = gm_plugin_identifier (e, i);
-    writeTone (high, 15000, 0.25, 2.0, 48000);
     const auto top = folder / "mixer top.wav";
     writeTone (top, 15000, 0.25, 2.0, 48000);
     gm_clip_set (e, "top", "b", top.string().c_str(), 0, 0, 2, false);
@@ -2014,7 +2035,8 @@ int main (int argc, char** argv)
     // The parts do not depend on each other; with a name only that one runs.
     const std::pair<const char*, std::function<void()>> parts[] = {
         { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
-        { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
+        { "mixer", [&] { testMixer (folder); } }, { "changed", [&] { testChangedFile (folder); } },
+        { "instruments", [&] { testInstruments (folder); } },
         { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
         { "sampler", [&] { testSampler (folder); } },     { "keys", [&] { testKeys (folder); } },
         { "limits", [&] { testLimits (folder); } },

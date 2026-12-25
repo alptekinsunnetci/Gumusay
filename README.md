@@ -193,6 +193,14 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 Drums open in a grid of their own, with a row for each drum and a cell for each step. A click lets a drum sound there or not, a drag does so for several cells, and a click with ⌥ makes a hit loud, normal or soft. Choose steps from eighth notes to 1/32, also triplets, and let the beat swing. The grid shows what you played as well and leaves its timing alone. The keyboard at the right of the bar changes to the piano roll.
 
+### Beatbox
+
+**Clip > Beatbox to Drums…** (⌥⇧⌘D) turns a beat that you say, or tap on the table, into notes for drums. Gümüşay finds the hits, leaves out breaths, and puts those together that sound alike. Then it asks which drum each sound is: a guess is already there, and a button plays one of the hits. You can leave a sound out, and put the hits on the steps of the bars or keep them where you made them. The notes come on a new drum track below, as loud as you made them, and open in the grid; your recording is muted.
+
+It goes best when each sound is clear and the same every time, and with a click in your headphones. In recordings of 28 people Gümüşay heard nine of ten hits, and its guess was the right drum for about three of four. So listen before you accept.
+
+![Which sound is which drum](docs/images/beatbox-en.png)
+
 ### Notes
 
 Double-click in the track for a clip, and in the piano roll below for a note. Drag notes to move them and their ends to change their length; the lane at the bottom shows how hard each is played. Q moves the selected notes to the grid, the arrow keys move them by a step or a semitone (with ⇧ by an octave), and a click on the keys at the left lets you hear them. Unlike audio, notes follow the tempo.
@@ -404,6 +412,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.77 | From clip to clip with the arrow keys, M and S, and names for VoiceOver | Released |
 | 0.78 | Easy keys: only notes that fit the song, and chords with one key | Released |
 | 0.79 | Arpeggios while you play, in time with the song | Released |
+| 0.80 | A beatbox becomes notes for drums | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

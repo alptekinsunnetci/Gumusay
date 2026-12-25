@@ -191,6 +191,7 @@ final class Session: ObservableObject {
     @Published var showsTranspose = false
     @Published var askingNoise: NoiseQuestion?
     @Published var askingSilence: SilenceQuestion?
+    @Published var askingBeat: BeatQuestion?
     @Published var askingTone: ToneQuestion?
     private var afterAssistant: ProjectCommand?
     /// The song that was exported just now.
@@ -997,6 +998,62 @@ final class Session: ObservableObject {
         let name = "\(file.url.deletingPathExtension().lastPathComponent) · \(L("Vuruşlar"))"
         var track: UUID?
         change { track = $0.addPads(from: id, name: name, instrument: L("Örnekleyici"), hits: hits) }
+        guard let new = project.tracks.first(where: { $0.id == track }) else { return }
+        armOnly(new.id)
+        edit(new.clips.first?.id)
+    }
+
+    // MARK: Beatbox
+
+    struct BeatQuestion: Identifiable {
+        let clip: UUID
+        let name: String
+        let file: URL
+        /// Where the heard part begins in the file, and how long it is.
+        let start, length: Double
+        let peaks: [Float]
+        var beat: HeardBeat
+        /// nil leaves the hits where they were made.
+        var step: BeatGrid.Step?
+        var id: UUID { clip }
+    }
+
+    /// Finds the hits of a beatbox and asks which drums they are.
+    func askBeat(for id: UUID, asking: Bool = true) {
+        guard tuning == nil, !isRecording, let clip = project.clip(id), let file = clip.file.flatMap(project.file), let row = project.trackIndex(ofClip: id) else { return NSSound.beep() }
+        let name = project.tracks[row].name, part = clip.heardPart, length = part.upperBound - part.lowerBound
+        guard length <= LoadedSound.longest else {
+            errorMessage = L("Bu en çok 10 dakikalık kayıtta yapılabilir. Klipleri önce bölün veya daha azını seçin.")
+            return
+        }
+        tuning = (L("“%@” dinleniyor…", name), 0)
+        Task { [opened = opened] in
+            let report = tuningReport
+            let heard = try? await Task.detached(priority: .userInitiated) {
+                let sound = try LoadedSound(file.url, from: part.lowerBound, length: length)
+                return (peaks: sound.peaks(520), beat: try sound.beat { report($0) })
+            }.value
+            tuning = nil
+            guard self.opened == opened else { return } // of another project
+            guard let heard else {
+                errorMessage = L("“%@” okunamadı.", name)
+                return
+            }
+            guard !heard.beat.hits.isEmpty else {
+                errorMessage = L("“%@” içinde vuruş duyulmadı.", name)
+                return
+            }
+            let question = BeatQuestion(clip: id, name: name, file: file.url, start: part.lowerBound, length: length, peaks: heard.peaks,
+                                        beat: heard.beat, step: project.isInTime(heard.beat, in: id) ? .sixteenth : nil)
+            if asking { askingBeat = question } else { addBeat(question) }
+        }
+    }
+
+    /// Puts the hits as notes on a drum track of their own and opens them.
+    func addBeat(_ question: BeatQuestion) {
+        let drums = Project.Effect(plugin: "Gumusay:drums", name: plugins.first { $0.identifier == "Gumusay:drums" }?.name ?? "")
+        var track: UUID?
+        change { track = $0.addBeat(question.beat, from: question.clip, name: "\(question.name) · \(L("Davul"))", instrument: drums, grid: question.step?.length) }
         guard let new = project.tracks.first(where: { $0.id == track }) else { return }
         armOnly(new.id)
         edit(new.clips.first?.id)

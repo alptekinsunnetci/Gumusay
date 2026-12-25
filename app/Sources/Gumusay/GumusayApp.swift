@@ -195,6 +195,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { if let clip = session.selectedAudioClip { session.makePads(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option, .shift])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
+            Button(L("Ağızla ritmi davula çevir…")) { if let clip = session.selectedAudioClip { session.askBeat(for: clip) } }.keyboardShortcut("d", modifiers: [.command, .option, .shift])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.selectedAudioClip == nil || session.isRecording)
@@ -337,6 +339,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let option = arguments.first(where: { $0.hasPrefix("--silence") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askSilence(for: song.id, asking: option != "--silence=now")
             }
+            if let option = arguments.first(where: { $0.hasPrefix("--beatbox") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askBeat(for: song.id, asking: option != "--beatbox=now")
+            }
             if arguments.contains("--reverse"), let song = session.project.clips.first(where: { !$0.hasNotes }) { session.reverse(song.id) }
             if let file = CommandLineTool.value(of: "--tone", arguments) { session.askTone(like: URL(filePath: file)) }
             if let file = CommandLineTool.value(of: "--tone-now", arguments) { session.askTone(like: URL(filePath: file), asking: false) }
@@ -351,7 +356,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 session.setChain(chain, of: track.id)
             }
             if let name = CommandLineTool.value(of: "--folder", arguments) { session.addFolder(named: name, isClosed: arguments.contains("--closed")) }
-            if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
+            if let url = CommandLineTool.projectToSave(arguments) {
+                if session.tuning == nil { session.save(to: ProjectPackage(url: url)) } else { Task {
+                    while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    session.save(to: ProjectPackage(url: url))
+                } }
+            }
             if let id = CommandLineTool.value(of: "--template", arguments), let template = ProjectTemplate.all.first(where: { $0.id == id }) { session.newProject(from: template) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
             if let speed = CommandLineTool.value(of: "--practice", arguments).flatMap(Double.init) { session.setPracticeSpeed(speed) }

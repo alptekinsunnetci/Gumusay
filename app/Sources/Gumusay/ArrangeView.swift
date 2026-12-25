@@ -126,6 +126,7 @@ struct ArrangeView: View {
         .sheet(item: $session.askingHarmony) { HarmonyDialog(question: $0) }
         .sheet(item: $session.askingNoise) { NoiseDialog(question: $0) }
         .sheet(item: $session.askingSilence) { SilenceDialog(question: $0) }
+        .sheet(item: $session.askingBeat) { BeatDialog(question: $0) }
         .sheet(item: $session.askingSpeech) { SpeechDialog(question: $0) }
         .sheet(item: $session.askingTone) { ToneDialog(question: $0) }
         .sheet(item: $desk.question) { KnobsDialog(question: $0) }
@@ -894,6 +895,7 @@ private struct ClipView: View, Equatable {
             Button(L("Zamanlamayı düzelt…")) { session.askTiming(for: clip.id) }.disabled(look.isBusy)
             Button(L("Bu sesten enstrüman yap")) { session.makeInstrument(from: clip.id) }.disabled(look.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { session.makePads(from: clip.id) }.disabled(look.isRecording)
+            Button(L("Ağızla ritmi davula çevir…")) { session.askBeat(for: clip.id) }.disabled(look.isBusy)
             Button(L("Tempoyu ve tonu bul…")) { session.listen(to: clip.id) }
                 .disabled(look.isBusy)
             Button(L("Kanalı notalara çevir…")) { StemSplitter.shared.askingNotes = session.noteRequest(for: track) }

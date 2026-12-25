@@ -30,7 +30,7 @@ public enum SoundFile {
     /// part in seconds it has only that and is exactly so long, with silence
     /// after the end of the mix.
     public static func export(
-        _ mix: URL, part: Range<Double>? = nil, to file: URL, as format: Format, target: Mastering.Target?, progress: (Double) throws -> Void = { _ in }
+        _ mix: URL, part: Range<Double>? = nil, to file: URL, as format: Format, target: Mastering.Target?, tags: SoundTags? = nil, progress: (Double) throws -> Void = { _ in }
     ) throws -> Mastering.Result {
         let rate = try open(mix).rate
         let folder = try FileManager.default.url(for: .itemReplacementDirectory, in: .userDomainMask, appropriateFor: file, create: true)
@@ -45,6 +45,8 @@ public enum SoundFile {
             throw error
         }
         try writer.close()
+        // Without them it is still the song.
+        try? tags?.write(to: new)
         if FileManager.default.fileExists(atPath: file.path) {
             _ = try FileManager.default.replaceItemAt(file, withItemAt: new)
         } else {

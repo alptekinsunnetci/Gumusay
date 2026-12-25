@@ -337,6 +337,8 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var video: Video?
     /// Those about the whole song, then the others in order.
     public internal(set) var remarks: [Remark] = []
+    /// For the files that leave the app.
+    public internal(set) var details = SongDetails()
 
     public init() {}
 
@@ -371,6 +373,8 @@ public struct Project: Codable, Equatable, Sendable {
         folders = try values.decodeIfPresent([Folder].self, forKey: .folders) ?? []
         // New in version 0.82.
         remarks = try Self.sorted(values.decodeIfPresent([Remark].self, forKey: .remarks)?.filter { ($0.start ?? 0) >= 0 } ?? [])
+        // New in version 0.87.
+        details = try values.decodeIfPresent(SongDetails.self, forKey: .details) ?? SongDetails()
         tidyFolders()
     }
 
@@ -409,7 +413,7 @@ public struct Project: Codable, Equatable, Sendable {
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
-            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video && remarks == other.remarks
+            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video && remarks == other.remarks && details == other.details
             && folders.map(\.id) == other.folders.map(\.id) && folders.map(\.name) == other.folders.map(\.name) && knobs == other.knobs
     }
 

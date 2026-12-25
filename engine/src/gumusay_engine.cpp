@@ -398,6 +398,45 @@ private:
     std::vector<GMKnob> moved;
 };
 
+/// Keeps what the instruments got from the keys until the app asks.
+struct Played
+{
+    /// On any thread.
+    void add (const MidiMessage& message)
+    {
+        GMPlayed now { Time::getMillisecondCounterHiRes(), message.isNoteOnOrOff(), 0, 0 };
+        if (now.note)
+            std::tie (now.number, now.value) = std::pair (message.getNoteNumber(), message.isNoteOn() ? (int) message.getVelocity() : 0);
+        else if (message.isPitchWheel())
+            std::tie (now.number, now.value) = std::pair (GM_PITCH_WHEEL, message.getPitchWheelValue());
+        else if (message.isController())
+            std::tie (now.number, now.value) = std::pair (message.getControllerNumber(), message.getControllerValue());
+        else
+            return;
+        const std::scoped_lock guard (lock);
+        if (played.size() < 8192) // nobody asks
+            played.push_back (now);
+    }
+
+    int take (GMPlayed* result, int most)
+    {
+        const std::scoped_lock guard (lock);
+        const auto count = jmin (played.size(), (size_t) jmax (0, most));
+        const auto now = Time::getMillisecondCounterHiRes();
+        for (size_t i = 0; i < count; ++i)
+        {
+            result[i] = played[i];
+            result[i].ago = jmax (0.0, (now - played[i].ago) / 1000);
+        }
+        played.erase (played.begin(), played.begin() + (std::ptrdiff_t) count);
+        return (int) count;
+    }
+
+private:
+    std::mutex lock;
+    std::vector<GMPlayed> played; // `ago` is the time until then
+};
+
 constexpr float silence = -100.0f;
 
 constexpr int drumChannel = 10; // of General MIDI
@@ -633,6 +672,7 @@ struct GMEngine
     /// What the armed tracks play, on any thread.
     void hear (const MidiMessage& message)
     {
+        played.add (message);
         if (auto keys = keyboard())
             keys->handleIncomingMidiMessage (message, {});
     }
@@ -823,6 +863,7 @@ struct GMEngine
         keyNotes.setClock (moves, place.bars, place.beats.inBeats() * quarters, signature.numerator * quarters, tempos.getBpmAt (position) / 60);
     }
 
+    Played played; // before what hands notes to it
     KeyNotes keyNotes { [this] (const MidiMessage& message) { hear (message); } };
     KeyClock keyClock { *this };
     Knobs knobs; // before the devices, which call it until they are gone
@@ -1191,6 +1232,8 @@ int gm_keyboards_find (GMEngine* e)
 }
 
 int gm_knobs_moved (GMEngine* e, GMKnob* knobs, int most) { return e->knobs.take (knobs, most); }
+
+int gm_keys_played (GMEngine* e, GMPlayed* played, int most) { return e->played.take (played, most); }
 
 const char* gm_keyboard_name (GMEngine* e, int index) { return e->text (e->keyboards[index].name); }
 

@@ -268,6 +268,10 @@ final class Session: ObservableObject {
         didSet { UserDefaults.standard.set(leadInBars, forKey: "leadIn") }
     }
     private var recoveryTask: Task<Void, Never>?
+    /// What was played and not recorded.
+    private var memory = PlayedMemory()
+    /// What was captured last, for capturing it again after ⌘Z.
+    private var captured: (memory: PlayedMemory, now: Double, clips: Set<UUID>)?
     private var timer: Timer?
     private var searches = 0
 
@@ -342,6 +346,7 @@ final class Session: ObservableObject {
         searches += 1
         if searches % 90 == 0, !playing { findKeyboards() } // every 3 seconds
         followSong(at: position)
+        remember(at: position, playing: playing)
         for (knob, value) in engine.movedKnobs() { KnobDesk.shared.move(knob, to: value, in: self) }
         var levels: [UUID: Double] = [:]
         for track in project.strips {
@@ -1837,6 +1842,57 @@ final class Session: ObservableObject {
         writeRecovery()
     }
 
+    private static var clock: Double { ProcessInfo.processInfo.systemUptime }
+
+    /// Keeps what is played while nothing is recorded.
+    private func remember(at position: Double, playing: Bool) {
+        let played = engine.playedKeys(), now = Self.clock
+        guard !isRecording else { return memory.forget() }
+        if !played.isEmpty, !armedInstruments.isEmpty {
+            for (event, ago) in played { memory.add(event, at: now - ago) }
+        }
+        let loop = project.loop.flatMap { $0.on && $0.isValid ? $0.start..<$0.end : nil }
+        memory.follow(time: now, position: playing ? position : nil, speed: practiceSpeed, loop: loop)
+    }
+
+    /// Makes clips of what was played last on the tracks of the keys, as if it
+    /// had been recorded.
+    func capture() {
+        guard !isRecording else { return NSSound.beep() }
+        remember(at: engine.position, playing: engine.isPlaying)
+        var now = Self.clock
+        // Keys that were down then are not down until now.
+        if let old = captured, memory.lastKey ?? 0 <= old.memory.lastKey ?? 0, !old.clips.contains(where: { project.clip($0) != nil }) { (memory, now) = (old.memory, old.now) }
+        let tracks = armedInstruments, memory = memory, place = engine.position
+        guard !tracks.isEmpty, !memory.isEmpty else {
+            errorMessage = L("Yakalanacak bir şey yok. Bir enstrüman kanalında kayıt düğmesini açın, çalın, sonra yeniden deneyin.")
+            return
+        }
+        var clips: Set<UUID> = []
+        change { [now] in clips = $0.capture(memory, on: tracks, at: place, now: now) }
+        if clips.isEmpty { return NSSound.beep() }
+        captured = (memory, now, clips)
+        // Once more, and it is what was played before.
+        self.memory.forgetPhrase(now: now)
+        selection = clips
+    }
+
+    /// For pictures and checks: plays to the song without recording it, and
+    /// captures that.
+    func captureExample() async {
+        guard let track = project.tracks.last(where: { $0.instrument?.isDrums == false }) else { return }
+        armOnly(track.id)
+        if !engine.isPlaying { togglePlay() }
+        for pitch in [69, 72, 76, 74, 72, 71] {
+            try? await Task.sleep(for: .seconds(0.25))
+            engine.playKey(pitch, velocity: 90)
+            try? await Task.sleep(for: .seconds(0.25))
+            engine.playKey(pitch, velocity: 0)
+        }
+        capture()
+        stop()
+    }
+
     private func finishRecording() {
         isRecording = false
         playback.takes = [:]
@@ -1910,6 +1966,8 @@ final class Session: ObservableObject {
         removeRecordings()
         let wasArmed = armed
         armed = []
+        memory.forget()
+        captured = nil
         for id in wasArmed { applyInput(of: id) }
         if inputChannels > 0, !needsInput { closeInput() }
         history = History()

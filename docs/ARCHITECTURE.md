@@ -229,6 +229,8 @@ With a loop, the transport goes round and round, but each track still writes one
 
 Recording only inside the loop needs nothing new from the engine. `Session.record` gives it the project as `Project.open` makes it, in which the armed tracks have nothing in that part and the loop is off, and begins some bars before. The file therefore holds the lead-in as well. `Project.punch` splits the clip that covers the part, so that what was there becomes the first take, and lets the new clip begin where the part does. A recording that was stopped before leaves the track as it was.
 
+What is played while nothing is recorded goes the same way in the engine: `GMEngine::hear` also puts it into a queue with its time, and `gm_keys_played` takes it out. `PlayedMemory` in the core keeps the last ten minutes, and follows where the song was 30 times a second. The position of the player moves in steps of a block, so the median of the second around a note says where the note belongs. `Project.capture` makes a clip of it with the code for recordings: `punch` in a song that was playing, `addTakes` in a loop, `addTake` where nothing is if the song stood still.
+
 What the AI writes uses the same takes: several attempts are the takes of one clip, and a passage that was rewritten keeps the old sound as a take.
 
 Where two clips meet that do not go on with the same sound, `Project.withSoftSeams` lets the second one begin 10 ms earlier for the engine and fades between them. The seam itself is not touched, so that a drum that begins there keeps its attack. The project only knows the clips as they were cut.

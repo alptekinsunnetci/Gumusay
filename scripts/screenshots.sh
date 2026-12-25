@@ -258,6 +258,21 @@ print(found, "notes,", len(notes), "were written;", len(project["chords"]), "cho
 assert sum(found) == len(notes) and len(found) == 5 and project["chords"], "FAIL: the sheet music is not the same"
 END
 
+# What was played while nothing was recorded comes back where it was heard.
+# One key plays one note again.
+defaults delete net.sunnetci.Gumusay easyKeys
+picture capture-en en "$WORK/Captured.gumusay/project.json" --band-now=pop --capture "--captured=$WORK/Captured.gumusay"
+python3 - "$WORK/Captured.gumusay/project.json" <<'END'
+import json, sys
+project = json.load(open(sys.argv[1]))["project"]
+wanted = [69, 72, 76, 74, 72, 71]
+found = [clip for track in project["tracks"] for clip in track["clips"] if [note["pitch"] for note in clip.get("notes", [])] == wanted]
+assert len(found) == 1, "FAIL: what was played was not captured"
+starts = [note["start"] for note in found[0]["notes"]]
+print("captured at", found[0]["start"], "with", len(found[0].get("takes", [])), "takes, notes at", [round(start, 2) for start in starts])
+assert all(a < b for a, b in zip(starts, starts[1:])) and 0 <= starts[0] < 4 and starts[-1] - starts[0] < 12, "FAIL: they are in the wrong places"
+END
+
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
 # All keys on one page. None may call two commands.

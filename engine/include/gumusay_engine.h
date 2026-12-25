@@ -144,6 +144,18 @@ typedef struct GMKnob {
 /// how many there are.
 int gm_knobs_moved(GMEngine *, GMKnob *knobs, int most);
 
+/// What the instruments of the keys got: a note, whose velocity is 0 when it
+/// ends, or else a control of a GMControl. It was `ago` seconds before now.
+typedef struct GMPlayed {
+    double ago;
+    bool note;
+    int number, value;
+} GMPlayed;
+
+/// Takes what was played since the last call, in order, not more than `most`,
+/// whether it is recorded or not. Returns how many there are.
+int gm_keys_played(GMEngine *, GMPlayed *played, int most);
+
 /// Adds a clip, or moves and trims the one with this name; the file of a clip
 /// does not change. It plays `length` seconds of the file from `offset` on.
 bool gm_clip_set(GMEngine *, const char *clip, const char *track, const char *audio_file,

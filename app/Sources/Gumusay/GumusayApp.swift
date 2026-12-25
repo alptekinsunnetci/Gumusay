@@ -255,6 +255,7 @@ private struct ProjectCommands: Commands {
                 Button(L("Çal / Durdur")) { session.togglePlay() }.keyboardShortcut(.space, modifiers: [])
                 Button(session.isRecording ? L("Kaydı bitir") : L("Kayda başla")) { session.toggleRecording() }
                     .keyboardShortcut("r", modifiers: [])
+                Button(L("Az önce çaldığımı yakala")) { session.capture() }.keyboardShortcut("r").disabled(session.isRecording)
                 Button(L("Başa dön")) { session.seek(0) }.keyboardShortcut(.return, modifiers: []).disabled(session.showsTempo)
                 Divider()
                 Toggle(L("Döngü"), isOn: Binding(get: { session.project.loop?.on ?? false }, set: { _ in session.toggleLoop() }))
@@ -453,6 +454,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }
             if arguments.contains("--play") { session.togglePlay() }
+            if arguments.contains("--capture") {
+                Task {
+                    await session.captureExample()
+                    if let file = CommandLineTool.value(of: "--captured", arguments) { session.save(to: ProjectPackage(url: URL(filePath: file))) }
+                }
+            }
             if arguments.contains("--write") { Task { await session.writeExample() } }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }

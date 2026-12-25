@@ -43,6 +43,10 @@ Bir bölümü olana kadar söylemek veya çalmak için döngü aralığını üz
 
 Tek bir satırı düzeltip çevresini olduğu gibi bırakmak için döngü aralığını satırın üzerine getirin ve **Yalnızca döngünün içini kaydet**'i açın (⇧R; kırmızı düğmeye sağ tıklayınca da var). Kayıt artık iki ölçü önceden başlar, siz de kendinizle birlikte söyleyerek girersiniz. Döngünün başında kanalınız susar, siz söylersiniz, sonunda Gümüşay kendiliğinden durur. Kanala yalnızca döngünün içinde söylediğiniz girer; önceden orada olan, yeni klibin ilk kaydı olarak kalır. Yeniden denemek için R'ye basın.
 
+En iyi fikir çoğu zaman kayıt kapalıyken gelir. Tuşlarda az önce güzel bir şey çaldıysanız **Çalma > Az önce çaldığımı yakala**'yı seçin (⌘R): Gümüşay, kayda hazır bir enstrüman kanalında son on dakikada çalınanı hatırlar ve ondan bir klip yapar. Şarkı çalıyorduysa notalar duyduğunuz yere gelir, döngüde her tur ayrı bir kayıt olur. Orada önceden olan, ilk kayıt olarak kalır. Şarkı duruyorduysa dört saniyelik son aradan beri çaldığınız, çalma çizgisindeki ölçünün başına gelir. Ondan önce çaldığınız için yeniden ⌘R'ye basın. Bu notalar içindir; mikrofondan gelen ses yalnızca kaydederseniz saklanır.
+
+![Şarkıyla çalınıp sonradan yakalanan notalar](docs/images/capture-en.png)
+
 ### Doğru perdeden söylemek
 
 Klip menüsündeki **Perdeyi düzelt…** (⌥⌘U) ne söylendiğini ve her notanın yerini gösterir. Vokaller ve aynı anda tek nota çalan enstrümanlar içindir. Tonu seçerseniz her nota o tonun en yakın notasına, seçmezseniz on iki notanın en yakınına gider. Ne kadar düzeltileceğine, vibrato ve kaymaların söylendiği gibi kalıp kalmayacağına siz karar verirsiniz. Başka bir nota olması gerekeni oraya sürükleyin.
@@ -405,6 +409,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.80 | Ağızla yapılan ritim davul notası olur | Yayımlandı |
 | 0.81 | Başka projeden kanal alma ve bir şarkıda birlikte çalışma | Yayımlandı |
 | 0.82 | Şarkıya not düşme | Yayımlandı |
+| 0.83 | Kayıt kapalıyken çalınanı yakalama | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

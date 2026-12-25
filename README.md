@@ -229,6 +229,8 @@ The lane at the bottom can also show the sustain pedal, the pitch wheel or the m
 
 **Play it like** gives the notes the feel of another clip: a drum loop, a guitar you recorded, or the notes of another track. Gümüşay measures for each sixteenth of the bar how late or early it comes there and how loud it is, and your notes go to the same places, as far as you like. So a stiff bass line sits with a drummer who plays behind the beat.
 
+![The notes of the strings with the feel of a drum loop](docs/images/feel-en.png)
+
 A new instrument track is armed, so that you can play it right away: on any connected MIDI keyboard, or on the keys of the Mac with ⌘K, where A to L are the white keys and Z and X change the octave. Record it like audio, with R; that does not open the microphone. **Turn into Notes…** on an audio track listens to it and writes what it hears on a new instrument track: a bass line, a voice or a piano, best from a single instrument. This also runs on your Mac, with a model of 270 KB that Gümüşay downloads if you agree.
 
 **Notes > Easy Keys** lets the keys play only what fits the song, on a MIDI keyboard and on the keys of the Mac: a key that is not in the key of the song plays its neighbour, or the white keys play the scale of the song, also as a pentatonic or blues scale, or every key plays a note of the chord that sounds at that moment. One key can also play a whole chord of the key, a power chord or a seventh chord, with the bass note below it. The bar at the bottom shows what each key plays. The notes are recorded as you hear them, so you can edit them afterwards like all others. The song needs a key for it: **Chord > Find the Chords** finds it, and without one it is C major.
@@ -339,11 +341,15 @@ That is also how two people can work on one song without a server. Give a friend
 
 **New here?** Click **Listen to an example song first** in the empty window, or choose **Help > Open the Example Song**. It is a whole song made with the tools of this app: a band, a melody, sections and drum fills. Comments along it say what you can try, and whatever you change, the original is always there.
 
+![The example song with its comments](docs/images/example-en.png)
+
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
 
 The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. The names of the controls and clips are there for VoiceOver, too.
 
 **Help > Report a Problem…** writes a report for you: what happened in your words, the versions, and what macOS noted down if Gümüşay stopped unexpectedly. You see every word of it, and nothing is sent by itself: copy it, or open it on GitHub, where you send it with your own account. The names of your projects, tracks and files are not in it.
+
+![The report, before you send it](docs/images/problem-en.png)
 
 ## Installing
 

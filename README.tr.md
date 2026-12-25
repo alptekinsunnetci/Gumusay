@@ -215,6 +215,8 @@ Notaların üstündeki **Şekillendir…** seçili notaların, seçim yoksa heps
 
 **Şunun gibi çal** notalara başka bir klibin hissini verir: bir davul döngüsünün, kaydettiğiniz gitarın veya başka bir kanalın notalarının. Gümüşay, orada ölçünün her on altılığının ne kadar geç veya erken geldiğini ve ne kadar güçlü çalındığını ölçer; notalarınız istediğiniz ölçüde aynı yerlere gider. Böylece makine gibi duran bir bas, vuruşun biraz gerisinden çalan davulcuyla birlikte yürür.
 
+![Bir davul döngüsünün hissiyle çalınan notalar](docs/images/feel-en.png)
+
 Yeni bir enstrüman kanalı kayda hazır gelir, hemen çalabilirsiniz: bağlı bir MIDI klavyeyle veya ⌘K ile Mac'in kendi tuşlarıyla. A'dan L'ye beyaz tuşlardır, Z ve X oktavı değiştirir. Ses gibi R ile kaydedilir ve mikrofonu açmaz. Bir ses kanalındaki **Notalara çevir…** o kanalı dinler ve duyduğu notaları yeni bir enstrüman kanalına yazar: bas partisi, vokal veya piyano olabilir, en iyisi tek bir enstrümandır. Bu da Mac'inizde, onayınızla indirilen 270 KB'lık bir modelle çalışır.
 
 **Nota > Kolay çalma** ile tuşlar yalnızca şarkıya uyanı çalar; hem MIDI klavyede hem Mac'in tuşlarında: şarkının tonunda olmayan tuş yanındaki notayı çalar, ya da beyaz tuşlar şarkının gamını (istenirse pentatonik veya blues gamını), ya da her tuş o an çalan akorun bir notasını çalar. Tek bir tuş tondaki bir akoru, bir power chord'u veya yedili akoru, altında bas sesiyle birlikte de çalabilir. Alttaki çubuk hangi tuşun ne çaldığını gösterir. Notalar duyduğunuz gibi kaydedilir, sonradan öbürleri gibi düzenlenir. Bunun için şarkının tonu bilinmelidir: **Akor > Akorları bul** bulur, bilinmiyorsa do majör sayılır.
@@ -319,11 +321,15 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Yeni misiniz?** Boş pencerede **Önce bir örnek şarkı dinleyin**'e tıklayın veya **Yardım > Örnek şarkıyı aç**'ı seçin. Bu uygulamanın araçlarıyla yapılmış bütün bir şarkıdır: orkestra, ezgi, bölümler ve davul geçişleri. Üstündeki notlar neleri deneyebileceğinizi söyler; ne değiştirirseniz değiştirin, aslı hep burada durur.
 
+![Açıklama notlarıyla örnek şarkı](docs/images/example-en.png)
+
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
 
 Ok tuşları klipten klibe gider: aynı kanalda, üsttekine ve alttakine; ⇧ ile öncekiler de seçili kalır. **M** seçili kliplerin kanallarını susturur, **S** yalnız onları çalar. Denetimlerin ve kliplerin adlarını VoiceOver da okur.
 
 **Yardım > Sorun bildir…** sizin için bir rapor hazırlar: sizin sözlerinizle ne olduğu, sürümler ve Gümüşay beklenmedik biçimde kapandıysa macOS'un tuttuğu kayıt. Her sözcüğünü görürsünüz ve kendiliğinden hiçbir şey gönderilmez: raporu kopyalayın veya GitHub'da açıp kendi hesabınızla gönderin. Projelerinizin, kanallarınızın ve dosyalarınızın adları raporda yoktur.
+
+![Göndermeden önce gördüğünüz rapor](docs/images/problem-en.png)
 
 ## Kurulum
 

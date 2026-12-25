@@ -484,7 +484,7 @@ Gümüşay is stable since version 1.0: later versions will open every project t
 | 0.91 | Loud and soft phrases of a voice evened out | Released |
 | 0.92 | Chords for your melody | Released |
 | 0.93 | A window about the app: news, privacy, credits and licenses | Released |
-| 0.94 | The hardened runtime of macOS, ready to be notarized | Released |
+| 0.94 | The hardened runtime of macOS | Released |
 | 0.95 | Projects that survive being moved, missing files and plug-ins that crash; work that can be stopped | Released |
 | 0.96 | More with the keyboard and VoiceOver, more in the menus, clearer messages | Released |
 | 1.0 | The first stable version | Released |

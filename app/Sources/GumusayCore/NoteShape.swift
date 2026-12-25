@@ -25,14 +25,18 @@ public struct NoteShape: Equatable, Sendable {
     public var strum = 0.0
     /// Every note goes to the nearest one of the key.
     public var key: Key?
+    /// Played like something else, and how much.
+    public var groove: Groove?
+    public var grooveAmount = 1.0
 
     public init() {}
 
     public static let loosest = 40.0, slowestStrum = 60.0
 
     /// `grid` is where the lines are. `quarter` says how many seconds a quarter
-    /// note has at a time of the clip.
-    public func applied(to all: [Note], _ ids: Set<UUID>, grid: BeatGrid, quarter: (Double) -> Double) -> [Note] {
+    /// note has at a time of the clip, `inBar` how far it is from the beginning
+    /// of its bar.
+    public func applied(to all: [Note], _ ids: Set<UUID>, grid: BeatGrid, quarter: (Double) -> Double, inBar: (Double) -> Double = { $0 }) -> [Note] {
         var notes = all.filter { ids.contains($0.id) }
         guard !notes.isEmpty else { return all }
         let old = notes, average = Double(notes.map(\.velocity).reduce(0, +)) / Double(notes.count)
@@ -40,8 +44,14 @@ public struct NoteShape: Equatable, Sendable {
             let note = old[i]
             if let key { notes[i].pitch = key.nearest(to: note.pitch) }
             if tightness > 0, let cell = grid.cell(at: note.start) { notes[i].start += tightness * (grid.time(of: cell) - note.start) }
+            var louder = 0.0
+            if let groove {
+                let change = groove.change(at: inBar(notes[i].start))
+                notes[i].start += grooveAmount * change.later
+                louder = grooveAmount * change.louder
+            }
             let chance = Self.chance(note.id)
-            let velocity = average + (Double(note.velocity) - average) * dynamics + loudness + chance.loud * liveliness
+            let velocity = average + (Double(note.velocity) - average) * dynamics + loudness + louder + chance.loud * liveliness
             notes[i].velocity = min(max(1, Int(velocity.rounded())), 127)
             notes[i].start += chance.time * looseness / 1000 / quarter(note.start)
             notes[i].length = max(Note.shortest, note.length * length)

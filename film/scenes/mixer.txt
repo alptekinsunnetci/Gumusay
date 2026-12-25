@@ -9,10 +9,10 @@ mark	mixer
 press	Çal
 mark	playing
 wait	2
-to	AXGroup:Bas#2>AXSlider:Ses düzeyi	0.4	0.35
+to	AXGroup:Bas#2>Ses düzeyi	0.4	0.35
 drag	0	24	1.2
 wait	1
-to	AXGroup:Bas#2>AXSlider:Ses düzeyi	0.4	0.55
+to	AXGroup:Bas#2>Ses düzeyi	0.4	0.55
 drag	0	-24	1.2
 wait	1
 key	-	49

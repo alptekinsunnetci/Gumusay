@@ -10,11 +10,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: band, os: macos-15, scenes: band makam }
-          - { name: beat, os: macos-15, scenes: beat edit }
-          - { name: build, os: macos-15, scenes: build mixer }
-          - { name: assistant, os: macos-26, scenes: assistant }
-          - { name: stems, os: macos-15, scenes: stems export }
+          - { name: mixer, os: macos-15, scenes: mixer }
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25

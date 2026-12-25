@@ -544,18 +544,17 @@ public final class AudioEngine {
 
     /// After the recording: its takes.
     public func finishTakes() -> [Recording] {
-        let tempo = project.tempoMap
+        // The project moves them to its tempo at that place.
+        let quarter = project.tempo.quarter
         return (0..<gm_takes_finish(engine)).compactMap { index in
             guard let take = take(index) else { return nil }
-            let first = tempo.quarters(at: take.start)
             let notes = (0..<gm_take_notes(engine, index)).map {
                 let note = gm_take_note(engine, index, $0)
-                let start = tempo.quarters(at: take.start + note.start), end = tempo.quarters(at: take.start + note.start + note.length)
-                return Note(start: start - first, length: max(end - start, Note.shortest), pitch: Int(note.pitch), velocity: Int(note.velocity))
+                return Note(start: note.start / quarter, length: max(note.length / quarter, Note.shortest), pitch: Int(note.pitch), velocity: Int(note.velocity))
             }
             let controls = (0..<gm_take_controls(engine, index)).compactMap { place -> Control? in
                 let control = gm_take_control(engine, index, place), kind = Control.Kind(rawValue: Int(control.kind))
-                return kind.isKept ? Control(kind, at: tempo.quarters(at: take.start + control.time) - first, Int(control.value)) : nil
+                return kind.isKept ? Control(kind, at: control.time / quarter, Int(control.value)) : nil
             }
             return Recording(take: take, length: gm_take_length(engine, index), notes: take.path.isEmpty ? notes : nil, controls: controls)
         }

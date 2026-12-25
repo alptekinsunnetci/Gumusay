@@ -66,9 +66,9 @@ soon() {
 			return
 		fi
 	done
-	screencapture -x "$OUT/ui-failed.png"
+	FAILED=$((${FAILED:-0} + 1))
+	screencapture -x "$OUT/ui-failed-$FAILED.png"
 	printf 'FAIL: %s\n%s\n' "$what" "$said"
-	exit 1
 }
 
 # same <expected> <found>
@@ -880,3 +880,5 @@ ui key 12 command
 sleep 2
 ! pgrep -x Gumusay >/dev/null || { screencapture -x "$OUT/ui-failed.png"; echo "FAIL: the app did not quit"; exit 1; }
 rm -rf "$WORK"
+
+[ "${FAILED:-0}" = 0 ]

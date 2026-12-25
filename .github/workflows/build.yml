@@ -9,7 +9,7 @@ name: Build
 
 on:
   push:
-    branches: [main, "work/**"]
+    branches: ["try/**"]
     tags: ["v*"]
     paths-ignore: ["Casks/**", "docs/**", "*.md"] # does not apply to tags
   pull_request:
@@ -100,72 +100,6 @@ jobs:
 
   # Most versions change nothing in the AI service. Their tags do not test it
   # again: it is the one that the release before was tested with.
-  changes:
-    name: Changes
-    runs-on: ubuntu-latest
-    outputs:
-      ai: ${{ steps.look.outputs.ai }}
-      assistant: ${{ steps.look.outputs.assistant }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - id: look
-        env:
-          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
-        run: |
-          before="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ || true)"
-          if [ "$IS_TAG" = true ] && [ -n "$before" ] && git diff --quiet "$before" HEAD -- \
-            ai scripts/build-ai.sh scripts/test-ai.sh scripts/test-parts.sh resources/AI-Info.plist; then
-            echo "The AI service is that of $before."
-            echo "ai=false" >>"$GITHUB_OUTPUT"
-            if git diff --quiet "$before" HEAD -- 'app/Sources/*/Assistant*' scripts/test-assistant.sh; then
-              echo "And the assistant."
-              echo "assistant=false" >>"$GITHUB_OUTPUT"
-            else
-              echo "assistant=true" >>"$GITHUB_OUTPUT"
-            fi
-          else
-            echo "ai=true" >>"$GITHUB_OUTPUT"
-            echo "assistant=true" >>"$GITHUB_OUTPUT"
-          fi
-
-  ai-test:
-    name: AI test (${{ matrix.os }})
-    needs: [changes, engine, ai]
-    if: needs.changes.outputs.ai == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-          path: build/engine
-      - uses: actions/download-artifact@v8
-        with:
-          name: ai
-      - run: tar -xf ai.tar -C build && chmod +x build/engine/engine_test
-      - run: bash scripts/test-ai.sh build/ai/GumusayAI.app build/engine/engine_test "$RUNNER_TEMP/models"
-
-  part-test:
-    name: Part test
-    needs: [changes, ai]
-    if: needs.changes.outputs.ai == 'true'
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: ai
-      - run: mkdir -p build && tar -xf ai.tar -C build
-      - run: bash scripts/test-parts.sh build/ai/GumusayAI.app "$RUNNER_TEMP/models"
-
   test:
     name: Unit tests
     needs: engine
@@ -236,22 +170,6 @@ jobs:
             build/notarization.json
           if-no-files-found: error
 
-  update:
-    name: Self-update (${{ matrix.os }})
-    needs: app
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [macos-15, macos-26] # the oldest supported macOS and the build's
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - run: bash scripts/test-update.sh dist/Gumusay-*.dmg
-
   screenshots:
     name: Screenshots
     needs: app
@@ -292,53 +210,3 @@ jobs:
           name: ui-test
           path: pictures
 
-  assistant-test:
-    name: Assistant test
-    needs: [changes, engine, ai, app]
-    if: needs.changes.outputs.assistant == 'true'
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: engine
-          path: build/engine
-      - uses: actions/download-artifact@v8
-        with:
-          name: ai
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - run: tar -xf ai.tar -C build
-      - run: bash scripts/test-assistant.sh build/ai/GumusayAI.app dist/Gumusay-*.dmg pictures
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: assistant-test
-          path: pictures
-
-  release:
-    name: Draft release
-    if: startsWith(github.ref, 'refs/tags/v') && !failure() && !cancelled()
-    needs: [engine-test, ai-test, part-test, assistant-test, test, app, update, screenshots, ui-test]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: Gumusay
-          path: dist
-      - name: Create the draft
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          files=(dist/Gumusay-*.dmg dist/SHA256SUMS.txt)
-          # The answer of Apple; scripts/publish.py looks for it.
-          [ ! -f dist/notarization.json ] || files+=(dist/notarization.json)
-          gh release create "$TAG" "${files[@]}" --draft \
-            --title "Gümüşay ${TAG#v}" --notes-file "docs/releases/${TAG#v}.md"

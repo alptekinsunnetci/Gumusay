@@ -11,7 +11,9 @@
 #
 #   bash scripts/screenshots.sh <disk image of the app> <folder>
 
-set -euo pipefail
+set -uo pipefail
+FAILED=
+trap 'FAILED=1; echo "FAIL: line $LINENO"' ERR
 WORK="$(mktemp -d)"
 OUT="$2"
 mkdir -p "$OUT" "$WORK/mount" "$WORK/exported"
@@ -46,14 +48,15 @@ picture() {
 	local pid=$! name="$1"
 	if [[ "$3" = */* ]]; then
 		for _ in $(seq 180); do compgen -G "$3" >/dev/null && break; sleep 1; done
-		compgen -G "$3" || { echo "FAIL: no $3"; screencapture -x "$OUT/$name-failed.png"; exit 1; }
+		compgen -G "$3" || { echo "FAIL: no $3"; screencapture -x "$OUT/$name-failed.png"; FAILED=1; }
 		sleep 4
 	else
 		sleep "$3"
+		[ "$name" != chain-en ] || sample "$pid" 2 -file "$OUT/chain-sample.txt" >/dev/null || true
 	fi
-	kill -0 "$pid" || { echo "FAIL: the app has quit"; exit 1; }
+	kill -0 "$pid" || { echo "FAIL: the app has quit"; FAILED=1; }
 	screencapture -x "$OUT/$name.png"
-	shows_window "$OUT/$name.png" || { echo "FAIL: no window on $name"; exit 1; }
+	shows_window "$OUT/$name.png" || { echo "FAIL: no window on $name"; FAILED=1; }
 	kill "$pid"
 	wait "$pid" || true
 }
@@ -61,7 +64,7 @@ picture() {
 picture main-tr tr 8
 picture main-en en 8 --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
 
-[ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: no copy for recovery"; exit 1; }
+[ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: no copy for recovery"; FAILED=1; }
 cp -r "$DATA/Recovery" "$WORK/recovery"
 picture meter-tr tr 12 --meter --play "--open=$WORK/song/Drums.wav" "--open=$WORK/song/Bass.wav" "--open=$WORK/song/Pad.wav"
 picture meter-en en 12 --meter --play "--open=$WORK/song/Song.wav"
@@ -77,13 +80,13 @@ picture tuner-makam-tr tr 6 --makam=ussak --tuner=241.0 "--open=$WORK/song/Song.
 forget
 cp -r "$WORK/recovery" "$DATA/Recovery"
 picture recover-en en 6
-[ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: the copy went before the answer"; exit 1; }
+[ -s "$DATA/Recovery/project.json" ] || { echo "FAIL: the copy went before the answer"; FAILED=1; }
 forget
 
 # A project comes back as it was saved, with its audio. Then it is opened as
 # with a double click, in a place where the first one no longer is.
 picture project-en en "$WORK/Saved.gumusay/project.json" "--open=$WORK/song/Demo.gumusay" "--save=$WORK/Saved.gumusay"
-[ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: a saved project was left for recovery"; exit 1; }
+[ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: a saved project was left for recovery"; FAILED=1; }
 # A friend has a copy of the project and goes on working.
 cp -R "$WORK/song/Demo.gumusay" "$WORK/Friend.gumusay"
 python3 - "$WORK/Friend.gumusay/project.json" <<'EOF'
@@ -124,9 +127,9 @@ forget
 open -a "$WORK/Gumusay.app" "$WORK/Saved.gumusay" --args -AppleLanguages "(tr)"
 sleep 8
 screencapture -x "$OUT/finder-tr.png"
-pkill -x Gumusay || { echo "FAIL: the app has quit"; exit 1; }
+pkill -x Gumusay || { echo "FAIL: the app has quit"; FAILED=1; }
 sleep 1
-[ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: opening changed the project"; exit 1; }
+[ ! -e "$DATA/Recovery/project.json" ] || { echo "FAIL: opening changed the project"; FAILED=1; }
 
 # With sections.
 python3 - "$WORK/Saved.gumusay/project.json" <<'END'
@@ -242,7 +245,7 @@ picture score-en en 14 --band-now=pop --score
 picture score-tr tr 14 --band-now=aksak --makam=hicaz --score
 picture score-file-en en "$WORK/exported/score.pdf" --band-now=pop "--score=$WORK/exported/score.pdf"
 cp "$WORK/exported/score.pdf" "$WORK/exported/score.musicxml" "$OUT/"
-grep -q "<harmony>" "$OUT/score.musicxml" || { echo "FAIL: no chords above the notes"; exit 1; }
+grep -q "<harmony>" "$OUT/score.musicxml" || { echo "FAIL: no chords above the notes"; FAILED=1; }
 # Other programs pack it like this. It has to come back with all its notes.
 mkdir -p "$WORK/packed/META-INF"
 cp "$OUT/score.musicxml" "$WORK/packed/Skor ığü.xml"
@@ -300,7 +303,7 @@ picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 picture shortcuts-en en 6 "--open=$WORK/song/Song.wav" --shortcuts
 picture shortcuts-tr tr 6 "--open=$WORK/song/Song.wav" --shortcuts "--shortcuts=$WORK/shortcuts.txt"
 cat "$WORK/shortcuts.txt"
-[ "$(grep -c "⌘" "$WORK/shortcuts.txt")" -gt 40 ] || { echo "FAIL: shortcuts are missing"; exit 1; }
+[ "$(grep -c "⌘" "$WORK/shortcuts.txt")" -gt 40 ] || { echo "FAIL: shortcuts are missing"; FAILED=1; }
 # With the report of a crash, as macOS writes it.
 mkdir -p "$HOME/Library/Logs/DiagnosticReports"
 CRASH="$HOME/Library/Logs/DiagnosticReports/Gumusay-test.ips"
@@ -312,14 +315,14 @@ picture problem-en en 6 "--open=$WORK/song/Song.wav" --problem
 rm "$CRASH"
 # The window about the app has its texts from the bundle.
 for file in Releases/0.93.0.md THIRD_PARTY.md Licenses.txt LICENSE.txt; do
-	[ -s "$WORK/Gumusay.app/Contents/Resources/$file" ] || { echo "FAIL: no $file in the app"; exit 1; }
+	[ -s "$WORK/Gumusay.app/Contents/Resources/$file" ] || { echo "FAIL: no $file in the app"; FAILED=1; }
 done
 for page in overview news privacy credits licenses; do picture "about-$page-en" en 6 "--open=$WORK/song/Song.wav" "--about=$page"; done
 picture about-tr tr 6 "--open=$WORK/song/Song.wav" --about=overview
 picture about-news-tr tr 6 "--open=$WORK/song/Song.wav" --about=news
 picture help-en en 6 "--open=$WORK/song/Song.wav" "--help-about=pitch"
 picture help-tr tr 6 "--open=$WORK/song/Song.wav" "--help-about=sözler"
-! grep "^TWICE" "$WORK/shortcuts.txt" || { echo "FAIL: keys that call two commands"; exit 1; }
+! grep "^TWICE" "$WORK/shortcuts.txt" || { echo "FAIL: keys that call two commands"; FAILED=1; }
 
 # Faders that move while the song plays write automation.
 picture write-tr tr 7 "--open=$WORK/Saved.gumusay" --play --write
@@ -340,7 +343,7 @@ for name in Before After; do
 	option=(); [ $name = Before ] || option=(--bounce)
 	picture "bounce-$name-tr" tr "$WORK/exported/$name.wav" "--open=$WORK/Echo.gumusay" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name.wav"
 done
-compgen -G "$DATA/Corrected/Drums *.wav" || { echo "FAIL: the track was not turned into audio"; exit 1; }
+compgen -G "$DATA/Corrected/Drums *.wav" || { echo "FAIL: the track was not turned into audio"; FAILED=1; }
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Before.wav" "$WORK/exported/After.wav" 60
 
 # The loop of a project alone, and the other formats.
@@ -354,7 +357,7 @@ END
 DETAILS="--details=Night Drive|Demo|First Light|2026|Synth pop"
 picture export-ask-en en 6 "--open=$WORK/Looped.gumusay" "$DETAILS" "--cover=$(dirname "$0")/../logo.png" --export
 picture exported-details-tr tr "$WORK/exported/Details.m4a" "--open=$WORK/Looped.gumusay" "$DETAILS" "--cover=$(dirname "$0")/../logo.png" "--export=$WORK/exported/Details.m4a"
-for word in "Night Drive" "First Light" covr; do grep -aqF "$word" "$WORK/exported/Details.m4a" || { echo "FAIL: the file does not say $word"; exit 1; }; done
+for word in "Night Drive" "First Light" covr; do grep -aqF "$word" "$WORK/exported/Details.m4a" || { echo "FAIL: the file does not say $word"; FAILED=1; }; done
 afinfo "$WORK/exported/Details.m4a" | grep -E "Data format|duration"
 # Three rounds of the loop: at 50, 75 and 100 percent.
 picture trained-tr tr 40 "--open=$WORK/Looped.gumusay" --train
@@ -364,7 +367,7 @@ for name in All.wav Loop.wav Loop.cd.wav Loop.flac; do
 	picture "exported-$name-tr" tr "$WORK/exported/$name" "--open=$WORK/Looped.gumusay" ${option[@]+"${option[@]}"} "--export=$WORK/exported/$name"
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration"
 done
-afinfo "$WORK/exported/Loop.cd.wav" | grep -E "Data format.*44100 Hz.*(16-bit|Int16)" || { echo "FAIL: this is not for a CD"; exit 1; }
+afinfo "$WORK/exported/Loop.cd.wav" | grep -E "Data format.*44100 Hz.*(16-bit|Int16)" || { echo "FAIL: this is not for a CD"; FAILED=1; }
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Loop.wav" 100 --part=2,6
 afconvert -f WAVE -d LEI24 "$WORK/exported/Loop.flac" "$WORK/exported/Unpacked.wav"
 python3 "$(dirname "$0")/check-same.py" "$WORK/exported/Loop.wav" "$WORK/exported/Unpacked.wav" 100
@@ -387,7 +390,7 @@ END
 picture ducked-tr tr "$WORK/exported/Ducked.wav" "--open=$WORK/Looped.gumusay" "--export=$WORK/exported/Ducked.wav"
 picture ducked-tracks-tr tr "$WORK/exported/DuckedTracks/03*.wav" "--open=$WORK/Looped.gumusay" "--export-tracks=$WORK/exported/DuckedTracks"
 python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Ducked.wav" "$WORK/exported/DuckedTracks"
-if python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Ducked.wav" 30 2>/dev/null; then echo "FAIL: nothing got quieter"; exit 1; fi
+if python3 "$(dirname "$0")/check-same.py" "$WORK/exported/All.wav" "$WORK/exported/Ducked.wav" 30 2>/dev/null; then echo "FAIL: nothing got quieter"; FAILED=1; fi
 for name in Song.wav Song.m4a; do
 	picture "exported-${name#*.}-en" en "$WORK/exported/$name" "--open=$WORK/song/Song.wav" "--export=$WORK/exported/$name" --target=loud
 	afinfo "$WORK/exported/$name" | grep -E "Data format|duration|bit rate"
@@ -408,8 +411,8 @@ picture stretched-tr tr "$WORK/exported/Stretched.wav" "--open=$WORK/song/Pad.wa
 python3 "$(dirname "$0")/check-stretch.py" "$WORK/exported/Stretched.wav" 1.25 2
 # Saved with the original sound only, and in a format of its own.
 picture stretched-en en "$WORK/Stretched.gumusay/project.json" "--open=$WORK/song/Song.wav" --stretch=0.8,-3 "--save=$WORK/Stretched.gumusay"
-grep -q '"format" : 3' "$WORK/Stretched.gumusay/project.json" || { echo "FAIL: the format of a project with a stretched clip"; exit 1; }
-[ "$(ls "$WORK/Stretched.gumusay/Audio" | wc -l)" -eq 1 ] || { echo "FAIL: more than the original was saved"; exit 1; }
+grep -q '"format" : 3' "$WORK/Stretched.gumusay/project.json" || { echo "FAIL: the format of a project with a stretched clip"; FAILED=1; }
+[ "$(ls "$WORK/Stretched.gumusay/Audio" | wc -l)" -eq 1 ] || { echo "FAIL: more than the original was saved"; FAILED=1; }
 picture tune-ask-en en 9 "--open=$WORK/song/Voice.wav" --tune
 picture tuned-tr tr "$WORK/exported/Tuned.wav" "--open=$WORK/song/Voice.wav" --tune=now "--export=$WORK/exported/Tuned.wav"
 python3 "$(dirname "$0")/check-tune.py" "$WORK/exported/Tuned.wav"
@@ -459,3 +462,5 @@ picture heard-en en "$HOME/Library/Caches/Gumusay/Notes/*.pitch" "--open=$WORK/s
 picture exported-tracks-en en "$WORK/exported/Tracks/03*.wav" "${SONG[@]}" "--export-tracks=$WORK/exported/Tracks"
 python3 "$(dirname "$0")/check-tracks.py" "$WORK/exported/Mix.wav" "$WORK/exported/Tracks"
 rm -rf "$WORK"
+
+[ -z "$FAILED" ]

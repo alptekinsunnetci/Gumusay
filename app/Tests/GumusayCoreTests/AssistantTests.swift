@@ -331,6 +331,8 @@ final class AssistantTests: XCTestCase {
         XCTAssertNotEqual(hits(new, 11.9..<15.9), hits(song, 11.9..<15.9))
         XCTAssertEqual(hits(new, 16.4..<48), hits(song, 16.4..<48))
         XCTAssertTrue(hits(new, 15.9..<16.1).contains(DrumFill.crash))
+        song.addSection("Köprü", at: 14.1)
+        XCTAssertEqual(song.placesForFill(into: try XCTUnwrap(song.sections.first { $0.name == "Köprü" }).id).map(\.bar), [12..<14])
         // Nothing plays before the first section.
         XCTAssertEqual(Assistant.plan(#"[{"do":"fill_into","section":"Kıta"}]"#, for: song).commands, [])
     }

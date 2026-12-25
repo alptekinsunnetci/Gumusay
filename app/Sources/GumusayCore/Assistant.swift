@@ -592,7 +592,7 @@ public enum Assistant {
         case "capture": return .capture
         case "beatbox":
             guard let all = strips() else { return nil }
-            guard let track = all.first(where: { $0.clips.contains { !$0.hasNotes } }) else { return fail(L("Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir.")) }
+            guard let track = all.first(where: { $0.clips.contains { !$0.hasNotes && !$0.mute } }) else { return fail(L("Bu yalnızca üzerinde ses kaydı olan kanallarda yapılabilir.")) }
             return .beatbox(track.id)
         case "soften_s":
             guard let all = strips() else { return nil }

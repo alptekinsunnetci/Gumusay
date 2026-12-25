@@ -50,7 +50,10 @@ extension Project {
 
     /// The clips of drums that play up to a section, with the bar before it.
     public func placesForFill(into section: UUID) -> [(clip: UUID, instrument: Effect, bar: Range<Double>)] {
-        guard let start = self.section(section)?.start, start > 0.1 else { return [] }
+        guard var start = self.section(section)?.start, start > 0.1 else { return [] }
+        // It can begin a little behind the bar line.
+        let line = tempoMap.barStart(at: start - 0.01)
+        if line > 0.1, start - line < (tempoMap.barEnd(at: line + 0.01) - line) / 4 { start = line }
         let bar = tempoMap.barStart(at: start - 0.01)..<start
         return tracks.compactMap { track in
             guard let instrument = track.instrument, instrument.isDrums,

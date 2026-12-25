@@ -477,6 +477,20 @@ public final class AudioEngine {
     /// A key of the computer; a velocity of 0 lets it go.
     public func playKey(_ pitch: Int, velocity: Int) { gm_keys_play(engine, Int32(pitch), Int32(velocity)) }
 
+    /// The notes that each of the 128 keys plays from now on, on the computer
+    /// and on MIDI keyboards; nil for its own.
+    public func setKeyMap(_ keys: [[Int]]?) {
+        guard let keys else { return gm_keys_map(engine, nil) }
+        var map = GMKeyMap()
+        withUnsafeMutableBytes(of: &map) { bytes in
+            for index in bytes.indices {
+                let notes = keys[index / EasyKeys.most], place = index % EasyKeys.most
+                bytes[index] = UInt8(bitPattern: Int8(place < notes.count ? notes[place] : -1))
+            }
+        }
+        gm_keys_map(engine, &map)
+    }
+
     /// The MIDI keyboards that are connected. Looks for new ones, unless
     /// something is playing.
     public func findKeyboards() -> [String] {

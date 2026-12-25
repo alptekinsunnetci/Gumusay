@@ -101,6 +101,16 @@ const char *gm_keyboard_name(GMEngine *, int keyboard);
 /// it go.
 void gm_keys_play(GMEngine *, int pitch, int velocity);
 
+/// What each key of all keyboards plays: up to so many notes, -1 for none.
+#define GM_KEY_NOTES 6
+typedef struct GMKeyMap {
+    signed char notes[128][GM_KEY_NOTES];
+} GMKeyMap;
+
+/// Lets the keys play other notes from now on; NULL for their own. A key that
+/// is held plays what it played until it is let go.
+void gm_keys_map(GMEngine *, const GMKeyMap *map);
+
 /// A knob, a fader or a button of a MIDI keyboard or controller that was
 /// moved: its channel from 1 to 16, its number and its value, both up to 127.
 /// Those above 119 are not among them, because they are no controls.

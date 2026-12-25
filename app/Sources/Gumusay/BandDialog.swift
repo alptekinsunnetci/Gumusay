@@ -241,7 +241,7 @@ extension Session {
         _ = levels(of: song.band, style: "pop", tried: false)
         // The melody is a little louder than the guitar would be in its place.
         if let track = project.tracks.first(where: { $0.id == song.melody }), let level = levels(of: [.arpeggio: track], style: "example", tried: false)[.arpeggio] {
-            project.update(track: track.id) { $0.volume = min(level + 3, Project.loudest) }
+            change(gesture: "band") { $0.update(track: track.id) { $0.volume = min(level + 3, Project.loudest) } }
         }
         let ready = project
         replace(with: ready, saved: ready, package: nil)

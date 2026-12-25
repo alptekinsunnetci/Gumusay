@@ -413,7 +413,7 @@ final class Session: ObservableObject {
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
         (old.loop, old.details) = (project.loop, project.details)
         // The loop goes off when a song is made from it.
-        if let built, built.song.loop == project.loop, project.isSameSong(as: built.song) { old.loop = built.loop }
+        if let built, built.song.loop == project.loop, isBuilt(project) { old.loop = built.loop }
         old.close(as: project)
         show(old)
     }
@@ -421,14 +421,24 @@ final class Session: ObservableObject {
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
         (new.loop, new.details) = (project.loop, project.details)
-        if let built, new.isSameSong(as: built.song) { new.loop = built.song.loop }
+        if let built, isBuilt(new) { new.loop = built.song.loop }
         new.close(as: project)
         show(new)
     }
 
     /// Not heard, and no step to undo either: ⌘Z after an export takes back
     /// what was done to the music.
-    func keep(_ details: SongDetails) { project.setDetails(details) }
+    func keep(_ details: SongDetails) {
+        project.setDetails(details)
+        scheduleRecovery()
+    }
+
+    /// Whether this is the song that was made from a loop, whatever its title is.
+    private func isBuilt(_ project: Project) -> Bool {
+        guard var song = built?.song else { return false }
+        song.details = project.details
+        return project.isSameSong(as: song)
+    }
 
     /// How the window looks, and no step to undo.
     func toggleFolder(_ id: UUID) { project.update(folder: id) { $0.isClosed.toggle() } }
@@ -2236,9 +2246,11 @@ final class Session: ObservableObject {
     func goBack(to version: ProjectVersion) -> Bool {
         guard let package, !isRecording else { return false }
         do {
-            let old = try package.read(version)
+            var old = try package.read(version)
+            // No step to undo, so they would be lost.
+            old.details = project.details
             project = engine.withEffectStates(project)
-            change { $0 = old.loadedAnew(over: project) }
+            change { [old] in $0 = old.loadedAnew(over: project) }
             return true
         } catch {
             errorMessage = error.localizedDescription

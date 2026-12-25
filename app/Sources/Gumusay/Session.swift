@@ -2103,17 +2103,19 @@ extension Session {
         let start = max(0, part.lowerBound - 1), length = min(file.length, part.upperBound + 1) - start
         tuning = (L("“%@” dinleniyor…", name), 0)
         let takes = project.takesHeard
-        Task {
+        Task { [opened = opened] in
             let report = tuningReport
             guard let (recording, pitch) = try? await Task.detached(priority: .userInitiated, operation: {
                 let recording = try LoadedSound(file.url, from: start, length: length)
                 return (recording, try recording.pitch { report($0) })
             }).value else {
                 tuning = nil
+                guard self.opened == opened else { return }
                 errorMessage = L("“%@” okunamadı.", name)
                 return
             }
             tuning = nil
+            guard self.opened == opened else { return } // of another project
             let question = TuningQuestion(clip: id, name: name, recording: recording, start: start, takes: takes, correction: PitchCorrection(pitch, scale: project.key, intonation: project.intonation, transposed: clip.pitch))
             guard !question.correction.notes.isEmpty else {
                 errorMessage = L("“%@” içinde tek sesli bir ezgi duyulmadı. Perde düzeltme vokal ve aynı anda tek nota çalan enstrümanlar içindir.", name)
@@ -2198,7 +2200,7 @@ extension Session {
         }
         tuning = (L("“%@” dinleniyor…", name), 0)
         let takes = project.takesHeard
-        Task {
+        Task { [opened = opened] in
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) { () -> ([TimingQuestion.Part], [PlayedHit], [Float]) in
                 var parts: [TimingQuestion.Part] = [], hits: [[PlayedHit]] = []
@@ -2217,6 +2219,7 @@ extension Session {
                 return (parts, TimingCorrection.together(hits), peaks)
             }.value
             tuning = nil
+            guard self.opened == opened else { return } // of another project
             guard let (parts, hits, peaks) = heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2313,7 +2316,7 @@ extension Session {
             return (clip, file.url, start, min(file.length, clip.heardPart.upperBound + 1) - start)
         }
         tuning = (L("“%@” dinleniyor…", name), 0)
-        Task {
+        Task { [opened = opened] in
             let report = tuningReport, key = project.key
             let heard = try? await Task.detached(priority: .userInitiated) { () -> [HarmonyQuestion.Part] in
                 try files.enumerated().map { index, file in
@@ -2323,6 +2326,7 @@ extension Session {
                 }
             }.value
             tuning = nil
+            guard self.opened == opened else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2424,7 +2428,7 @@ extension Session {
         }
         tuning = (L("“%@” dinleniyor…", name), 0)
         let takes = project.takesHeard
-        Task {
+        Task { [opened = opened] in
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) { () -> [NoiseQuestion.Part] in
                 try files.enumerated().map { index, file in
@@ -2434,6 +2438,7 @@ extension Session {
                 }
             }.value
             tuning = nil
+            guard self.opened == opened else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2531,7 +2536,7 @@ extension Session {
         guard let (clips, name) = audioClips(around: id) else { return }
         let files = clips.compactMap { clip in clip.file.flatMap(project.file).map { (clip: clip, url: $0.url) } }
         tuning = (L("“%@” dinleniyor…", name), 0)
-        Task {
+        Task { [opened = opened] in
             let report = tuningReport
             let heard = try? await Task.detached(priority: .userInitiated) { () -> [SilenceQuestion.Part] in
                 try files.enumerated().map { index, file in
@@ -2542,6 +2547,7 @@ extension Session {
                 }
             }.value
             tuning = nil
+            guard self.opened == opened else { return } // of another project
             guard let heard else {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
@@ -2840,7 +2846,7 @@ extension Session {
         defer { try? FileManager.default.removeItem(at: file) }
         do {
             try await finishStretching()
-            let song = project, tracks = song.heardTracks
+            let song = project, number = opened, tracks = song.heardTracks
             var heard: [MixBalance.Heard] = []
             for (index, track) in tracks.enumerated() {
                 try await finishStretching()
@@ -2848,6 +2854,7 @@ extension Session {
                 heard.append(.init(track, sound: try await Task.detached { try SoundFile.listen(to: file) }.value))
                 balanceProgress = Double(index + 1) / Double(tracks.count)
             }
+            guard number == opened else { return }
             guard heard.contains(where: { !$0.isFixed }) else {
                 errorMessage = L("Dengelenecek ses duyulmadı.")
                 return

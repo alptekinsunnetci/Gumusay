@@ -3,8 +3,6 @@
 <p align="center">macOS için açık kaynaklı müzik prodüksiyon programı (DAW). Yapay zekâsı kendi Mac'inizde çalışır.</p>
 <p align="center"><a href="README.md">English</a> · <strong>Türkçe</strong></p>
 
-> **Erken ön sürüm.** Gümüşay henüz yolun çok başında. Bugün neyin çalıştığı [Durum](#durum) bölümünde.
-
 Bugün aynı anda birden çok kanala kayıt yapıyor, sesleri çalıyor, kesip düzenliyor ve miksliyor (ses düzeyi, sol/sağ, sustur, solo, Audio Unit ve VST3 efektleri), şarkıları 6 stem'e kadar ayırıyor, Mac'inizdeki yapay zekâya şarkınıza eşlik ettiriyor veya yeni bir şarkı yazdırıyor, projeleri kaydediyor ve şarkıyı yayın platformlarına göre mastering yaparak dışa aktarıyor.
 
 Hedef tam bir DAW: kayıt, miks, eklentiler, MIDI, stem ayrıştırma ve projenizin tonuna, temposuna uyan parça üretimi. Sesiniz Mac'inizden çıkmaz; hesap da abonelik de yok.
@@ -358,6 +356,8 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 
 ## Durum
 
+Gümüşay 1.0 ile kararlı oldu: onunla kaydettiğiniz her projeyi sonraki sürümler de açar. 1.0 sonrası için planlananlar: kullanma hakkınız olan bir modelle ses dönüştürme ve bir şarkı üzerinde aynı anda çalışma. Bir şey yanlış veya eksikse **Yardım > Sorun bildir…** ile ya da bir [issue](https://github.com/alptekinsunnetci/Gumusay/issues) açarak bildirin.
+
 | Sürüm | İçerik | Durum |
 | --- | --- | --- |
 | 0.0.1 | Kurulum ve güncelleme | Yayımlandı |
@@ -463,6 +463,6 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.94 | macOS'un sıkılaştırılmış çalışma ortamı, Apple onayına hazırlık | Yayımlandı |
 | 0.95 | Taşınan projeler, eksik dosyalar ve çöken eklentiler iş kaybettirmez; uzun işler durdurulabilir | Yayımlandı |
 | 0.96 | Klavye ve VoiceOver ile daha fazlası, menülerde daha çok komut, daha açık mesajlar | Yayımlandı |
-| 1.0 | Apple onaylı kurulum paketi | Planlandı |
+| 1.0 | İlk kararlı sürüm | Yayımlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

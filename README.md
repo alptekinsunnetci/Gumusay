@@ -9,9 +9,7 @@
 </p>
 <p align="center"><strong>English</strong> · <a href="README.tr.md">Türkçe</a></p>
 
-> **Early preview.** Gümüşay is at the very beginning. See [Status](#status) for what works today.
-
-Today it records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends, effects of its own and your Audio Unit and VST3 ones, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
+Gümüşay records on several tracks at once to a metronome, plays, loops, cuts and mixes audio, writes notes for its own or your plug-in instruments in a piano roll, has a mixer with buses, sends, effects of its own and your Audio Unit and VST3 ones, splits songs into up to six stems, lets an AI on your Mac play along with your song or write a new one, saves projects, and masters the song for streaming when it exports it.
 
 The goal is a full DAW: recording, mixing, plug-ins, MIDI, stem separation, and generated parts that fit the key and tempo of your project. Your audio never leaves your Mac, and there is no account and no subscription.
 
@@ -380,6 +378,8 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 
 ## Status
 
+Gümüşay is stable since version 1.0: later versions will open every project that you save with it. Planned after 1.0 are changing a voice with a model you may use, and working on a song together live. Something is wrong or missing? **Help > Report a Problem…** or an [issue](https://github.com/alptekinsunnetci/Gumusay/issues) tells us.
+
 | Version | Contents | State |
 | --- | --- | --- |
 | 0.0.1 | Installing and updating | Released |
@@ -485,7 +485,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.94 | The hardened runtime of macOS, ready to be notarized | Released |
 | 0.95 | Projects that survive being moved, missing files and plug-ins that crash; work that can be stopped | Released |
 | 0.96 | More with the keyboard and VoiceOver, more in the menus, clearer messages | Released |
-| 1.0 | Notarized app | Planned |
+| 1.0 | The first stable version | Released |
 
 ## Building
 

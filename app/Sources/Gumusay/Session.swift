@@ -411,19 +411,33 @@ final class Session: ObservableObject {
     func undo() {
         finishWriting()
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
-        old.loop = project.loop
+        (old.loop, old.details) = (project.loop, project.details)
         // The loop goes off when a song is made from it.
-        if let built, built.song.loop == project.loop, project.isSameSong(as: built.song) { old.loop = built.loop }
+        if let built, built.song.loop == project.loop, isBuilt(project) { old.loop = built.loop }
         old.close(as: project)
         show(old)
     }
 
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
-        new.loop = project.loop
-        if let built, new.isSameSong(as: built.song) { new.loop = built.song.loop }
+        (new.loop, new.details) = (project.loop, project.details)
+        if let built, isBuilt(new) { new.loop = built.song.loop }
         new.close(as: project)
         show(new)
+    }
+
+    /// Not heard, and no step to undo either: ⌘Z after an export takes back
+    /// what was done to the music.
+    func keep(_ details: SongDetails) {
+        project.setDetails(details)
+        scheduleRecovery()
+    }
+
+    /// Whether this is the song that was made from a loop, whatever its title is.
+    private func isBuilt(_ project: Project) -> Bool {
+        guard var song = built?.song else { return false }
+        song.details = project.details
+        return project.isSameSong(as: song)
     }
 
     /// How the window looks, and no step to undo.
@@ -2232,9 +2246,11 @@ final class Session: ObservableObject {
     func goBack(to version: ProjectVersion) -> Bool {
         guard let package, !isRecording else { return false }
         do {
-            let old = try package.read(version)
+            var old = try package.read(version)
+            // No step to undo, so they would be lost.
+            old.details = project.details
             project = engine.withEffectStates(project)
-            change { $0 = old.loadedAnew(over: project) }
+            change { [old] in $0 = old.loadedAnew(over: project) }
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -2345,8 +2361,11 @@ final class Session: ObservableObject {
             try await finishStretching(slowed: slowed)
             let part = part.map { $0.lowerBound / practiceSpeed..<$0.upperBound / practiceSpeed }
             try self.mix(to: mix)
-            exported = try await Task.detached {
-                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target) { done in
+            var tags = project.tags(name: package?.name)
+            tags.bpm = tags.bpm.map { $0 * practiceSpeed }
+            if part != nil { tags.lyrics = nil } // those of the whole song
+            exported = try await Task.detached { [tags] in
+                let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target, tags: tags) { done in
                     Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
                 }
                 return Exported(file: file, target: target, result: result)
@@ -3182,7 +3201,8 @@ extension Session {
                 try await finishStretching()
                 try self.mix(song.alone(track.id), to: mix)
                 let file = folder.appending(path: "\(track.fileName(number: index + 1)).\(format.fileExtension)")
-                _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil) }.value
+                let tags = song.tags(name: package?.name, track: track.name)
+                _ = try await Task.detached { try SoundFile.export(mix, part: part, to: file, as: format, target: nil, tags: tags) }.value
                 files.append(file)
                 exportProgress = Double(index + 1) / Double(tracks.count)
             }

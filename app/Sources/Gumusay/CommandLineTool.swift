@@ -83,6 +83,8 @@ import GumusayEngine
 ///   --exchange=<file>          exports the project as DAWproject
 ///   --export[=<file>]          exports the song as WAV or M4A, or asks how;
 ///   --target=<name>            as loud as that: streaming, loud, broadcast
+///   --details=<a|b|c|d|e>      title, artist, album, year and genre of the song
+///   --cover=<file>             and its picture
 ///   --export-tracks=<folder>   exports each track as WAV
 ///
 /// The tests of the releases use them.

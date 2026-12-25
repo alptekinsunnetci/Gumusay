@@ -297,6 +297,10 @@ The model is [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Güm
 
 **File > Export…** (⌘E) writes the song as WAV or FLAC with 24 bits, as WAV for a CD (16 bits, 44.1 kHz) or as M4A. Choose where it is for, and Gümüşay masters it on the way: −14 LUFS for streaming services, −9 for clubs, −23 for radio and TV. It cuts the lowest lows that nobody hears, brings the mix to that loudness, and lowers the peaks that would go over −1 dB. Afterwards it says how loud the file is and by how much the peaks were lowered. If a mix would have to be squashed audibly for the target, it stays quieter and Gümüşay says so.
 
+**About the song** in that window goes into the file: title, artist, album, year, genre and a cover picture. Music players show them, and so does the phone of whoever gets the song. Gümüşay adds the key and the tempo of the project, and the lyrics if you like. The project remembers all of it, and the artist is there for your next song.
+
+![Title, artist and cover in the export window](docs/images/export-en.png)
+
 **Each Track a File** in the same window writes a file of every track you hear, with its effects, its level and what it sends to the buses, for a mix in another studio. All of them begin at the same place, so they line up.
 
 If your project has a loop, **Only the loop** exports just that part, as a song or as a file of each track. The file is exactly as long as the loop, so it repeats without a gap in a sampler or another program.
@@ -445,6 +449,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.84 | A whole song from a loop | Released |
 | 0.85 | Drum fills | Released |
 | 0.86 | An assistant that builds songs, adds fills and writes comments | Released |
+| 0.87 | Title, artist, cover and lyrics in exported files | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

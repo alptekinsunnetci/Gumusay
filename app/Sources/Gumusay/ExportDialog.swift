@@ -53,6 +53,7 @@ struct ExportDialog: View {
     @State private var separate = false
     @State private var loopOnly = false
     @State private var slowed = false
+    @State private var details = Session.shared.detailsToExport
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -88,10 +89,12 @@ struct ExportDialog: View {
                 Text(L("Mastering miksi hedef yüksekliğe getirir, duyulmayan en alt sesleri keser ve tepeleri −1 dB'de tutar. Projeniz değişmez."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            SongDetailsForm(details: $details, name: session.package?.name ?? "", hasLyrics: !separate && !session.project.lyrics.isEmpty)
             HStack {
                 Spacer()
                 Button(L("İptal")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(L("Dışa aktar…")) {
+                    session.setDetails(details)
                     dismiss()
                     // The panel for the file waits until this one has gone.
                     DispatchQueue.main.async {
@@ -108,7 +111,7 @@ struct ExportDialog: View {
             }
         }
         .padding(20)
-        .frame(width: 460)
+        .frame(width: 480)
     }
 
     private func row(_ title: String, _ summary: String) -> some View {

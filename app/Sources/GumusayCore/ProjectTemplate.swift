@@ -135,6 +135,8 @@ public extension Project {
         (project.tempoChanges, project.sections, project.chords, project.lyrics) = ([], [], [], [])
         (project.loop, project.key, project.video) = (nil, nil, nil)
         project.remarks = []
+        // The artist and the genre stay.
+        (project.details.title, project.details.album, project.details.year, project.details.cover) = ("", "", "", nil)
         return project.withFiles(\.path)
     }
 }

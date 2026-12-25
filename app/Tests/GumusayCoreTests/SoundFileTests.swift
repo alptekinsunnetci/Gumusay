@@ -41,6 +41,39 @@ final class SoundFileTests: XCTestCase {
         return (file, sound)
     }
 
+    /// Other programs find title and cover, and the sound is the same.
+    func testDetails() async throws {
+        let mix = try mix(rate: 48000, level: 0.5)
+        var tags = SoundTags()
+        (tags.details.title, tags.details.artist, tags.details.album) = ("Gümüş ay", "Demo", "Işık")
+        tags.details.cover = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==")
+        (tags.bpm, tags.key, tags.lyrics) = (100, "Am", "Bir\nİki")
+        for format in SoundFile.Format.allCases {
+            let plain = folder.appending(path: "plain-\(format).\(format.fileExtension)"), tagged = folder.appending(path: "tagged-\(format).\(format.fileExtension)")
+            _ = try SoundFile.export(mix, to: plain, as: format, target: nil)
+            _ = try SoundFile.export(mix, to: tagged, as: format, target: nil, tags: tags)
+            XCTAssertGreaterThan(try Data(contentsOf: tagged).count, try Data(contentsOf: plain).count, "\(format)")
+            let (one, other) = (try read(plain), try read(tagged))
+            XCTAssertEqual(one.file.length, other.file.length, "\(format)")
+            let count = Int(one.sound.frameLength)
+            // For a CD there is another noise each time.
+            XCTAssertTrue((0..<count).allSatisfy { abs(one.sound.floatChannelData![0][$0] - other.sound.floatChannelData![0][$0]) < 1e-3 }, "\(format)")
+            let found = try await AVURLAsset(url: tagged).load(.commonMetadata)
+            func text(_ key: AVMetadataIdentifier) async throws -> String? {
+                guard let item = AVMetadataItem.metadataItems(from: found, filteredByIdentifier: key).first else { return nil }
+                return try await item.load(.stringValue)
+            }
+            let title = try await text(.commonIdentifierTitle), artist = try await text(.commonIdentifierArtist)
+            let picture = AVMetadataItem.metadataItems(from: found, filteredByIdentifier: .commonIdentifierArtwork).first
+            print("Found in \(format): \(title ?? "-"), \(artist ?? "-"), \(picture == nil ? "no picture" : "a picture")")
+            if format == .m4a {
+                XCTAssertEqual([title, artist], ["Gümüş ay", "Demo"])
+                let data = try await picture?.load(.dataValue)
+                XCTAssertEqual(data, tags.details.cover)
+            }
+        }
+    }
+
     func testHearsATempoInAFile() throws {
         // Clicks at 100 beats, louder at the beginning of each bar, in the right channel only.
         let url = folder.appending(path: "clicks.wav"), rate = 48000.0

@@ -279,6 +279,10 @@ Model [Qwen3 4B](https://huggingface.co/Qwen/Qwen3-4B) (Apache-2.0). Gümüşay 
 
 **Dosya > Dışa aktar…** (⌘E) şarkıyı 24 bit WAV veya FLAC, CD için WAV (16 bit, 44,1 kHz) ya da M4A olarak yazar. Nerede çalınacağını seçerseniz Gümüşay yol üstünde mastering yapar: yayın platformları için −14, kulüp için −9, radyo ve televizyon için −23 LUFS. Duyulmayan en alt sesleri keser, miksi o yüksekliğe getirir, −1 dB'yi aşacak tepeleri kısar. Bitince dosyanın ses yüksekliğini ve tepelerin ne kadar kısıldığını gösterir. Hedef için miksin duyulur biçimde ezilmesi gerekecekse şarkı daha sessiz kalır ve Gümüşay bunu söyler.
 
+Bu penceredeki **Şarkı bilgileri** dosyanın içine yazılır: başlık, sanatçı, albüm, yıl, tür ve kapak resmi. Müzik çalarlar bunları gösterir, şarkıyı gönderdiğiniz kişinin telefonu da. Gümüşay projenin tonunu ve temposunu, isterseniz sözleri de ekler. Proje hepsini saklar, sanatçı adı bir sonraki şarkınızda hazır gelir.
+
+![Dışa aktarma penceresinde başlık, sanatçı ve kapak](docs/images/export-en.png)
+
 Aynı penceredeki **Her kanal ayrı dosya**, duyduğunuz her kanalı efektleri, düzeyi ve bus gönderimleriyle ayrı bir dosyaya yazar; başka bir stüdyoda miks için. Hepsi aynı yerden başlar, böylece üst üste oturur.
 
 Projenizde döngü varsa **Yalnızca döngü** sadece o bölümü dışa aktarır; ister şarkı olarak, ister her kanalı ayrı dosya olarak. Dosya tam döngü kadar uzundur, bu yüzden bir sampler'da veya başka bir programda boşluksuz tekrarlanır.
@@ -423,6 +427,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.84 | Döngüden bütün bir şarkı | Yayımlandı |
 | 0.85 | Davul geçişleri | Yayımlandı |
 | 0.86 | Şarkı kuran, davula geçiş çaldıran ve not alan asistan | Yayımlandı |
+| 0.87 | Dışa aktarılan dosyada başlık, sanatçı, kapak ve sözler | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

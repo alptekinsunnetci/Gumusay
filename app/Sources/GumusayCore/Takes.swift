@@ -103,6 +103,7 @@ extension Project {
         }
 
         let isNotes = tracks[row].instrument != nil
+        if isNotes { gather(loop, on: row) }
         let old = tracks[row].clips.first {
             abs($0.start - loop.lowerBound) < 0.01 && abs($0.length - span) < 0.05 && $0.hasNotes == isNotes && !$0.isStretched
         }
@@ -128,6 +129,34 @@ extension Project {
         }
         place(clip, on: row)
         return clip.id
+    }
+
+    /// Brings what a track plays in a passage into one clip of just that
+    /// passage, so that it can be its first take and no note is lost.
+    private mutating func gather(_ part: Range<Double>, on row: Int) {
+        let inside = tracks[row].clips.filter { $0.start < part.upperBound - 0.01 && $0.end > part.lowerBound + 0.01 }
+        func isWhole(_ clip: Clip) -> Bool { abs(clip.start - part.lowerBound) < 0.01 && abs(clip.end - part.upperBound) < 0.05 }
+        guard !inside.isEmpty, !inside.contains(where: isWhole) else { return }
+        if let clip = inside.first, inside.count == 1, clip.start < part.lowerBound + 0.01, clip.end > part.upperBound - 0.01 {
+            guard !clip.isStretched else { return }
+            splitClips([clip.id], at: part.lowerBound)
+            splitClips(Set(tracks[row].clips.filter { $0.start < part.upperBound && $0.end > part.lowerBound + 0.01 }.map(\.id)), at: part.upperBound)
+            return
+        }
+        let map = tempoMap, first = map.quarters(at: part.lowerBound), last = map.quarters(at: part.upperBound), hair = 1e-4
+        var notes: [Note] = [], controls: [Control] = []
+        for clip in inside where clip.hasNotes && !clip.mute {
+            let origin = origin(of: clip)
+            let begin = max(first, map.quarters(at: clip.start)), end = min(last, map.quarters(at: clip.end))
+            for var note in clip.notes where origin + note.start > begin - hair && origin + note.start < end - hair {
+                note.length = min(note.length, end - origin - note.start)
+                note.start = max(0, note.start + origin - first)
+                notes.append(note)
+            }
+            controls += ControlEditing.cut(clip.controls, from: begin - origin, to: end - origin).map { Control($0.kind, at: $0.time + begin - first, $0.value) }
+        }
+        guard !notes.isEmpty else { return }
+        place(Clip(notes: notes.sorted { ($0.start, $0.pitch) < ($1.start, $1.pitch) }, controls: controls, start: part.lowerBound, length: part.upperBound - part.lowerBound), on: row)
     }
 
     /// The rounds of a recording that began in a loop: where in it they begin,

@@ -1611,7 +1611,7 @@ final class Session: ObservableObject {
     private var needsInput: Bool { recordsSound || engine.listensToInput }
 
     /// The keyboards play this track and no other one.
-    private func armOnly(_ id: UUID) {
+    func armOnly(_ id: UUID) {
         guard !isRecording else { return }
         for other in armedInstruments where other != id { toggleArmed(other) }
         if !armed.contains(id) { toggleArmed(id) }

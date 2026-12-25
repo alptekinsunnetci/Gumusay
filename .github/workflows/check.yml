@@ -1,0 +1,13 @@
+name: Check
+on:
+  push:
+    branches: ["check/**"]
+permissions:
+  contents: read
+jobs:
+  compile:
+    name: Compile
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - run: swift build --package-path app --target Gumusay > log.txt 2>&1 || bad=1; grep -E 'error|Compiling|Build' log.txt | sort -u | tail -n 200; tail -n 5 log.txt; [ -z "$bad" ]

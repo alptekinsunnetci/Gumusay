@@ -123,6 +123,13 @@ picture sheet-en en 6 "--open=$WORK/Sheet.gumusay" --sheet
 # The knobs of a MIDI controller move the level, the pan and an effect.
 picture knobs-en en 6 "--open=$WORK/Saved.gumusay" --knobs=21=64,22=20,23=127
 
+# All keys on one page. None may call two commands.
+picture shortcuts-en en 6 "--open=$WORK/song/Song.wav" --shortcuts
+picture shortcuts-tr tr 6 "--open=$WORK/song/Song.wav" --shortcuts "--shortcuts=$WORK/shortcuts.txt"
+cat "$WORK/shortcuts.txt"
+[ "$(grep -c "⌘" "$WORK/shortcuts.txt")" -gt 40 ] || { echo "FAIL: shortcuts are missing"; exit 1; }
+! grep "^TWICE" "$WORK/shortcuts.txt" || { echo "FAIL: keys that call two commands"; exit 1; }
+
 # Faders that move while the song plays write automation.
 picture write-tr tr 7 "--open=$WORK/Saved.gumusay" --play --write
 

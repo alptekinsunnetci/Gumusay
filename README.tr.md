@@ -284,6 +284,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.53 | Şarkı kâğıdı: sözler, akorlar ve kapo kâğıtta | Yayımlandı |
 | 0.54 | MIDI denetleyicilerin düğme ve kaydırıcıları | Yayımlandı |
 | 0.55 | Fader ve düğmeleri oynatarak yazılan otomasyon | Yayımlandı |
+| 0.56 | Bütün klavye kısayolları bir pencerede | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

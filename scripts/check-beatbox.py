@@ -6,7 +6,7 @@ python3 scripts/check-beatbox.py <project.json>"""
 import json
 import sys
 
-project = json.load(open(sys.argv[1], encoding="utf-8"))
+project = json.load(open(sys.argv[1], encoding="utf-8"))["project"]
 spoken, drums = project["tracks"][:2]
 notes = sorted((round(note["start"] * 4, 3), note["pitch"]) for clip in drums["clips"] for note in clip["notes"])
 wanted = [(16 * bar + step, {"b": 36, "k": 38, "t": 42}[letter]) for bar in range(8) for step, letter in enumerate("b.t.k.t.b.b.k.t.") if letter != "."]

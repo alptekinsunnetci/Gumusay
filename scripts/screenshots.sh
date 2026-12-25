@@ -120,6 +120,7 @@ print("Saved:", [(t["name"], len(t["clips"])) for t in project["tracks"]], sorte
 assert [(t["name"], len(t["clips"])) for t in project["tracks"]] == [("Drums", 3), ("Bass", 3), ("Pad", 1)]
 assert all((package / "Audio" / f["path"]).stat().st_size > 1000 for f in project["files"])
 END
+forget
 open -a "$WORK/Gumusay.app" "$WORK/Saved.gumusay" --args -AppleLanguages "(tr)"
 sleep 8
 screencapture -x "$OUT/finder-tr.png"

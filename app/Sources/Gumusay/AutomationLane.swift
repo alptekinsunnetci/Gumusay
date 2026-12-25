@@ -19,7 +19,7 @@ struct AutomationLane: View {
     var body: some View {
         let scale = session.pointsPerSecond
         let target = session.automationTarget(of: track)
-        let automation = dragged ?? track.automation(of: target) ?? Automation(target: target)
+        let automation = dragged ?? session.running(target, on: track.id) ?? track.automation(of: target) ?? Automation(target: target)
         let byHand = Self.valueByHand(target, of: track)
         ZStack(alignment: .topLeading) {
             Color.black.opacity(0.45)
@@ -141,28 +141,36 @@ struct AutomationMenu: View {
 }
 
 /// Shows a control with the value that automation gives it at the playhead,
-/// or with the one set by hand. It cannot be moved while it is automated.
+/// or with the one set by hand. It cannot be moved while it is automated,
+/// unless it writes new automation.
 struct Automated<Content: View>: View {
+    @EnvironmentObject private var session: Session
     let automation: Automation?
     let playback: Session.Playback
     /// Gets a value from 0 to 1, or nil.
     @ViewBuilder let content: (Double?) -> Content
 
     var body: some View {
-        if let automation {
-            Following(automation: automation, playback: playback, content: content)
-                .disabled(true)
-                .help(L("Otomasyonu izliyor"))
+        // While something is written the automation comes and goes, and the
+        // control under the mouse must stay the same.
+        if automation != nil || session.writesAutomation {
+            Following(automation: automation, writes: session.writesAutomation, playback: playback, content: content)
         } else {
             content(nil)
         }
     }
 
     private struct Following: View {
-        let automation: Automation
+        let automation: Automation?
+        let writes: Bool
         @ObservedObject var playback: Session.Playback
         let content: (Double?) -> Content
 
-        var body: some View { content(automation.value(at: playback.position)) }
+        var body: some View {
+            let isFree = automation == nil || (writes && playback.isPlaying)
+            content(automation?.value(at: playback.position))
+                .disabled(!isFree)
+                .help(isFree ? "" : L("Otomasyonu izliyor"))
+        }
     }
 }

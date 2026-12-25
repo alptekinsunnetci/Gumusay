@@ -155,6 +155,15 @@ final class Session: ObservableObject {
     let engine: AudioEngine
     private let stretcher = Stretcher()
 
+    /// Faders and knobs write automation while the song plays.
+    @Published var writesAutomation = false {
+        didSet {
+            if writesAutomation { showsAutomation = true } else { finishWriting() }
+        }
+    }
+    /// What is being written now.
+    var passes: [AutomationPlace: AutomationPass] = [:]
+
     private var history = History()
     /// The project as it is on disk.
     private var saved = Project()
@@ -223,6 +232,7 @@ final class Session: ObservableObject {
         if playback.isPlaying != playing { playback.isPlaying = playing }
         let position = engine.position
         if playback.position != position { playback.position = position }
+        if !playing { finishWriting() }
         if isRecording {
             if engine.isRecording {
                 watchTakes()
@@ -258,7 +268,7 @@ final class Session: ObservableObject {
 
     /// Changes the project so that it can be undone. The steps of one
     /// `gesture`, up to `endGesture`, are undone together.
-    private func change(gesture: String? = nil, whileRecording: Bool = false, _ body: (inout Project) -> Void) {
+    func change(gesture: String? = nil, whileRecording: Bool = false, _ body: (inout Project) -> Void) {
         guard whileRecording || !isRecording else { return NSSound.beep() }
         var new = project
         body(&new)
@@ -267,12 +277,16 @@ final class Session: ObservableObject {
         show(new)
     }
 
-    func endGesture() { history.endGesture() }
+    func endGesture() {
+        finishWriting()
+        history.endGesture()
+    }
 
     var canUndo: Bool { history.canUndo && !isRecording }
     var canRedo: Bool { history.canRedo && !isRecording }
 
     func undo() {
+        finishWriting()
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
         old.loop = project.loop
         show(old)
@@ -613,12 +627,14 @@ final class Session: ObservableObject {
     }
 
     func setVolume(_ db: Double, of id: UUID) {
-        change(gesture: "volume \(id)", whileRecording: true) { $0.update(track: id) { $0.volume = db } }
+        let written = write(.volume, Automation.value(ofLevel: db), on: id)
+        change(gesture: written ? Self.writing : "volume \(id)", whileRecording: true) { $0.update(track: id) { $0.volume = db } }
     }
 
     func setPan(_ pan: Double, of id: UUID) {
         let pan = abs(pan) < 0.05 ? 0 : pan // the centre is easy to hit
-        change(gesture: "pan \(id)", whileRecording: true) { $0.update(track: id) { $0.pan = pan } }
+        let written = write(.pan, Automation.value(ofPan: pan), on: id)
+        change(gesture: written ? Self.writing : "pan \(id)", whileRecording: true) { $0.update(track: id) { $0.pan = pan } }
     }
 
     func toggleMute(_ id: UUID) { change(whileRecording: true) { $0.update(track: id) { $0.mute.toggle() } } }
@@ -643,7 +659,7 @@ final class Session: ObservableObject {
         return target
     }
 
-    func show(_ target: Automation.Target, of track: UUID) { automationTargets[track] = target }
+    func show(_ target: Automation.Target, of track: UUID) { if automationTargets[track] != target { automationTargets[track] = target } }
 
     func setAutomation(_ automation: Automation, of track: UUID) {
         change(whileRecording: true) { $0.update(track: track) { $0.set(automation) } }
@@ -1213,8 +1229,14 @@ final class Session: ObservableObject {
     /// One setting of an effect or an instrument that comes with the app, from
     /// 0 to 1.
     func set(_ setting: AudioEngine.Setting, to value: Double, of effect: UUID) {
+        let written = write(value, of: setting.id, in: effect)
         engine.set(setting, to: value, of: effect)
-        keepState(of: effect, gesture: setting.id)
+        if written {
+            let state = engine.state(of: effect)
+            change(gesture: Self.writing, whileRecording: true) { $0.setState(state, ofEffect: effect) }
+        } else {
+            keepState(of: effect, gesture: setting.id)
+        }
     }
 
     /// Several at once, or all of them.

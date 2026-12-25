@@ -179,7 +179,7 @@ Gümüşay brings fourteen effects of its own: an equalizer whose curve you can 
 
 **Track > Match the Tone of a Song…** compares your mix with a song you like and brings its balance of lows and highs near to it. The window shows both and the result, and you choose how near. What comes out is an equalizer on the master that you can change like any other. Choose a song with similar instruments: this is about the tone, not about the arrangement or the loudness.
 
-Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
+Press A to draw automation: how the volume, the pan or any setting of an effect changes during the song. Click to add a point, drag it, double-click it to remove it. Or let your hand write it: press W, play the song and move a fader or a setting, and what you do becomes automation, from the first move until you let go. Drag the dots in the upper corners of a clip for fades; the level of a clip is in the Clip menu.
 
 ### Knobs and faders
 
@@ -293,6 +293,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.52 | Lyrics: heard from a voice, shown word by word | Released |
 | 0.53 | Song sheets: words, chords and the capo on paper | Released |
 | 0.54 | Knobs and faders of MIDI controllers | Released |
+| 0.55 | Automation written by moving faders and knobs | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

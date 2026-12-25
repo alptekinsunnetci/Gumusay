@@ -171,7 +171,7 @@ Ana çıkışın altındaki **Ölç** (⇧⌘L), şarkıyı çalarken ölçen bi
 
 **Kanal > Tınıyı bir şarkıya yaklaştır…** miksinizi beğendiğiniz bir şarkıyla karşılaştırır ve bas ile tiz arasındaki dengeyi ona yaklaştırır. Pencere ikisini ve sonucu gösterir; ne kadar yaklaşacağını siz seçersiniz. Ortaya çıkan, ana çıkışta her zamanki gibi değiştirebileceğiniz bir ekolayzerdir. Benzer enstrümanlarla çalınmış bir şarkı seçin: konu tınıdır, düzenleme veya ses yüksekliği değil.
 
-Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
+Otomasyon A tuşuyla açılır: ses düzeyinin, sağ-solun veya bir efekt ayarının şarkı boyunca nasıl değişeceğini çizersiniz. Nokta eklemek için tıklayın, taşımak için sürükleyin, silmek için çift tıklayın. Elinizle de yazabilirsiniz: W tuşuna basın, şarkıyı çalın, bir faderi veya ayarı oynatın; ilk hareketten bırakana kadar yaptığınız otomasyon olur. Klibin üst köşelerindeki noktalar yumuşak giriş ve bitiş içindir; klibin ses düzeyi Klip menüsündedir.
 
 ### Düğmeler ve kaydırıcılar
 
@@ -283,6 +283,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.52 | Şarkı sözleri: sesten yazılır, kelime kelime gösterilir | Yayımlandı |
 | 0.53 | Şarkı kâğıdı: sözler, akorlar ve kapo kâğıtta | Yayımlandı |
 | 0.54 | MIDI denetleyicilerin düğme ve kaydırıcıları | Yayımlandı |
+| 0.55 | Fader ve düğmeleri oynatarak yazılan otomasyon | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

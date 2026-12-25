@@ -72,6 +72,7 @@ private struct ProjectCommands: Commands {
             Toggle(L("Cetvelde ölçüleri göster"), isOn: $session.showsBars)
             GridPicker(session: session)
             Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.isNaming)
+            Toggle(L("Oynatırken otomasyon yaz"), isOn: $session.writesAutomation).keyboardShortcut("w", modifiers: []).disabled(session.isNaming)
             Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.isNaming)
             Button(L("Ses ölçeri")) { MeterWindow.toggle(session: session) }.keyboardShortcut("l", modifiers: [.command, .shift])
             Button(L("Sözler")) { LyricsWindow.toggle(session: session) }.keyboardShortcut("y", modifiers: [.command, .shift])
@@ -312,6 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let tone = CommandLineTool.value(of: "--tuner", arguments).flatMap(Double.init) { TunerWindow.toggle(session: session, example: tone) }
             if let file = CommandLineTool.value(of: "--measure", arguments) { Task { await Measure.run(session, file: URL(filePath: file)) } }
             if arguments.contains("--play") { session.togglePlay() }
+            if arguments.contains("--write") { Task { await session.writeExample() } }
             if arguments.contains("--export") { session.exporting = true }
             if let file = CommandLineTool.value(of: "--exchange", arguments) { session.exportExchanged(to: URL(filePath: file)) }
             if let folder = CommandLineTool.value(of: "--export-tracks", arguments) {

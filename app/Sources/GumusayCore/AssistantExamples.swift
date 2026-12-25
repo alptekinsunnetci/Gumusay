@@ -325,15 +325,28 @@ enum AssistantExamples {
         gitarları "Gitarlar" diye bir klasöre koy | {"do":"folder","tracks":["Ritim Gitar","Solo Gitar"],"name":"Gitarlar"}
         davul klasörünü dağıt | {"do":"remove_folder","folder":"Davul"}
         vokal klasörünü kaldır, içindekiler dursun | {"do":"remove_folder","folder":"Vokal"}
+        yaylılar klasöründeki her şeyi kıs | {"do":"quieter","tracks":["Yaylılar"],"db":4}
+        gitar klasörünü sessize al | {"do":"mute","tracks":["Gitarlar"]}
+        sadece vokal klasörünü dinlemek istiyorum | {"do":"solo","tracks":["Vokaller"]}
+        klavye klasörü hariç hepsini sustur | {"do":"mute","all_except":["Klavyeler"]}
+        geri vokal klasörüne biraz reverb ekle | {"do":"add_effect","tracks":["Geri Vokaller"],"effect":"reverb"}
+        turn up all tracks in the guitar folder | {"do":"louder","tracks":["Guitars"],"db":4}
+        mute the whole vocal folder | {"do":"mute","tracks":["Vocals"]}
+        everything except the synth folder should be quieter | {"do":"quieter","all_except":["Synths"],"db":4}
         group the strings in a folder | {"do":"folder","tracks":["Violins","Cello"],"name":"Strings"}
         put the drum tracks together in a folder called Rhythm | {"do":"folder","tracks":["Kick","Snare","Hats"],"name":"Rhythm"}
         get rid of the strings folder but keep its tracks | {"do":"remove_folder","folder":"Strings"}
         vokal sıcak ve yakından gelsin | {"do":"sound","tracks":["Vokal"],"like":"warm_voice"}
         vokal telefondan geliyormuş gibi olsun | {"do":"sound","tracks":["Vokal"],"like":"telephone"}
+        ses masalsı gelsin, bulutların üstünde gibi | {"do":"sound","tracks":["Vokal"],"like":"dreamy_voice"}
+        vokal net ve parlak dursun | {"do":"sound","tracks":["Vokal"],"like":"clear_voice"}
         rap yapıyorum, sesim önde ve sıkı dursun | {"do":"sound","tracks":["Vokal"],"like":"rap_voice"}
         konuşma kaydı podcast gibi duyulsun | {"do":"sound","tracks":["Konuşma"],"like":"podcast"}
         davullar eski kasetten çalıyormuş gibi, lo-fi olsun | {"do":"sound","tracks":["Davul"],"like":"lofi_tape"}
         gitar metal gibi tınlasın | {"do":"sound","tracks":["Gitar"],"like":"metal_rhythm"}
+        davul kocaman ve dolu çalsın | {"do":"sound","tracks":["Davul"],"like":"big_drums"}
+        basın sesi telefonda bile çıksın, hafif bozuk olabilir | {"do":"sound","tracks":["Bas"],"like":"dirty_bass"}
+        synth geniş ve uzakta dursun | {"do":"sound","tracks":["Synth"],"like":"wide_and_far"}
         bağlamanın sesini güzelleştir | {"do":"sound","tracks":["Bağlama"],"like":"acoustic"}
         şarkının tamamı daha sıcak ve yüksek dursun | {"do":"sound","tracks":["Master"],"like":"warm_and_loud"}
         bütün şarkıya hafif bir son cila | {"do":"sound","tracks":["Master"],"like":"light_polish"}

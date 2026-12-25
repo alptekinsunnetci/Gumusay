@@ -69,9 +69,11 @@ public struct Project: Codable, Equatable, Sendable {
             file = try values.decodeIfPresent(UUID.self, forKey: .file)
             notes = try values.decodeIfPresent([Note].self, forKey: .notes) ?? []
             controls = try ControlEditing.sorted(values.decodeIfPresent([Control].self, forKey: .controls) ?? []) // new in version 0.45
-            start = try values.decode(Double.self, forKey: .start)
+            // A damaged file must not ask for more than can be drawn or counted.
+            let week = 7.0 * 24 * 3600
+            start = try min(week, values.decode(Double.self, forKey: .start))
             offset = try values.decode(Double.self, forKey: .offset)
-            length = try values.decode(Double.self, forKey: .length)
+            length = try min(week, max(0, values.decode(Double.self, forKey: .length)))
             mute = try values.decode(Bool.self, forKey: .mute)
             // New in version 0.2.1.
             gain = try values.decodeIfPresent(Double.self, forKey: .gain) ?? 0

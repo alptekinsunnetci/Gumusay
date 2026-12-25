@@ -37,8 +37,20 @@ struct ProjectDocument: Codable {
         struct Format: Decodable { let format: Int }
         guard let format = try? JSONDecoder().decode(Format.self, from: data) else { throw ProjectError.unreadable }
         guard format.format <= currentFormat else { throw ProjectError.newerFormat }
+        guard let content = try? JSONSerialization.jsonObject(with: data), hasPossibleNumbers(content) else { throw ProjectError.unreadable }
         guard let document = try? JSONDecoder().decode(ProjectDocument.self, from: data) else { throw ProjectError.unreadable }
         return document
+    }
+
+    /// No project has a number like 1e300, and counting bars or MIDI ticks up
+    /// to it would end the app. The largest real ones are dates, in seconds.
+    private static func hasPossibleNumbers(_ value: Any) -> Bool {
+        switch value {
+        case let list as [Any]: list.allSatisfy(hasPossibleNumbers)
+        case let object as [String: Any]: object.values.allSatisfy(hasPossibleNumbers)
+        case let number as NSNumber: abs(number.doubleValue) < 1e10
+        default: true
+        }
     }
 
     func encoded() throws -> Data {

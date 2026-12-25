@@ -245,6 +245,8 @@ public struct Score: Equatable, Sendable {
         // What begins together is one chord.
         var events: [(start: Int, end: Int, pitches: [Int])] = []
         for (index, note) in notes.enumerated() {
+            // After the last bar that is written.
+            guard begins[index] < Double(whole) else { continue }
             // At least as long as one step of its quarter.
             var start = snapped(begins[index])
             if start >= whole { start = whole - (triplets.contains(sorted[sorted.count - 1]) ? 4 : 3) }

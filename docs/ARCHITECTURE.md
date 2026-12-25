@@ -353,7 +353,7 @@ The model cannot write anything else. `Assistant.forms` lists the forms that a c
 
 It is asked without its thinking aloud, which would take many times as long, and always gives the same answer to the same question. The service ends afterwards and gives back its memory.
 
-`AssistantExamTests` asks it 351 requests, and 336 of the answers are right. 149 of them were asked before anybody had looked at the answers while writing the text for the model and its examples: of these, 136 were right at first. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
+`AssistantExamTests` asks it 379 requests, and 354 of the answers are right. 177 of them were asked before anybody had looked at the answers while writing the text for the model and its examples: of these, 161 were right at first. Wrong answers are mostly one command too many, or another track than was meant. `scripts/test-assistant.sh` repeats the exam on a Mac for every version, and then asks the app something in its window and looks at what is saved.
 
 ### Lyrics
 

@@ -239,6 +239,12 @@ Press A to draw automation: how the volume, the pan or any setting of an effect 
 
 With a MIDI keyboard or controller you can mix with your hands. Right-click a track in the mixer, or a setting in the window of an effect, choose **Link to a MIDI Knob…** and turn the knob. **Playback > MIDI Controller…** gives a row of faders to the tracks of every project, and buttons to play, record and loop. A knob that stands somewhere else does not make the sound jump: it waits until it comes past the value that the setting has.
 
+### Track folders
+
+**Track > Put into a Folder…** (⇧⌘G) puts the tracks of the selected clips into a folder. Close it with the arrow, and ten tracks take one narrow row that still shows where they play. M and S on the folder count for all that is in it. Drag tracks in and out by their names, or the whole folder to another place; the menu of a track has the same under **Folder**. The stems of a song come in a folder of their own. A folder changes nothing about the sound; for a shared effect, use a bus.
+
+![A folder with the players of a band](docs/images/folder-en.png)
+
 ## Telling it what to do
 
 **Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename, duplicate and delete tracks, change the tempo and the key (“take it down three semitones”), repeat, move and delete sections, and set the loop. It changes how notes are played (“the piano sounds like a machine, make it more human”), tunes the instruments to a makam, slows the song down for practice, and keeps a version of the project under a name. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window. It lets a band play (“a rock band behind me”), freezes tracks when the Mac is too busy, and opens what you are looking for: sheet music, the song sheet, the lyric video, the loudness meter, the tuner, your sounds, the reference song or the export.
@@ -373,6 +379,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.70 | The sound of a video, with its pictures | Released |
 | 0.71 | Subtitles in the video, and upright or square videos | Released |
 | 0.72 | Help in the app, with a search and the commands it tells about | Released |
+| 0.73 | Track folders | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

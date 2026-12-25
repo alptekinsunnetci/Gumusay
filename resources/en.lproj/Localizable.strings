@@ -1240,4 +1240,17 @@
 "Yardımda bu sözler geçmiyor." = "The help has nothing about this.";
 "Buradan aç" = "Open from here";
 "Bu komut şu an kullanılamıyor. Önce bir klip veya kanal seçmen gerekebilir." = "This command is not available now. You may have to select a clip or a track first.";
+"Klasör %ld" = "Folder %ld";
+"Klasörü sustur" = "Mute the folder";
+"Yalnızca bu klasörü çal" = "Play only this folder";
+"Klasörü aç" = "Open the Folder";
+"Klasörü kapat" = "Close the Folder";
+"İçindeki klipleri seç" = "Select the Clips in It";
+"Klasörü dağıt" = "Ungroup the Folder";
+"Tıklayınca içindeki klipler seçilir, çift tıklayınca klasör açılır veya kapanır" = "Click to select the clips in it, double-click to open or close it";
+"Klasör" = "Folder";
+"Yeni klasör" = "New Folder";
+"Klasörden çıkar" = "Take Out of the Folder";
+"Klasörün adı" = "Name of the folder";
+"Klasöre koy…" = "Put into a Folder…";
 "Ayıkla" = "Clean Up";

@@ -236,6 +236,8 @@ public struct Project: Codable, Equatable, Sendable {
         public var color: TrackColor?
         /// The file that is played in place of its clips and effects.
         public internal(set) var frozen: UUID?
+        /// Its folder, if it is in one.
+        public internal(set) var folder: UUID?
         /// At most one for each target, all with points.
         public fileprivate(set) var automation: [Automation] = []
 
@@ -259,6 +261,7 @@ public struct Project: Codable, Equatable, Sendable {
             automation = try values.decodeIfPresent([Automation].self, forKey: .automation) ?? [] // new in version 0.2.1
             color = try values.decodeIfPresent(String.self, forKey: .color).flatMap(TrackColor.init) // new in version 0.46
             frozen = try values.decodeIfPresent(UUID.self, forKey: .frozen) // new in version 0.67
+            folder = try values.decodeIfPresent(UUID.self, forKey: .folder) // new in version 0.73
         }
 
         /// Everything the sound goes through.
@@ -305,6 +308,8 @@ public struct Project: Codable, Equatable, Sendable {
     /// Also those that no clip uses any more.
     public private(set) var files: [AudioFile] = []
     public var tracks: [Track] = []
+    /// Those of the tracks, in no order.
+    public internal(set) var folders: [Folder] = []
     /// They play what the tracks send to them.
     public private(set) var buses: [Track] = []
     /// The sum of all tracks and buses.
@@ -360,6 +365,9 @@ public struct Project: Codable, Equatable, Sendable {
         barGroups = try values.decodeIfPresent([BarGroups].self, forKey: .barGroups)?.filter(\.isValid) ?? []
         // New in version 0.70.
         video = try values.decodeIfPresent(Video.self, forKey: .video).flatMap { $0.pieces.isEmpty ? nil : $0 }
+        // New in version 0.73.
+        folders = try values.decodeIfPresent([Folder].self, forKey: .folders) ?? []
+        tidyFolders()
     }
 
     public static let shortestClip = 0.01
@@ -397,7 +405,8 @@ public struct Project: Codable, Equatable, Sendable {
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
-            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video && knobs == other.knobs
+            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video
+            && folders.map(\.id) == other.folders.map(\.id) && folders.map(\.name) == other.folders.map(\.name) && knobs == other.knobs
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
@@ -463,7 +472,7 @@ public struct Project: Codable, Equatable, Sendable {
         }
         var track = Track(name: name)
         track.instrument = sampler
-        tracks.insert(track, at: row + 1)
+        insert([track], below: row)
         return track.id
     }
 
@@ -500,7 +509,7 @@ public struct Project: Codable, Equatable, Sendable {
         // As loud as the clip was.
         (track.volume, track.pan) = (tracks[row].volume, tracks[row].pan)
         track.clips = [notes]
-        tracks.insert(track, at: row + 1)
+        insert([track], below: row)
         updateClips([clip]) { $0.mute = true }
         return track.id
     }
@@ -645,17 +654,18 @@ public struct Project: Codable, Equatable, Sendable {
         }
     }
 
-    /// Moves a track up (-1) or down (1).
+    /// Moves a track up (-1) or down (1), also past the row of a folder.
     public mutating func moveTrack(_ id: UUID, by places: Int) {
-        guard let index = tracks.firstIndex(where: { $0.id == id }) else { return }
-        let track = tracks.remove(at: index)
-        tracks.insert(track, at: min(max(0, index + places), tracks.count))
+        let rows = TrackRows(self).rows
+        guard let index = tracks.firstIndex(where: { $0.id == id }), let row = rows.firstIndex(of: .track(index)) else { return }
+        moveRow(row, to: min(max(0, row + places + (places > 0 ? 1 : 0)), rows.count))
     }
 
     /// Puts the stems of a file on new tracks below the track. Every clip of
     /// that file there gets the same clip of each stem, and is muted itself,
-    /// so that the song sounds as before.
-    public mutating func addStems(_ stems: [(name: String, file: AudioFile)], of file: UUID, below track: UUID) {
+    /// so that the song sounds as before. They get a folder, if they are not in
+    /// one with the track.
+    public mutating func addStems(_ stems: [(name: String, file: AudioFile)], of file: UUID, below track: UUID, folder: String? = nil) {
         guard let index = tracks.firstIndex(where: { $0.id == track }) else { return }
         let song = tracks[index]
         let parts = song.clips.filter { $0.file == file }
@@ -677,7 +687,8 @@ public struct Project: Codable, Equatable, Sendable {
         } else {
             for clip in song.clips.indices where song.clips[clip].file == file { tracks[index].clips[clip].mute = true }
         }
-        tracks.insert(contentsOf: new, at: index + 1)
+        insert(new, below: index)
+        if let folder, song.folder == nil { addFolder(named: folder, of: Set(new.map(\.id))) }
     }
 
     // MARK: - Clips
@@ -688,9 +699,13 @@ public struct Project: Codable, Equatable, Sendable {
         let rows = tracks.indices.filter { row in tracks[row].clips.contains { ids.contains($0.id) } }
         guard let top = rows.first, let bottom = rows.last else { return (0, 0) }
         let first = clips.filter { ids.contains($0.id) }.map(\.start).min() ?? 0
-        // Notes only go to tracks with an instrument, and audio to others.
+        // Notes only go to tracks with an instrument, and audio to others; and
+        // nothing goes where it would not be seen.
+        func takes(_ row: Int, from old: Int) -> Bool {
+            (tracks[row].instrument == nil) == (tracks[old].instrument == nil) && folder(ofTrack: tracks[row].id)?.isClosed != true
+        }
         var places = min(max(places, -top), tracks.count - 1 - bottom)
-        while places != 0, !rows.allSatisfy({ (tracks[$0].instrument == nil) == (tracks[$0 + places].instrument == nil) }) {
+        while places != 0, !rows.allSatisfy({ takes($0 + places, from: $0) }) {
             places -= places.signum()
         }
         return (max(seconds, -first), places)

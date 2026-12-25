@@ -129,7 +129,7 @@ extension Project {
             }
             return track
         }
-        tracks.insert(contentsOf: new, at: row + 1)
+        insert(new, below: row)
         return new.map(\.id)
     }
 }

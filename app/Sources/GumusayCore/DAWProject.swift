@@ -74,7 +74,7 @@ public enum DAWProject {
                                               ("id", id()), ("name", effect.name)], content)
         }
 
-        func track(_ strip: Project.Track, content: String, role: String) -> XML {
+        func track(_ strip: Project.Track, content: String, role: String, to destination: String? = nil) -> XML {
             let name = names[strip.id]!
             let devices = (strip.instrument.map { [device($0, role: "instrument")] } ?? []) + strip.effects.map { device($0, role: "audioFX") }
             var channel = devices.contains { $0 != nil } ? [XML("Devices", [], devices.compactMap { $0 })] : []
@@ -88,7 +88,7 @@ public enum DAWProject {
             if !sends.isEmpty { channel.append(XML("Sends", [], sends)) }
             channel.append(volume(strip.volume, name.volume))
             var about = [("audioChannels", "2"), ("role", role), ("solo", String(strip.solo)), ("id", name.channel)]
-            if role != "master" { about.append(("destination", master.channel)) }
+            if role != "master" { about.append(("destination", destination ?? master.channel)) }
             return XML("Track", [("contentType", content), ("loaded", "true"), ("id", name.track), ("name", strip.name)], [XML("Channel", about, channel)])
         }
 
@@ -144,8 +144,24 @@ public enum DAWProject {
             return XML("Points", [("unit", unit), ("id", id())], [XML("Target", [("parameter", target)])] + points)
         }
 
-        let structure = project.tracks.map { track($0, content: $0.instrument == nil ? "audio" : "notes", role: "regular") }
-            + project.buses.map { track($0, content: "audio", role: "effect") } + [track(project.master, content: "audio notes", role: "master")]
+        // A folder is a group there, through which its tracks go as they are.
+        var structure: [XML] = []
+        for (index, strip) in project.tracks.enumerated() {
+            let content = strip.instrument == nil ? "audio" : "notes"
+            guard let folder = strip.folder.flatMap({ project.folder($0) }) else {
+                structure.append(track(strip, content: content, role: "regular"))
+                continue
+            }
+            let inside = project.tracks(in: folder.id)
+            guard index == inside.lowerBound else { continue }
+            let channel = id()
+            let group = XML("Channel", [("audioChannels", "2"), ("role", "master"), ("solo", "false"), ("id", channel), ("destination", master.channel)], [
+                XML("Mute", [("value", "false"), ("id", id()), ("name", "Mute")]), real("Pan", id(), 0.5, unit: "normalized", 0...1), volume(0, id()),
+            ])
+            let tracks = project.tracks[inside].map { track($0, content: $0.instrument == nil ? "audio" : "notes", role: "regular", to: channel) }
+            structure.append(XML("Track", [("contentType", "tracks"), ("loaded", "true"), ("id", id()), ("name", folder.name)], [group] + tracks))
+        }
+        structure += project.buses.map { track($0, content: "audio", role: "effect") } + [track(project.master, content: "audio notes", role: "master")]
         let lanes = project.strips.map { strip in
             let name = names[strip.id]!
             return XML("Lanes", [("track", name.track), ("id", id())],
@@ -301,6 +317,8 @@ private final class Reader {
     /// A track of the file with what it plays.
     private struct Source {
         let track, channel: ParsedXML?
+        /// The outermost group that it is in.
+        var group: Int?
         var clips: [Project.Clip] = []
         var automation: [Automation] = []
     }
@@ -375,18 +393,18 @@ private final class Reader {
 
     // MARK: Tracks
 
-    private func addTracks(_ element: ParsedXML) {
+    private func addTracks(_ element: ParsedXML, in group: Int? = nil) {
         let channel = element.name == "Channel" ? element : element["Channel"]
         guard element.name == "Track" || element.name == "Channel" else { return }
         let index = sources.count
-        sources.append(Source(track: element.name == "Track" ? element : nil, channel: channel))
+        sources.append(Source(track: element.name == "Track" ? element : nil, channel: channel, group: group))
         if let id = element.attributes["id"] { trackIndex[id] = index }
         if let channel {
             if let id = channel.attributes["id"] { channels[id] = channel }
             if let volume = channel["Volume"], let id = volume.attributes["id"] { parameters[id] = (index, .volume, volume.attributes["unit"]) }
             if let pan = channel["Pan"], let id = pan.attributes["id"] { parameters[id] = (index, .pan, pan.attributes["unit"]) }
         }
-        for child in element.children where child.name == "Track" { addTracks(child) }
+        for child in element.children where child.name == "Track" { addTracks(child, in: group ?? index) }
     }
 
     private func level(_ volume: ParsedXML?) -> Double {
@@ -463,6 +481,7 @@ private final class Reader {
     private func makeTracks() {
         var buses: [String: UUID] = [:] // by their channels
         var made: [(track: UUID, channel: ParsedXML)] = []
+        var folders: [Int: UUID] = [:] // by their groups
         let targets = Set(channels.values.flatMap { $0["Sends"]?.children ?? [] }.compactMap { $0.attributes["destination"] })
         for source in sources {
             let name = source.track?.attributes["name"] ?? source.channel?.attributes["name"] ?? ""
@@ -507,6 +526,14 @@ private final class Reader {
                 var track = Project.Track(name: name)
                 if hasNotes { track.instrument = own ?? instrument(name) }
                 shape(&track)
+                if let group = source.group {
+                    if folders[group] == nil {
+                        let folder = Project.Folder(name: sources[group].track?.attributes["name"] ?? "")
+                        result.project.folders.append(folder)
+                        folders[group] = folder.id
+                    }
+                    track.folder = folders[group]
+                }
                 result.project.tracks.append(track)
                 for clip in clips.sorted(by: { $0.start < $1.start }) { result.project.place(clip, on: result.project.tracks.count - 1) }
                 if let channel = source.channel { made.append((track.id, channel)) }

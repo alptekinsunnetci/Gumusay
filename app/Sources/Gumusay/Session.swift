@@ -411,7 +411,7 @@ final class Session: ObservableObject {
     func undo() {
         finishWriting()
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
-        old.loop = project.loop
+        (old.loop, old.details) = (project.loop, project.details)
         // The loop goes off when a song is made from it.
         if let built, built.song.loop == project.loop, project.isSameSong(as: built.song) { old.loop = built.loop }
         old.close(as: project)
@@ -420,10 +420,14 @@ final class Session: ObservableObject {
 
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
-        new.loop = project.loop
+        (new.loop, new.details) = (project.loop, project.details)
         new.close(as: project)
         show(new)
     }
+
+    /// Not heard, and no step to undo either: ⌘Z after an export takes back
+    /// what was done to the music.
+    func keep(_ details: SongDetails) { project.setDetails(details) }
 
     /// How the window looks, and no step to undo.
     func toggleFolder(_ id: UUID) { project.update(folder: id) { $0.isClosed.toggle() } }
@@ -2342,8 +2346,10 @@ final class Session: ObservableObject {
             try await finishStretching(slowed: slowed)
             let part = part.map { $0.lowerBound / practiceSpeed..<$0.upperBound / practiceSpeed }
             try self.mix(to: mix)
-            let tags = project.tags(name: package?.name)
-            exported = try await Task.detached {
+            var tags = project.tags(name: package?.name)
+            tags.bpm = tags.bpm.map { $0 * practiceSpeed }
+            if part != nil { tags.lyrics = nil } // those of the whole song
+            exported = try await Task.detached { [tags] in
                 let result = try SoundFile.export(mix, part: part, to: file, as: format, target: target, tags: tags) { done in
                     Task { @MainActor in if Session.shared.exportProgress != nil { Session.shared.exportProgress = done } }
                 }

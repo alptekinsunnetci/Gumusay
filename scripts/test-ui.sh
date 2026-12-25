@@ -146,7 +146,7 @@ END
 )"
 }
 ui click 330 200
-ui key 2 command shift
+ui key 5 command shift
 sleep 1
 ui key 0 command
 ui type "Mine"

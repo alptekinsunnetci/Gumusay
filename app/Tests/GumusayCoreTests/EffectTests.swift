@@ -45,6 +45,13 @@ final class EffectTests: XCTestCase {
         XCTAssertEqual(project.tracks[1].id, track)
         XCTAssertEqual(sampler.sample, Project.Sample(file: file.id, offset: 4, length: 2))
         XCTAssertEqual(sampler.state, "root=57;fine=20")
+        // "Reset" does not put it out of tune.
+        var turned = sampler
+        turned.state = "root=57;fine=20;tone=40;level=-3"
+        XCTAssertEqual(turned.normalState, sampler.state)
+        turned.sample?.pads = [0, 1]
+        XCTAssertEqual(turned.normalState, "whole=1")
+        XCTAssertEqual(Project.Effect(plugin: "Gumusay:eq", name: "E").normalState, "")
         // It keeps its file when the clips are gone.
         project.removeClips(Set(project.clips.map(\.id)))
         XCTAssertEqual(project.usedFiles.map(\.id), [file.id])

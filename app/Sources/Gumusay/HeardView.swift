@@ -142,7 +142,7 @@ struct HeardBar: View {
                 }
                 .controlSize(.small)
                 Button { session.heard = nil } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.borderless).help(L("Kapat"))
+                    .buttonStyle(.borderless).named(L("Kapat"))
             }
         }
     }

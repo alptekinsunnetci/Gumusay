@@ -69,7 +69,7 @@ private struct ChannelStrip: View {
                     if !$0 { session.endGesture() }
                 }
                 .controlSize(.mini)
-                .help(L("Sol / sağ"))
+                .named(L("Sol / sağ"))
             }
             Automated(automation: strip.automation(of: .volume), playback: playback) { value in
                 let level = value.map(Automation.level) ?? strip.volume

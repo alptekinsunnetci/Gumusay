@@ -1299,4 +1299,16 @@
 "Kanalları yükselt" = "Taller Tracks";
 "Kanalları alçalt" = "Lower Tracks";
 "Normal" = "Normal";
+"Alt kanaldaki klip" = "Clip on the Track Below";
+"Alttakini de seç" = "Also Select the One Below";
+"Kanalı sustur / aç" = "Mute / Unmute Track";
+"Klipten klibe git" = "Go from Clip to Clip";
+"Seçime ekle veya çıkar" = "Add to the selection or take out";
+"Sonraki klibi de seç" = "Also Select the Next Clip";
+"Sonraki klip" = "Next Clip";
+"Yalnız bu kanalı çal" = "Solo Track";
+"Önceki klibi de seç" = "Also Select the Previous Clip";
+"Önceki klip" = "Previous Clip";
+"Üst kanaldaki klip" = "Clip on the Track Above";
+"Üsttekini de seç" = "Also Select the One Above";
 "Ayıkla" = "Clean Up";

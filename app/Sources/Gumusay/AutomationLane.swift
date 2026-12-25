@@ -117,7 +117,7 @@ struct AutomationMenu: View {
             Button { session.setAutomation(Automation(target: shown), of: track.id) } label: { Image(systemName: "trash") }
                 .buttonStyle(.borderless)
                 .disabled(track.automation(of: shown) == nil)
-                .help(L("Bu otomasyonu sil"))
+                .named(L("Bu otomasyonu sil"))
         }
         .controlSize(.mini)
     }

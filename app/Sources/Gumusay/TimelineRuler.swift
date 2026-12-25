@@ -163,6 +163,18 @@ struct Playhead: View {
 @MainActor
 final class Viewport {
     var visible = 0.0...0.0
+    /// From above the ruler down.
+    var visibleRows = 0.0...0.0
+
+    /// Where to scroll to so that `part` is seen, or its beginning if it is too
+    /// long; nil if it is.
+    static func scroll(toSee part: ClosedRange<Double>, in visible: ClosedRange<Double>, margin: Double) -> Double? {
+        let size = visible.upperBound - visible.lowerBound
+        if part.lowerBound < visible.lowerBound || part.upperBound - part.lowerBound + 2 * margin > size {
+            return visible.contains(part.lowerBound) && visible.contains(min(part.upperBound, part.lowerBound + margin)) ? nil : max(0, part.lowerBound - margin)
+        }
+        return part.upperBound > visible.upperBound ? max(0, part.upperBound + margin - size) : nil
+    }
 
     /// Where to scroll to when the playhead leaves the window. It is not
     /// followed by somebody who has scrolled away from it.

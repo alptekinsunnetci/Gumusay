@@ -48,14 +48,14 @@ struct BeatGridPanel: View {
                         session.changeNotes(gesture: "swing") { grid.swung($0) }
                     }), in: BeatGrid.swings) { if !$0 { session.endGesture() } }
                         .frame(width: 80)
-                        .help(L("Her ikinci adım gecikir: en solda düz, ortayı geçince üçleme gibi"))
+                        .named(L("Her ikinci adım gecikir: en solda düz, ortayı geçince üçleme gibi"))
                     Text(now, format: .percent.precision(.fractionLength(0))).monospacedDigit().foregroundStyle(.secondary).frame(width: 34, alignment: .trailing)
                 }
                 ShapeButton(clip: clip, forDrums: true)
                 NotesToggle(showsNotes: $showsNotes)
                 Button { session.edit(nil) } label: { Image(systemName: "xmark") }
                     .buttonStyle(.borderless)
-                    .help(L("Vuruş ızgarasını kapat"))
+                    .named(L("Vuruş ızgarasını kapat"))
             }
             .controlSize(.small)
             .padding(.horizontal, 10)

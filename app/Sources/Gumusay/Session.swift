@@ -138,6 +138,8 @@ final class Session: ObservableObject {
     /// The automation is over the clips, for the setting chosen for a track.
     @Published var showsAutomation = false
     @Published private var automationTargets: [UUID: Automation.Target] = [:]
+    /// The window scrolls to it.
+    @Published var clipToShow: UUID?
     @Published var trackHeight = UserDefaults.standard.string(forKey: "trackHeight").flatMap(TrackHeight.init) ?? .normal {
         didSet { UserDefaults.standard.set(trackHeight.rawValue, forKey: "trackHeight") }
     }

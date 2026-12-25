@@ -289,6 +289,8 @@ A project is one file in the Finder, `Name.gumusay`. It contains all of its audi
 
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
 
+The arrow keys go from clip to clip, on one track and to the ones above and below; with ⇧ the others stay selected. **M** mutes the tracks of the selected clips and **S** plays only them. The names of the controls and clips are there for VoiceOver, too.
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.
@@ -393,6 +395,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.74 | Ready chains of effects, and chains of your own | Released |
 | 0.75 | An assistant that knows sounds, folders, videos and the help | Released |
 | 0.76 | Low and high tracks, and instruments in sheet music and MIDI files | Released |
+| 0.77 | From clip to clip with the arrow keys, M and S, and names for VoiceOver | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

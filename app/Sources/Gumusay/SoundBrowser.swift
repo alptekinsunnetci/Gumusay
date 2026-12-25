@@ -177,7 +177,7 @@ private struct SoundPanel: View {
                     folderButtons
                     Button(L("Yeniden tara")) { desk.look() }.disabled(desk.folders.isEmpty)
                 } label: { Image(systemName: "folder") }
-                    .menuStyle(.borderlessButton).fixedSize().help(L("Klasörler"))
+                    .menuStyle(.borderlessButton).fixedSize().named(L("Klasörler"))
             }
             .padding(10)
             Divider()
@@ -267,7 +267,7 @@ private struct ChosenSound: View {
                 .frame(width: 300, alignment: .leading).clipped()
             HStack {
                 Button { desk.toggle(in: session) } label: { Image(systemName: desk.isPlaying ? "stop.fill" : "play.fill") }
-                    .disabled(desk.chosen?.length == nil).help(desk.isPlaying ? L("Durdur") : L("Dinle"))
+                    .disabled(desk.chosen?.length == nil).named(desk.isPlaying ? L("Durdur") : L("Dinle"))
                 Text(facts).monospacedDigit().foregroundStyle(.secondary).lineLimit(1)
                 Spacer(minLength: 0)
                 Button(L("Ekle")) { take() }.disabled(desk.chosen == nil || session.isRecording).help(L("Çalma çizgisine ekle"))

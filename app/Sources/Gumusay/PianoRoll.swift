@@ -60,7 +60,7 @@ struct PianoRollPanel: View {
                 if let showsNotes { NotesToggle(showsNotes: showsNotes) }
                 Button { session.edit(nil) } label: { Image(systemName: "xmark") }
                     .buttonStyle(.borderless)
-                    .help(L("Piano roll'u kapat"))
+                    .named(L("Piano roll'u kapat"))
             }
             .controlSize(.small)
             .padding(.horizontal, 10)

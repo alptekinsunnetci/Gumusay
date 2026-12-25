@@ -64,6 +64,7 @@ struct ArrangeView: View {
     @State private var dropping = false
     @State private var newName = ""
     @State private var scroll = ScrollPosition(edge: .leading)
+    @State private var rowScroll = ScrollPosition(edge: .top)
     @State private var viewport = Viewport()
     @State private var zoomBefore: Double?
 
@@ -174,7 +175,7 @@ struct ArrangeView: View {
                                 .disabled(splitter.work != nil || session.partQuestion == nil || session.isRecording)
                             Button(L("Yapay zekâ şarkı yazsın…")) { splitter.askingSong = true }.disabled(splitter.work != nil || session.isRecording)
                         } label: { Image(systemName: "plus") }
-                            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L("Yeni kanal"))
+                            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().named(L("Yeni kanal"))
                     }
                     .padding(.trailing, 10)
                     .frame(height: session.rulerHeight)
@@ -214,9 +215,26 @@ struct ArrangeView: View {
                 )
             }
         }
+        .scrollPosition($rowScroll)
         .onScrollGeometryChange(for: ClosedRange<Double>.self) {
             $0.visibleRect.minY...max($0.visibleRect.minY, $0.visibleRect.maxY)
-        } action: { shown.scrolledRows(to: $1, from: session.rulerHeight) }
+        } action: {
+            viewport.visibleRows = $1
+            shown.scrolledRows(to: $1, from: session.rulerHeight)
+        }
+        .onChange(of: session.clipToShow) { _, id in
+            if let id { show(clip: id) }
+            session.clipToShow = nil
+        }
+    }
+
+    /// Scrolls as far as needed to see it.
+    private func show(clip id: UUID) {
+        guard let clip = session.project.clip(id), let track = session.project.trackIndex(ofClip: id) else { return }
+        let start = clip.start * session.pointsPerSecond, end = clip.end * session.pointsPerSecond
+        if let x = Viewport.scroll(toSee: start...max(start, end), in: viewport.visible, margin: 40) { scroll.scrollTo(x: x) }
+        let top = session.rulerHeight + session.rows.top(ofTrack: track)
+        if let y = Viewport.scroll(toSee: top...(top + session.trackHeight.points), in: viewport.visibleRows, margin: 8) { rowScroll.scrollTo(y: y) }
     }
 }
 
@@ -325,6 +343,8 @@ private struct TrackHeader: View {
             }
         }
         .overlay(alignment: .bottom) { Theme.line.frame(height: 1) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(track.name)
         .contextMenu {
             Button(L("Adını değiştir…")) { session.renaming = track.id }
             ColorMenu(track: track)
@@ -361,14 +381,15 @@ private struct TrackHeader: View {
                     Slider(value: Binding(
                         get: { FaderScale.position(of: level) }, set: { session.setVolume(FaderScale.level(at: $0), of: track.id) }),
                            onEditingChanged: endGesture)
-                        .help(L("Ses düzeyi"))
+                        .named(L("Ses düzeyi"))
+                        .accessibilityValue("\(FaderScale.text(level)) dB")
                     Text(FaderScale.text(level)).monospacedDigit().frame(width: 38, alignment: .trailing)
                 }
             }
             Automated(automation: track.automation(of: .pan), playback: playback) { value in
                 Slider(value: Binding(get: { value.map(Automation.pan) ?? track.pan }, set: { session.setPan($0, of: track.id) }), in: -1...1,
                        onEditingChanged: endGesture)
-                    .help(L("Sol / sağ"))
+                    .named(L("Sol / sağ"))
             }
             .frame(width: 56)
         }
@@ -414,7 +435,7 @@ private struct TrackHeader: View {
                 Image(systemName: "headphones").foregroundStyle(heard ? .green : .secondary)
             }
             .buttonStyle(.plain)
-            .help(L("Girişi dinle (kulaklıkla)"))
+            .named(L("Girişi dinle (kulaklıkla)"))
             .accessibilityAddTraits(heard ? .isSelected : [])
         }
         .controlSize(.mini)
@@ -731,7 +752,18 @@ private struct ClipView: View, Equatable {
         .offset(x: clip.start * scale, y: 6 + look.down)
         .accessibilityElement()
         .accessibilityLabel("\(look.track), \(Timecode.text(clip.start))")
+        .accessibilityValue(spoken(clip))
+        .accessibilityAction { select(adding: false) }
+        .accessibilityAction(named: L("Seçime ekle veya çıkar")) { select(adding: true) }
         .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    /// For those who hear the window.
+    private func spoken(_ clip: Project.Clip) -> String {
+        var parts = [L("%@ sn", clip.length.formatted(.number.precision(.fractionLength(0...1))))]
+        if look.isMuted { parts.append(L("Sessiz")) }
+        if clip.gain != 0 { parts.append(String(format: "%+.1f dB", clip.gain)) }
+        return parts.joined(separator: ", ")
     }
 
     private func label(of clip: Project.Clip) -> String {

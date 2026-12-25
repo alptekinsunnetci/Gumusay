@@ -133,7 +133,7 @@ public extension Project {
             }
         }
         (project.tempoChanges, project.sections, project.chords, project.lyrics) = ([], [], [], [])
-        (project.loop, project.key) = (nil, nil)
+        (project.loop, project.key, project.video) = (nil, nil, nil)
         return project.withFiles(\.path)
     }
 }

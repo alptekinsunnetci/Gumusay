@@ -55,7 +55,9 @@ private struct ProjectCommands: Commands {
             .disabled(session.recentProjects.isEmpty)
             Divider()
             Button(L("Ses, MIDI veya nota ekle…")) { session.chooseFiles() }.keyboardShortcut("i")
+            Button(L("Video ekle…")) { session.chooseVideo() }.keyboardShortcut("i", modifiers: [.command, .shift]).disabled(session.isRecording || session.tuning != nil)
             Button(L("Dışa aktar…")) { session.exporting = true }.keyboardShortcut("e").disabled(session.project.tracks.isEmpty)
+            Button(L("Videoyu dışa aktar…")) { session.exportFilm() }.keyboardShortcut("e", modifiers: [.command, .control]).disabled(session.project.video == nil)
             Button(L("Söz videosu…")) { session.showsVideo = true }.keyboardShortcut("e", modifiers: [.command, .shift]).disabled(session.project.lyrics.isEmpty)
             Button(L("MIDI olarak dışa aktar…")) { session.exportMidi() }.disabled(session.project.midiFile.parts.isEmpty)
             Button(L("DAWproject olarak dışa aktar…")) { session.exportExchanged() }.disabled(session.project.clips.isEmpty)
@@ -80,6 +82,7 @@ private struct ProjectCommands: Commands {
             Button(L("Sesler")) { SoundWindow.toggle(session: session) }.keyboardShortcut("l")
             Button(L("Ses ölçeri")) { MeterWindow.toggle(session: session) }.keyboardShortcut("l", modifiers: [.command, .shift])
             Button(L("Sözler")) { LyricsWindow.toggle(session: session) }.keyboardShortcut("y", modifiers: [.command, .shift])
+            Button(L("Video")) { VideoWindow.toggle(session: session) }.keyboardShortcut("v", modifiers: [.command, .control])
             Divider()
         }
         // While a name is typed, these keys belong to the text.
@@ -346,7 +349,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                words.count == 2, words.allSatisfy({ $0.count == 2 }) {
                 session.cutsWords = true
                 session.chosenWords = WordPlace(words[0][0], words[0][1])...WordPlace(words[1][0], words[1][1])
-                if arguments.contains("--cut") { session.cutChosenWords() }
+                if arguments.contains("--cut") {
+                    Task {
+                        while session.tuning != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                        session.cutChosenWords()
+                    }
+                }
+            }
+            if let file = CommandLineTool.value(of: "--film", arguments) {
+                Task {
+                    while session.tuning != nil || arguments.contains("--cut") && session.chosenWords != nil { try? await Task.sleep(for: .seconds(0.1)) }
+                    session.writeFilm(to: URL(filePath: file), showing: false)
+                }
             }
             if arguments.contains("--speech") { session.askSpeech() }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }

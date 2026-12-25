@@ -135,6 +135,14 @@ picture video-file-en en "$OUT/lyrics.mp4" "--open=$WORK/Sheet.gumusay" "--video
 afinfo "$OUT/lyrics.mp4" | grep -E "duration|Data format|bit rate"
 qlmanage -t -s 960 -o "$OUT" "$OUT/lyrics.mp4" || true
 
+# That video as a film whose sound is worked on: its pictures follow the
+# playhead, and three words go from both. What is written is as much shorter.
+picture film-en en 12 "--open=$OUT/lyrics.mp4" --play
+picture film-cut-en en "$OUT/film.mp4" "--open=$OUT/lyrics.mp4" "--lyrics=$WORK/words.json" --words=0.2-0.4 --cut "--film=$OUT/film.mp4"
+seconds() { afinfo "$1" | sed -n 's/^estimated duration: \([0-9.]*\) sec.*/\1/p'; }
+python3 -c "import sys; a, b = map(float, sys.argv[1:]); print('film', a, b); assert 0.5 < a - b < 1.3, 'FAIL: the film was not cut'" "$(seconds "$OUT/lyrics.mp4")" "$(seconds "$OUT/film.mp4")"
+qlmanage -t -s 960 -o "$OUT" "$OUT/film.mp4" || true
+
 # The knobs of a MIDI controller move the level, the pan and an effect.
 picture band-en en 9 --band=pop
 picture band-tr tr 9 --band=aksak

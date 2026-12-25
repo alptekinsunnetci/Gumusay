@@ -222,6 +222,7 @@ extension Project {
             voices.tracks = tracks.filter { only.contains($0.id) }
             voices.arrange(pieces)
             for track in voices.tracks { update(track: track.id) { $0 = track } }
+            video = voices.video // who speaks is seen in it
         } else {
             // A section that begins in a pause begins after it.
             for index in sections.indices {

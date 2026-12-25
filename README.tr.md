@@ -129,6 +129,10 @@ Podcast, röportaj veya seslendirmede sesi değil metni kesin. Sözler penceresi
 
 **Kanal > Konuşmayı temizle…** bunu bütün konuşma için yapar: “ııı” gibi sesleri ve iki kez söylenen sözcükleri, her birini dinleyebileceğiniz bir düğmeyle listeler, uzun sessizlikleri de seçtiğiniz süreye indirir. Başka kanaldaki müzik olduğu gibi sürebilir. Whisper sözleri yazarken birçok “ııı”yı atlar; Gümüşay yalnızca metinde olanları bulabilir.
 
+### Bir videonun sesi
+
+**Dosya > Video ekle…** (⇧⌘I) veya pencereye bıraktığınız bir video, sesini bir kanala koyar, görüntüsünü de çalma çizgisini izleyen bir pencerede gösterir. Gürültüyü azaltın, müzik ekleyip konuşma sırasında geri çekin veya sözcükleri kesin: görüntü sesle birlikte kesilir, yani bir röportajı metninden kurgulayabilirsiniz. **Dosya > Videoyu dışa aktar…** (⌃⌘E) yeni sesli bir MP4 dosyası yazar; sesi yayın platformlarının istediği yüksekliktedir. Videonuzun kendisi değişmez.
+
 ### Şarkı kâğıdı
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.
@@ -340,6 +344,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.67 | Kanal dondurma | Yayımlandı |
 | 0.68 | Orkestra ekleyen, kanal donduran ve pencere açan asistan | Yayımlandı |
 | 0.69 | Konuşmayı sözcüklerinden düzenleme, “ııı”sız ve uzun sessizliksiz | Yayımlandı |
+| 0.70 | Bir videonun sesi, görüntüsüyle birlikte | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

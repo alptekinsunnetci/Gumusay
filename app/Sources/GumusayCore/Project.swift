@@ -329,6 +329,7 @@ public struct Project: Codable, Equatable, Sendable {
     public internal(set) var knobs: [KnobLink] = []
     /// How bars are counted, at most one for each signature.
     public internal(set) var barGroups: [BarGroups] = []
+    public internal(set) var video: Video?
 
     public init() {}
 
@@ -357,6 +358,8 @@ public struct Project: Codable, Equatable, Sendable {
         knobs = try values.decodeIfPresent([KnobLink].self, forKey: .knobs)?.filter(\.knob.canBeLinked) ?? []
         // New in version 0.59.
         barGroups = try values.decodeIfPresent([BarGroups].self, forKey: .barGroups)?.filter(\.isValid) ?? []
+        // New in version 0.70.
+        video = try values.decodeIfPresent(Video.self, forKey: .video).flatMap { $0.pieces.isEmpty ? nil : $0 }
     }
 
     public static let shortestClip = 0.01
@@ -365,6 +368,8 @@ public struct Project: Codable, Equatable, Sendable {
     public static let loudest = 6.0
 
     public var length: Double { tracks.flatMap(\.clips).map(\.end).max() ?? 0 }
+    /// With the film, which can be longer than its sound.
+    public var end: Double { max(length, video?.end ?? 0) }
     public var clips: [Clip] { tracks.flatMap(\.clips) }
     /// Everything with a fader.
     public var strips: [Track] { tracks + buses + [master] }
@@ -392,7 +397,7 @@ public struct Project: Codable, Equatable, Sendable {
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
-            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && knobs == other.knobs
+            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video && knobs == other.knobs
     }
 
     public func file(_ id: UUID) -> AudioFile? { files.first { $0.id == id } }
@@ -407,7 +412,7 @@ public struct Project: Codable, Equatable, Sendable {
     /// The files that clips and instruments use, also for takes that are not
     /// heard.
     public var usedFiles: [AudioFile] {
-        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file) + tracks.compactMap(\.frozen))
+        let used = Set(clips.flatMap(\.files) + effects.compactMap(\.sample?.file) + tracks.compactMap(\.frozen) + (video.map { [$0.file] } ?? []))
         return files.filter { used.contains($0.id) }
     }
 
@@ -579,6 +584,8 @@ public struct Project: Codable, Equatable, Sendable {
         }
         for index in buses.indices { buses[index].moveAutomation(by: seconds) }
         master.moveAutomation(by: seconds)
+        // What is seen stays with what is heard.
+        video = video?.arranged([(part: max(0, -seconds)..<Double.infinity, shift: seconds)])
         // They are in the bars of the notes already.
         if !hasNotes {
             for index in sections.indices { sections[index].start = max(0, sections[index].start + seconds) }

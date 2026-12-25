@@ -301,7 +301,7 @@ extension Session {
         // A song of its own is listened to, for its tempo.
         guard !project.tracks.isEmpty || files.contains(where: SoundDesk.shared.knows) else { return add(files) }
         // What is no single sound is added as from the menu.
-        let whole = files.filter { ScoreFile.fileExtensions.contains($0.pathExtension.lowercased()) }
+        let whole = files.filter { VideoFile.fileExtensions.union(ScoreFile.fileExtensions).contains($0.pathExtension.lowercased()) }
         if !whole.isEmpty { add(whole) }
         let files = files.filter { !whole.contains($0) }
         guard !files.isEmpty else { return }

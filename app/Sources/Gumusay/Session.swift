@@ -151,7 +151,9 @@ final class Session: ObservableObject {
     @Published var showsSongSheet = false
     @Published var showsScore = false
     @Published var showsVideo = false
-    private(set) var videoTask: Task<Void, Never>?
+    var videoTask: Task<Void, Never>?
+    /// Reads the sound of a film for this project.
+    var filmTask: Task<Void, Never>?
     @Published var selectedNotes: Set<UUID> = [] { didSet {
         if !selectedNotes.isEmpty, !selection.isEmpty { selection = [] }
         // Or ⌫ would cut the words and not the notes.
@@ -168,7 +170,7 @@ final class Session: ObservableObject {
     private var listeningTask: Task<Void, Never>?
     /// Whether the window asks how to export the song.
     @Published var exporting = false
-    @Published private(set) var exportProgress: Double?
+    @Published var exportProgress: Double?
     /// The tracks are listened to one after the other, from 0 to 1.
     @Published private(set) var balanceProgress: Double?
     @Published var askingBalance: BalanceQuestion?
@@ -311,7 +313,7 @@ final class Session: ObservableObject {
             }
             // What comes a little late is still on its way through the device.
             if let recordedPart, position > recordedPart.part.end + 0.3 { stop() }
-        } else if playing, !loops, position > project.length + 1 { // a second for echoes to fade
+        } else if playing, !loops, position > project.end + 1 { // a second for echoes to fade
             stop()
         }
         let inputs = armed.isEmpty ? [] : (0..<inputChannels).map(engine.inputLevel)
@@ -406,7 +408,7 @@ final class Session: ObservableObject {
         armed.formIntersection(new.tracks.filter { $0.frozen == nil }.map(\.id))
         monitored.formIntersection(armed)
         for track in new.tracks where armed.contains(track.id) && inputs[track.id] != track.input { applyInput(of: track.id) }
-        for file in new.usedFiles where waveforms[file.id] == nil { loadWaveform(of: file) }
+        for file in new.usedSounds where waveforms[file.id] == nil { loadWaveform(of: file) }
         scheduleRecovery()
     }
 
@@ -520,6 +522,12 @@ final class Session: ObservableObject {
     // MARK: - Tracks
 
     func add(_ files: [URL]) {
+        // One film at a time, with the sound that belongs to it.
+        if let film = files.first(where: { VideoFile.fileExtensions.contains($0.pathExtension.lowercased()) }) {
+            addVideo(film)
+            let others = files.filter { !VideoFile.fileExtensions.contains($0.pathExtension.lowercased()) }
+            return others.isEmpty ? () : add(others)
+        }
         var failed: [String] = []
         let isFirst = project.clips.isEmpty
         change { project in
@@ -1199,7 +1207,7 @@ final class Session: ObservableObject {
     /// the words.
     var rulerHeight: Double {
         Theme.rulerHeight + (project.sections.isEmpty ? 0 : Theme.sectionHeight) + (project.chords.isEmpty ? 0 : Theme.chordHeight)
-            + (project.lyrics.isEmpty ? 0 : Theme.chordHeight)
+            + (project.lyrics.isEmpty ? 0 : Theme.chordHeight) + (project.video == nil ? 0 : Theme.chordHeight)
     }
     var sectionAtPlayhead: UUID? { project.section(at: playback.position)?.id }
 
@@ -1463,8 +1471,8 @@ final class Session: ObservableObject {
             stop()
         } else if engine.device(.output) == nil {
             errorMessage = L("Ses çıkışı bulunamadı.")
-        } else if project.length > 0 || loops {
-            if engine.position >= project.length, !loops { engine.position = 0 }
+        } else if project.end > 0 || loops {
+            if engine.position >= project.end, !loops { engine.position = 0 }
             engine.play()
         }
     }
@@ -1750,6 +1758,7 @@ final class Session: ObservableObject {
         StemSplitter.shared.cancel()
         comparison?.isHeard = false
         listeningTask?.cancel()
+        filmTask?.cancel()
         (listening, heard) = (nil, nil)
         stop()
         seek(0)

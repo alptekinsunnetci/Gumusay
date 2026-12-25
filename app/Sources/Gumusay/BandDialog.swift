@@ -210,7 +210,7 @@ extension Session {
     struct BandQuestion: Identifiable {
         let id = UUID()
         /// The project without the band.
-        let base: Project
+        var base: Project
         let start: Double
         let styles: [BandStyle]
         var style, chords: String?
@@ -220,7 +220,7 @@ extension Session {
 
     /// Finds chords for the melody of a clip, and lets a band play them to it.
     func askMelody(for id: UUID) {
-        guard !isRecording, tuning == nil, let clip = project.clip(id), let row = project.trackIndex(ofClip: id), project.tracks[row].instrument?.isDrums != true else { return NSSound.beep() }
+        guard !isRecording, !isWorking, let clip = project.clip(id), let row = project.trackIndex(ofClip: id), project.tracks[row].instrument?.isDrums != true else { return NSSound.beep() }
         let name = project.tracks[row].name
         func ask(_ found: (start: Double, chords: MelodyChords)?) {
             guard let found else {
@@ -243,10 +243,11 @@ extension Session {
             let heard = try? await Task.detached(priority: .userInitiated) {
                 PitchCorrection(try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).pitch { try report($0) }, scale: nil)
             }.value
-            tuning = nil
-            if job.isStopped { return }
+            defer { tuning = nil }
+            // What is recorded meanwhile goes first: trying a band stops it.
+            guard (try? await recordingEnds(in: opened, job: job)) != nil else { return }
             // It may be gone or changed in the meantime.
-            guard self.opened == opened, project.clip(id) == clip else { return }
+            guard project.clip(id) == clip else { return }
             ask(heard.flatMap { project.melody(of: clip, heard: ($0, part.lowerBound)) })
         }
     }
@@ -261,8 +262,9 @@ extension Session {
 
     /// The song with this band instead of the last one that was tried.
     func tryBand(_ wish: Project.BandWish?, for question: BandQuestion) {
-        guard askingBand?.id == question.id else { return } // of another project
-        var new = question.base, band: [BandRole: Project.Track] = [:]
+        guard let asked = askingBand, asked.id == question.id else { return } // of another project
+        // Its own copy: the project can be moved in the Finder meanwhile.
+        var new = asked.base, band: [BandRole: Project.Track] = [:]
         if let wish { band = new.addBand(wish, keeping: players, instrument: instrument) }
         // One that is silent for now keeps its track for when it plays again.
         players.merge(band) { $1 }

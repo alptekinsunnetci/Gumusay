@@ -307,6 +307,10 @@ That is also how two people can work on one song without a server. Give a friend
 
 ![What is different in a friend's copy](docs/images/tracks-from-en.png)
 
+**View > Comments** (⌃⌘N) keeps what you want to remember or tell the other: “the bass comes in too loud” at a place in the song, or something about all of it. A small bubble in the ruler shows where one is, and a click takes you there. Tick what is done. Comments go along with the project and move with the music when you move a section; those from a friend's copy are added to yours.
+
+![Comments in the song](docs/images/comments-en.png)
+
 ### Help and shortcuts
 
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
@@ -422,6 +426,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.79 | Arpeggios while you play, in time with the song | Released |
 | 0.80 | A beatbox becomes notes for drums | Released |
 | 0.81 | Tracks from another project, and working on a song together | Released |
+| 0.82 | Comments in the song | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

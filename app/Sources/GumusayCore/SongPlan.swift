@@ -80,7 +80,8 @@ public struct SongPlan: Equatable, Sendable {
         guard loopBars <= Self.bars.upperBound else { return nil }
         let loop = map.start(ofBar: first)..<map.start(ofBar: first + loopBars)
         self.loop = loop
-        tracks = project.tracks.filter { $0.clips.contains { $0.piece(in: loop) != nil } }.map {
+        // What is muted, such as a song that was split, plays nowhere.
+        tracks = project.tracks.filter { track in !track.mute && track.clips.contains { !$0.mute && $0.piece(in: loop) != nil } }.map {
             Track(id: $0.id, name: $0.name, color: $0.shownColor, role: Self.role(of: $0))
         }
         guard !tracks.isEmpty else { return nil }
@@ -137,8 +138,16 @@ extension Project {
     public mutating func build(_ plan: SongPlan) {
         let map = tempoMap, pieces = plan.parts.map { plan.pieces(of: $0, map) }
         guard pieces.contains(where: { !$0.isEmpty }) else { return }
+        // What reaches a little out of the loop is its end, not other music.
+        let end = plan.loop.upperBound, little = (map.barEnd(at: end + 0.001) - end) / 2 + 0.001
+        for row in tracks.indices {
+            for clip in tracks[row].clips where clip.start < end - 0.001 && clip.end > end && clip.end < end + little { clear(end..<clip.end, on: row) }
+        }
         let hasMore = clips.contains { $0.end > plan.loop.upperBound + Self.shortestClip }
+        // The film goes on as it was.
+        let film = video
         arrange([0..<plan.loop.lowerBound] + pieces.flatMap { $0 } + [plan.loop.upperBound..<Double.infinity])
+        video = film
 
         var place = plan.loop.lowerBound
         let spans = pieces.map { pieces in
@@ -155,6 +164,11 @@ extension Project {
                     clear(span.upperBound - new.tempo(at: span.upperBound - 0.01).beat..<span.upperBound, on: row)
                 }
             }
+        }
+        // No words where nobody sings.
+        let voices = plan.tracks.filter { $0.role == .voice }.map(\.id)
+        for (part, span) in zip(plan.parts, spans) where !voices.isEmpty && part.tracks.isDisjoint(with: voices) {
+            lyrics.removeAll { $0.start >= span.lowerBound - 0.001 && $0.start < span.upperBound - 0.001 }
         }
         sections.removeAll { $0.start > plan.loop.lowerBound - Self.shortestSection && $0.start < place - Self.shortestSection }
         for (part, span) in zip(plan.parts, spans) { addSection(part.name, at: span.lowerBound) }

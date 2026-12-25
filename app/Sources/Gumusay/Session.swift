@@ -271,6 +271,8 @@ final class Session: ObservableObject {
     private var recoveryTask: Task<Void, Never>?
     /// What was played and not recorded.
     private var memory = PlayedMemory()
+    /// The song that was made from a loop last, and that loop.
+    var built: (song: Project, loop: Loop?)?
     private var timer: Timer?
     private var searches = 0
 
@@ -408,6 +410,8 @@ final class Session: ObservableObject {
         finishWriting()
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
         old.loop = project.loop
+        // The loop goes off when a song is made from it.
+        if let built, built.song.loop == project.loop, project.isSameSong(as: built.song) { old.loop = built.loop }
         old.close(as: project)
         show(old)
     }

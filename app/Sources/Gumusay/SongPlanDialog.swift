@@ -139,7 +139,9 @@ extension Session {
     func build(_ plan: SongPlan) {
         guard !isRecording else { return NSSound.beep() }
         stop()
+        let loop = project.loop
         change { $0.build(plan) }
+        built = (project, loop)
         seek(plan.loop.lowerBound)
         // The song is much longer than the loop that filled the window.
         zoom(to: min(pointsPerSecond, 900 / max(1, project.length)))

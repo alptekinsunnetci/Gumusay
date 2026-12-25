@@ -359,6 +359,27 @@ enum AssistantExamples {
         export the film with my music | {"do":"open","window":"save_video"}
         konuşmadaki ııı'ları ve uzun duraklamaları at | {"do":"open","window":"clean_speech"}
         remove the ums and repeated words from the podcast | {"do":"open","window":"clean_speech"}
+        bu döngüden bir şarkı yap | {"do":"build_song","kind":"pop"}
+        şu sekiz ölçüyü baştan sona bir rap parçasına çevir | {"do":"build_song","kind":"rap"}
+        bundan kulüpte çalınacak bir parça kur | {"do":"build_song","kind":"dance"}
+        turn this loop into a full song | {"do":"build_song","kind":"pop"}
+        arrange these few bars as a slow love song | {"do":"build_song","kind":"ballad"}
+        I need thirty seconds for a clip, make it from the loop | {"do":"build_song","kind":"short"}
+        nakarattan önce davul geçişi olsun | {"do":"fill_into","section":"Nakarat"}
+        davulcu köprüye bir atakla girsin | {"do":"fill_into","section":"Köprü"}
+        a drum fill before the hook | {"do":"fill_into","section":"Hook"}
+        12. ölçüye not yaz: gitar burada erken giriyor | {"do":"comment","text":"gitar burada erken giriyor","bar":12}
+        not al, sözleri yarın bitireceğim | {"do":"comment","text":"sözleri yarın bitireceğim","bar":0}
+        leave a note at bar 9: try a higher harmony | {"do":"comment","text":"try a higher harmony","bar":9}
+        remember that the mix still needs work | {"do":"comment","text":"the mix still needs work","bar":0}
+        demin çaldığımı kaydet | {"do":"capture"}
+        kayıt kapalıydı ama az önce güzel bir şey çaldım, kalsın | {"do":"capture"}
+        I forgot to press record, keep what I played | {"do":"capture"}
+        ağzımla yaptığım ritmi davula dönüştür | {"do":"beatbox","track":"Ses"}
+        make real drums out of my beatboxing | {"do":"beatbox","track":"Mouth"}
+        arkadaşımın projesindeki kanalları buraya getir | {"do":"open","window":"other_project"}
+        import a track from another project | {"do":"open","window":"other_project"}
+        şarkıya yazdığım notları göster | {"do":"open","window":"comments"}
         bugün günlerden ne | {"do":"none"}
         bana bir hikâye anlat | {"do":"none"}
         book a table for tonight | {"do":"none"}

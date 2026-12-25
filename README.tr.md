@@ -267,7 +267,7 @@ Kanalın **Efekt** menüsü **Hazır zincirler** ile başlar: birlikte tek bir s
 
 **Kanal > Asistana söyle…** (⌘J) isteğinizi kendi sözlerinizle alır: “nakaratı bir kez daha çal, bası biraz kıs”, “vokal hariç her şeyi sustur”, “şarkının sonunu 8 ölçüde kısarak bitir”. Asistan düzeyi ve yönü ayarlar, susturur, solo yapar, efekt ekler ve kaldırır, bir kanalı öbürüne yer açtırır (“vokal girince piyano geri çekilsin”), kanalların adını değiştirir, kanalı çoğaltır veya siler, tempoyu ve tonu değiştirir (“üç yarım ses indir”), bölümleri tekrarlar, taşır ve siler, döngüyü kurar. Notaların nasıl çalındığını değiştirir (“piyano robot gibi, insan çalmış gibi olsun”), enstrümanları bir makama göre akortlar, çalışmanız için şarkıyı yavaş çalar, projenin o anki hâlini adıyla saklar. İlk miksi, yeni bir partiyi, ikinci sesleri, perde, zamanlama ve gürültü düzeltmesini de başlatır (“gitarda uğultu var, temizle”), sessizlikleri çıkarır, tınıyı bir şarkıya yaklaştırır; onlar için alıştığınız pencere açılır. Size bir orkestra eşlik ettirir (“arkaya rock grubu ekle”), Mac'iniz zorlanınca kanalları dondurur ve aradığınız pencereyi açar: notalar, şarkı kâğıdı, sözlü video, ses ölçeri, akort aleti, sesleriniz, referans şarkı veya dışa aktarma.
 
-Bir şeyin nasıl duyulmasını istediğinizi söyleyin, oraya hazır bir efekt zinciri koyar (“Zeynep sıcak ve yakından duyulsun”, “davullar eski kaset gibi olsun”). Kanalları bir klasöre toplar, klasörü kaldırır. Video eklemeyi, altyazılı dışa aktarmayı ve konuşma temizlemeyi de açar. Bir şeyin nasıl yapıldığını sorarsanız (“metronom nerede?”) yardımın o sayfasını açar.
+Bir şeyin nasıl duyulmasını istediğinizi söyleyin, oraya hazır bir efekt zinciri koyar (“Zeynep sıcak ve yakından duyulsun”, “davullar eski kaset gibi olsun”). Kanalları bir klasöre toplar, klasörü kaldırır. Video eklemeyi, altyazılı dışa aktarmayı ve konuşma temizlemeyi de açar. Döngünüzden şarkı kurar (“bundan bir rap parçası yap”), davula nakarattan önce geçiş çaldırır, ağzınızla yaptığınız ritmi davula çevirir, kayıtta değilken çaldığınızı yakalar ve şarkıya not düşer (“7. ölçüye not al: piyano çok yoğun”). Bir şeyin nasıl yapıldığını sorarsanız (“metronom nerede?”) yardımın o sayfasını açar.
 
 ![Asistan bir şeyi değiştirmeden önce ne anladığını gösteriyor](docs/images/assistant-tr.png)
 
@@ -422,6 +422,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.83 | Kayıt kapalıyken çalınanı yakalama | Yayımlandı |
 | 0.84 | Döngüden bütün bir şarkı | Yayımlandı |
 | 0.85 | Davul geçişleri | Yayımlandı |
+| 0.86 | Şarkı kuran, davula geçiş çaldıran ve not alan asistan | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

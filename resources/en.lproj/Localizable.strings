@@ -1201,7 +1201,7 @@
 "Şarkı kâğıdı için önce sözler veya akorlar gerekli." = "A song sheet needs lyrics or chords first.";
 "Şarkı kâğıdını aç" = "Open the song sheet";
 "“%@” tarzı %@ ölçüsünde çalınır, şarkınız ise %@." = "The style “%@” is played in %@, but your song is in %@.";
-"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, ton, makam, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Notaların çalınışını değiştirebilir, kanalları dengeletebilir, yeni bir parti, ikinci ses veya eşlik eden bir orkestra isteyebilir, perdeyi, zamanlamayı ve gürültüyü düzelttirebilir, notaları veya sözleri açtırabilirsiniz. “Vokal sıcak duyulsun” gibi bir tını isteyebilir, kanalları klasöre toplatabilir, bir şeyin nasıl yapıldığını sorabilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, the tempo, the key, a makam, sections, loops and fades. The assistant can change how notes are played, balance the tracks, start a new part, a second voice or a backing band, correct pitch, timing and noise, and open the sheet music or the lyrics. Ask for a sound, such as “the vocals should be warm”, have tracks put into a folder, or ask how something is done. It first shows what it understood; nothing changes before you agree.";
+"Düzey, yön, susturma, solo, efekt, kanal adı, tempo, ton, makam, bölümler, döngü, açılarak başlama ve kısılarak bitme için söyleyebilirsiniz. Notaların çalınışını değiştirebilir, kanalları dengeletebilir, yeni bir parti, ikinci ses veya eşlik eden bir orkestra isteyebilir, perdeyi, zamanlamayı ve gürültüyü düzelttirebilir, notaları veya sözleri açtırabilirsiniz. “Vokal sıcak duyulsun” gibi bir tını isteyebilir, kanalları klasöre toplatabilir, döngüden şarkı kurdurabilir, davula geçiş çaldırabilir, şarkıya not düşebilir, bir şeyin nasıl yapıldığını sorabilirsiniz. Önce ne anladığını gösterir; siz onaylamadan bir şey değişmez." = "Ask for levels, pan, mute, solo, effects, track names, the tempo, the key, a makam, sections, loops and fades. The assistant can change how notes are played, balance the tracks, start a new part, a second voice or a backing band, correct pitch, timing and noise, and open the sheet music or the lyrics. Ask for a sound, such as “the vocals should be warm”, have tracks put into a folder, a song built from your loop, a drum fill or a comment, or ask how something is done. It first shows what it understood; nothing changes before you agree.";
 "Konuşmayı temizle…" = "Clean Up Speech…";
 "Sözcük kes" = "Cut Words";
 "Sözcükleri sesiyle birlikte çıkarır" = "Takes words out together with their sound";
@@ -1412,3 +1412,12 @@
 "Kesik" = "Stops";
 "Tek ke" = "Tek ke";
 "Düm tek" = "Düm tek";
+"Başka bir projeden kanal al" = "Take tracks from another project";
+"Şarkıdaki notları aç" = "Open the comments in the song";
+"Bu bölümden önce notalı bir davul kanalı çalmıyor." = "No drum track with notes plays before this section.";
+"Döngüden şarkı kur: %@ (pencerede onaylarsınız)" = "Build a song from the loop: %@ (you decide in the window)";
+"Davullar “%@” bölümüne bir geçişle girsin" = "The drums play a fill into “%@”";
+"%ld. ölçüye not düş: %@" = "Comment at bar %ld: %@";
+"Şarkıya not düş: %@" = "Comment on the song: %@";
+"Az önce çaldığınızı klip yap" = "Make a clip of what you just played";
+"Ağızla ritmi davula çevir: %@ (pencerede onaylarsınız)" = "Turn the beatbox into drums: %@ (you decide in the window)";

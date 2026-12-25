@@ -2960,6 +2960,8 @@ extension Session {
         case .addVideo: chooseVideo()
         case .saveVideo: exportsFilm = project.video != nil
         case .cleanSpeech: askSpeech()
+        case .otherProject: chooseOtherProject()
+        case .remarks: RemarksWindow.show(session: self)
         }
     }
 
@@ -3087,6 +3089,9 @@ extension Session {
         case .band(let style, let chords): askBand(style: style, chords: chords)
         case .freeze(let tracks): Task { for track in tracks { await freeze(track) } }
         case .open(let window): open(window)
+        case .song(let form): askPlan(form: form)
+        case .capture: capture()
+        case .beatbox(let track): if let clip = audioClips(of: [track]).max(by: { $0.length < $1.length }) { askBeat(for: clip.id) }
         case .help(let words): HelpWindow.toggle(about: words)
         case .keepVersion(let name): _ = keepVersion(named: name)
         default: break

@@ -299,6 +299,14 @@ A project is one file in the Finder, `Name.gumusay`. It contains all of its audi
 
 **File > Versions…** (⌥⌘S) shows how the project was before. Each time you save, Gümüşay keeps the state that was there: all of the last day, then the last one of each day and each month. Give one a name, such as “Sent to the band”, and it stays until you delete it. Going back changes the open project like any other step, so ⌘Z takes you forward again. The versions share their audio, so they take little space.
 
+### Working on a song together
+
+**File > Add Tracks from a Project…** (⌃⌘I) takes tracks out of another project: with their clips, instruments, effects, folder and the buses they send to, in the same bars even if the tempo is another one.
+
+That is also how two people can work on one song without a server. Give a friend a copy of the project, with AirDrop or in a shared folder, and both go on. When the copy comes back, choose it here: Gümüşay knows its tracks again, says which are new and what is different in the others, such as “clips, level”, and ticks those. They come below yours, so that you can hear both, or take the place of yours. ⌘Z brings yours back. Sections, chords and lyrics can come along too; the master and your buses stay as they are.
+
+![What is different in a friend's copy](docs/images/tracks-from-en.png)
+
 ### Help and shortcuts
 
 **Help > Gümüşay Help** (⌘?) opens this text in the app, also without the internet. Type a word such as “noise” or “makam” to find the topic, and open the commands that it tells about with the buttons below it. The search field in the Help menu finds the topics too. **Help > Keyboard Shortcuts** (⌘/) lists all keys.
@@ -413,6 +421,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.78 | Easy keys: only notes that fit the song, and chords with one key | Released |
 | 0.79 | Arpeggios while you play, in time with the song | Released |
 | 0.80 | A beatbox becomes notes for drums | Released |
+| 0.81 | Tracks from another project, and working on a song together | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

@@ -33,6 +33,7 @@ namespace fs = std::filesystem;
 extern "C" void gm_test_process (GMEngine*, float* left, float* right, int frames);
 extern "C" void gm_test_control (GMEngine*, int kind, int value);
 extern "C" void gm_test_give_up (GMEngine*);
+extern "C" int gm_test_arpeggio (const double* clocks, int count, double end, int* pitches, int most);
 
 static int failures = 0;
 
@@ -1343,6 +1344,28 @@ static void testInstruments (const fs::path& folder)
     gm_destroy (e);
 }
 
+/// The clock of the song is corrected now and then, also right after a step or
+/// at the end of a loop. That is no reason to play a step twice or not at all.
+static void testArpeggioClock()
+{
+    const auto played = [] (const std::vector<double>& clocks, double end) {
+        std::array<int, 20> pitches {};
+        const int count = gm_test_arpeggio (clocks.data(), (int) clocks.size() / 3, end, pitches.data(), (int) pitches.size());
+        std::string text;
+        for (int i = 0; i < count; ++i)
+            text += " " + std::to_string (pitches[(size_t) i]);
+        return text;
+    };
+    // Each time with the bar and the quarter that the clock then says. An
+    // eighth has 0.25 seconds.
+    // Over the bar line at 0.2 seconds, then back before it and over it again.
+    check (played ({ 0, 0, 3.6,  0.22, 0, 3.96 }, 0.4) == " 60 64", "back over a bar line");
+    check (played ({ 0, 0, 3.1,  0.22, 0, 3.46 }, 0.4) == " 60 64", "back within a bar");
+    // The loop has begun again, but the clock was in the next bar already.
+    check (played ({ 0, 1, 3.6,  0.22, 1, 0 }, 0.4) == " 60 64", "the end of a loop");
+    check (played ({ 0, 0, 0,  0.49, 0, 0,  0.98, 0, 0 }, 1.1) == " 60 64 67 60 64", "a loop of two steps");
+}
+
 /// Keys that play other notes than their own.
 static void testKeys (const fs::path& folder)
 {
@@ -1401,6 +1424,7 @@ static void testKeys (const fs::path& folder)
         checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
     }
 
+    testArpeggioClock();
     // An arpeggio in time with the song, which here has to take as long as in
     // reality.
     const auto wait = [&] (double seconds) {

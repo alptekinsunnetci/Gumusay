@@ -3108,7 +3108,7 @@ extension Session {
         change { $0.update(track: Project.masterID) { $0.effects.append(effect) } }
     }
 
-    private var tuningReport: @Sendable (Double) -> Void {
+    var tuningReport: @Sendable (Double) -> Void {
         { progress in Task { @MainActor in if Session.shared.tuning != nil { Session.shared.tuning?.progress = progress } } }
     }
 

@@ -129,6 +129,12 @@ The model is [Whisper](https://github.com/openai/whisper) by OpenAI (MIT), which
 
 ![A song sheet](docs/images/sheet-en.png)
 
+### Finding sounds
+
+**View > Sounds** (⌘L) searches the folders where you keep loops, drum sounds and MIDI files, and the Apple Loops if they are on your Mac. Select one to hear it: a loop plays at the tempo of your song and, while the song plays, waits for the next bar. Double-click it to put it at the playhead, or drag it to the track and the moment you want. Files from the Finder can be dropped there too. If the name of a loop says its tempo or its key, as in `Bass 120bpm Am.wav`, it follows those of your song; you can turn that off.
+
+![The sound browser](docs/images/sounds-en.png)
+
 ### Sections
 
 Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a section at the playhead, and its name is a double click away. From then on you can work with whole sections. Repeat the chorus (⇧⌘D), let two sections change places, or delete one, always with the clips, notes and automation of all tracks. A click on a section goes there, and **Loop the Section** also makes it the passage that the AI writes its next part for. Sections go to other programs in DAWproject and MIDI files, and come from there.
@@ -302,6 +308,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.55 | Automation written by moving faders and knobs | Released |
 | 0.56 | All keyboard shortcuts in a window | Released |
 | 0.57 | Chord progressions and a backing band in 24 styles | Released |
+| 0.58 | A browser for loops and sounds that fit the song | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

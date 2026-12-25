@@ -74,6 +74,7 @@ private struct ProjectCommands: Commands {
             Toggle(L("Otomasyon"), isOn: $session.showsAutomation).keyboardShortcut("a", modifiers: []).disabled(session.isNaming)
             Toggle(L("Oynatırken otomasyon yaz"), isOn: $session.writesAutomation).keyboardShortcut("w", modifiers: []).disabled(session.isNaming)
             Toggle(L("Mikser"), isOn: $session.showsMixer).keyboardShortcut("x", modifiers: []).disabled(session.isNaming)
+            Button(L("Sesler")) { SoundWindow.toggle(session: session) }.keyboardShortcut("l")
             Button(L("Ses ölçeri")) { MeterWindow.toggle(session: session) }.keyboardShortcut("l", modifiers: [.command, .shift])
             Button(L("Sözler")) { LyricsWindow.toggle(session: session) }.keyboardShortcut("y", modifiers: [.command, .shift])
             Divider()
@@ -297,6 +298,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--tone-now", arguments) { session.askTone(like: URL(filePath: file), asking: false) }
             if let id = CommandLineTool.value(of: "--rhythm", arguments), let rhythm = Rhythm.all.first(where: { $0.id == id }) { session.addRhythm(rhythm) }
             if arguments.contains("--bounce"), let track = session.project.tracks.first { session.bounce(track.id) }
+            if let file = CommandLineTool.value(of: "--sound", arguments).map({ URL(filePath: $0) }) {
+                SoundDesk.shared.show(file.deletingLastPathComponent())
+                session.place([file], on: nil, at: 0)
+            }
             if let url = CommandLineTool.projectToSave(arguments) { session.save(to: ProjectPackage(url: url)) }
             if arguments.contains("--versions") { session.showsVersions = session.package != nil }
             if let speed = CommandLineTool.value(of: "--practice", arguments).flatMap(Double.init) { session.setPracticeSpeed(speed) }
@@ -311,6 +316,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),
                let heard = try? JSONDecoder().decode(HeardLyrics.self, from: words) {
                 session.setLyrics(heard)
+            }
+            if let folder = CommandLineTool.value(of: "--sounds", arguments) {
+                SoundWindow.toggle(session: session)
+                SoundDesk.shared.show(URL(filePath: folder))
             }
             if arguments.contains("--shortcuts") { ShortcutsWindow.toggle() }
             if let file = CommandLineTool.value(of: "--shortcuts", arguments) {

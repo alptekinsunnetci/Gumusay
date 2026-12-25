@@ -495,7 +495,7 @@ final class Session: ObservableObject {
     }
 
     /// What plays a part of a MIDI file: the sound of macOS that it asks for.
-    private func instrument(for part: MidiFile.Part) -> Project.Effect {
+    func instrument(for part: MidiFile.Part) -> Project.Effect {
         let wanted = part.isDrums ? ["GM:drums", "Gumusay:drums"] : ["GM:\(part.program ?? 0)", "Gumusay:electric-piano"]
         let plugin = wanted.lazy.compactMap { id in self.plugins.first { $0.identifier == id } }.first
         return Project.Effect(plugin: plugin?.identifier ?? wanted[1], name: plugin?.name ?? "")

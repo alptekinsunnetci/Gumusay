@@ -121,6 +121,12 @@ Model OpenAI'ın [Whisper](https://github.com/openai/whisper)'ıdır (MIT) ve ya
 
 **Dosya > Şarkı kâğıdı…** (⌘P) sözleri kâğıda döker; akorlar değiştikleri sözün üstünde, bölümlerin adları başlıklarda durur. Kapo için bir perde seçerseniz akorlar elinizin bastığı akorlara döner; Gümüşay şarkıyı gitarda en kolay yapan perdeyi de söyler. Kâğıdı yazdırabilir, PDF, tabletteki uygulamalar için ChordPro veya düz metin olarak kaydedebilirsiniz.
 
+### Ses bulmak
+
+**Görünüm > Sesler** (⌘L) döngülerinizi, davul seslerinizi ve MIDI dosyalarınızı sakladığınız klasörlerde, Mac'inizde varsa Apple Loops içinde arama yapar. Dinlemek için birini seçin: döngüler şarkınızın temposunda çalar, şarkı çalıyorsa sıradaki ölçüyü bekler. Çift tıklamak sesi çalma çizgisine koyar; isterseniz istediğiniz kanala ve ana sürükleyin. Finder'daki dosyalar da oraya bırakılabilir. Bir döngünün adında temposu veya tonu yazıyorsa (`Bass 120bpm Am.wav` gibi) şarkınızınkine uyar; bunu kapatabilirsiniz.
+
+![Ses tarayıcısı](docs/images/sounds-en.png)
+
 ### Bölümler
 
 Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyin: ⇧⌘M çalma çizgisinde yeni bir bölüm açar, adını çift tıklayarak verirsiniz. Artık bölümlerle bir bütün olarak çalışabilirsiniz: nakaratı çoğaltın (⇧⌘D), iki bölümün yerini değiştirin veya birini silin; bütün kanalların klipleri, notaları ve otomasyonu birlikte gider. Bölüme tıklamak sizi oraya götürür. **Bölümü döngüye al** ise yapay zekânın bir sonraki partiyi yazacağı aralığı da seçmiş olur. Bölümler DAWproject ve MIDI dosyalarıyla başka programlara gider, onlardan gelir.
@@ -292,6 +298,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.55 | Fader ve düğmeleri oynatarak yazılan otomasyon | Yayımlandı |
 | 0.56 | Bütün klavye kısayolları bir pencerede | Yayımlandı |
 | 0.57 | Hazır akor yürüyüşleri ve 24 tarzda eşlik eden orkestra | Yayımlandı |
+| 0.58 | Döngü ve sesler için, onları şarkıya uyduran bir tarayıcı | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

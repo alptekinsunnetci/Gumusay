@@ -359,6 +359,8 @@ In the beat grid the arrows go from cell to cell, Return puts a hit there or tak
 
 **Gümüşay > About Gümüşay** shows the version, and more: what every version brought, also without the internet (**Help > What's New** opens the same), what the app does with your data and when it uses the internet, the projects it is built on, and their licenses.
 
+![The window about the app](docs/images/about-en.png)
+
 ## Installing
 
 You need a Mac with Apple silicon and macOS 15 Sequoia or later.

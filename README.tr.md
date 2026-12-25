@@ -339,6 +339,8 @@ Vuruş ızgarasında oklar kutudan kutuya gider, Return oraya bir vuruş koyar v
 
 **Gümüşay > Gümüşay Hakkında** sürümü ve fazlasını gösterir: her sürümün getirdikleri, internet yokken de (**Yardım > Yenilikler** aynı yeri açar), uygulamanın verilerinizle ne yaptığı ve internete ne zaman bağlandığı, üzerine kurulduğu projeler ve lisansları.
 
+![Uygulama hakkındaki pencere](docs/images/about-en.png)
+
 ## Kurulum
 
 Apple silicon işlemcili bir Mac ve macOS 15 Sequoia veya üstü gerekir.

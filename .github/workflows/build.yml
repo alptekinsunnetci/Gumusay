@@ -98,9 +98,34 @@ jobs:
           path: ai.tar
           retention-days: 3
 
+  # Most versions change nothing in the AI service. Their tags do not test it
+  # again: it is the one that the release before was tested with.
+  changes:
+    name: Changes
+    runs-on: ubuntu-latest
+    outputs:
+      ai: ${{ steps.look.outputs.ai }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: look
+        env:
+          IS_TAG: ${{ startsWith(github.ref, 'refs/tags/v') }}
+        run: |
+          before="$(git describe --tags --abbrev=0 --match 'v*' HEAD^ || true)"
+          if [ "$IS_TAG" = true ] && [ -n "$before" ] && git diff --quiet "$before" HEAD -- \
+            ai scripts/build-ai.sh scripts/test-ai.sh scripts/test-parts.sh resources/AI-Info.plist; then
+            echo "The AI service is that of $before."
+            echo "ai=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "ai=true" >>"$GITHUB_OUTPUT"
+          fi
+
   ai-test:
     name: AI test (${{ matrix.os }})
-    needs: [engine, ai]
+    needs: [changes, engine, ai]
+    if: needs.changes.outputs.ai == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -121,7 +146,8 @@ jobs:
 
   part-test:
     name: Part test
-    needs: ai
+    needs: [changes, ai]
+    if: needs.changes.outputs.ai == 'true'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -260,7 +286,7 @@ jobs:
 
   release:
     name: Draft release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && !failure() && !cancelled()
     needs: [engine-test, ai-test, part-test, assistant-test, test, app, update, screenshots, ui-test]
     runs-on: ubuntu-latest
     permissions:

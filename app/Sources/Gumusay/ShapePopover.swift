@@ -135,7 +135,7 @@ private struct ShapePopover: View {
     }
 
     private func listen() {
-        failed = false
+        (failed, listening) = (false, false)
         guard let wanted = model else { return shape.groove = nil }
         listening = true
         Task {

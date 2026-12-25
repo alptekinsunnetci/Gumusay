@@ -271,7 +271,7 @@ final class Session: ObservableObject {
     /// What was played and not recorded.
     private var memory = PlayedMemory()
     /// What was captured last, for capturing it again after ⌘Z.
-    private var captured: (memory: PlayedMemory, clips: Set<UUID>)?
+    private var captured: (memory: PlayedMemory, now: Double, clips: Set<UUID>)?
     private var timer: Timer?
     private var searches = 0
 
@@ -1860,16 +1860,18 @@ final class Session: ObservableObject {
     func capture() {
         guard !isRecording else { return NSSound.beep() }
         remember(at: engine.position, playing: engine.isPlaying)
-        if let old = captured, memory.lastKey ?? 0 <= old.memory.lastKey ?? 0, !old.clips.contains(where: { project.clip($0) != nil }) { memory = old.memory }
-        let tracks = armedInstruments, memory = memory, now = Self.clock, place = engine.position
+        var now = Self.clock
+        // Keys that were down then are not down until now.
+        if let old = captured, memory.lastKey ?? 0 <= old.memory.lastKey ?? 0, !old.clips.contains(where: { project.clip($0) != nil }) { (memory, now) = (old.memory, old.now) }
+        let tracks = armedInstruments, memory = memory, place = engine.position
         guard !tracks.isEmpty, !memory.isEmpty else {
             errorMessage = L("Yakalanacak bir şey yok. Bir enstrüman kanalında kayıt düğmesini açın, çalın, sonra yeniden deneyin.")
             return
         }
         var clips: Set<UUID> = []
-        change { clips = $0.capture(memory, on: tracks, at: place, now: now) }
+        change { [now] in clips = $0.capture(memory, on: tracks, at: place, now: now) }
         if clips.isEmpty { return NSSound.beep() }
-        captured = (memory, clips)
+        captured = (memory, now, clips)
         // Once more, and it is what was played before.
         self.memory.forgetPhrase(now: now)
         selection = clips

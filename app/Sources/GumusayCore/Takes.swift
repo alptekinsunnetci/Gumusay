@@ -69,17 +69,17 @@ extension Project {
     /// what was recorded before the passage is no round. Returns the clip.
     public mutating func addTakes(_ recorded: [Recorded], on track: UUID, loop: Range<Double>, once: Bool = false) -> UUID? {
         guard let row = tracks.firstIndex(where: { $0.id == track }) else { return nil }
-        let span = loop.upperBound - loop.lowerBound
+        let whole = loop.upperBound - loop.lowerBound
         var new: [(take: Clip.Take, length: Double)] = []
         let map = tempoMap
         for part in recorded {
             let before = loop.lowerBound - part.start
             let rounds = once ? [(origin: before, length: part.length - before)] : Self.rounds(from: part.start, length: part.length, loop: loop)
             for round in rounds {
-                let isWhole = round.length >= span - 0.05
+                let isWhole = round.length >= whole - 0.05
                 if let file = part.file {
                     // A little of a new round comes with every recording.
-                    if round.length >= span / 2 { new.append((Clip.Take(file: file.id, origin: round.origin), isWhole ? span : round.length)) }
+                    if round.length >= whole / 2 { new.append((Clip.Take(file: file.id, origin: round.origin), isWhole ? whole : round.length)) }
                 } else {
                     let notes = part.notes.compactMap { note -> Note? in
                         let start = note.start * tempo.quarter - round.origin
@@ -92,7 +92,7 @@ extension Project {
                     }
                     let controls = ControlEditing.cut(part.controls.map { Control($0.kind, at: $0.time * tempo.quarter - round.origin, $0.value) }, from: 0, to: round.length)
                         .map { Control($0.kind, at: quarters($0.time, after: loop.lowerBound, map), $0.value) }
-                    if !notes.isEmpty { new.append((Clip.Take(file: nil, notes: notes, controls: controls), isWhole ? span : round.length)) }
+                    if !notes.isEmpty { new.append((Clip.Take(file: nil, notes: notes, controls: controls), isWhole ? whole : round.length)) }
                 }
             }
         }
@@ -103,6 +103,12 @@ extension Project {
         }
 
         let isNotes = tracks[row].instrument != nil
+        // Stopped before the first round was over: what comes after it stays.
+        var (loop, span) = (loop, whole)
+        if isNotes, !new.contains(where: { $0.length == span }), let length = new.map(\.length).max(),
+           !tracks[row].clips.contains(where: { abs($0.start - loop.lowerBound) < 0.01 && abs($0.length - span) < 0.05 }) {
+            (loop, span) = (loop.lowerBound..<loop.lowerBound + length, length)
+        }
         if isNotes { gather(loop, on: row) }
         let old = tracks[row].clips.first {
             abs($0.start - loop.lowerBound) < 0.01 && abs($0.length - span) < 0.05 && $0.hasNotes == isNotes && !$0.isStretched

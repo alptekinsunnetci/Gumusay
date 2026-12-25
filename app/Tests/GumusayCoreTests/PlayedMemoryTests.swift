@@ -189,6 +189,55 @@ final class PlayedMemoryTests: XCTestCase {
         XCTAssertTrue(memory.isEmpty)
     }
 
+    func testAKeyThatWasHeldFromThePhraseBefore() throws {
+        memory.add(.note(48, velocity: 90), at: 100)
+        memory.add(.note(48, velocity: 0), at: 106.2)
+        play(60, from: 100.5, to: 101)
+        run(at: 106, from: 0, seconds: 3)
+        play(62, from: 107, to: 107.5)
+        XCTAssertEqual(try XCTUnwrap(capture(at: 20, now: 160).first).notes.map(\.pitch), [62])
+        memory.forgetPhrase(now: 160)
+        let clip = try XCTUnwrap(capture(at: 20, now: 160).first)
+        XCTAssertEqual(clip.notes.map(\.pitch), [48, 60])
+        XCTAssertEqual(clip.notes[0].length, 12, accuracy: 0.001, "to the bar in which it was let go")
+    }
+
+    func testAnIdeaAfterALoopIsItsOwn() throws {
+        project.loop = Loop(start: 0, end: 4, on: true)
+        run(at: 100, from: 0, seconds: 8, loop: 0..<4)
+        play(60, from: 101, to: 101.5)
+        for step in 0..<3 { play(70 + step, from: 109.2 + Double(step), to: 109.7 + Double(step)) }
+        XCTAssertEqual(try XCTUnwrap(capture(at: 20).first).notes.map(\.pitch), [70, 71, 72])
+        memory.forgetPhrase(now: 1000)
+        XCTAssertEqual(try XCTUnwrap(capture(at: 20).first).notes.map(\.pitch), [60])
+    }
+
+    func testLettingGoALittleLateIsNoBar() throws {
+        let old = try XCTUnwrap(project.addClip(on: track, start: 0, length: 8))
+        project.setNotes([Note(start: 9, length: 1, pitch: 40)], of: old)
+        run(at: 100, from: 0, seconds: 6)
+        play(60, from: 100, to: 101)
+        play(62, from: 103, to: 104.05)
+        let clip = try XCTUnwrap(capture().first)
+        XCTAssertEqual([clip.start, clip.length], [0, 4])
+        XCTAssertEqual(clip.notes[1].start + clip.notes[1].length, 8, accuracy: 0.001)
+        XCTAssertEqual(project.tracks[0].clips.last?.notes.map(\.pitch), [40])
+    }
+
+    func testARecordingThatEndsBeforeTheLoopLeavesTheRest() throws {
+        for (index, start) in [0.0, 4, 8, 12].enumerated() {
+            let old = try XCTUnwrap(project.addClip(on: track, start: start, length: 4))
+            project.setNotes([Note(start: 1, length: 1, pitch: 40 + index)], of: old)
+        }
+        let part = Project.Recorded(notes: [Note(start: 0.5, length: 1, pitch: 70)], start: 0, length: 2)
+        XCTAssertNotNil(project.addTakes([part], on: track, loop: 0..<16))
+        let clips = project.tracks[0].clips.sorted { $0.start < $1.start }
+        XCTAssertEqual(clips.map(\.start), [0, 2, 4, 8, 12])
+        XCTAssertEqual(clips[0].notes.map(\.pitch), [70])
+        XCTAssertEqual(clips[0].takes.count, 2)
+        XCTAssertEqual(clips[2...].flatMap(\.notes).map(\.pitch), [41, 42, 43])
+    }
+
     func testAJumpBeginsAnew() throws {
         run(at: 100, from: 0, seconds: 5)
         play(60, from: 101, to: 102)

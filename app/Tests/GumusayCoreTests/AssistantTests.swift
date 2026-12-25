@@ -296,6 +296,16 @@ final class AssistantTests: XCTestCase {
         for bad in [#"{"do":"remove_folder","folder":"Eşlik"}"#, #"{"do":"folder","tracks":["Bas"],"name":" "}"#, #"{"do":"sound","tracks":["Bas"],"like":"loud"}"#, #"{"do":"open","window":"save_video"}"#, #"{"do":"open","window":"clean_speech"}"#] {
             XCTAssertEqual(done("[\(bad)]").plan.commands, [], bad)
         }
+        // The name of a folder stands for its tracks, but not where one track is meant.
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Eşlik"]},{"do":"solo","all_except":["Eşlik"]}]"#, new).plan.commands, [.mute([ids[1], ids[2]], true), .solo([ids[0]], true)])
+        XCTAssertEqual(done(#"[{"do":"quieter","tracks":["Eşlik","Vokal","Bas"],"db":3}]"#, new).plan.commands, [.changeLevel(ids, by: -3)])
+        XCTAssertEqual(done(#"[{"do":"rename","track":"Eşlik","name":"X"}]"#, new).plan.commands, [])
+        XCTAssertTrue(Assistant.forms(for: new).contains { $0.contains(#""do":"<=mute"#) && $0.contains("Piyano|Eşlik>") })
+        XCTAssertFalse(Assistant.forms(for: new).contains { $0.contains(#""track":"#) && $0.contains("Eşlik") })
+        var twins = new
+        twins.folders[0].name = "Bas"
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Bas"]}]"#, twins).plan.commands, [.mute([ids[1]], true)], "the track and not the folder")
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Bas (2)"]}]"#, twins).plan.commands, [.mute([ids[1], ids[2]], true)])
         // A word for each ready chain, and none for two.
         let words = EffectChain.Kind.allCases.flatMap(\.words)
         XCTAssertEqual(Set(words).count, words.count)

@@ -27,8 +27,9 @@ struct ShapeButton: View {
 private struct ShapePopover: View {
     @ObservedObject var session: Session
     let clip: UUID
-    let before: [Note]
-    let ids: Set<UUID>
+    // This view is made anew with every change of the notes, but its state stays.
+    @State private var before: [Note]
+    @State private var ids: Set<UUID>
     let forDrums: Bool
     @State private var shape = NoteShape()
     @State private var step: BeatGrid.Step
@@ -36,9 +37,10 @@ private struct ShapePopover: View {
 
     init(session: Session, clip: Project.Clip, forDrums: Bool) {
         self.session = session
-        (self.clip, before, self.forDrums) = (clip.id, clip.notes, forDrums)
+        (self.clip, self.forDrums) = (clip.id, forDrums)
         let selected = session.selectedNotes.intersection(clip.notes.map(\.id))
-        ids = selected.isEmpty ? Set(clip.notes.map(\.id)) : selected
+        _before = State(initialValue: clip.notes)
+        _ids = State(initialValue: selected.isEmpty ? Set(clip.notes.map(\.id)) : selected)
         _step = State(initialValue: BeatGrid.likelyStep(of: clip.notes))
     }
 

@@ -32,7 +32,7 @@ enum AboutWindow {
         state.page = page
         if window == nil {
             let host = NSHostingController(rootView: AboutView(state: state).environmentObject(Updater.shared).preferredColorScheme(.dark))
-            host.sizingOptions = [.preferredContentSize]
+            host.sizingOptions = [] // it would add the height of the title bar, which is over the picture
             let new = NSWindow(contentViewController: host)
             new.styleMask = [.titled, .closable, .fullSizeContentView]
             new.title = L("Gümüşay Hakkında")
@@ -42,7 +42,8 @@ enum AboutWindow {
             new.isMovableByWindowBackground = true
             new.appearance = NSAppearance(named: .darkAqua)
             new.isReleasedWhenClosed = false
-            new.setContentSize(host.view.fittingSize) // or its corner would be in the center
+            new.backgroundColor = NSColor(Theme.background)
+            new.setContentSize(AboutView.size)
             new.center()
             window = new
         }
@@ -76,6 +77,8 @@ private final class AboutState: ObservableObject {
 }
 
 private struct AboutView: View {
+    static let size = CGSize(width: 680, height: 620)
+
     @ObservedObject var state: AboutState
 
     var body: some View {
@@ -98,7 +101,7 @@ private struct AboutView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(width: 680, height: 620)
+        .frame(width: Self.size.width, height: Self.size.height)
         .background(Theme.background)
         .ignoresSafeArea()
     }

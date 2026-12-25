@@ -4,7 +4,7 @@ from voxcpm import VoxCPM
 m = VoxCPM.from_pretrained("openbmb/VoxCPM2", load_denoiser=False)
 print(inspect.signature(m.generate))
 lines = dict(json.load(open("voice/lines.json", encoding="utf8"))); said = open("voice/reference.txt", encoding="utf8").read()
-for seed in (1, 2):
+for seed in (3, 4, 5):
     for line in sys.argv[1:]:
         t = time.time(); torch.manual_seed(seed)
         w = m.generate(text=lines[line], prompt_wav_path="voice/reference.wav", prompt_text=said, reference_wav_path="voice/reference.wav", cfg_value=2.0, inference_timesteps=10)

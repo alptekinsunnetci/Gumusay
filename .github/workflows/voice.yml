@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        voice: ['01 13', '02 11', '03 14', '04 05', '06 15', '07 09b', '08 09', '12 10', '16 17']
+        voice: ['04', '11']
     name: ${{ matrix.voice }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -21,4 +21,4 @@ jobs:
       - run: mkdir out && python voice/say.py ${{ matrix.voice }}
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: "v${{ strategy.job-index }}", path: out }
+        with: { name: "w${{ strategy.job-index }}", path: out }

@@ -292,7 +292,7 @@ A frozen track has the id of a file next to its clips and effects, which stay in
 
 ### Even loudness
 
-`LevelRide` cuts a voice into phrases where `SoundFinder` hears pauses, and a part of more than 5 s without one at its softest tenth of a second. The loudness of a phrase is that of BS.1770 without its pauses. Half of what is sung is above the target; what lies 18 dB below it is a breath or a noise and gets no phrase. The fader goes the chosen part of the way to the target, at most 10 dB, stands still within a phrase and moves in the pauses. `Project.ride` writes this as volume automation from the fader of the track, so doing it twice changes nothing. In the 40 vocals of Vocadito the phrases differed by 1.6 dB (standard deviation, median of the voices), and by 0.5 dB afterwards with the 70 % that the window suggests.
+`LevelRide` cuts a voice into phrases where `SoundFinder` hears pauses, and a part of more than 5 s without one at its softest tenth of a second. The loudness of a phrase is that of BS.1770 without its pauses. Half of what is sung is above the target; what lies 15 dB below it, or 6 dB if it lasts less than 0.7 s, is a breath or a noise and gets no phrase. The gain of the clips counts. The fader goes the chosen part of the way to the target, at most 10 dB, stands still within a phrase and moves in the pauses. `Project.apply` writes this as volume automation, from where the fader or the line that was drawn is outside of the clips, so doing it twice changes nothing. In the 40 vocals of Vocadito the phrases differed by 1.6 dB (standard deviation, median of the voices), and by 0.5 dB afterwards with the 70 % that the window suggests.
 
 ### Silence
 

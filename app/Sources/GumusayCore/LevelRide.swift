@@ -25,13 +25,15 @@ public struct LevelRide: Sendable {
     /// Phrases without a pause are not longer, in seconds.
     static let longest = 5.0
     /// What is softer than the others by more than this is no phrase, in dB.
-    static let faint = 18.0
+    static let faint = 15.0
+    /// Something shorter, in seconds, that is softer by so much is a breath.
+    static let breath = (seconds: 0.7, softer: 6.0)
 
     public init(_ channels: [[Float]], rate: Double) {
         let finder = SoundFinder(channels, rate: rate), step = SoundFinder.step
         levels = finder.levels
         let powers = Self.powers(channels, rate: rate), length = Double(finder.levels.count) * step
-        let parts = finder.guess.map { finder.sounds(above: $0, pause: 0.25, before: 0.03, after: 0.05) } ?? (length > 0 ? [0..<length] : [])
+        let parts = (finder.guess ?? Self.limit(finder.levels)).map { finder.sounds(above: $0, pause: 0.25, before: 0.03, after: 0.05) } ?? (length > 0 ? [0..<length] : [])
         let all = parts.flatMap { Self.pieces(of: $0, powers) }.compactMap { part -> Phrase? in
             let tenths = Self.tenths(powers, in: part)
             guard let loudest = tenths.max(), loudest > 1e-9 else { return nil }
@@ -40,7 +42,27 @@ public struct LevelRide: Sendable {
             return Phrase(part: part, loudness: 10 * log10(heard.reduce(0, +) / Double(heard.count)))
         }
         let middle = Self.middle(all)
-        phrases = all.filter { $0.loudness > middle - Self.faint }
+        phrases = all.filter { phrase in
+            let isShort = phrase.part.upperBound - phrase.part.lowerBound < Self.breath.seconds
+            return phrase.loudness > middle - (isShort ? Self.breath.softer : Self.faint)
+        }
+    }
+
+    private init(phrases: [Phrase], levels: [Float]) { (self.phrases, self.levels) = (phrases, levels) }
+
+    /// The same sound at another level.
+    func louder(by db: Double) -> LevelRide {
+        guard db != 0 else { return self }
+        return LevelRide(phrases: phrases.map { Phrase(part: $0.part, loudness: $0.loudness + db) }, levels: levels.map { $0 + Float(db) })
+    }
+
+    /// Between a noisy room and a voice in it; nil if there is no difference
+    /// to speak of.
+    private static func limit(_ levels: [Float]) -> Double? {
+        let sorted = levels.sorted()
+        guard sorted.count > 20 else { return nil }
+        let quiet = Double(sorted[sorted.count / 20]), loud = Double(sorted[sorted.count * 19 / 20])
+        return loud - quiet > 12 ? loud - 0.45 * (loud - quiet) : nil
     }
 
     /// The loudness that half of what is sung is above.
@@ -54,11 +76,6 @@ public struct LevelRide: Sendable {
         return 0
     }
 
-    /// How far the fader goes for a phrase, in dB. `target` is what all of them
-    /// come near to; with an `amount` of 1 they are all as loud as that.
-    public static func gain(for phrase: Phrase, target: Double, amount: Double) -> Double {
-        min(max(-most, (target - phrase.loudness) * amount), most)
-    }
 
     /// The mean squares of every hundredth of a second, as the ear weighs them.
     private static func powers(_ channels: [[Float]], rate: Double) -> [Double] {
@@ -97,34 +114,85 @@ public struct LevelRide: Sendable {
 }
 
 extension Project {
-    /// What was heard in one clip.
-    public struct HeardPhrases: Sendable {
-        public let clip: Clip
-        public let ride: LevelRide
+    /// The way of the faders for what was heard in some clips.
+    public struct Ride: Sendable {
+        public struct Part: Sendable {
+            public let clip: Clip
+            /// As loud as the clip plays it.
+            public let sound: LevelRide
+            /// What all phrases of the track come near to, in dB.
+            let target: Double
+            /// Where the fader is without this, in dB.
+            let base: Double
 
-        public init(clip: Clip, ride: LevelRide) { (self.clip, self.ride) = (clip, ride) }
+            /// Where a place in the sound is in the song.
+            func time(_ seconds: Double) -> Double { min(max(clip.start, clip.start + seconds / clip.speed), clip.end) }
+        }
 
-        /// Where a place in the sound is in the song.
-        func time(_ seconds: Double) -> Double { min(max(clip.start, clip.start + seconds / clip.speed), clip.end) }
+        /// In order, for each track.
+        public fileprivate(set) var tracks: [(id: UUID, parts: [Part])] = []
+        /// How much of the way to the target the fader goes, from 0 to 1.
+        public var amount = 0.7
+
+        public var count: Int { tracks.reduce(0) { $0 + $1.parts.reduce(0) { $0 + $1.sound.phrases.count } } }
+
+        /// How far the fader goes for a phrase, in dB: not beyond its end.
+        public func gain(for phrase: LevelRide.Phrase, in part: Part) -> Double {
+            min(max(-LevelRide.most, (part.target - phrase.loudness) * amount), LevelRide.most, max(0, Project.loudest - part.base))
+        }
+
+        /// From the softest phrase of the first track to its loudest one, in
+        /// dB: before and after.
+        public var spread: (before: Double, after: Double) {
+            let all = (tracks.first?.parts ?? []).flatMap { part in part.sound.phrases.map { (before: $0.loudness, after: $0.loudness + gain(for: $0, in: part)) } }
+            func spread(_ values: [Double]) -> Double { (values.max() ?? 0) - (values.min() ?? 0) }
+            return (spread(all.map(\.before)), spread(all.map(\.after)))
+        }
     }
 
-    /// Lets the fader of each track follow what was heard in its clips, as
-    /// automation that can be changed like any other. Outside of the clips it
-    /// stays as it was. Doing it again begins anew from the fader.
-    public mutating func ride(_ heard: [HeardPhrases], amount: Double) {
-        for row in tracks.indices {
+    private static let hair = 0.01
+
+    /// Plans it for clips and how loud their files are. nil if there are no
+    /// two phrases.
+    public func ride(_ heard: [(clip: Clip, sound: LevelRide)]) -> Ride? {
+        var ride = Ride()
+        for track in tracks {
             // Not if a clip was changed in the meantime.
-            let parts = heard.filter { part in tracks[row].clips.contains(part.clip) && !part.ride.phrases.isEmpty }.sorted { $0.clip.start < $1.clip.start }
+            let parts = heard.filter { track.clips.contains($0.clip) && !$0.sound.phrases.isEmpty }.sorted { $0.clip.start < $1.clip.start }
+                .map { (clip: $0.clip, sound: $0.sound.louder(by: $0.clip.gain)) }
             guard !parts.isEmpty else { continue }
-            let target = LevelRide.middle(parts.flatMap(\.ride.phrases))
-            let before = tracks[row].automation(of: .volume), fader = tracks[row].volume
-            let base = Automation.value(ofLevel: fader), hair = 0.01, way = 0.15
+            let target = LevelRide.middle(parts.flatMap(\.sound.phrases)), line = track.automation(of: .volume)
+            /// Clips without a gap between them have the same.
+            var base = track.volume
+            ride.tracks.append((track.id, parts.indices.map { index in
+                let clip = parts[index].clip
+                if let line, index == 0 || parts[index - 1].clip.end < clip.start - 2 * Self.hair {
+                    var last = index
+                    while last + 1 < parts.count, parts[last].clip.end >= parts[last + 1].clip.start - 2 * Self.hair { last += 1 }
+                    // What was drawn before them, or after them at the beginning of the song.
+                    let place = clip.start > Self.hair ? clip.start - Self.hair : parts[last].clip.end + Self.hair
+                    base = line.value(at: place).map(Automation.level) ?? track.volume
+                }
+                return Ride.Part(clip: clip, sound: parts[index].sound, target: target, base: base)
+            }))
+        }
+        return ride.count > 1 ? ride : nil
+    }
+
+    /// Lets the faders follow, as automation that can be changed like any
+    /// other. Outside of the clips it stays as it was. Doing it again changes
+    /// nothing.
+    public mutating func apply(_ ride: Ride) {
+        let hair = Self.hair, way = 0.15
+        for (id, parts) in ride.tracks {
+            guard let row = tracks.firstIndex(where: { $0.id == id }), parts.allSatisfy({ tracks[row].clips.contains($0.clip) }) else { continue }
+            let before = tracks[row].automation(of: .volume)
             var points = before?.points.filter { point in !parts.contains { $0.clip.start - hair <= point.time && point.time <= $0.clip.end + hair } } ?? []
             for part in parts {
                 // The fader stands still in a phrase and moves in the pauses.
                 var own: [Automation.Point] = []
-                for phrase in part.ride.phrases {
-                    let level = Automation.value(ofLevel: fader + LevelRide.gain(for: phrase, target: target, amount: amount))
+                for phrase in part.sound.phrases {
+                    let level = Automation.value(ofLevel: part.base + ride.gain(for: phrase, in: part))
                     var (from, to) = (part.time(phrase.part.lowerBound), part.time(phrase.part.upperBound))
                     if let last = own.last, from - last.time < way {
                         // No pause: a short way around the place where they meet.
@@ -138,7 +206,7 @@ extension Project {
                     own += [.init(time: from, value: level), .init(time: to, value: level)]
                 }
                 guard let first = own.first, let last = own.last else { continue }
-                let clip = part.clip
+                let clip = part.clip, base = Automation.value(ofLevel: part.base)
                 /// Another clip that is ridden begins or ends there.
                 func meets(_ time: Double) -> Bool { parts.contains { $0.clip.id != clip.id && $0.clip.start - 2 * hair < time && time < $0.clip.end + 2 * hair } }
                 if clip.start > hair, !meets(clip.start) { points.append(.init(time: clip.start - hair, value: before?.value(at: clip.start - hair) ?? base)) }

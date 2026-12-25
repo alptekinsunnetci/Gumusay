@@ -1251,49 +1251,6 @@ static void testInstruments (const fs::path& folder)
     checkNear (gm_take_note (e, 0, 1).start, 2.5, 0.06, "the note of the second round");
     checkNear (gm_take_note (e, 0, 1).length, 0.5, 0.06, "its length");
     gm_set_loop (e, false, 0, 0);
-    // A key plays a chord, and two keys have a note in common.
-    GMKeyMap map;
-    std::memset (map.notes, -1, sizeof map.notes);
-    const auto plays = [&] (int key, std::initializer_list<int> notes) { std::copy (notes.begin(), notes.end(), map.notes[key]); };
-    plays (60, { 48, 52, 55 });
-    plays (62, { 55, 59 });
-    gm_keys_map (e, &map);
-    run (3);
-    gm_set_position (e, 1);
-    check (gm_record (e, folder.string().c_str()), std::string ("record chords: ") + gm_last_error (e));
-    run (0.5);
-    gm_keys_play (e, 60, 100);
-    gm_keys_play (e, 61, 100);
-    run (0.5);
-    gm_keys_map (e, nullptr);
-    gm_keys_play (e, 60, 0);
-    gm_keys_map (e, &map);
-    gm_keys_play (e, 60, 100);
-    run (0.25);
-    gm_keys_play (e, 62, 100);
-    run (0.25);
-    gm_keys_play (e, 60, 0);
-    gm_keys_play (e, 61, 0);
-    run (0.5);
-    gm_keys_play (e, 62, 0);
-    gm_keys_map (e, nullptr);
-    run (0.25);
-    gm_stop (e);
-    check (gm_takes_finish (e) >= 1, "a take of chords");
-    std::map<int, std::vector<std::pair<double, double>>> chords;
-    for (int i = 0; i < gm_take_notes (e, 0); ++i)
-    {
-        const auto note = gm_take_note (e, 0, i);
-        chords[note.pitch].emplace_back (note.start, note.length);
-    }
-    check (chords.size() == 4 && chords[48].size() == 2 && chords[52].size() == 2 && chords[55].size() == 3 && chords[59].size() == 1,
-           "the notes of the chords and no others: " + std::to_string (gm_take_notes (e, 0)));
-    if (chords[48].size() == 2 && chords[55].size() == 3)
-    {
-        checkNear (chords[48][0].second, 0.5, 0.06, "a key that is held keeps its notes");
-        checkNear (chords[48][1].second, 0.5, 0.06, "the chord ends with its key");
-        checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
-    }
     gm_track_keys (e, "a", false);
     gm_track_keys (e, "b", false);
     run (3);
@@ -1339,6 +1296,66 @@ static void testInstruments (const fs::path& folder)
     check (levels[1] > levels[0] * 1.5 && levels[2] < 0.05, "they are different: " + std::to_string (levels[0]) + ", "
            + std::to_string (levels[1]) + ", " + std::to_string (levels[2]));
 #endif
+    gm_destroy (e);
+}
+
+/// Keys that play other notes than their own.
+static void testKeys (const fs::path& folder)
+{
+    auto* e = gm_create ((folder / "key settings").string().c_str(), false);
+    gm_track_add (e, "a");
+    gm_effect_add (e, "instrument", "a", 0, "Gumusay:sub-bass", "");
+    gm_keyboards_find (e);
+    gm_track_keys (e, "a", true);
+    std::vector<float> left (512), right (512);
+    const auto run = [&] (double seconds) {
+        for (int i = 0; i < (int) std::lround (seconds * 48000 / 512); ++i)
+            gm_test_process (e, left.data(), right.data(), 512);
+    };
+
+    // A key plays a chord, and two keys have a note in common.
+    GMKeyMap map;
+    std::memset (map.notes, -1, sizeof map.notes);
+    const auto plays = [&] (int key, std::initializer_list<int> notes) { std::copy (notes.begin(), notes.end(), map.notes[key]); };
+    plays (60, { 48, 52, 55 });
+    plays (62, { 55, 59 });
+    gm_keys_map (e, &map);
+    run (3);
+    gm_set_position (e, 1);
+    check (gm_record (e, folder.string().c_str()), std::string ("record chords: ") + gm_last_error (e));
+    run (0.5);
+    gm_keys_play (e, 60, 100);
+    gm_keys_play (e, 61, 100);
+    run (0.5);
+    gm_keys_map (e, nullptr);
+    gm_keys_play (e, 60, 0);
+    gm_keys_map (e, &map);
+    gm_keys_play (e, 60, 100);
+    run (0.25);
+    gm_keys_play (e, 62, 100);
+    run (0.25);
+    gm_keys_play (e, 60, 0);
+    gm_keys_play (e, 61, 0);
+    run (0.5);
+    gm_keys_play (e, 62, 0);
+    gm_keys_map (e, nullptr);
+    run (0.25);
+    gm_stop (e);
+    check (gm_takes_finish (e) >= 1, "a take of chords");
+    std::map<int, std::vector<std::pair<double, double>>> chords;
+    for (int i = 0; i < gm_take_notes (e, 0); ++i)
+    {
+        const auto note = gm_take_note (e, 0, i);
+        chords[note.pitch].emplace_back (note.start, note.length);
+    }
+    check (chords.size() == 4 && chords[48].size() == 2 && chords[52].size() == 2 && chords[55].size() == 3 && chords[59].size() == 1,
+           "the notes of the chords and no others: " + std::to_string (gm_take_notes (e, 0)));
+    if (chords[48].size() == 2 && chords[55].size() == 3)
+    {
+        checkNear (chords[48][0].second, 0.5, 0.06, "a key that is held keeps its notes");
+        checkNear (chords[48][1].second, 0.5, 0.06, "the chord ends with its key");
+        checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
+    }
     gm_destroy (e);
 }
 
@@ -1862,7 +1879,7 @@ int main (int argc, char** argv)
         { "recording", [&] { testRecording (folder); } }, { "tempo", [&] { testTempo (folder); } },
         { "mixer", [&] { testMixer (folder); } },         { "instruments", [&] { testInstruments (folder); } },
         { "effects", [&] { testEffects (folder); } },     { "stretch", [&] { testStretch (folder); } },
-        { "sampler", [&] { testSampler (folder); } },
+        { "sampler", [&] { testSampler (folder); } },     { "keys", [&] { testKeys (folder); } },
         { "plugins", [&] { testPlugins (folder, fs::absolute (argv[0])); } },
     };
     for (auto& [name, test] : parts)

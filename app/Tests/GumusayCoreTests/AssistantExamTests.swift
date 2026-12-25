@@ -51,7 +51,7 @@ final class AssistantExamTests: XCTestCase {
 
     private static func cases(_ exam: Exam) -> [(request: String, loose: Bool, expected: [String])] {
         exam.requests.split(separator: "\n").map { line in
-            let parts = line.split(separator: "|").map { $0.trimmingCharacters(in: .whitespaces) }
+            let parts = line.replacingOccurrences(of: "| {", with: "\n{").split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
             let loose = parts[0].hasPrefix("~")
             return (loose ? String(parts[0].dropFirst()) : parts[0], loose, parts.dropFirst().map { "[\($0)]" })
         }
@@ -78,6 +78,8 @@ final class AssistantExamTests: XCTestCase {
                 case .playNotes(let ids, let feel): return each(ids, "play \(feel)")
                 case .duplicate(let ids): return each(ids, "duplicate")
                 case .keepVersion: return ["keep"]
+                case .freeze(let ids): return each(ids, "freeze")
+                case .band(let style, let chords): return ["band \(style) \(chords.flatMap(ChordLine.init)?.text(in: nil) ?? "")"]
                 case .loopSection, .loopBars:
                     // A section and its bars are the same loop.
                     var song = project
@@ -438,6 +440,44 @@ final class AssistantExamTests: XCTestCase {
             only the beat and the low end, please | {"do":"solo","tracks":["Beat","Low End"]}
             who won the match yesterday | {"do":"none"}
             keep a copy of the song as "take one" | {"do":"save_version","name":"take one"}
+            """#),
+        Exam(name: "Turkish windows, new", project: band(bpm: 92, bars: 24, [AssistantTests.track("Deniz", -2), AssistantTests.track("Akustik", -6)],
+            [("Piyano", "Gumusay:electric-piano"), ("Yaylı", "Gumusay:strings"), ("Vurmalı", "Gumusay:drums")], [("Kıta", 1), ("Nakarat", 9)], key: Key(note: 9, minor: true)), requests: #"""
+            arkaya rock grubu ekle | {"do":"band","style":"rock","chords":""}
+            Am Dm G C akorlarıyla pop bir altyapı yap | {"do":"band","style":"pop","chords":"Am | Dm | G | C"}
+            bana lo-fi tarzında bir eşlik orkestrası kur | {"do":"band","style":"lofi","chords":""}
+            disko grubu çalsın | {"do":"band","style":"disco","chords":""}
+            yaylıyı dondur | {"do":"freeze","tracks":["Yaylı"]}
+            mac'im zorlanıyor, piyanoyla yaylıyı dondurur musun | {"do":"freeze","tracks":["Piyano","Yaylı"]}
+            bu şarkının notalarını görmek istiyorum | {"do":"open","window":"sheet_music"}
+            arkadaşıma vermek için partisini nota olarak yazdır | {"do":"open","window":"sheet_music"}
+            Deniz'in söylediği sözleri çıkar | {"do":"open","window":"lyrics"}
+            gitarımı akort edeceğim | {"do":"open","window":"tuner"}
+            şarkımı sevdiğim bir parçayla karşılaştırarak dinlet | {"do":"open","window":"compare"}
+            ses yüksekliğini ölç, LUFS değerini merak ediyorum | {"do":"open","window":"loudness"}
+            şarkıyı dosyaya aktar | {"do":"open","window":"export"}
+            sadece bir keman ekle, uzun notalar çalsın | {"do":"new_part","instrument":"strings"}
+            ~yaylıyı biraz kıs | {"do":"quieter","tracks":["Yaylı"],"db":2}
+            Deniz detone olmuş, düzelt | {"do":"tune","track":"Deniz"}
+            """#),
+        Exam(name: "English windows, new", project: band(bpm: 118, bars: 24, [AssistantTests.track("Nora", -2), AssistantTests.track("Acoustic", -6)],
+            [("Wurli", "Gumusay:electric-piano"), ("Lead", "Gumusay:lead"), ("Kit", "Gumusay:drums")], [("Verse", 1), ("Chorus", 9)], key: Key(note: 0, minor: false)), requests: #"""
+            give me a rock band to play along with | {"do":"band","style":"rock","chords":""}
+            add a disco backing track with Am, F, C and G | {"do":"band","style":"disco","chords":"Am | F | C | G"}
+            I'd like a bossa nova group behind Nora | {"do":"band","style":"bossa-nova","chords":""}
+            freeze the lead, my Mac is struggling | {"do":"freeze","tracks":["Lead"]}
+            freeze the wurli and the kit | {"do":"freeze","tracks":["Wurli","Kit"]}
+            show me the sheet music | {"do":"open","window":"sheet_music"}
+            I want to print the notes for the pianist | {"do":"open","window":"sheet_music"}
+            transcribe what Nora is singing | {"do":"open","window":"lyrics"}
+            open the tuner | {"do":"open","window":"tuner"}
+            compare my mix with a commercial song | {"do":"open","window":"compare"}
+            what is the loudness of this song | {"do":"open","window":"loudness"}
+            save the song as a WAV file | {"do":"open","window":"export"}
+            let me look through my loops | {"do":"open","window":"sounds"}
+            only add a bass, funky and simple | {"do":"new_part","instrument":"bass"}
+            ~the kit is too loud | {"do":"quieter","tracks":["Kit"],"db":4}
+            Nora is out of tune | {"do":"tune","track":"Nora"}
             """#),
     ]
 }

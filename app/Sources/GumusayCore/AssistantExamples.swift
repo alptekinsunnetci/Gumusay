@@ -275,6 +275,38 @@ enum AssistantExamples {
         mix the levels for me | {"do":"balance"}
         bizim şarkı şu albümdeki gibi tınlasın | {"do":"match_tone"}
         match the sound of a song I like | {"do":"match_tone"}
+        altına pop tarzı bir orkestra koy, akorlar C G Am F | {"do":"band","style":"pop","chords":"C | G | Am | F"}
+        caz üçlüsü eşlik etsin | {"do":"band","style":"jazz","chords":""}
+        dokuz sekizlik roman altyapısı istiyorum | {"do":"band","style":"aksak","chords":""}
+        şarkıya bütün bir grup eşlik etsin, bossa nova olsun | {"do":"band","style":"bossa-nova","chords":""}
+        Em Am D G akorlarıyla slow bir altyapı hazırla | {"do":"band","style":"ballad","chords":"Em | Am | D | G"}
+        a backing band in reggae style | {"do":"band","style":"reggae","chords":""}
+        make a funk backing track with E7 and A7 | {"do":"band","style":"funk","chords":"E7 | A7"}
+        a blues band behind me, please | {"do":"band","style":"shuffle","chords":""}
+        flütü dondur, bilgisayar zorlanıyor | {"do":"freeze","tracks":["Flüt"]}
+        program takılıyor, orgu ve synthi dondur | {"do":"freeze","tracks":["Org","Synth"]}
+        piyanoyu çöz | {"do":"unfreeze","tracks":["Piyano"]}
+        freeze the strings to save CPU | {"do":"freeze","tracks":["Strings"]}
+        unfreeze the synth | {"do":"unfreeze","tracks":["Synth"]}
+        bunu notaya dök, yazdıracağım | {"do":"open","window":"sheet_music"}
+        piyanistin çalması için partisyon lazım | {"do":"open","window":"sheet_music"}
+        print the score for the players | {"do":"open","window":"sheet_music"}
+        sözleri ve akorları kâğıda bas | {"do":"open","window":"song_sheet"}
+        a lead sheet with chords and lyrics | {"do":"open","window":"song_sheet"}
+        karaoke videosu yap | {"do":"open","window":"lyric_video"}
+        make a video with the words | {"do":"open","window":"lyric_video"}
+        vokalin ne söylediğini yazıya dök | {"do":"open","window":"lyrics"}
+        write down the lyrics that she sings | {"do":"open","window":"lyrics"}
+        miksimi profesyonel bir şarkıyla yan yana dinlemek istiyorum | {"do":"open","window":"compare"}
+        A/B my mix with a reference track | {"do":"open","window":"compare"}
+        şarkı kaç LUFS | {"do":"open","window":"loudness"}
+        how loud is my mix in LUFS | {"do":"open","window":"loudness"}
+        bağlamamı akort etmem lazım | {"do":"open","window":"tuner"}
+        I need to tune my guitar strings | {"do":"open","window":"tuner"}
+        diskimdeki döngülere bakmak istiyorum | {"do":"open","window":"sounds"}
+        browse my samples | {"do":"open","window":"sounds"}
+        şarkı bitti, dosya olarak ver | {"do":"open","window":"export"}
+        export the finished song as WAV | {"do":"open","window":"export"}
         bugün günlerden ne | {"do":"none"}
         bana bir hikâye anlat | {"do":"none"}
         book a table for tonight | {"do":"none"}

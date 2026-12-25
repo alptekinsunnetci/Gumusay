@@ -52,7 +52,7 @@ extension Session {
 
     /// Finds out how loud the song and the mix are now.
     func measureComparison() {
-        guard let wanted = comparison, !isRecording, exportProgress == nil, balanceProgress == nil, !isMeasuring else { return NSSound.beep() }
+        guard let wanted = comparison, !isRecording, !isWorking, !isMeasuring else { return NSSound.beep() }
         isMeasuring = true
         let mix = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
         Task {
@@ -67,7 +67,7 @@ extension Session {
                 }
                 guard !project.heardTracks.isEmpty else { return }
                 try await finishStretching(slowed: true)
-                guard !isRecording, exportProgress == nil, balanceProgress == nil else { return }
+                guard !isRecording, !isWorking else { return }
                 try self.mix(to: mix)
                 let loudness = try await Task.detached { try SoundFile.loudness(of: mix) }.value
                 if comparison?.file.id == wanted.file.id { comparison?.mixLoudness = loudness }

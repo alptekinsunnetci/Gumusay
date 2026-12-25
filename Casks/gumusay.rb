@@ -1,6 +1,6 @@
 cask "gumusay" do
-  version "0.93.0"
-  sha256 "508a18eee2d6683e788884178772d8426c135b3fa1df5f6e1341cdc2059625b4"
+  version "0.94.0"
+  sha256 "072e0867cd266bba5e5fa229343cba7b97bdd305e93b3c328e47a1d215f285b2"
 
   url "https://github.com/alptekinsunnetci/Gumusay/releases/download/v#{version}/Gumusay-#{version}.dmg"
   name "Gümüşay"

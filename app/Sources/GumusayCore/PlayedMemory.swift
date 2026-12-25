@@ -110,7 +110,13 @@ public struct PlayedMemory {
     /// Lets go what the last phrase had, so that the one before it is next.
     public mutating func forgetPhrase(now: Double) {
         guard let began = phrase(now: now)?.began else { return forget() }
-        events.removeAll { $0.time >= began }
+        var held: Set<Int> = []
+        events.removeAll { time, event in
+            guard case .note(let pitch, let velocity) = event else { return time >= began }
+            if time < began { if velocity > 0 { held.insert(pitch) } else { held.remove(pitch) } }
+            // A key that was down already is let go meanwhile.
+            return time >= began && (velocity > 0 || held.remove(pitch) == nil)
+        }
     }
 
     /// When a key was pressed for the last time.
@@ -132,7 +138,7 @@ public struct PlayedMemory {
 
         if let run = runs.last(where: { $0.isIn(last.start) }) ?? runBefore(tones) {
             // The last chord often comes when the song has just stopped. In a
-            // loop it would be a round of its own.
+            // loop it would be a round of its own, so it is left out.
             let end = run.samples[run.samples.count - 1].time
             let own = tones.filter { run.isIn($0.start) || run.loop == nil && last.start >= end && $0.start >= end }
             var phrase = Phrase(tones: own, controls: all, start: run.begin, loop: run.loop.flatMap { run.begin < $0.upperBound ? $0 : nil }, began: own[0].start)
@@ -154,8 +160,10 @@ public struct PlayedMemory {
     }
 
     /// The last run, if somebody played to it and only a little after its end.
+    /// After a loop it is sooner something new.
     private func runBefore(_ tones: [Phrase.Tone]) -> Run? {
-        guard let run = runs.last, let end = run.samples.last?.time, let last = tones.last, last.start >= end, last.start < end + Self.pause else { return nil }
+        guard let run = runs.last, let end = run.samples.last?.time, let last = tones.last,
+              last.start >= end, last.start < end + (run.loop == nil ? Self.pause : 1) else { return nil }
         return tones.contains { run.isIn($0.start) } ? run : nil
     }
 }
@@ -172,13 +180,21 @@ extension Project {
         func recorded(_ tones: [PlayedMemory.Phrase.Tone], from origin: Double, at start: Double, length: Double) -> Recorded {
             let controls = phrase.controls.map { Control($0.kind, at: ($0.time - origin) / quarter, $0.value) }
             return Recorded(notes: tones.map {
-                Note(start: max(0, $0.start - origin) / quarter, length: max(($0.end - max(origin, $0.start)) / quarter, Note.shortest), pitch: $0.pitch, velocity: $0.velocity)
+                Note(start: max(0, $0.start - origin) / quarter, length: max((min($0.end, origin + length) - max(origin, $0.start)) / quarter, Note.shortest), pitch: $0.pitch, velocity: $0.velocity)
             }, controls: ControlEditing.cut(ControlEditing.sorted(controls), from: 0, to: length / quarter), start: start, length: length)
+        }
+
+        /// Where the last bar ends. One in which only the last key was let go
+        /// is none.
+        func lastBar(of tones: [PlayedMemory.Phrase.Tone], from origin: Double) -> Double {
+            let last = origin + (tones.map(\.start).max() ?? 0), end = origin + (tones.map(\.end).max() ?? 0)
+            let line = map.barStart(at: end)
+            return line > last + 0.03 && end - line < (map.barEnd(at: end) - line) / 4 ? line : map.barEnd(at: max(end, last + 0.01))
         }
 
         guard let start = phrase.start else {
             var place = map.barStart(at: max(0, position))
-            func end() -> Double { map.barEnd(at: place + max(phrase.end, 0.01)) }
+            func end() -> Double { lastBar(of: phrase.tones, from: place) }
             let clips = tracks.filter { wanted.contains($0.id) }.flatMap(\.clips).sorted { $0.start < $1.start }
             for clip in clips where clip.end > place + 0.001 && clip.start < end() - 0.001 { place = map.barEnd(at: clip.end) }
             let part = recorded(phrase.tones, from: 0, at: place, length: end() - place)
@@ -201,10 +217,10 @@ extension Project {
         var parts: [(tones: [PlayedMemory.Phrase.Tone], bars: Range<Double>)] = []
         for piece in phrase.pieces {
             let piece = phrase.loop == nil ? piece : piece.filter { $0.start < before - 0.05 }
-            guard let first = piece.first, let last = piece.map(\.end).max() else { continue }
+            guard let first = piece.first else { continue }
             // Nobody hits the one exactly.
             let from = map.barStart(at: start + first.start + 0.03)
-            let to = min(map.barEnd(at: start + max(last, first.start + 0.01)), phrase.loop?.lowerBound ?? .infinity)
+            let to = min(lastBar(of: piece, from: start), phrase.loop?.lowerBound ?? .infinity)
             guard to - from >= Loop.shortest else { continue }
             if let past = parts.last, past.bars.upperBound > from + 0.001 {
                 parts[parts.count - 1] = (past.tones + piece, past.bars.lowerBound..<max(to, past.bars.upperBound))

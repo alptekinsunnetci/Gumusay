@@ -183,9 +183,9 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 ### From a loop to a song
 
-Many songs begin as a loop that sounds good and goes nowhere. Put the loop over it and choose **Section > Build a Song from the Loop…** (⌃⌘L). Gümüşay suggests a whole song: an intro, verses, choruses, a bridge and an ending, for pop and rock, a ballad, rap, dance music or a short video. The window shows who plays in each part: the chords alone at the beginning, drums and bass in the verse, everybody in the chorus. Click a square to let a track play or be silent, change how long a part is, or take it out. Before the parts in which all play, everything can stop for a beat.
+Many songs begin as a loop that sounds good and goes nowhere. Put the loop over it and choose **Section > Build a Song from the Loop…** (⌃⌘L). Gümüşay suggests a whole song: an intro, verses, choruses, a bridge and an ending, for pop and rock, a ballad, rap, dance music or a short video. The window shows who plays in each part: the chords alone at the beginning, drums and bass in the verse, everybody in the chorus. Click a square to let a track play or be silent, change how long a part is, or take it out. The drums play a fill from part to part if you like, and before the parts in which all play, everything can stop for a beat.
 
-The song then stands on your tracks as clips and sections, and you go on from there. It repeats and leaves out what is in your loop and writes nothing new; for that there are the band and the AI. Music that came after the loop moves behind the song, and ⌘Z takes all of it back.
+The song then stands on your tracks as clips and sections, and you go on from there. It repeats and leaves out what is in your loop and writes no new melody; for that there are the band and the AI. Music that came after the loop moves behind the song, and ⌘Z takes all of it back.
 
 ![The song that a loop would become](docs/images/build-en.png)
 
@@ -202,6 +202,8 @@ The song then stands on your tracks as clips and sections, and you go on from th
 ### Beats
 
 **Drum Beat** in the menu of the + button adds a drum track that already plays: rock, pop, funk, disco, house, hip-hop, trap, reggae, bossa nova, jazz and more, with fills where they belong, and nine rhythms of Turkish music, such as düyek, aksak in 9/8, devr-i hindi in 7/8 and aksak semai in 10/8. Those play on hand drums: darbuka, bendir, davul, finger cymbals, tambourine and spoons, with bongos and congas beside them. An empty project takes the signature of the beat you choose.
+
+**Fill** over the beat grid, or **Notes > Drum Fill**, lets the drummer lead over to what comes next: a short one, a snare or tom fill, one that rises over a whole bar, stops, and two for darbuka and bendir. It takes the place of what the drums play at the end of the bar at the playhead, and a cymbal begins the next bar.
 
 Drums open in a grid of their own, with a row for each drum and a cell for each step. A click lets a drum sound there or not, a drag does so for several cells, and a click with ⌥ makes a hit loud, normal or soft. Choose steps from eighth notes to 1/32, also triplets, and let the beat swing. The grid shows what you played as well and leaves its timing alone. The keyboard at the right of the bar changes to the piano roll.
 
@@ -441,6 +443,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.82 | Comments in the song | Released |
 | 0.83 | Capturing what you played while nothing was recorded | Released |
 | 0.84 | A whole song from a loop | Released |
+| 0.85 | Drum fills | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

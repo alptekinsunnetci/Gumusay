@@ -169,9 +169,9 @@ Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyi
 
 ### Döngüden şarkıya
 
-Birçok şarkı, kulağa güzel gelen ama bir yere varmayan bir döngüyle başlar. Döngü aralığını üzerine getirin ve **Bölüm > Döngüden şarkı kur…**'u seçin (⌃⌘L). Gümüşay açılışı, kıtaları, nakaratları, köprüsü ve bitişiyle bütün bir şarkı önerir: pop ve rock, balad, rap, dans müziği veya kısa bir video için. Pencere her bölümde kimin çaldığını gösterir: başta yalnız akorlar, kıtada davul ve bas, nakaratta herkes. Bir kareye tıklayınca o kanal o bölümde çalar veya susar; bölümün kaç ölçü süreceğini değiştirebilir, bölümü çıkarabilirsiniz. İsterseniz herkesin çaldığı yerlerden önce her şey bir vuruş susar.
+Birçok şarkı, kulağa güzel gelen ama bir yere varmayan bir döngüyle başlar. Döngü aralığını üzerine getirin ve **Bölüm > Döngüden şarkı kur…**'u seçin (⌃⌘L). Gümüşay açılışı, kıtaları, nakaratları, köprüsü ve bitişiyle bütün bir şarkı önerir: pop ve rock, balad, rap, dans müziği veya kısa bir video için. Pencere her bölümde kimin çaldığını gösterir: başta yalnız akorlar, kıtada davul ve bas, nakaratta herkes. Bir kareye tıklayınca o kanal o bölümde çalar veya susar; bölümün kaç ölçü süreceğini değiştirebilir, bölümü çıkarabilirsiniz. İsterseniz davullar bölümden bölüme bir geçişle girer, herkesin çaldığı yerlerden önce de her şey bir vuruş susar.
 
-Şarkı, klipler ve bölümler olarak kanallarınızda durur, oradan devam edersiniz. Döngünüzdekini yineler ve yer yer susturur, yeni bir şey yazmaz; onun için orkestra ve yapay zekâ var. Döngüden sonra gelen müzik şarkının arkasına kayar, ⌘Z hepsini geri alır.
+Şarkı, klipler ve bölümler olarak kanallarınızda durur, oradan devam edersiniz. Döngünüzdekini yineler ve yer yer susturur, yeni ezgi yazmaz; onun için orkestra ve yapay zekâ var. Döngüden sonra gelen müzik şarkının arkasına kayar, ⌘Z hepsini geri alır.
 
 ![Bir döngünün olacağı şarkı](docs/images/build-en.png)
 
@@ -188,6 +188,8 @@ Ses klibinin menüsündeki **Bu sesten enstrüman yap** klibi tuşlara yerleşti
 ### Davul ritimleri
 
 **+** düğmesinin menüsündeki **Davul ritmi**, hemen çalan bir davul kanalı ekler: rock, pop, funk, disko, house, hip-hop, trap, reggae, bossa nova, caz ve ötekiler; Türk müziğinden de düyek, sofyan, semai, yürük semai, Türk aksağı, devr-i hindî, aksak, aksak semai ve beledi vardır. Bunlar el davullarıyla çalınır: darbuka, bendir, asma davul, parmak zili, tef ve kaşık; yanlarında bongo ve konga da bulunur. Boş proje seçtiğiniz ritmin ölçüsünü alır.
+
+Vuruş ızgarasının üstündeki **Geçiş** veya **Nota > Davul geçişi**, davulcunun bir sonraki bölüme geçiş çalmasını sağlar: kısa, trampetle, tomlarla, bütün ölçü boyunca yükselen, kesik, ayrıca darbuka ve bendir için iki tane. Çalma çizgisinin bulunduğu ölçünün sonunda çalınanın yerine geçer, sonraki ölçü zille başlar.
 
 Davullar kendi ızgarasında açılır: her davul bir satır, her adım bir kutudur. Tıklayınca davul orada çalar veya susar, sürükleyince birkaç kutu birden değişir, ⌥ ile tıklamak vuruşu sert, normal veya hafif yapar. Adımı sekizlikten 1/32'ye kadar, üçlemeler dahil seçebilir, ritme swing verebilirsiniz. Izgara kendi çaldıklarınızı da gösterir ve zamanlamalarına dokunmaz. Sağdaki klavye simgesi piano roll'a geçirir.
 
@@ -419,6 +421,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.82 | Şarkıya not düşme | Yayımlandı |
 | 0.83 | Kayıt kapalıyken çalınanı yakalama | Yayımlandı |
 | 0.84 | Döngüden bütün bir şarkı | Yayımlandı |
+| 0.85 | Davul geçişleri | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

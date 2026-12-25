@@ -153,7 +153,7 @@ Neither is part of the repository or the app. In a project a `ChordMark` has a c
 
 A section only has a name and a start; it ends where the next one begins. `Project.arrange` puts a song together anew from pieces of time, and repeating, moving and deleting a section are three lists of such pieces. Pieces that still follow each other stay in one, so that no clip is cut without need. Automation gets points at the seams only where its value jumps.
 
-A `SongPlan` makes a song of a loop. A `SongForm` says for each of its parts how many of the tracks play and which of them first, by their `Role`, which comes from the name, the instrument or else the notes. `Project.build` puts the pieces of the loop together with `arrange`, so automation, chords and tempo come along, and then clears the tracks that are silent in a part.
+A `SongPlan` makes a song of a loop. A `SongForm` says for each of its parts how many of the tracks play and which of them first, by their `Role`, which comes from the name, the instrument or else the notes. `Project.build` puts the pieces of the loop together with `arrange`, so automation, chords and tempo come along, and then clears the tracks that are silent in a part. `DrumFill` is written like a `Rhythm`; `Project.add(_:to:bar:)` puts one at the end of a bar, and a `SongPlan` uses it between its parts.
 
 ### The clipboard
 

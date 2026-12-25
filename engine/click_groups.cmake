@@ -7,7 +7,7 @@
 
 function(gumusay_replace file)
     file(READ ${file} text)
-    if(text MATCHES gumusayClick)
+    if(text MATCHES gumusay)
         return() # done already
     endif()
     set(rest ${ARGN})

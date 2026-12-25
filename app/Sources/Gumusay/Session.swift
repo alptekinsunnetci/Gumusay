@@ -2290,7 +2290,7 @@ final class Session: ObservableObject {
             let project = try package.read()
             guard confirmClosing() else { return }
             var withoutPlugins = false
-            if let crashed, crashed.package?.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() {
+            if let crashed, crashed.package?.resolvingSymlinksInPath().path == url.resolvingSymlinksInPath().path {
                 withoutPlugins = asksWithoutPlugins()
                 self.crashed = nil
             }

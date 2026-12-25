@@ -453,6 +453,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.92 | Ezginize uyan akorlar | Yayımlandı |
 | 0.93 | Uygulama hakkında pencere: yenilikler, gizlilik, teşekkürler ve lisanslar | Yayımlandı |
 | 0.94 | macOS'un sıkılaştırılmış çalışma ortamı, Apple onayına hazırlık | Yayımlandı |
+| 0.95 | Taşınan projeler, eksik dosyalar ve çöken eklentiler iş kaybettirmez; uzun işler durdurulabilir | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

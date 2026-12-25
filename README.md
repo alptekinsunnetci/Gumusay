@@ -475,6 +475,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.92 | Chords for your melody | Released |
 | 0.93 | A window about the app: news, privacy, credits and licenses | Released |
 | 0.94 | The hardened runtime of macOS, ready to be notarized | Released |
+| 0.95 | Projects that survive being moved, missing files and plug-ins that crash; work that can be stopped | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

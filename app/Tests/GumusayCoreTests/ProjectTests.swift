@@ -318,4 +318,41 @@ final class ProjectPackageTests: XCTestCase {
         store.wait()
         XCTAssertNil(store.read())
     }
+
+    func testUnreadableRecovery() throws {
+        let store = RecoveryStore(folder: folder.appending(path: "Recovery")), project = try song()
+        try store.write(project, package: nil)
+        let file = store.folder.appending(path: "project.json")
+        let good = try Data(contentsOf: file)
+        // Of a newer version: it stays when another copy is written.
+        try "{}".write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertNil(store.read())
+        XCTAssertTrue(store.exists)
+        store.setAside()
+        try store.write(Project(), package: nil)
+        XCTAssertEqual(store.read()?.project, Project())
+        store.clear()
+        XCTAssertTrue(store.exists)
+        XCTAssertNil(store.read())
+        // The newer version is there and finds it.
+        let old = try XCTUnwrap(try FileManager.default.contentsOfDirectory(at: store.folder, includingPropertiesForKeys: nil).first)
+        try good.write(to: old)
+        XCTAssertEqual(store.read()?.project, project)
+        XCTAssertEqual(store.read()?.project, project)
+        store.clear()
+        XCTAssertFalse(store.exists)
+    }
+
+    func testInterruptedLoading() {
+        let store = RecoveryStore(folder: folder.appending(path: "Recovery")), package = folder.appending(path: "Song.gumusay")
+        XCTAssertNil(store.interruptedLoading())
+        store.beginLoading(package: package)
+        store.endLoading()
+        XCTAssertNil(store.interruptedLoading())
+        store.beginLoading(package: package)
+        XCTAssertEqual(store.interruptedLoading()?.package?.path, package.path)
+        XCTAssertNil(store.interruptedLoading()) // says it once
+        store.beginLoading(package: nil)
+        XCTAssertEqual(store.interruptedLoading(), .init(package: nil))
+    }
 }

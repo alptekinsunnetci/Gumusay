@@ -23,13 +23,23 @@ final class LevelRideTests: XCTestCase {
         return [samples]
     }
 
-    private func project(_ sound: [[Float]], start: Double = 0, speed: Double = 1) -> (Project, Project.HeardPhrases) {
+    private func project(_ sound: [[Float]], start: Double = 0, speed: Double = 1) -> (Project, (clip: Project.Clip, sound: LevelRide)) {
         var project = Project()
         let file = project.addFile("/voice.wav", length: Double(sound[0].count) / rate)
         project.addTrack(name: "Voice", file: file, start: start)
         let clip = project.clips[0].id
         if speed != 1 { project.stretchClips([clip], speed: speed, pitch: 0) }
-        return (project, .init(clip: project.clip(clip)!, ride: LevelRide(sound, rate: rate)))
+        return (project, (project.clip(clip)!, LevelRide(sound, rate: rate)))
+    }
+
+    private func ride(_ project: inout Project, _ heard: [(clip: Project.Clip, sound: LevelRide)], _ amount: Double) {
+        guard var way = project.ride(heard) else { return }
+        way.amount = amount
+        project.apply(way)
+    }
+
+    private func level(_ project: Project, _ time: Double) throws -> Double {
+        Automation.level(try XCTUnwrap(project.tracks[0].automation(of: .volume)?.value(at: time)))
     }
 
     func testPhrasesAreMeasured() {
@@ -59,7 +69,7 @@ final class LevelRideTests: XCTestCase {
     func testTheFaderFollows() throws {
         var (project, heard) = project(sound([(2, -20), (1, -28), (2, -14)]), start: 10)
         project.update(track: project.tracks[0].id) { $0.volume = -4 }
-        project.ride([heard], amount: 1)
+        ride(&project, [heard], 1)
         let line = try XCTUnwrap(project.tracks[0].automation(of: .volume))
         func level(_ time: Double) throws -> Double { Automation.level(try XCTUnwrap(line.value(at: time))) }
         XCTAssertEqual(try level(9), -4, accuracy: 0.01)
@@ -71,25 +81,67 @@ final class LevelRideTests: XCTestCase {
         XCTAssertLessThan(line.points.count, 14)
         // Once more is the same, and half of it is half.
         let first = project
-        project.ride([heard], amount: 1)
+        ride(&project, [heard], 1)
         XCTAssertEqual(project, first)
-        project.ride([heard], amount: 0.5)
+        ride(&project, [heard], 0.5)
         XCTAssertEqual(Automation.level(try XCTUnwrap(project.tracks[0].automation(of: .volume)?.value(at: 13.5))), 0, accuracy: 0.3)
-        project.ride([heard], amount: 0)
+        ride(&project, [heard], 0)
         XCTAssertTrue(try XCTUnwrap(project.tracks[0].automation(of: .volume)).points.allSatisfy { abs(Automation.level($0.value) + 4) < 0.01 })
     }
 
     func testNotTooFar() throws {
-        var (project, heard) = project(sound([(3, -15), (1, -31)]))
-        project.ride([heard], amount: 1)
+        var (project, heard) = project(sound([(3, -15), (1, -28)]))
+        ride(&project, [heard], 1)
         let line = try XCTUnwrap(project.tracks[0].automation(of: .volume))
         XCTAssertEqual(Automation.level(try XCTUnwrap(line.value(at: 4.5))), 6, accuracy: 0.01, "the top of the lane")
-        XCTAssertEqual(LevelRide.gain(for: heard.ride.phrases[1], target: heard.ride.phrases[0].loudness, amount: 1), LevelRide.most)
+        // The window says what the fader can do.
+        var way = try XCTUnwrap(project.ride([heard]))
+        way.amount = 1
+        let low = project.tracks[0].volume
+        XCTAssertEqual(way.spread.before - way.spread.after, min(LevelRide.most, Project.loudest - low), accuracy: 0.01)
+    }
+
+    func testTheGainOfAClipCounts() throws {
+        var (project, first) = project(sound([(2, -14)]))
+        let soft = sound([(2, -26)]), file = project.addFile("/soft.wav", length: Double(soft[0].count) / rate)
+        let clip = try XCTUnwrap(project.addTake(file, on: project.tracks[0].id, start: first.clip.end))
+        project.setGain({ _ in 12 }, clips: [clip])
+        let way = try XCTUnwrap(project.ride([first, (try XCTUnwrap(project.clip(clip)), LevelRide(soft, rate: rate))]))
+        XCTAssertLessThan(way.spread.before, 0.2)
+    }
+
+    func testTheDrawnLevelIsTheBase() throws {
+        for start in [0.0, 10] {
+            var (project, heard) = project(sound([(2, -20), (1, -26), (2, -20)]), start: start)
+            project.update(track: project.tracks[0].id) { $0.set(Automation(target: .volume, points: [.init(time: 0, value: Automation.value(ofLevel: -12))])) }
+            ride(&project, [heard], 1)
+            XCTAssertEqual(try level(project, start + 1.5), -12, accuracy: 0.1)
+            XCTAssertEqual(try level(project, start + 3.5), -6, accuracy: 0.3)
+            XCTAssertEqual(try level(project, start + 20), -12, accuracy: 0.01)
+            let first = project
+            ride(&project, [heard], 1)
+            XCTAssertEqual(project, first)
+        }
+    }
+
+    func testBreathsAndTheRoomStay() throws {
+        // A breath by itself, in noise.
+        var samples = sound([(2, -20), (0.4, -31), (2, -23)], pause: 0.4)[0], state: UInt32 = 1
+        XCTAssertEqual(LevelRide([samples], rate: rate).phrases.count, 2)
+        // A room that is only 16 dB below the voice, and long pauses in it.
+        samples = sound([(2, -20), (2, -24), (2, -20)], pause: 6)[0]
+        for index in samples.indices {
+            state = state &* 1_664_525 &+ 1_013_904_223
+            samples[index] += Float(Double(state) / Double(UInt32.max) - 0.5) * 0.04
+        }
+        let ride = LevelRide([samples], rate: rate)
+        XCTAssertEqual(ride.phrases.count, 3)
+        XCTAssertEqual(ride.phrases.map(\.part.lowerBound).max() ?? 0, 22, accuracy: 0.1)
     }
 
     func testAClipThatPlaysFaster() throws {
         var (project, heard) = project(sound([(2, -20), (1, -26), (2, -20)]), start: 2, speed: 2)
-        project.ride([heard], amount: 1)
+        ride(&project, [heard], 1)
         let line = try XCTUnwrap(project.tracks[0].automation(of: .volume))
         XCTAssertEqual(Automation.level(try XCTUnwrap(line.value(at: 2 + 3.5 / 2))), project.tracks[0].volume + 6, accuracy: 0.4)
     }
@@ -98,7 +150,7 @@ final class LevelRideTests: XCTestCase {
         var (project, heard) = project(sound([(2, -20), (1, -26), (2, -20)]), start: 10)
         let id = project.tracks[0].id
         project.update(track: id) { $0.set(Automation(target: .volume, points: [.init(time: 0, value: 0.2), .init(time: 8, value: 0.3), .init(time: 12, value: 0.9), .init(time: 40, value: 0.5)])) }
-        project.ride([heard], amount: 1)
+        ride(&project, [heard], 1)
         let line = try XCTUnwrap(project.tracks[0].automation(of: .volume))
         XCTAssertEqual(line.value(at: 4), 0.25)
         XCTAssertEqual(try XCTUnwrap(line.value(at: 40)), 0.5, accuracy: 1e-9)
@@ -107,7 +159,7 @@ final class LevelRideTests: XCTestCase {
         var other = project
         other.moveClips([heard.clip.id], by: 5, tracks: 0)
         let moved = other
-        other.ride([heard], amount: 1)
+        ride(&other, [heard], 1)
         XCTAssertEqual(other, moved)
     }
 
@@ -116,7 +168,7 @@ final class LevelRideTests: XCTestCase {
         var (project, first) = project(loud)
         let file = project.addFile("/soft.wav", length: Double(soft[0].count) / rate)
         let clip = try XCTUnwrap(project.addTake(file, on: project.tracks[0].id, start: first.clip.end))
-        project.ride([first, .init(clip: try XCTUnwrap(project.clip(clip)), ride: LevelRide(soft, rate: rate))], amount: 1)
+        ride(&project, [first, (try XCTUnwrap(project.clip(clip)), LevelRide(soft, rate: rate))], 1)
         let line = try XCTUnwrap(project.tracks[0].automation(of: .volume)), fader = project.tracks[0].volume
         XCTAssertEqual(Automation.level(try XCTUnwrap(line.value(at: 1.5))), fader - 8, accuracy: 0.4)
         XCTAssertEqual(Automation.level(try XCTUnwrap(line.value(at: first.clip.end + 2))), fader, accuracy: 0.1)
@@ -142,7 +194,7 @@ extension LevelRideTests {
             let file = project.addFile("/voice.wav", length: Double(samples.count) / rate)
             project.addTrack(name: "Voice", file: file)
             let fader = project.tracks[0].volume
-            project.ride([.init(clip: project.clips[0], ride: ride)], amount: 0.7)
+            self.ride(&project, [(project.clips[0], ride)], 0.7)
             let line = try XCTUnwrap(project.tracks[0].automation(of: .volume))
             for start in stride(from: 0, to: samples.count, by: 441) {
                 let gain = Float(pow(10, (Automation.level(line.value(at: Double(start) / rate) ?? 0) - fader) / 20))

@@ -185,11 +185,11 @@ extension Project {
         }
 
         /// Where the last bar ends. One in which only the last key was let go
-        /// is none.
+        /// is none; a last chord that came a little too early has its bar.
         func lastBar(of tones: [PlayedMemory.Phrase.Tone], from origin: Double) -> Double {
             let last = origin + (tones.map(\.start).max() ?? 0), end = origin + (tones.map(\.end).max() ?? 0)
             let line = map.barStart(at: end)
-            return line > last + 0.03 && end - line < (map.barEnd(at: end) - line) / 4 ? line : map.barEnd(at: max(end, last + 0.01))
+            return line - last > max(0.03, end - line) && end - line < (map.barEnd(at: end) - line) / 4 ? line : map.barEnd(at: max(end, last + 0.01))
         }
 
         guard let start = phrase.start else {

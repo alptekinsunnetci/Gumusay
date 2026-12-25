@@ -416,7 +416,7 @@ final class Session: ObservableObject {
         guard canUndo, var old = history.undo(from: engine.withEffectStates(project)) else { return }
         (old.loop, old.details) = (project.loop, project.details)
         // The loop goes off when a song is made from it.
-        if let built, built.song.loop == project.loop, project.isSameSong(as: built.song) { old.loop = built.loop }
+        if let built, built.song.loop == project.loop, isBuilt(project) { old.loop = built.loop }
         old.close(as: project)
         show(old)
     }
@@ -424,14 +424,24 @@ final class Session: ObservableObject {
     func redo() {
         guard canRedo, var new = history.redo(from: engine.withEffectStates(project)) else { return }
         (new.loop, new.details) = (project.loop, project.details)
-        if let built, new.isSameSong(as: built.song) { new.loop = built.song.loop }
+        if let built, isBuilt(new) { new.loop = built.song.loop }
         new.close(as: project)
         show(new)
     }
 
     /// Not heard, and no step to undo either: ⌘Z after an export takes back
     /// what was done to the music.
-    func keep(_ details: SongDetails) { project.setDetails(details) }
+    func keep(_ details: SongDetails) {
+        project.setDetails(details)
+        scheduleRecovery()
+    }
+
+    /// Whether this is the song that was made from a loop, whatever its title is.
+    private func isBuilt(_ project: Project) -> Bool {
+        guard var song = built?.song else { return false }
+        song.details = project.details
+        return project.isSameSong(as: song)
+    }
 
     /// How the window looks, and no step to undo.
     func toggleFolder(_ id: UUID) { project.update(folder: id) { $0.isClosed.toggle() } }
@@ -2244,9 +2254,11 @@ final class Session: ObservableObject {
     func goBack(to version: ProjectVersion) -> Bool {
         guard let package, !isRecording else { return false }
         do {
-            let old = try package.read(version)
+            var old = try package.read(version)
+            // No step to undo, so they would be lost.
+            old.details = project.details
             project = engine.withEffectStates(project)
-            change { $0 = old.loadedAnew(over: project) }
+            change { [old] in $0 = old.loadedAnew(over: project) }
             return true
         } catch {
             errorMessage = error.localizedDescription
@@ -2870,29 +2882,11 @@ extension Session {
         selection = kept
     }
 
-    /// The phrases of one or more recordings.
+    /// The way of the faders for one or more recordings.
     struct RideQuestion: Identifiable {
         let id = UUID()
         let name: String
-        let parts: [Project.HeardPhrases]
-        /// The track that each of them is on.
-        let tracks: [UUID]
-        var amount = 0.7
-
-        /// Every track has its own.
-        func target(of part: Project.HeardPhrases) -> Double {
-            guard let index = parts.firstIndex(where: { $0.clip.id == part.clip.id }) else { return 0 }
-            return LevelRide.middle(zip(parts, tracks).filter { $0.1 == tracks[index] }.flatMap(\.0.ride.phrases))
-        }
-
-        /// From the softest phrase to the loudest of the first track, in dB.
-        func spread(_ amount: Double) -> Double {
-            guard let first = parts.first else { return 0 }
-            let target = target(of: first)
-            let levels = zip(parts, tracks).filter { $0.1 == tracks[0] }.flatMap(\.0.ride.phrases)
-                .map { $0.loudness + LevelRide.gain(for: $0, target: target, amount: amount) }
-            return (levels.max() ?? 0) - (levels.min() ?? 0)
-        }
+        var ride: Project.Ride
     }
 
     /// Listens how loud each phrase of a clip is, and of those that are
@@ -2903,12 +2897,12 @@ extension Session {
         tuning = (L("“%@” dinleniyor…", name), 0)
         Task { [opened = opened] in
             let report = tuningReport
-            let heard = try? await Task.detached(priority: .userInitiated) { () -> [Project.HeardPhrases] in
+            let heard = try? await Task.detached(priority: .userInitiated) { () -> [(clip: Project.Clip, sound: LevelRide)] in
                 try files.enumerated().map { index, file in
                     let part = file.clip.heardPart
-                    let ride = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).ride
+                    let sound = try LoadedSound(file.url, from: part.lowerBound, length: part.upperBound - part.lowerBound).ride
                     report(Double(index + 1) / Double(files.count))
-                    return .init(clip: file.clip, ride: ride)
+                    return (clip: file.clip, sound: sound)
                 }
             }.value
             tuning = nil
@@ -2917,21 +2911,18 @@ extension Session {
                 errorMessage = L("“%@” okunamadı.", name)
                 return
             }
-            let parts = heard.filter { !$0.ride.phrases.isEmpty }
-            guard parts.reduce(0, { $0 + $1.ride.phrases.count }) > 1 else {
+            guard let way = project.ride(heard) else {
                 errorMessage = L("“%@” içinde eşitlenecek en az iki cümle duyulmadı.", name)
                 return
             }
-            let tracks = parts.map { part in project.trackIndex(ofClip: part.clip.id).map { project.tracks[$0].id } ?? UUID() }
-            let question = RideQuestion(name: name, parts: parts, tracks: tracks)
-            if asking { askingRide = question } else { ride(question) }
+            if asking { askingRide = RideQuestion(name: name, ride: way) } else { ride(way) }
         }
     }
 
     /// Writes the way of the fader and shows it.
-    func ride(_ question: RideQuestion) {
-        change { $0.ride(question.parts, amount: question.amount) }
-        for track in Set(question.tracks) { show(.volume, of: track) }
+    func ride(_ ride: Project.Ride) {
+        change { $0.apply(ride) }
+        for track in ride.tracks { show(.volume, of: track.id) }
         showsAutomation = true
     }
 

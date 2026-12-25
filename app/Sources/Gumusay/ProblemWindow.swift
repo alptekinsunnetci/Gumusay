@@ -42,6 +42,10 @@ struct ProblemView: View {
             .background(Theme.panel)
             Text(L("Gümüşay kendiliğinden hiçbir şey göndermez. GitHub'daki raporu herkes okuyabilir ve göndermek için bir GitHub hesabı gerekir. Proje, kanal ve dosya adları raporda yoktur; sizin yazdıklarınız olduğu gibi gider."))
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if !ProblemReport.fits(text, title: title, in: AppInfo.sourceURL) {
+                Text(L("Bu rapor bir bağlantı için çok uzun, GitHub'da sonu eksik kalır. Bütünü panoya kopyalanır; orada metnin yerine yapıştırın.")).font(.callout).foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Spacer()
                 Button(isCopied ? L("Kopyalandı") : L("Raporu kopyala")) { copy() }
@@ -90,7 +94,7 @@ extension Session {
         report.machine = Self.machine
         report.memory = Int(ProcessInfo.processInfo.physicalMemory >> 30)
         report.language = Bundle.main.preferredLocalizations.first ?? "?"
-        (report.project, report.plugins) = (project.counted, project.foreignPlugins)
+        (report.project, report.plugins) = (project.counted, project.foreignPlugins(of: plugins))
         report.crash = .last(in: URL.libraryDirectory.appending(path: "Logs/DiagnosticReports"))
         return report
     }

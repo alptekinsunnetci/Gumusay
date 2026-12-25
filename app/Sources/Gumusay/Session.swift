@@ -1922,6 +1922,10 @@ final class Session: ObservableObject {
         guard let track = project.tracks.last(where: { $0.instrument?.isDrums == false }) else { return }
         armOnly(track.id)
         if !engine.isPlaying { togglePlay() }
+        // On a slow Mac the song needs a moment, and what comes before it is
+        // not played to it.
+        let start = engine.position
+        for _ in 0..<100 where engine.position < start + 0.1 { try? await Task.sleep(for: .seconds(0.05)) }
         for pitch in [69, 72, 76, 74, 72, 71] {
             try? await Task.sleep(for: .seconds(0.25))
             engine.playKey(pitch, velocity: 90)

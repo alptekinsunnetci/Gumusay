@@ -38,6 +38,15 @@ def call(method, path, body=None):
         return json.load(response)
 
 
+def fill(cask, version, sha256, notarized):
+    """A notarized app opens without the parts between "# {not notarized" and
+    "# }"; for others only these two lines go."""
+    part = re.compile(r"  # \{not notarized\n(.*?)  # \}\n", re.S)
+    cask = part.sub("" if notarized else r"\1", cask)
+    cask = re.sub(r"\n{3,}", "\n\n", cask).replace("\n\nend\n", "\nend\n")
+    return cask.replace("__VERSION__", version).replace("__SHA256__", sha256)
+
+
 def main():
     if not TOKEN:
         sys.exit("GITHUB_TOKEN is not set")
@@ -59,7 +68,7 @@ def main():
         print("published:", release["html_url"])
 
     cask = (ROOT / "resources/gumusay.rb").read_text("utf-8")
-    cask = cask.replace("__VERSION__", version).replace("__SHA256__", sha256)
+    cask = fill(cask, version, sha256, notarized="notarization.json" in assets)
     path = "Gumusay/contents/Casks/gumusay.rb"
     change = {"message": f"gumusay {version}", "content": base64.b64encode(cask.encode()).decode()}
     try:
@@ -74,4 +83,5 @@ def main():
     print("cask:", call("PUT", path, change)["commit"]["html_url"])
 
 
-main()
+if __name__ == "__main__":
+    main()

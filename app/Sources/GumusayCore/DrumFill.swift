@@ -44,7 +44,9 @@ extension Project {
     public func barForFill(in id: UUID, near time: Double) -> Range<Double>? {
         guard let clip = clip(id), clip.hasNotes else { return nil }
         let map = tempoMap, inside = time > clip.start - 0.001 && time < clip.end - 0.001
-        let bar = map.bar(at: inside ? time : clip.end - 0.002)
+        var bar = map.bar(at: inside ? time : clip.end - 0.002)
+        // A clip often ends a little behind its last bar.
+        if !inside, bar > 0, map.start(ofBar: bar) > clip.start + 0.001, clip.end - map.start(ofBar: bar) < (map.start(ofBar: bar + 1) - map.start(ofBar: bar)) / 4 { bar -= 1 }
         return map.start(ofBar: bar)..<map.start(ofBar: bar + 1)
     }
 
@@ -75,8 +77,9 @@ extension Project {
         let map = tempoMap, origin = origin(of: clip)
         let end = map.quarters(at: min(bar.upperBound, clip.end)), first = max(map.quarters(at: max(bar.lowerBound, clip.start)), end - Double(fill.steps) / 4)
         guard end - first > 0.24 else { return false }
-        let hair = 1e-4
-        var new = clip.notes.filter { origin + $0.start < first - hair || origin + $0.start >= end - hair }
+        // Nobody plays exactly on the beat: a hit a little before belongs to it.
+        let hair = 1e-4, early = 0.06
+        var new = clip.notes.filter { origin + $0.start < first - early || origin + $0.start >= end - early }
         for (key, line) in fill.lines.sorted(by: { $0.key < $1.key }) {
             for (step, sign) in line.enumerated() {
                 let place = end - Double(line.count - step) / 4
@@ -89,7 +92,7 @@ extension Project {
         // The bar after it, where the drums go on.
         guard !fill.isForHands, let next = tracks[row].clips.first(where: { $0.hasNotes && $0.start < bar.upperBound + 0.001 && $0.end > bar.upperBound + 0.01 }) else { return true }
         let one = map.quarters(at: bar.upperBound) - self.origin(of: next)
-        func isThere(_ note: Note) -> Bool { abs(note.start - one) < 0.06 }
+        func isThere(_ note: Note) -> Bool { abs(note.start - one) < early }
         guard next.notes.contains(where: isThere), !next.notes.contains(where: { isThere($0) && $0.pitch == DrumFill.crash }) else { return true }
         setNotes(next.notes.filter { !(isThere($0) && $0.pitch == DrumFill.closed) } + [Note(start: one, length: 0.25, pitch: DrumFill.crash, velocity: 110)], of: next.id)
         return true

@@ -196,7 +196,7 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ai
-      # Without these secrets (docs/SIGNING.md) the signature is ad hoc.
+      # Without these secrets the signature is ad hoc.
       - name: The certificate of Apple
         if: startsWith(github.ref, 'refs/tags/v')
         env:

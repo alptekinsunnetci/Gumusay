@@ -1364,11 +1364,15 @@ static void testKeys (const fs::path& folder)
     const auto wait = [&] (double seconds) {
         const auto start = std::chrono::steady_clock::now();
         const int blocks = (int) std::lround (seconds * 48000 / 512);
+        float highest = 0;
         for (int i = 1; i <= blocks; ++i)
         {
             gm_test_process (e, left.data(), right.data(), 512);
+            for (const auto sample : left)
+                highest = std::max (highest, std::abs (sample));
             std::this_thread::sleep_until (start + std::chrono::duration_cast<std::chrono::steady_clock::duration> (std::chrono::duration<double> (i * 512 / 48000.0)));
         }
+        return highest;
     };
     struct Heard { double start, length; int pitch; };
     const auto recorded = [&] (const GMArpeggio& arpeggio, double before, double held, double after) {
@@ -1418,13 +1422,13 @@ static void testKeys (const fs::path& folder)
     gm_keys_arpeggio (e, &free);
     wait (0.33);
     gm_keys_play (e, 69, 100);
-    float highest = 0;
-    wait (0.1);
-    for (const auto sample : left)
-        highest = std::max (highest, std::abs (sample));
+    const float highest = wait (0.8);
     check (highest > 0.02, "it begins with the key: " + std::to_string (highest));
+    // Tracktion forgets what came before a block that is late, as here on a
+    // busy computer. So there are blocks right before and after.
+    run (0.02);
     gm_keys_arpeggio (e, nullptr);
-    wait (1);
+    run (1);
     check (*std::max_element (left.begin(), left.end()) < 1e-3, "nothing is left of it");
     gm_keys_play (e, 69, 0);
     gm_destroy (e);

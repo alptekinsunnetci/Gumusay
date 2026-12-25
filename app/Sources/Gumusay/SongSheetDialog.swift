@@ -142,7 +142,7 @@ struct SongPaper {
     }
 }
 
-private struct PaperView: NSViewRepresentable {
+struct PaperView: NSViewRepresentable {
     let pdf: Data
 
     func makeNSView(context: Context) -> PDFView {

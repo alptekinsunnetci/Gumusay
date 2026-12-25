@@ -57,6 +57,8 @@ import GumusayEngine
 ///                              down from, or shows those that the AI service
 ///                              wrote into a file
 ///   --sheet                    shows the words and the chords as on paper
+///   --score                    shows the notes of the tracks as on paper
+///   --score=<file>             writes them into a PDF file, and as MusicXML
 ///   --chords                   finds the chords of the song
 ///   --notes                    turns the first track into notes, or asks
 ///                              whether to download the model for that

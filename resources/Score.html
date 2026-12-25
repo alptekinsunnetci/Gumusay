@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<!-- Copyright (c) 2026 Alptekin Sünnetci. SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- Draws sheet music for ScoreEngraver.swift. It needs nothing from the network and may not ask for it. -->
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file: 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; font-src data:; img-src data:; connect-src data:">
+<style>
+	html, body { margin: 0; background: white; }
+	#page > svg { display: block; width: 100vw; height: auto; }
+</style>
+<div id="page"></div>
+<script src="verovio.js"></script>
+<script>
+	const ready = new Promise(done => {
+		if (verovio.module.calledRun) done()
+		else verovio.module.onRuntimeInitialized = done
+	})
+	let toolkit
+
+	// Returns how many pages there are.
+	async function load(music, options) {
+		await ready
+		toolkit ??= new verovio.toolkit()
+		toolkit.setOptions(options)
+		if (!toolkit.loadData(music)) throw new Error(toolkit.getLog())
+		return toolkit.getPageCount()
+	}
+
+	async function show(page) {
+		document.getElementById("page").innerHTML = toolkit.renderToSVG(page)
+		await document.fonts.ready
+		return true
+	}
+</script>

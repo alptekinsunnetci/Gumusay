@@ -175,6 +175,12 @@ While the tuner is open, `InputMeter` in the engine keeps the loudest channel of
 
 `Project.transpose` changes the pitch of audio clips, which `Stretcher` then writes as for any stretched clip, and the keys of notes, in takes that are not heard too. It does all of the chosen tracks or nothing: if one of them would leave the range of 24 semitones or of the 128 keys, the song would no longer be in tune with itself. Drums are left out, whether they are a kit or a recording that is called one (`MixBalance.namedRole`). The key, the chord marks and the makam only follow when no track with a pitch stays behind. A makam keeps its cents: they move to the new notes with their tonic.
 
+### Sheet music
+
+`Score` turns the notes of tracks into bars, in twelfths of a quarter so that sixteenths and triplets are whole numbers: for each quarter it takes the grid that is nearer to what was played, closes short gaps, splits what goes over beats and bars into tied notes, and gives a piano two staves. `MusicXML.swift` writes that down, with accidentals that fit the key, beams for each group of beats, and other pitches for instruments that read them. `ScoreTests` plays hundreds of random notes in six signatures and checks that every bar is full and each length has a sign.
+
+[Verovio](https://www.verovio.org) draws it. `ScoreEngraver` loads its WebAssembly build into a `WKWebView` that is never shown; `Score.html` forbids it any connection. Each page becomes a page of a PDF file, which is what the dialog shows, prints and saves.
+
 ### Song sheet
 
 `SongSheet` turns the lyrics, chords and sections of a project into rows, and rows into text, ChordPro or pages. A chord goes to the last word that has begun when it does, or begins 0.2 seconds later at most: singers and chords do not meet exactly. The layout only needs to know how wide a text is, so it is tested without fonts; `SongPaper` in the app draws it as a PDF, which is also what is shown and printed.

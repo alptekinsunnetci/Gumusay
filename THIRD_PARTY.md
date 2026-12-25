@@ -53,6 +53,16 @@ JUCE brings along:
 
 JUCE's full list with versions is its [software bill of materials](https://github.com/juce-framework/JUCE/blob/f01dd340875e9858201327f703ea0ecea26a1623/JUCE.spdx.json).
 
+## Sheet music
+
+[scripts/fetch-engraver.sh](scripts/fetch-engraver.sh) fixes the version and the checksum. It runs in a web view of its own, as the file `Contents/Resources/Score/verovio.js`, which you can replace by another build of it.
+
+| Project | License | Used for |
+| --- | --- | --- |
+| [Verovio](https://github.com/rism-digital/verovio) 6.5.0, © RISM Digital Center and others | [LGPL-3.0](LICENSES/verovio.txt) | Drawing notes on staves |
+
+Verovio brings along Brotli, HarfBuzz, JSON for Modern C++, Tuning Library and WOFF2 (MIT), Midifile (BSD-2-Clause), pugixml (MIT) and the fonts Leipzig, Bravura and Tinos (OFL-1.1). Its license file holds their texts too.
+
 ## AI service
 
 The versions are fixed in [ai/Package.resolved](ai/Package.resolved).

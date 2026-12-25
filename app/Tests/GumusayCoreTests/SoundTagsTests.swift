@@ -29,11 +29,13 @@ final class SoundTagsTests: XCTestCase {
     }
 
     private func big(_ value: Int, _ count: Int = 4) -> Data { Data((0..<count).map { UInt8(value >> (8 * (count - 1 - $0)) & 255) }) }
-    private func box(_ name: String, _ content: Data) -> Data { big(content.count + 8) + Data(name.unicodeScalars.map { UInt8($0.value) }) + content }
+    private func box(_ name: String, _ content: Data) -> Data { join([big(content.count + 8), Data(name.unicodeScalars.map { UInt8($0.value) }), content]) }
+    /// Swift does not find out by itself which of the many + between bytes is meant.
+    private func join(_ parts: [Data]) -> Data { parts.reduce(Data(), +) }
 
     func testWAV() throws {
         let sound = Data((0..<12).map { UInt8($0) })
-        let before = Data("RIFF".utf8) + [20, 0, 0, 0] + Data("WAVEdata".utf8) + [12, 0, 0, 0] + sound
+        let before = join([Data("RIFF".utf8), Data([20, 0, 0, 0]), Data("WAVEdata".utf8), Data([12, 0, 0, 0]), sound])
         let file = try put(before, "a.wav")
         try tags.write(to: file)
         let after = try Data(contentsOf: file)
@@ -50,12 +52,12 @@ final class SoundTagsTests: XCTestCase {
         XCTAssertEqual(names, ["data", "LIST", "id3 "])
         XCTAssertNotNil(after.range(of: Data("Işık".utf8)))
         XCTAssertNotNil(after.range(of: picture))
-        XCTAssertNotNil(after.range(of: Data("TBPM".utf8) + [0, 0, 0, 9, 0, 0, 1, 0xFF, 0xFE, 0x31, 0, 0x30, 0, 0x30, 0]))
+        XCTAssertNotNil(after.range(of: join([Data("TBPM".utf8), Data([0, 0, 0, 9, 0, 0, 1, 0xFF, 0xFE, 0x31, 0, 0x30, 0, 0x30, 0])])))
     }
 
     func testFLAC() throws {
         let stream = Data(repeating: 7, count: 34), seek = Data(repeating: 5, count: 18), sound = Data(repeating: 0xFF, count: 3_000_000)
-        let old = Data("fLaC".utf8) + [0, 0, 0, 34] + stream + [4, 0, 0, 3, 1, 2, 3, 3, 0, 0, 18] + seek + [129, 0, 0, 4, 0, 0, 0, 0]
+        let old = join([Data("fLaC".utf8), Data([0, 0, 0, 34]), stream, Data([4, 0, 0, 3, 1, 2, 3, 3, 0, 0, 18]), seek, Data([129, 0, 0, 4, 0, 0, 0, 0])])
         let file = try put(old + sound, "a.flac")
         try tags.write(to: file)
         let after = try Data(contentsOf: file)
@@ -74,11 +76,11 @@ final class SoundTagsTests: XCTestCase {
     }
 
     func testM4A() throws {
-        let gapless = box("----", box("name", big(0) + Data("iTunSMPB".utf8))), oldName = box("©nam", box("data", big(1) + big(0) + Data("Old".utf8)))
-        let meta = box("meta", big(0) + box("hdlr", Data(count: 25)) + box("ilst", gapless + oldName))
+        let gapless = box("----", box("name", join([big(0), Data("iTunSMPB".utf8)]))), oldName = box("©nam", box("data", join([big(1), big(0), Data("Old".utf8)])))
+        let meta = box("meta", join([big(0), box("hdlr", Data(count: 25)), box("ilst", join([gapless, oldName]))]))
         let table = box("trak", Data("where the sound is".utf8))
-        let start = box("ftyp", Data("M4A ".utf8) + big(0)), movie = box("moov", table + box("udta", meta)), sound = box("mdat", Data(repeating: 9, count: 500))
-        for (name, data) in [("last.m4a", start + sound + movie), ("first.m4a", start + movie + sound)] {
+        let start = box("ftyp", join([Data("M4A ".utf8), big(0)])), movie = box("moov", join([table, box("udta", meta)])), sound = box("mdat", Data(repeating: 9, count: 500))
+        for (name, data) in [("last.m4a", join([start, sound, movie])), ("first.m4a", join([start, movie, sound]))] {
             let file = try put(data, name)
             try tags.write(to: file)
             let after = try Data(contentsOf: file)
@@ -92,12 +94,14 @@ final class SoundTagsTests: XCTestCase {
             XCTAssertNotNil(new.range(of: gapless), name)
             XCTAssertNil(new.range(of: Data("Old".utf8)), name)
             XCTAssertNotNil(new.range(of: Data("Gümüş ay".utf8)), name)
-            XCTAssertNotNil(new.range(of: box("tmpo", box("data", big(21) + big(0) + [0, 100]))), name)
+            XCTAssertNotNil(new.range(of: box("tmpo", box("data", join([big(21), big(0), Data([0, 100])])))), name)
         }
     }
 
     func testOtherFilesStayAsTheyAre() throws {
-        for (name, data) in [("a.txt", Data("Not a sound at all".utf8)), ("b.flac", Data("fLaC".utf8) + [0, 0, 0, 34, 1, 2]), ("c.m4a", box("ftyp", Data(count: 8)) + big(5000) + Data("moov1234567890".utf8))] {
+        let short = join([Data("fLaC".utf8), Data([0, 0, 0, 34, 1, 2])])
+        let broken = join([box("ftyp", Data(count: 8)), big(5000), Data("moov1234567890".utf8)])
+        for (name, data) in [("a.txt", Data("Not a sound at all".utf8)), ("b.flac", short), ("c.m4a", broken)] {
             let file = try put(data, name)
             XCTAssertThrowsError(try tags.write(to: file), name)
             XCTAssertEqual(try Data(contentsOf: file), data, name)

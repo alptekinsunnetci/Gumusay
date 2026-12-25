@@ -375,6 +375,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let style = CommandLineTool.value(of: "--band-now", arguments) { session.addBandExample(style: style) }
             if let form = CommandLineTool.value(of: "--build", arguments) { session.askPlan(form: form) }
             if let form = CommandLineTool.value(of: "--build-now", arguments) { session.askPlan(form: form, asking: false) }
+            if let file = CommandLineTool.value(of: "--built", arguments) { session.save(to: ProjectPackage(url: URL(filePath: file))) }
             if arguments.contains("--typing") { session.isTyping = true }
             if let chords = CommandLineTool.value(of: "--easy", arguments).flatMap(EasyKeys.Chords.init) {
                 session.easyKeys = EasyKeys(notes: .white, chords: chords, bass: true)

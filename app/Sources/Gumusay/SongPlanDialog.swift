@@ -141,5 +141,7 @@ extension Session {
         stop()
         change { $0.build(plan) }
         seek(plan.loop.lowerBound)
+        // The song is much longer than the loop that filled the window.
+        pointsPerSecond = min(pointsPerSecond, max(4, 900 / max(1, project.length)))
     }
 }

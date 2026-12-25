@@ -55,6 +55,7 @@ import GumusayEngine
 ///   --play                     starts playing
 ///   --build=<form>             asks how the loop becomes a song: pop, ballad,
 ///                              rap, dance or short; --build-now does it
+///   --built=<project>          saves the project after that
 ///   --capture                  plays to the song on the last track with an
 ///                              instrument and captures it
 ///   --captured=<project>       and saves the project there then

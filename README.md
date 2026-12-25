@@ -181,6 +181,14 @@ Mark where the verse, the chorus and the rest of a song begin: ⇧⌘M starts a 
 
 ![A song with sections](docs/images/sections-en.png)
 
+### From a loop to a song
+
+Many songs begin as a loop that sounds good and goes nowhere. Put the loop over it and choose **Section > Build a Song from the Loop…** (⌃⌘L). Gümüşay suggests a whole song: an intro, verses, choruses, a bridge and an ending, for pop and rock, a ballad, rap, dance music or a short video. The window shows who plays in each part: the chords alone at the beginning, drums and bass in the verse, everybody in the chorus. Click a square to let a track play or be silent, change how long a part is, or take it out. Before the parts in which all play, everything can stop for a beat.
+
+The song then stands on your tracks as clips and sections, and you go on from there. It repeats and leaves out what is in your loop and writes nothing new; for that there are the band and the AI. Music that came after the loop moves behind the song, and ⌘Z takes all of it back.
+
+![The song that a loop would become](docs/images/build-en.png)
+
 ## Instruments and notes
 
 **Instrument Track** in the menu of the + button gives you a track that plays notes. Gümüşay brings nine synthesizer sounds, two drum kits and a set of hand drums of its own, offers the 128 General MIDI sounds and the drums that come with macOS, and loads your Audio Unit and VST3 instruments.
@@ -432,6 +440,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.81 | Tracks from another project, and working on a song together | Released |
 | 0.82 | Comments in the song | Released |
 | 0.83 | Capturing what you played while nothing was recorded | Released |
+| 0.84 | A whole song from a loop | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

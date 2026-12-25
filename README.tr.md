@@ -167,6 +167,14 @@ Kıtanın, nakaratın ve öbür bölümlerin nerede başladığını işaretleyi
 
 ![Bölümleri olan bir şarkı](docs/images/sections-en.png)
 
+### Döngüden şarkıya
+
+Birçok şarkı, kulağa güzel gelen ama bir yere varmayan bir döngüyle başlar. Döngü aralığını üzerine getirin ve **Bölüm > Döngüden şarkı kur…**'u seçin (⌃⌘L). Gümüşay açılışı, kıtaları, nakaratları, köprüsü ve bitişiyle bütün bir şarkı önerir: pop ve rock, balad, rap, dans müziği veya kısa bir video için. Pencere her bölümde kimin çaldığını gösterir: başta yalnız akorlar, kıtada davul ve bas, nakaratta herkes. Bir kareye tıklayınca o kanal o bölümde çalar veya susar; bölümün kaç ölçü süreceğini değiştirebilir, bölümü çıkarabilirsiniz. İsterseniz herkesin çaldığı yerlerden önce her şey bir vuruş susar.
+
+Şarkı, klipler ve bölümler olarak kanallarınızda durur, oradan devam edersiniz. Döngünüzdekini yineler ve yer yer susturur, yeni bir şey yazmaz; onun için orkestra ve yapay zekâ var. Döngüden sonra gelen müzik şarkının arkasına kayar, ⌘Z hepsini geri alır.
+
+![Bir döngünün olacağı şarkı](docs/images/build-en.png)
+
 ## Enstrümanlar ve notalar
 
 **+** düğmesinin menüsündeki **Enstrüman kanalı**, nota çalan bir kanal açar. Gümüşay'ın kendi dokuz synthesizer sesi, iki davul seti ve bir el davulları seti vardır; macOS ile gelen 128 General MIDI sesi ve davulu da, sizin Audio Unit ve VST3 enstrümanlarınız da kullanılabilir.
@@ -410,6 +418,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.81 | Başka projeden kanal alma ve bir şarkıda birlikte çalışma | Yayımlandı |
 | 0.82 | Şarkıya not düşme | Yayımlandı |
 | 0.83 | Kayıt kapalıyken çalınanı yakalama | Yayımlandı |
+| 0.84 | Döngüden bütün bir şarkı | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

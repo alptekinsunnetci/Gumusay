@@ -262,9 +262,10 @@ private struct ProjectCommands: Commands {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// The project that an update may close as it is.
+    static var answered: Project?
     static let mainWindow = "main"
     /// Set when the question about the open project was already asked.
-    static var mayQuit = false
     /// Projects from the Finder can arrive before the launch is finished.
     private var toOpen: [URL] = []
     private var launched = false
@@ -436,7 +437,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if AppDelegate.mayQuit || Session.shared.confirmClosing() { return .terminateNow }
+        if Session.shared.confirmClosing(answered: Self.answered) { return .terminateNow }
         // The question also comes after the window was closed.
         sender.windows.first { $0.identifier?.rawValue == Self.mainWindow }?.makeKeyAndOrderFront(nil)
         return .terminateCancel

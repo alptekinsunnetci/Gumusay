@@ -1717,6 +1717,7 @@ final class Session: ObservableObject {
         history = History()
         selection = []
         edit(nil)
+        isWritingLyrics = false
         waveforms = [:]
         self.package = package
         self.saved = saved
@@ -1912,10 +1913,11 @@ final class Session: ObservableObject {
     }
 
     /// Asks what to do with changes. False if the project is to stay open.
-    func confirmClosing() -> Bool {
+    /// What was `answered` already is not asked again.
+    func confirmClosing(answered: Project? = nil) -> Bool {
         if isRecording { stop() } // the recording is a change too
         project = engine.withEffectStates(project)
-        guard isEdited else { return true }
+        guard isEdited, project != answered else { return true }
         let alert = NSAlert()
         alert.messageText = L("“%@” projesindeki değişiklikler kaydedilsin mi?", name)
         alert.informativeText = L("Kaydetmezseniz değişiklikler kaybolur.")

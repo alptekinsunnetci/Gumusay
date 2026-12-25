@@ -122,7 +122,8 @@ typedef struct GMArpeggio {
     GMArpeggioPattern pattern;
     /// Quarter notes from one note to the next.
     double step;
-    /// The notes go on after the keys were let go, until others are pressed.
+    /// The notes go on after the keys were let go, until others are pressed
+    /// or the song is stopped.
     bool hold;
 } GMArpeggio;
 

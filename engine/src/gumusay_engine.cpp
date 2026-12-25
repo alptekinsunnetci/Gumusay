@@ -802,7 +802,7 @@ struct GMEngine
     void setKeyClock()
     {
         auto& transport = edit->getTransport();
-        const auto* context = edit->getCurrentPlaybackContext();
+        auto* context = edit->getCurrentPlaybackContext();
         const bool moves = transport.isPlaying() && context != nullptr;
         const auto position = moves ? context->getAudibleTimelineTime() : transport.getPosition();
         auto& tempos = edit->tempoSequence;
@@ -1440,6 +1440,7 @@ static void letPedalsUp (GMEngine* e)
 
 void gm_stop (GMEngine* e)
 {
+    e->keyNotes.endHold();
     auto& transport = e->edit->getTransport();
     if (gm_is_recording (e) && transport.looping)
     {
@@ -1608,6 +1609,9 @@ extern "C" void gm_test_control (GMEngine* e, int kind, int value)
 /// on two channels, and what is played replaces them.
 extern "C" void gm_test_process (GMEngine* e, float* left, float* right, int frames)
 {
+    // The timers of the engine do not run in the tests.
+    if (e->keyClock.isTimerRunning())
+        e->setKeyClock();
     float* channels[] { left, right };
     AudioBuffer<float> buffer (channels, 2, frames);
     // Input and output share the buffer here, unlike in a real device.

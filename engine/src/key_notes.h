@@ -70,6 +70,13 @@ public:
             startTimer (2);
     }
 
+    /// Ends what goes on without a hand.
+    void endHold()
+    {
+        const std::scoped_lock guard (lock);
+        latched.fill (false);
+    }
+
     /// Where the song is, in quarter notes of a bar that is so long, and how
     /// many of them pass in a second. Comes many times a second.
     void setClock (bool isMoving, int bar, double quarter, double length, double perSecond)

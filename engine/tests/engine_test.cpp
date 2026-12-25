@@ -12,6 +12,7 @@
 #endif
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -24,6 +25,7 @@
 #include <map>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -1356,6 +1358,75 @@ static void testKeys (const fs::path& folder)
         checkNear (chords[48][1].second, 0.5, 0.06, "the chord ends with its key");
         checkNear (chords[55][2].second, 0.75, 0.06, "the common note ends with the last key");
     }
+
+    // An arpeggio in time with the song, which here has to take as long as in
+    // reality.
+    const auto wait = [&] (double seconds) {
+        const auto start = std::chrono::steady_clock::now();
+        const int blocks = (int) std::lround (seconds * 48000 / 512);
+        for (int i = 1; i <= blocks; ++i)
+        {
+            gm_test_process (e, left.data(), right.data(), 512);
+            std::this_thread::sleep_until (start + std::chrono::duration_cast<std::chrono::steady_clock::duration> (std::chrono::duration<double> (i * 512 / 48000.0)));
+        }
+    };
+    struct Heard { double start, length; int pitch; };
+    const auto recorded = [&] (const GMArpeggio& arpeggio, double before, double held, double after) {
+        gm_keys_arpeggio (e, &arpeggio);
+        run (3);
+        gm_set_position (e, 0);
+        check (gm_record (e, folder.string().c_str()), std::string ("record an arpeggio: ") + gm_last_error (e));
+        wait (before);
+        for (const int key : { 60, 64, 67 })
+            gm_keys_play (e, key, 100);
+        wait (held);
+        for (const int key : { 60, 64, 67 })
+            gm_keys_play (e, key, 0);
+        wait (after);
+        gm_keys_arpeggio (e, nullptr);
+        gm_stop (e);
+        check (gm_takes_finish (e) == 1, "a take of it");
+        std::vector<Heard> all;
+        for (int i = 0; i < gm_take_notes (e, 0); ++i)
+        {
+            const auto note = gm_take_note (e, 0, i);
+            all.push_back ({ note.start, note.length, note.pitch });
+        }
+        std::sort (all.begin(), all.end(), [] (auto& a, auto& b) { return std::pair { std::lround (a.start * 20), a.pitch } < std::pair { std::lround (b.start * 20), b.pitch }; });
+        return all;
+    };
+    const auto isLike = [&] (const std::vector<Heard>& found, double first, double step, const std::vector<int>& pitches, const std::string& what) {
+        bool isRight = found.size() == pitches.size();
+        std::string text;
+        for (size_t i = 0; i < found.size(); ++i)
+        {
+            text += " " + std::to_string (found[i].pitch) + "@" + std::to_string (found[i].start).substr (0, 5);
+            isRight = isRight && found[i].pitch == pitches[i] && std::abs (found[i].start - first - (double) i * step) < 0.03
+                              && std::abs (found[i].length - 0.8 * step) < 0.03;
+        }
+        check (isRight, what + ":" + text);
+    };
+    // Eighths of 120 to the minute. The first one waits for its place.
+    isLike (recorded ({ GM_ARPEGGIO_UP, 0.5, false }, 0.65, 1.15, 0.7), 0.75, 0.25, { 60, 64, 67, 60, 64 }, "up, as long as the keys are held");
+    isLike (recorded ({ GM_ARPEGGIO_UP_AND_DOWN, 0.5, true }, 0.4, 0.2, 1.12), 0.5, 0.25, { 60, 64, 67, 64, 60 }, "up and down, without the hands");
+    gm_set_tempo (e, std::array<GMTempo, 1> { { { 0, 120, 6, 8 } } }.data(), 1);
+    isLike (recorded ({ GM_ARPEGGIO_DOWN, 0.5, false }, 0.65, 1.15, 0.7), 0.75, 0.25, { 67, 64, 60, 67, 64 }, "down, over the end of a bar of 6/8");
+    const auto together = recorded ({ GM_ARPEGGIO_TOGETHER, 1, false }, 0.4, 0.8, 0.5);
+    check (together.size() == 6 && std::abs (together[0].start - 0.5) < 0.03 && std::abs (together[5].start - 1) < 0.03, "all together: " + std::to_string (together.size()));
+    // While nothing plays it begins with the key.
+    const GMArpeggio free { GM_ARPEGGIO_UP, 1, false };
+    gm_keys_arpeggio (e, &free);
+    wait (0.33);
+    gm_keys_play (e, 69, 100);
+    float highest = 0;
+    wait (0.1);
+    for (const auto sample : left)
+        highest = std::max (highest, std::abs (sample));
+    check (highest > 0.02, "it begins with the key: " + std::to_string (highest));
+    gm_keys_arpeggio (e, nullptr);
+    wait (1);
+    check (*std::max_element (left.begin(), left.end()) < 1e-3, "nothing is left of it");
+    gm_keys_play (e, 69, 0);
     gm_destroy (e);
 }
 

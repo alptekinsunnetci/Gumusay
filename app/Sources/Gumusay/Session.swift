@@ -214,6 +214,10 @@ final class Session: ObservableObject {
     @Published var easyKeys = UserDefaults.standard.data(forKey: "easyKeys").flatMap { try? JSONDecoder().decode(EasyKeys.self, from: $0) } ?? EasyKeys() {
         didSet { UserDefaults.standard.set(try? JSONEncoder().encode(easyKeys), forKey: "easyKeys") }
     }
+    @Published var keyArpeggio = UserDefaults.standard.data(forKey: "keyArpeggio").flatMap { try? JSONDecoder().decode(KeyArpeggio.self, from: $0) } ?? KeyArpeggio() {
+        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(keyArpeggio), forKey: "keyArpeggio") }
+    }
+    private var usedArpeggio = KeyArpeggio()
     /// What they go by at the moment.
     @Published private(set) var keySong = EasyKeys.Song()
     /// What the engine was told last; nil if every key plays its own note.
@@ -1577,8 +1581,16 @@ final class Session: ObservableObject {
         easyKeys.isOn && !project.tracks.contains { armed.contains($0.id) && $0.instrument?.isDrums == true }
     }
 
+    /// Whether the keys do anything else than usual.
+    var changesKeys: Bool { playsEasily || keyArpeggio.pattern != .none }
+
     /// Tells the engine what the keys play, if that has changed.
     private func followSong(at position: Double) {
+        let arpeggio = armedInstruments.isEmpty ? KeyArpeggio() : keyArpeggio
+        if arpeggio != usedArpeggio {
+            usedArpeggio = arpeggio
+            engine.setArpeggio(arpeggio)
+        }
         guard playsEasily else {
             if usedKeys != nil { engine.setKeyMap(nil) }
             usedKeys = nil

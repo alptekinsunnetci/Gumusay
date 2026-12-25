@@ -1330,3 +1330,11 @@
 "Altına bas sesi ekle" = "Add the Bass Note";
 "Tuşlar kendi notalarını çalsın" = "Keys Play Their Own Notes";
 "Şarkının tonu bilinmiyor, do majör sayılıyor" = "The key of the song is not known, C major is used";
+"Basılı tutulan notalar" = "Held Notes";
+"Uzun çalınsın" = "Sound as Long as They Are Held";
+"Yukarı doğru sırayla" = "One by One, Upwards";
+"Aşağı doğru sırayla" = "One by One, Downwards";
+"Yukarı ve aşağı sırayla" = "One by One, Up and Down";
+"Hep birlikte, tekrar tekrar" = "Together, Again and Again";
+"Arpejin hızı" = "Speed";
+"Tuşlar bırakılınca da sürsün" = "Go On When the Keys Are Let Go";

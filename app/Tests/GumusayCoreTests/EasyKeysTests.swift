@@ -88,4 +88,13 @@ final class EasyKeysTests: XCTestCase {
         let easy = EasyKeys(notes: .white, scale: .blues, chords: .triad, bass: true)
         XCTAssertEqual(try JSONDecoder().decode(EasyKeys.self, from: JSONEncoder().encode(easy)), easy)
     }
+
+    func testArpeggioIsKept() throws {
+        let arpeggio = KeyArpeggio(pattern: .upAndDown, speed: 2, holds: true)
+        XCTAssertEqual(try JSONDecoder().decode(KeyArpeggio.self, from: JSONEncoder().encode(arpeggio)), arpeggio)
+        XCTAssertEqual(arpeggio.step, 1.0 / 3, accuracy: 1e-9)
+        // Of another version, with more speeds.
+        XCTAssertEqual(try JSONDecoder().decode(KeyArpeggio.self, from: Data(#"{"pattern":"up","speed":40,"holds":false}"#.utf8)).step, 0.125)
+        XCTAssertEqual(KeyArpeggio(speed: -1).step, 1)
+    }
 }

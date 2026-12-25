@@ -17,6 +17,7 @@ enum UpdateWindow {
             new.styleMask = [.titled, .closable]
             new.title = L("Yazılım güncellemesi")
             new.isReleasedWhenClosed = false
+            new.setContentSize(host.view.fittingSize) // or its corner would be in the center
             new.center()
             window = new
         }

@@ -110,7 +110,8 @@ private struct AboutView: View {
 /// The logo with the sky around it, which ends in the color of the window.
 private struct AboutBanner: View {
     var body: some View {
-        Group {
+        ZStack {
+            NightSky()
             if let logo = NSImage(named: "Logo") {
                 // The moon and the name are a bit above the middle of the picture.
                 Image(nsImage: logo).resizable().aspectRatio(contentMode: .fill)
@@ -150,6 +151,7 @@ private struct OverviewPage: View {
         VStack(spacing: 14) {
             Text(L("Yapay zekâsı Mac'inizde çalışan müzik stüdyosu")).font(.title3.weight(.medium)).foregroundStyle(Theme.silver)
             VStack(spacing: 5) {
+                Text(L("Geliştiren: %@", AppInfo.author)).foregroundStyle(Theme.silver)
                 HStack(spacing: 6) {
                     Text(L("Sürüm %@ (%@)", AppInfo.version, AppInfo.build)).textSelection(.enabled)
                     Button { copy() } label: { Image(systemName: isCopied ? "checkmark" : "doc.on.doc") }

@@ -47,6 +47,8 @@ public struct LoadedSound: Sendable {
 
     public func hits(progress: (Double) throws -> Void) throws -> [PlayedHit] { try PlayedHit.all(in: mono, rate: rate, progress: progress) }
 
+    public func beat(progress: (Double) throws -> Void) throws -> HeardBeat { try HeardBeat(mono, rate: rate, progress: progress) }
+
     /// Moves the hits of recordings that belong together, all of them alike.
     /// They have to be as long and of the same rate.
     public static func move(_ sounds: inout [LoadedSound], hits: [(from: Double, to: Double)], progress: (Double) throws -> Void) throws {

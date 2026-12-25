@@ -195,6 +195,8 @@ private struct ProjectCommands: Commands {
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
             Button(L("Vuruşlarını tuşlara dağıt")) { if let clip = session.selectedAudioClip { session.makePads(from: clip) } }.keyboardShortcut("i", modifiers: [.command, .option, .shift])
                 .disabled(session.selectedAudioClip == nil || session.isRecording)
+            Button(L("Ağızla ritmi davula çevir…")) { if let clip = session.selectedAudioClip { session.askBeat(for: clip) } }.keyboardShortcut("d", modifiers: [.command, .shift])
+                .disabled(session.selectedAudioClip == nil || session.tuning != nil || session.isRecording)
             Button(L("Yapay zekâ yeniden çalsın…")) { splitter.askingPart = session.rewriteQuestion(for: session.selectedAudioClip) }
                 .keyboardShortcut("r", modifiers: [.command, .option])
                 .disabled(splitter.work != nil || session.selectedAudioClip == nil || session.isRecording)
@@ -336,6 +338,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             if let option = arguments.first(where: { $0.hasPrefix("--silence") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
                 session.askSilence(for: song.id, asking: option != "--silence=now")
+            }
+            if let option = arguments.first(where: { $0.hasPrefix("--beatbox") }), let song = session.project.clips.first(where: { !$0.hasNotes }) {
+                session.askBeat(for: song.id, asking: option != "--beatbox=now")
             }
             if arguments.contains("--reverse"), let song = session.project.clips.first(where: { !$0.hasNotes }) { session.reverse(song.id) }
             if let file = CommandLineTool.value(of: "--tone", arguments) { session.askTone(like: URL(filePath: file)) }

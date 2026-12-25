@@ -1166,3 +1166,16 @@
 "Yalnızca döngünün içini kaydet" = "Record Only Inside the Loop";
 "Önden çalınan" = "Lead-in";
 "1 ölçü" = "1 bar";
+"Başka şarkı…" = "Another Song…";
+"Duyulan" = "Heard";
+"Miks / referans" = "Mix / Reference";
+"Miksi değiştirdikten sonra. Çalma durur." = "After you changed the mix. Playback stops.";
+"Miksim" = "My mix";
+"Miksinizi karşılaştırmak istediğiniz bir şarkı seçin" = "Choose a song to compare your mix with";
+"Oynatma çizgisinde şarkının neresinin duyulacağını seçmek için tıklayın." = "Click to choose what of the song is heard at the playhead.";
+"Referans" = "Reference";
+"Referans %@ dB ile çalınıyor." = "The reference plays at %@ dB.";
+"Referans şarkı" = "Reference Song";
+"Referans şarkıyla karşılaştır…" = "Compare with a Reference Song…";
+"Yeniden ölç" = "Measure Again";
+"İkisi de eşit yükseklikte duyulsun" = "Play both equally loud";

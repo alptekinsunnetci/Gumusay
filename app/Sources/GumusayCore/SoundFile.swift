@@ -60,6 +60,21 @@ public enum SoundFile {
         return listener.sound
     }
 
+    /// The loudness of a file with one or two channels, in LUFS.
+    public static func loudness(of file: URL, progress: (Double) -> Void = { _ in }) throws -> Double {
+        let handle = try open(file, mono: true)
+        var meter = LoudnessMeter(rate: handle.rate), done = 0.0
+        var frames: Int64 = 0, size = UInt32(MemoryLayout<Int64>.size)
+        try check(ExtAudioFileGetProperty(handle.file, kExtAudioFileProperty_FileLengthFrames, &size, &frames))
+        try read(file, mono: true) {
+            meter.add($0)
+            done += Double($0.count / 2)
+            progress(min(1, done / Double(max(1, frames))))
+            try Task.checkCancellation()
+        }
+        return meter.integrated
+    }
+
     /// When the last sound in a file with two channels ends, in seconds; nil if
     /// there is none that anyone could hear.
     public static func end(of file: URL) throws -> Double? {
@@ -102,7 +117,7 @@ public enum SoundFile {
         deinit { try? close() }
     }
 
-    private static func open(_ url: URL) throws -> Handle {
+    private static func open(_ url: URL, mono: Bool = false) throws -> Handle {
         var opened: ExtAudioFileRef?
         try check(ExtAudioFileOpenURL(url as CFURL, &opened))
         guard let file = opened else { throw CocoaError(.fileReadUnknown) }
@@ -111,14 +126,14 @@ public enum SoundFile {
         let status = ExtAudioFileGetProperty(file, kExtAudioFileProperty_FileDataFormat, &size, &own)
         let handle = Handle(file, rate: own.mSampleRate)
         try check(status)
-        guard own.mChannelsPerFrame == 2 else { throw CocoaError(.fileReadCorruptFile) }
+        guard own.mChannelsPerFrame == 2 || mono && own.mChannelsPerFrame == 1 else { throw CocoaError(.fileReadCorruptFile) }
         var wanted = client(rate: own.mSampleRate)
         try check(ExtAudioFileSetProperty(file, kExtAudioFileProperty_ClientDataFormat, size, &wanted))
         return handle
     }
 
-    private static func read(_ url: URL, part: Range<Double>? = nil, _ block: (UnsafeBufferPointer<Float>) throws -> Void) throws {
-        let handle = try open(url), count = 16384
+    private static func read(_ url: URL, part: Range<Double>? = nil, mono: Bool = false, _ block: (UnsafeBufferPointer<Float>) throws -> Void) throws {
+        let handle = try open(url, mono: mono), count = 16384
         var samples = [Float](repeating: 0, count: 2 * count)
         var left = Int.max
         if let part {

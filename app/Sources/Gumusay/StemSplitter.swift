@@ -111,7 +111,7 @@ final class StemSplitter: ObservableObject {
             let song = FileManager.default.temporaryDirectory.appending(path: "gumusay-\(UUID().uuidString).wav")
             defer { try? FileManager.default.removeItem(at: song) }
             try await Session.shared.finishStretching()
-            try Session.shared.engine.exportWAV(to: song)
+            try Session.shared.mix(to: song)
             var parts: [URL] = []
             for number in 0..<count {
                 if count > 1 { self.work?.title = L("“%@” yazılıyor… (%ld/%ld)", name, number + 1, count) }

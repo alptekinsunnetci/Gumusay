@@ -32,7 +32,7 @@ public struct OtherProject: Sendable {
 
     /// What belongs to the whole song.
     public enum Extra: CaseIterable, Identifiable, Sendable {
-        case sections, chords, lyrics
+        case sections, chords, lyrics, remarks
         public var id: Self { self }
 
         public var name: String {
@@ -40,6 +40,7 @@ public struct OtherProject: Sendable {
             case .sections: L("Bölümler")
             case .chords: L("Akorlar")
             case .lyrics: L("Sözler")
+            case .remarks: L("Notlar")
             }
         }
     }
@@ -75,6 +76,7 @@ public struct OtherProject: Sendable {
             case .sections: !moved.sections.isEmpty && !(moved.sections.map(\.name) == mine.sections.map(\.name) && Self.alike(moved.sections.map(\.start), mine.sections.map(\.start)))
             case .chords: !moved.chords.isEmpty && !(moved.chords.map(\.chord) == mine.chords.map(\.chord) && Self.alike(moved.chords.map(\.start), mine.chords.map(\.start)))
             case .lyrics: !moved.lyrics.isEmpty && !(moved.lyrics.map(\.text) == mine.lyrics.map(\.text) && Self.alike(moved.lyrics.map(\.start), mine.lyrics.map(\.start)))
+            case .remarks: !mine.news(in: moved.remarks).isEmpty
             }
         }
     }
@@ -185,6 +187,7 @@ extension Project {
         if extras.contains(.sections) { sections = theirs.sections }
         if extras.contains(.chords) { chords = theirs.chords }
         if extras.contains(.lyrics) { lyrics = theirs.lyrics }
+        if extras.contains(.remarks) { merge(remarks: theirs.remarks) }
         self = loadedAnew(over: before)
         return new
     }

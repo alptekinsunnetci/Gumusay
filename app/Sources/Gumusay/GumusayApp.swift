@@ -96,6 +96,7 @@ private struct ProjectCommands: Commands {
             Button(L("Sesler")) { SoundWindow.toggle(session: session) }.keyboardShortcut("l")
             Button(L("Ses ölçeri")) { MeterWindow.toggle(session: session) }.keyboardShortcut("l", modifiers: [.command, .shift])
             Button(L("Sözler")) { LyricsWindow.toggle(session: session) }.keyboardShortcut("y", modifiers: [.command, .shift])
+            Button(L("Notlar")) { RemarksWindow.toggle(session: session) }.keyboardShortcut("n", modifiers: [.command, .control])
             Button(L("Video")) { VideoWindow.toggle(session: session) }.keyboardShortcut("v", modifiers: [.command, .control])
             Divider()
         }
@@ -384,6 +385,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if arguments.contains("--train") { session.train(LoopTrainer(first: 0.5, goal: 1, step: 0.25, rounds: 1)) }
             if arguments.contains("--tempo") { session.showsTempo = true }
             if arguments.contains("--transpose") { session.showsTranspose = true }
+            for remark in arguments where remark.hasPrefix("--remark=") {
+                let parts = remark.dropFirst(9).split(separator: ":", maxSplits: 1).map(String.init)
+                if parts.count == 2 { session.addRemark(parts[1], at: Double(parts[0])) }
+            }
+            if arguments.contains("--remarks") { RemarksWindow.show(session: session) }
             if arguments.contains("--lyrics") { StemSplitter.shared.askingLyrics = session.lyricsQuestion }
             if let file = CommandLineTool.value(of: "--lyrics", arguments), let words = try? Data(contentsOf: URL(filePath: file)),
                let heard = try? JSONDecoder().decode(HeardLyrics.self, from: words) {

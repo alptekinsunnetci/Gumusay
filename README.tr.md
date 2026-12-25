@@ -287,6 +287,10 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 ![Arkadaşınızın kopyasında ne farklı](docs/images/tracks-from-en.png)
 
+**Görünüm > Notlar** (⌃⌘N) unutmak istemediğinizi veya ötekine söyleyeceğinizi saklar: şarkının bir yerine “bas burada çok yüksek giriyor” ya da bütününe bir not. Cetveldeki küçük balon notun yerini gösterir, tıklayınca oraya gidersiniz. Biteni işaretleyin. Notlar projeyle birlikte gider, bir bölümü taşıdığınızda müzikle birlikte taşınır; arkadaşınızın kopyasındaki notlar sizinkilere eklenir, ikisinde de olanın yenisi kalır.
+
+![Şarkıdaki notlar](docs/images/comments-en.png)
+
 ### Yardım ve kısayollar
 
 **Yardım > Gümüşay Yardım** (⌘?) bu metni internet olmadan da uygulamanın içinde açar. Konuyu bulmak için “gürültü” veya “makam” gibi bir söz yazın; anlatılan komutları altındaki düğmelerle açın. Yardım menüsündeki arama alanı da konuları bulur. **Yardım > Klavye kısayolları** (⌘/) bütün tuşları listeler.
@@ -400,6 +404,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.79 | Çalarken arpej, şarkıyla aynı tempoda | Yayımlandı |
 | 0.80 | Ağızla yapılan ritim davul notası olur | Yayımlandı |
 | 0.81 | Başka projeden kanal alma ve bir şarkıda birlikte çalışma | Yayımlandı |
+| 0.82 | Şarkıya not düşme | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

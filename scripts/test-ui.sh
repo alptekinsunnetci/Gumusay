@@ -848,9 +848,35 @@ sleep 11
 punched "record inside it once more" 2
 screencapture -x "$OUT/inside-en.png"
 
+# Another name in the Finder: what is saved goes there, with all its sounds.
+sounds="$(ls "$PROJECT/Audio" | wc -l)"
+mv "$PROJECT" "$WORK/song/Renamed.gumusay"
+PROJECT="$WORK/song/Renamed.gumusay"
+ui key 126 option
+punched "save a project that was renamed" 2
+[ ! -e "$WORK/song/Demo.gumusay" ] || { echo "FAIL: it was saved at the old place"; exit 1; }
+[ "$(ls "$PROJECT/Audio" | wc -l)" = "$sounds" ] || { echo "FAIL: its sounds"; ls "$PROJECT/Audio"; exit 1; }
+echo "PASS: it has all its sounds"
+screencapture -x "$OUT/renamed-en.png"
+
 ui key 12 command
 sleep 2
 ! pgrep -x Gumusay >/dev/null || { screencapture -x "$OUT/ui-failed.png"; echo "FAIL: the app did not quit"; exit 1; }
 echo "PASS: quit without a question"
 [ -z "$(ls "$RECORDINGS" 2>/dev/null)" ] || { echo "FAIL: recordings are left"; exit 1; }
+
+# As if a plug-in had ended the app while the project was opened: it asks
+# whether to open it without them. Return means yes.
+mkdir -p "$(dirname "$RECOVERY")"
+python3 -c 'import json, pathlib, sys; print(json.dumps({"package": pathlib.Path(sys.argv[1]).as_uri() + "/"}))' "$PROJECT" > "$(dirname "$RECOVERY")/loading.json"
+start "$PROJECT"
+screencapture -x "$OUT/without-plugins-en.png"
+ui key 36
+sleep 2
+punched "open a project whose plug-ins ended the app" 2
+[ ! -e "$(dirname "$RECOVERY")/loading.json" ] || { echo "FAIL: it would ask again"; exit 1; }
+screencapture -x "$OUT/opened-without-en.png"
+ui key 12 command
+sleep 2
+! pgrep -x Gumusay >/dev/null || { screencapture -x "$OUT/ui-failed.png"; echo "FAIL: the app did not quit"; exit 1; }
 rm -rf "$WORK"

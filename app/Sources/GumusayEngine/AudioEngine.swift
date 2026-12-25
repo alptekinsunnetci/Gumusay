@@ -119,11 +119,14 @@ public final class AudioEngine {
     private var counted: [BarGroups] = []
     /// Effects that could not be loaded.
     private var missing: Set<UUID> = []
+    /// Treats the plug-ins of other makers as if they were not installed. For a
+    /// project whose plug-ins take the app down.
+    public var skipsForeign = false
 
     /// Loads the effects whose plug-ins have been found since. Returns the
     /// names of those that fail.
     public func loadMissingEffects() -> [String] {
-        let known = Set(plugins.map(\.identifier))
+        let known = Set(plugins.map(\.identifier).filter { !skipsForeign || Plugin.isOwn($0) })
         let found = project.effects.filter { missing.contains($0.id) && known.contains($0.plugin) }
         guard !found.isEmpty else { return [] }
         let all = project
@@ -273,12 +276,12 @@ public final class AudioEngine {
                 }
                 chain.insert(effect.id, at: min(index, chain.count))
                 let place = chain.prefix(index).filter { !missing.contains($0) }.count
-                if gm_effect_add(engine, id, Self.name(strip.id), Int32(place), effect.plugin, state) {
+                if !skipsForeign || Plugin.isOwn(effect.plugin), gm_effect_add(engine, id, Self.name(strip.id), Int32(place), effect.plugin, state) {
                     missing.remove(effect.id)
                     if let name = loadSample(of: effect) { failed.append(name) }
                 } else {
                     missing.insert(effect.id)
-                    failed.append(effect.name)
+                    if !skipsForeign || Plugin.isOwn(effect.plugin) { failed.append(effect.name) }
                 }
                 gm_effect_enable(engine, id, effect.on)
             } else {
@@ -535,6 +538,9 @@ public final class AudioEngine {
 
     public var isRecording: Bool { gm_is_recording(engine) }
 
+    /// Why a recording has ended by itself, if the engine says so.
+    public var takeMessage: String { String(cString: gm_take_message(engine)) }
+
     /// A take that is finished. One of a track with an instrument has no
     /// file, but notes, whose times are quarter notes from its beginning.
     public struct Recording {
@@ -605,8 +611,27 @@ public final class AudioEngine {
     public var speed = 1.0
 
     /// Mixes everything into a WAV file.
-    /// In floating point, so nothing is cut off.
-    public func exportWAV(to file: URL) throws {
-        if !gm_export_wav(engine, file.path) { throw lastError }
+    /// In floating point, so nothing is cut off. It asks many times a second,
+    /// with how much is done from 0 to 1, whether it is to go on, and throws
+    /// `CancellationError` if not.
+    public func exportWAV(to file: URL, goesOn: @MainActor (Double) -> Bool = { _ in true }) throws {
+        try withoutActuallyEscaping(goesOn) { goesOn in
+            var asked = Asked(goesOn: goesOn)
+            let isDone = withUnsafeMutablePointer(to: &asked) { asked in
+                gm_export_wav_while(engine, file.path, { context, done in
+                    let asked = context!.assumingMemoryBound(to: Asked.self)
+                    let goesOn = MainActor.assumeIsolated { asked.pointee.goesOn(done) }
+                    if !goesOn { asked.pointee.isStopped = true }
+                    return goesOn
+                }, asked)
+            }
+            if asked.isStopped { throw CancellationError() }
+            if !isDone { throw lastError }
+        }
+    }
+
+    private struct Asked {
+        let goesOn: @MainActor (Double) -> Bool
+        var isStopped = false
     }
 }

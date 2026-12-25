@@ -19,7 +19,7 @@ enum Microphone {
         alert.messageText = L("Gümüşay'ın mikrofona erişimi kapalı")
         alert.informativeText = L("Kayıt yapmak için Sistem Ayarları > Gizlilik ve Güvenlik > Mikrofon bölümünde Gümüşay'a izin verin.")
         alert.addButton(withTitle: L("Sistem Ayarları'nı aç"))
-        alert.addButton(withTitle: L("İptal"))
+        alert.addCancelButton()
         if alert.runModal() == .alertFirstButtonReturn {
             NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
         }

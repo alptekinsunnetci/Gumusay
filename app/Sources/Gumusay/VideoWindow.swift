@@ -201,12 +201,13 @@ extension Session {
     /// Adds a film: its sound on a track of its own, and its pictures in a
     /// window. It takes the place of another one.
     func addVideo(_ url: URL) {
-        guard tuning == nil, !isRecording else { return NSSound.beep() }
+        guard !isWorking, !isRecording else { return NSSound.beep() }
         let name = url.deletingPathExtension().lastPathComponent
-        let file = StemSplitter.shared.store.corrected.appending(path: "\(name) \(UUID().uuidString.prefix(8)).wav")
+        let file = StemSplitter.shared.store.corrected.appending(path: "\(ProjectPackage.shortened(name)) \(UUID().uuidString.prefix(8)).wav")
         tuning = (L("“%@” açılıyor…", name), 0)
-        filmTask = Task {
+        filmTask = Task { [opened = opened] in
             defer { (tuning, filmTask) = (nil, nil) }
+            let url = await lasting(film: url)
             do {
                 let length = try await VideoFile.length(of: url)
                 let hasSound = try await VideoFile.writeSound(of: url, to: file) { done in
@@ -214,7 +215,7 @@ extension Session {
                 }
                 guard length != nil || hasSound else { throw VideoFile.Failed() }
                 // A recording that was begun meanwhile goes first.
-                while isRecording { try await Task.sleep(for: .seconds(0.2)) }
+                try await recordingEnds(in: opened, job: job)
                 try Task.checkCancellation() // another project was opened
                 let sound = hasSound ? engine.length(of: file) : nil
                 change { project in
@@ -223,19 +224,18 @@ extension Session {
                 }
                 if length != nil { VideoWindow.show(session: self) }
             } catch {
-                guard !Task.isCancelled else {
+                guard !Task.isCancelled, !(error is CancellationError) else {
                     try? FileManager.default.removeItem(at: file)
                     return
                 }
-                NSLog("Video: \(error)")
-                errorMessage = L("%@ açılamadı.", url.lastPathComponent)
+                fail(L("%@ açılamadı.", url.lastPathComponent), error)
             }
         }
     }
 
     /// Writes the film with the sound of the project.
     func writeFilm(to file: URL, look: FilmLook, isLoud: Bool = true, showing: Bool = true) {
-        guard !isRecording, exportProgress == nil, balanceProgress == nil, let video = project.video, let film = project.file(video.file)?.url else { return NSSound.beep() }
+        guard !isRecording, !isWorking, let video = project.video, let film = project.file(video.file)?.url else { return NSSound.beep() }
         guard project.length > 0 else { return errorMessage = L("Şarkı henüz boş.") }
         exportProgress = 0
         videoTask = Task {
@@ -247,7 +247,7 @@ extension Session {
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                 let song = folder.appending(path: "mix.wav"), sound = folder.appending(path: "sound.wav")
-                try await finishStretching()
+                try await finishStretching(job: job)
                 try self.mix(project, to: song)
                 try await Task.detached { _ = try SoundFile.export(song, to: sound, as: .wav, target: isLoud ? .streaming : nil) }.value
                 try await VideoFile.write(video, of: film, look: look, project: project, sound: sound, to: file) { done in
@@ -256,8 +256,7 @@ extension Session {
                 if showing { NSWorkspace.shared.activateFileViewerSelecting([file]) }
             } catch is CancellationError {
             } catch {
-                NSLog("Video: \(error)")
-                errorMessage = L("%@ dışa aktarılamadı.", file.lastPathComponent)
+                fail(L("%@ dışa aktarılamadı.", file.lastPathComponent), error)
             }
         }
     }

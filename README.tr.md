@@ -305,6 +305,12 @@ Proje, Finder'da tek dosya olarak görünür: `Ad.gumusay`. Bütün sesler için
 
 **Dosya > Eski hâlleri…** (⌥⌘S) projenin önceki hâllerini gösterir. Her kaydettiğinizde Gümüşay oradaki hâli saklar: son günün hepsini, sonra her günün ve her ayın son hâlini. Birine “Müzisyenlere giden” gibi bir ad verirseniz siz silene kadar kalır. Geri dönmek açık projedeki herhangi bir değişiklik gibidir, ⌘Z sizi yeniden ileri götürür. Hâller aynı ses dosyalarını paylaştığı için az yer tutar.
 
+### Emeğiniz güvende
+
+Siz çalışırken Gümüşay projenin bir kopyasını tutar. Uygulama veya Mac beklenmedik biçimde kapanırsa sonraki açılışta o kopyayı, süren kaydıyla birlikte önünüze getirir. Bir proje açılırken bir eklenti uygulamayı kapatırsa projeyi eklentisiz açabilirsiniz; eklentilerin ayarları sonrası için durur.
+
+Projeyi açıkken Finder'da taşıyabilir veya adını değiştirebilirsiniz. Bir ses dosyası kaybolduysa kalan her şey yine kaydedilir ve Gümüşay dosyanın adını söyler: eski yerine koyup yeniden kaydedin. USB bellekten eklediğiniz sesler hemen kopyalanır. Uzun süren her iş, ilerlemesinin yanındaki düğmeyle durdurulabilir.
+
 ### Bir şarkıda birlikte çalışmak
 
 **Dosya > Başka projeden kanal ekle…** (⌃⌘I) başka bir projeden kanal alır: klipleri, enstrümanı, efektleri, klasörü ve gönderdiği bus'larla, tempo farklı olsa da aynı ölçülere.
@@ -453,6 +459,7 @@ Disk görüntüsünü [sürümler sayfasından](https://github.com/alptekinsunne
 | 0.92 | Ezginize uyan akorlar | Yayımlandı |
 | 0.93 | Uygulama hakkında pencere: yenilikler, gizlilik, teşekkürler ve lisanslar | Yayımlandı |
 | 0.94 | macOS'un sıkılaştırılmış çalışma ortamı | Yayımlandı |
+| 0.95 | Taşınan projeler, eksik dosyalar ve çöken eklentiler iş kaybettirmez; uzun işler durdurulabilir | Yayımlandı |
 | 1.0 | Apple onaylı kurulum paketi | Planlandı |
 
 Derleme, mimari ve katkı bilgileri: [README.md](README.md#building), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/REFERENCES.md](docs/REFERENCES.md), [CONTRIBUTING.md](CONTRIBUTING.md). Lisans: [AGPL-3.0](LICENSE).

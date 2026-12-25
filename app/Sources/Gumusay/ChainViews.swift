@@ -56,7 +56,7 @@ extension Session {
         field.stringValue = strip.name
         alert.accessoryView = field
         alert.addButton(withTitle: L("Sakla"))
-        alert.addButton(withTitle: L("İptal"))
+        alert.addCancelButton()
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)

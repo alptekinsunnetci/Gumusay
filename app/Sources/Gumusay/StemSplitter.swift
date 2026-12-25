@@ -197,7 +197,7 @@ final class StemSplitter: ObservableObject {
                 try await job()
             } catch {
                 // After a cancellation any error is only its consequence.
-                if !Task.isCancelled { Session.shared.errorMessage = error.localizedDescription }
+                if !Task.isCancelled { Session.shared.fail("", error) }
             }
             work = nil
         }

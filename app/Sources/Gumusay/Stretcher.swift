@@ -62,8 +62,8 @@ final class Stretcher {
 
     /// Waits until everything can be heard. False if something cannot, or if
     /// the task was cancelled.
-    func finish() async -> Bool {
-        while !waiting.isEmpty {
+    func finish(unless isStopped: () -> Bool = { false }) async -> Bool {
+        while !waiting.isEmpty, !isStopped() {
             do { try await Task.sleep(for: .seconds(0.05)) } catch { return false }
         }
         return failed.isEmpty

@@ -235,17 +235,53 @@ final class ProjectPackageTests: XCTestCase {
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: package.url.appending(path: "Audio").path).count, 1)
     }
 
-    func testFailedSaveKeepsTheOldProject() throws {
+    func testMissingAudioDoesNotKeepTheRestFromBeingSaved() throws {
         var project = try song()
         let package = ProjectPackage(url: folder.appending(path: "Song.gumusay"))
-        try package.write(project, current: nil)
-        let before = try package.read()
-        project.addTrack(name: "gone", file: project.addFile("/not/there.wav", length: 1))
-        XCTAssertThrowsError(try package.write(project, current: package)) {
-            XCTAssertEqual($0 as? ProjectError, .missingAudio("there.wav"))
+        XCTAssertEqual(try package.write(project, current: nil), [])
+        let gone = folder.appending(path: "gone.wav")
+        project.addTrack(name: "gone", file: project.addFile(gone.path, length: 1))
+        XCTAssertEqual(try package.write(project, current: package), ["gone.wav"])
+        XCTAssertEqual(try package.read().tracks.map(\.name), project.tracks.map(\.name))
+        // When it is there again, the next save takes it along.
+        try Data("sound".utf8).write(to: gone)
+        XCTAssertEqual(try package.write(project, current: package), [])
+        let read = try package.read(), file = try XCTUnwrap(read.files.last)
+        XCTAssertEqual(try Data(contentsOf: file.url), Data("sound".utf8))
+        XCTAssertEqual(try ProjectPackage(url: folder.appending(path: "New.gumusay")).write(project, current: package), [])
+    }
+
+    func testMovedPackage() throws {
+        let old = ProjectPackage(url: folder.appending(path: "Song.gumusay")), new = ProjectPackage(url: folder.appending(path: "Other name.gumusay"))
+        try old.write(try song(), current: nil)
+        var project = try old.read()
+        XCTAssertFalse(project.files.isEmpty)
+        try FileManager.default.moveItem(at: old.url, to: new.url)
+        XCTAssertFalse(old.exists)
+        XCTAssertTrue(new.exists)
+        project = new.moved(project, from: old)
+        for file in project.files { XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), file.path) }
+        XCTAssertEqual(try new.write(project, current: new), [])
+        XCTAssertEqual(try new.read(), project)
+        // What is elsewhere stays there.
+        var other = Project()
+        other.addTrack(name: "a", file: other.addFile("/elsewhere/a.wav", length: 1))
+        XCTAssertEqual(new.moved(other, from: old), other)
+    }
+
+    func testLongNames() throws {
+        for name in [String(repeating: "x", count: 240), String(repeating: "ş", count: 120)] {
+            let source = folder.appending(path: name + ".wav")
+            try Data("sound".utf8).write(to: source)
+            var project = Project()
+            project.addTrack(name: "a", file: project.addFile(source.path, length: 1))
+            let package = ProjectPackage(url: folder.appending(path: "Long.gumusay"))
+            XCTAssertEqual(try package.write(project, current: nil), [])
+            // It keeps its name from then on.
+            let read = try package.read()
+            XCTAssertEqual(try package.write(read, current: package), [])
+            XCTAssertEqual(try package.read(), read)
         }
-        XCTAssertThrowsError(try package.write(project, current: nil))
-        XCTAssertEqual(try package.read(), before)
     }
 
     func testRefusesWhatItCannotRead() throws {
@@ -281,5 +317,42 @@ final class ProjectPackageTests: XCTestCase {
         store.clear()
         store.wait()
         XCTAssertNil(store.read())
+    }
+
+    func testUnreadableRecovery() throws {
+        let store = RecoveryStore(folder: folder.appending(path: "Recovery")), project = try song()
+        try store.write(project, package: nil)
+        let file = store.folder.appending(path: "project.json")
+        let good = try Data(contentsOf: file)
+        // Of a newer version: it stays when another copy is written.
+        try "{}".write(to: file, atomically: true, encoding: .utf8)
+        XCTAssertNil(store.read())
+        XCTAssertTrue(store.exists)
+        store.setAside()
+        try store.write(Project(), package: nil)
+        XCTAssertEqual(store.read()?.project, Project())
+        store.clear()
+        XCTAssertTrue(store.exists)
+        XCTAssertNil(store.read())
+        // The newer version is there and finds it.
+        let old = try XCTUnwrap(try FileManager.default.contentsOfDirectory(at: store.folder, includingPropertiesForKeys: nil).first)
+        try good.write(to: old)
+        XCTAssertEqual(store.read()?.project, project)
+        XCTAssertEqual(store.read()?.project, project)
+        store.clear()
+        XCTAssertFalse(store.exists)
+    }
+
+    func testInterruptedLoading() {
+        let store = RecoveryStore(folder: folder.appending(path: "Recovery")), package = folder.appending(path: "Song.gumusay")
+        XCTAssertNil(store.interruptedLoading())
+        store.beginLoading(package: package)
+        store.endLoading()
+        XCTAssertNil(store.interruptedLoading())
+        store.beginLoading(package: package)
+        XCTAssertEqual(store.interruptedLoading()?.package?.path, package.path)
+        XCTAssertNil(store.interruptedLoading()) // says it once
+        store.beginLoading(package: nil)
+        XCTAssertEqual(store.interruptedLoading(), .init(package: nil))
     }
 }

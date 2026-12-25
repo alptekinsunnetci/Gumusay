@@ -60,7 +60,7 @@ struct HarmonyDialog: View {
                     session.addHarmony(question)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(question.voices.isEmpty || session.isRecording)
+                .disabled(question.voices.isEmpty || session.isRecording || session.isWorking)
             }
         }
         .padding(20)

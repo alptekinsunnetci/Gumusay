@@ -249,6 +249,9 @@ bool gm_is_recording(GMEngine *);
 // Once it has ended, gm_takes_finish says how many takes there are, in all
 // files that got sound. They are not clips yet: that is up to the app.
 int gm_take_count(GMEngine *);
+/// What the engine says about a recording that ended by itself, such as that
+/// the disk is full; empty if it says nothing.
+const char *gm_take_message(GMEngine *);
 int gm_takes_finish(GMEngine *);
 const char *gm_take_track(GMEngine *, int take);
 const char *gm_take_file(GMEngine *, int take);
@@ -264,6 +267,13 @@ GMControl gm_take_control(GMEngine *, int take, int control);
 /// Mixes everything into a stereo WAV file with 32 bits in floating point, so
 /// that it keeps what is louder than full scale.
 bool gm_export_wav(GMEngine *, const char *file);
+
+/// Asked about 20 times a second while the mix is written, with how much of it
+/// is done, from 0 to 1. The export ends when it answers false.
+typedef bool (*GMGoesOn)(void *context, double done);
+
+/// The same, but it can be stopped; then it fails with an empty error.
+bool gm_export_wav_while(GMEngine *, const char *file, GMGoesOn, void *context);
 
 // The effects and instruments of this Mac: the ones that come with the engine,
 // the Audio Units, and the VST3 plug-ins that gm_plugins_scan has found, now

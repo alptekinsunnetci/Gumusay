@@ -99,4 +99,11 @@ final class UpdateTests: XCTestCase {
             XCTAssertThrowsError(try UpdateInstaller(app: app, bundleID: id).verify(app, version: version))
         }
     }
+
+    func testNeedsNewerSystem() {
+        let system = OperatingSystemVersion(majorVersion: 15, minorVersion: 4, patchVersion: 1)
+        for (least, isEnough) in [("15", true), ("15.0", true), ("15.4.1", true), ("14.9", true), ("15.4.2", false), ("15.5", false), ("26.0", false)] {
+            XCTAssertEqual(UpdateInstaller.isEnough(system, for: least), isEnough, least)
+        }
+    }
 }

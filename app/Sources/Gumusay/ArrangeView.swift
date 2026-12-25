@@ -93,7 +93,7 @@ struct ArrangeView: View {
                 HStack(spacing: 12) {
                     Text(session.exportProgress != nil ? L("Dışa aktarılıyor…") : session.tuning?.title ?? L("Kanallar dinleniyor…"))
                     ProgressView(value: progress)
-                    if let video = session.videoTask { Button(L("Durdur")) { video.cancel() } }
+                    Button(L("Durdur")) { session.stopWork() }
                 }
                 .font(.callout)
                 .padding(.horizontal, 14)
@@ -368,9 +368,9 @@ private struct TrackHeader: View {
                 Divider()
             }
             Button(track.frozen == nil ? L("Kanalı dondur") : L("Kanalı çöz")) { session.toggleFrozen(track.id) }
-                .disabled(track.clips.isEmpty || session.tuning != nil || session.isRecording)
+                .disabled(track.clips.isEmpty || session.isWorking || session.isRecording)
             Button(L("Efektleriyle sese çevir")) { session.bounce(track.id) }
-                .disabled(track.clips.isEmpty || session.tuning != nil || session.isRecording)
+                .disabled(track.clips.isEmpty || session.isWorking || session.isRecording)
             Button(L("MIDI düğmesine bağla…")) { KnobDesk.shared.ask(strip: track.id) }
             Divider()
             Button(L("Kanalı sil"), role: .destructive) { session.remove(track: track.id) }
@@ -642,7 +642,7 @@ private struct TrackLane: View {
     private var looks: [ClipLook] {
         let scale = session.pointsPerSecond, color = track.shownColor, isRecording = session.isRecording
         let tempo = track.instrument == nil ? nil : session.project.tempoMap
-        let isBusy = isRecording || session.tuning != nil || session.listening != nil || splitter.work != nil
+        let isBusy = isRecording || session.isWorking || session.listening != nil || splitter.work != nil
         let times = span.lowerBound / scale...span.upperBound / scale
         var looks: [ClipLook] = []
         for clip in track.clips {

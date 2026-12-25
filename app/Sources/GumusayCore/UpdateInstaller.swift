@@ -109,12 +109,22 @@ public struct UpdateInstaller: Sendable {
         guard let text = info["CFBundleShortVersionString"] as? String, AppVersion(text) == version else {
             throw UpdateError.wrongApp("CFBundleShortVersionString")
         }
+        // The new one would be in place of the old one and not start.
+        if let least = info["LSMinimumSystemVersion"] as? String, !Self.isEnough(ProcessInfo.processInfo.operatingSystemVersion, for: least) {
+            throw UpdateError.notInstallable(L("Gümüşay %@ için macOS %@ veya daha yenisi gerekiyor.", version.description, least))
+        }
         let team = try Self.checkSignature(copy)
         // Once Gümüşay is signed with a Developer ID, only that team's apps
         // may replace it. The ad-hoc signature of today has no team.
         if let current = try? Self.checkSignature(app), current != team {
             throw UpdateError.wrongApp("Team ID")
         }
+    }
+
+    /// Whether a version of macOS is at least the one that is written there.
+    static func isEnough(_ system: OperatingSystemVersion, for least: String) -> Bool {
+        let wanted = least.split(separator: ".").map { Int($0) ?? 0 }
+        return ![system.majorVersion, system.minorVersion, system.patchVersion].lexicographicallyPrecedes(wanted + Array(repeating: 0, count: max(0, 3 - wanted.count)))
     }
 
     /// Fails unless the signature is intact; returns the team, if it has one.

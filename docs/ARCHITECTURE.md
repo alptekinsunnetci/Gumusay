@@ -33,7 +33,7 @@ A project on disk is a folder that the Finder shows as one file:
 
 `Versions/` has earlier states of `project.json`, one file each, with the date in its name (UTC) and the name that the user gave it inside. `ProjectPackage` keeps the old state right before it writes a new one, if it was there for ten minutes or the last version is that old, so that saving often does not fill the list. As the audio of a package is never removed, a version needs nothing but this file. If one cannot be written, the project is saved all the same.
 
-`project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed.
+`project.json` is replaced in one step after the audio is there, so a save that fails leaves the last one intact. Audio that no clip uses any more stays in the package, because undo may need it; **Save As** leaves it out. The recovery copy is `Recovery/project.json` in `~/Library/Application Support/Gumusay` and goes when the project is saved or closed. One that this version cannot read is set aside for one that can.
 
 ### Templates
 
@@ -242,6 +242,18 @@ What the AI writes uses the same takes: several attempts are the takes of one cl
 Where two clips meet that do not go on with the same sound, `Project.withSoftSeams` lets the second one begin 10 ms earlier for the engine and fades between them. The seam itself is not touched, so that a drum that begins there keeps its attack. The project only knows the clips as they were cut.
 
 The recovery copy also names the takes that are being recorded. A WAV file that was never closed says that it is empty; `WavRepair` writes the lengths into its header. The engine never opens an input by itself, and the app closes it when no track is armed.
+
+The notes of a recording that is still running are in the engine only. `RunningNotes` follows the same keys and puts them into the recovery copy every few seconds; when the recording ends, those of the engine count.
+
+### What must not get lost
+
+- **The project is moved in the Finder.** `Session` keeps a bookmark of the package. When the app becomes active and before every save, `followPackage` looks whether the package is still where it was; if not, the bookmark says where it is now, and the paths in the project, in the history and in the engine follow. A project in the Trash becomes one without a name.
+- **An audio file is missing.** `ProjectPackage.write` saves all the rest and returns the names. Files from a disk that can be unplugged or from a folder for temporary files are copied when they are added, not only when the project is saved.
+- **A plug-in ends the app while a project is opened.** `RecoveryStore.beginLoading` leaves a mark before the plug-ins of other makers are loaded. If it is still there at the next start, the app offers to open that project without them (`AudioEngine.skipsForeign`); they count as not installed, so the project keeps their settings.
+- **Settings in the window of a plug-in** are no change that the app hears of. Every half minute it asks the plug-ins and writes the recovery copy if they differ.
+- **Something else comes in between.** What takes long waits with `recordingEnds` for the end of a recording, a mix or a band that is being tried, and gives up if another project was opened. An update waits for all of it.
+
+What listens, writes or exports has a `Job`, which the Stop button ends: the functions that report how far they are throw then. A mix runs on the main thread, because the engine wants that. `MixPanel` lets a small modal window live meanwhile, so nothing else can be changed; `Session.isMixing` keeps timers and other tasks away from the engine.
 
 ### Correcting pitch
 

@@ -261,6 +261,7 @@ extension Project {
             for index in sections.indices { sections[index].start = moved(sections[index].start) }
             for index in chords.indices { chords[index].start = moved(chords[index].start) }
             mapLyrics(moved)
+            mapRemarks(moved)
         }
         for row in tracks.indices where tracks[row].instrument != nil {
             for index in tracks[row].clips.indices {

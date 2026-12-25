@@ -134,6 +134,7 @@ public extension Project {
         }
         (project.tempoChanges, project.sections, project.chords, project.lyrics) = ([], [], [], [])
         (project.loop, project.key, project.video) = (nil, nil, nil)
+        project.remarks = []
         return project.withFiles(\.path)
     }
 }

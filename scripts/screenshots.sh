@@ -109,6 +109,7 @@ print(found)
 if len(tracks) != 4 or tracks[1]["volume"] != -9 or tracks[0]["clips"][0]["gain"] != 3 or tracks[3]["name"] != "Second Bass":
     sys.exit("FAIL: the tracks of the other project")
 EOF
+picture comments-en en 7 "--open=$WORK/song/Demo.gumusay" "--remark=all:For Ella: the drums are yours" "--remark=4:The bass comes in too loud" "--remark=8.5:A fill here?" --remarks
 rm -r "$WORK/song/Demo.gumusay"
 python3 - "$WORK/Saved.gumusay" <<'END'
 import json, sys

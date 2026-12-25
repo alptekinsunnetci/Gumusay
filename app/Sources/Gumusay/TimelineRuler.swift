@@ -42,7 +42,7 @@ struct Ruler: View {
             if !session.project.chords.isEmpty { ChordStrip(width: width) }
             if !session.project.lyrics.isEmpty { LyricStrip(width: width) }
             if session.project.video != nil { FilmStrip(width: width) }
-            LoopStrip(width: width)
+            LoopStrip(width: width).overlay(alignment: .topLeading) { RemarkMarks() }
             Tiles(width: width) { context, size, from in
                 // The text of a mark can reach into the next tile.
                 for mark in marks(from: (from - 104) / scale, to: (from + size.width) / scale) {

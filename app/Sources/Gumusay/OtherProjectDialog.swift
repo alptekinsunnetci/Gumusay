@@ -36,7 +36,7 @@ struct OtherProjectDialog: View {
                 .pickerStyle(.radioGroup)
             }
             ForEach(question.other.extras) { extra in
-                Toggle(L("%@ da gelsin, buradakilerin yerine", extra.name), isOn: contains(extra))
+                Toggle(extra == .remarks ? L("Notlar da gelsin, buradakilere eklenerek") : L("%@ da gelsin, buradakilerin yerine", extra.name), isOn: contains(extra))
             }
             HStack {
                 Button(question.wanted.isEmpty ? L("Hepsini seç") : L("Hiçbirini seçme")) {

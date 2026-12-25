@@ -1369,3 +1369,14 @@
 "Bu proje zaten açık. Bir kopyasını veya başka bir projeyi seçin." = "This project is open already. Choose a copy of it or another project.";
 "Başka projeden kanal ekle…" = "Add Tracks from a Project…";
 "Bölümler" = "Sections";
+"Notlar" = "Comments";
+"Not" = "Comment";
+"Yeni not" = "New comment";
+"Yeri" = "Place";
+"Çalma çizgisi: %@" = "Playhead: %@";
+"Tamamlandı" = "Done";
+"Notu sil" = "Delete Comment";
+"Çalma çizgisine taşı" = "Move to the Playhead";
+"Bütün şarkıyla ilgili olsun" = "Make It About the Whole Song";
+"Notlar da gelsin, buradakilere eklenerek" = "Also add the comments to those here";
+"Şarkının bir yerine veya bütününe not düşün: “burada gitar girsin” gibi. Notlar projeyle birlikte gider, arkadaşınız da görür." = "Leave a comment at a place in the song or about all of it, such as “guitar comes in here”. Comments go along with the project, so a friend sees them too.";

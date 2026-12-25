@@ -133,6 +133,7 @@ extension Project {
         }
         arrangeChords(places)
         arrangeLyrics(places)
+        arrangeRemarks(places)
         video = video?.arranged(places)
     }
 }

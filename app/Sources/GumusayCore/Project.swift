@@ -335,6 +335,8 @@ public struct Project: Codable, Equatable, Sendable {
     /// How bars are counted, at most one for each signature.
     public internal(set) var barGroups: [BarGroups] = []
     public internal(set) var video: Video?
+    /// Those about the whole song, then the others in order.
+    public internal(set) var remarks: [Remark] = []
 
     public init() {}
 
@@ -367,6 +369,8 @@ public struct Project: Codable, Equatable, Sendable {
         video = try values.decodeIfPresent(Video.self, forKey: .video).flatMap { $0.pieces.isEmpty ? nil : $0 }
         // New in version 0.73.
         folders = try values.decodeIfPresent([Folder].self, forKey: .folders) ?? []
+        // New in version 0.82.
+        remarks = try Self.sorted(values.decodeIfPresent([Remark].self, forKey: .remarks)?.filter { ($0.start ?? 0) >= 0 } ?? [])
         tidyFolders()
     }
 
@@ -405,7 +409,7 @@ public struct Project: Codable, Equatable, Sendable {
     public func isSameSong(as other: Project) -> Bool {
         tracks == other.tracks && buses == other.buses && master == other.master && tempo == other.tempo && key == other.key
             && tempoChanges == other.tempoChanges && intonation == other.intonation && barGroups == other.barGroups
-            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video
+            && sections == other.sections && chords == other.chords && lyrics == other.lyrics && video == other.video && remarks == other.remarks
             && folders.map(\.id) == other.folders.map(\.id) && folders.map(\.name) == other.folders.map(\.name) && knobs == other.knobs
     }
 
@@ -600,6 +604,7 @@ public struct Project: Codable, Equatable, Sendable {
             for index in sections.indices { sections[index].start = max(0, sections[index].start + seconds) }
             moveChords(by: seconds)
             mapLyrics { max(0, $0 + seconds) }
+            mapRemarks { max(0, $0 + seconds) }
         }
     }
 

@@ -92,7 +92,7 @@ final class Session: ObservableObject {
     /// The tracks of them whose faders are set, and how instruments sounded.
     var leveled: Set<UUID> = [], bandSounds: [String: TrackSound] = [:]
     /// While a name is typed, the keys belong to it.
-    var isNaming: Bool { renaming != nil || renamingSection != nil || renamingFolder != nil || askingChord != nil || isWritingLyrics }
+    var isNaming: Bool { renaming != nil || renamingSection != nil || renamingFolder != nil || askingChord != nil || isWritingLyrics || isWritingRemark }
     /// The tracks that will be recorded.
     @Published private(set) var armed: Set<UUID> = []
     /// Those whose input is heard. Never saved: it could howl.
@@ -152,6 +152,7 @@ final class Session: ObservableObject {
     /// The sliders over the notes.
     @Published var showsShape = false
     @Published var isWritingLyrics = false
+    @Published var isWritingRemark = false
     /// Whether the window with the lyrics shows words that can be cut.
     @Published var cutsWords = false
     @Published var showsSongSheet = false
@@ -1413,6 +1414,22 @@ final class Session: ObservableObject {
     func moveLyrics(_ id: UUID, to time: Double) { change { $0.moveLyrics(id, to: time) } }
     func removeLyrics(_ id: UUID? = nil) { change { $0.removeLyrics(id) } }
 
+    // MARK: Comments
+
+    // One can also write them down while recording.
+    func addRemark(_ text: String, at time: Double?) { change(whileRecording: true) { $0.addRemark(text, at: time) } }
+    func write(_ text: String, in remark: UUID) { change(gesture: "remark \(remark)", whileRecording: true) { $0.update(remark: remark) { $0.text = text } } }
+    func finish(remark: UUID, _ isDone: Bool) { change(whileRecording: true) { $0.update(remark: remark) { $0.isDone = isDone } } }
+    func move(remark: UUID, to time: Double?) { change(whileRecording: true) { $0.move(remark: remark, to: time) } }
+    func removeRemark(_ remark: UUID) { change(whileRecording: true) { $0.removeRemarks([remark]) } }
+
+    /// After it was written: one with nothing in it goes.
+    func endRemark(_ remark: UUID) {
+        let isEmpty = project.remarks.first { $0.id == remark }?.text.allSatisfy(\.isWhitespace) ?? false
+        if isEmpty { change(gesture: "remark \(remark)", whileRecording: true) { $0.removeRemarks([remark]) } }
+        endGesture()
+    }
+
     func exportLyrics(_ kind: LyricsFile) {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [UTType(filenameExtension: kind.rawValue) ?? .plainText]
@@ -1991,6 +2008,7 @@ final class Session: ObservableObject {
                 case .sections: mine.sections.isEmpty
                 case .chords: mine.chords.isEmpty
                 case .lyrics: mine.lyrics.isEmpty
+                case .remarks: true // mine stay
                 }
             }
             var question = OtherQuestion(name: url.deletingPathExtension().lastPathComponent, other: other,

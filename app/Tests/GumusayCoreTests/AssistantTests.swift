@@ -62,6 +62,13 @@ final class AssistantTests: XCTestCase {
                     project.setNotes([Note(start: 0.1, length: 1, pitch: 50, velocity: 80)], of: clip)
                 }
             }
+            if says("fill_into") {
+                let row = project.tracks.count - 1
+                project.tracks[row].instrument = Project.Effect(plugin: "Gumusay:drums", name: "Drums")
+                project.tracks[row].clips = []
+                let clip = try XCTUnwrap(project.addClip(on: project.tracks[row].id, start: 0, length: 60))
+                project.setNotes([Note(start: 0.1, length: 1, pitch: 36, velocity: 80)], of: clip)
+            }
             if window == "song_sheet" || window == "lyric_video" { project.setLyrics(text: "Bir\nİki") }
             if window == "clean_speech" { project.setLyrics(text: "Bir ııı iki") }
             if window == "save_video" { project.setVideo(path: "/v.mov", length: 10) }
@@ -289,10 +296,55 @@ final class AssistantTests: XCTestCase {
         for bad in [#"{"do":"remove_folder","folder":"Eşlik"}"#, #"{"do":"folder","tracks":["Bas"],"name":" "}"#, #"{"do":"sound","tracks":["Bas"],"like":"loud"}"#, #"{"do":"open","window":"save_video"}"#, #"{"do":"open","window":"clean_speech"}"#] {
             XCTAssertEqual(done("[\(bad)]").plan.commands, [], bad)
         }
+        // The name of a folder stands for its tracks, but not where one track is meant.
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Eşlik"]},{"do":"solo","all_except":["Eşlik"]}]"#, new).plan.commands, [.mute([ids[1], ids[2]], true), .solo([ids[0]], true)])
+        XCTAssertEqual(done(#"[{"do":"quieter","tracks":["Eşlik","Vokal","Bas"],"db":3}]"#, new).plan.commands, [.changeLevel(ids, by: -3)])
+        XCTAssertEqual(done(#"[{"do":"rename","track":"Eşlik","name":"X"}]"#, new).plan.commands, [])
+        XCTAssertTrue(Assistant.forms(for: new).contains { $0.contains(#""do":"<=mute"#) && $0.contains("Piyano|Eşlik>") })
+        XCTAssertFalse(Assistant.forms(for: new).contains { $0.contains(#""track":"#) && $0.contains("Eşlik") })
+        var twins = new
+        twins.folders[0].name = "Bas"
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Bas"]}]"#, twins).plan.commands, [.mute([ids[1]], true)], "the track and not the folder")
+        XCTAssertEqual(done(#"[{"do":"mute","tracks":["Bas (2)"]}]"#, twins).plan.commands, [.mute([ids[1], ids[2]], true)])
         // A word for each ready chain, and none for two.
         let words = EffectChain.Kind.allCases.flatMap(\.words)
         XCTAssertEqual(Set(words).count, words.count)
         for kind in EffectChain.Kind.allCases { XCTAssertEqual(kind.words.map { EffectChain.named($0)?.name }, kind.chains.map(\.name)) }
+    }
+
+    func testSongsFillsCommentsAndCapture() throws {
+        let (new, plan) = done(#"[{"do":"comment","text":" Bas yüksek ","bar":5},{"do":"comment","text":"Bitmedi","bar":0},{"do":"build_song","kind":"ballad"}]"#)
+        XCTAssertEqual(plan.problems, [])
+        XCTAssertEqual(new.remarks.map(\.text), ["Bitmedi", "Bas yüksek"])
+        XCTAssertEqual(new.remarks.map(\.start), [nil, 8])
+        XCTAssertEqual(plan.commands.last, .song("ballad"))
+        XCTAssertEqual(done(#"[{"do":"capture"}]"#).plan.commands, [.capture])
+        XCTAssertEqual(done(#"[{"do":"beatbox","track":"Vokal"}]"#).plan.commands, [.beatbox(ids[0])])
+        // A form that is not there, an empty song, a comment without words, a track without sound.
+        for (answer, project) in [(#"{"do":"build_song","kind":"polka"}"#, song), (#"{"do":"build_song","kind":"pop"}"#, Project()), (#"{"do":"comment","text":" ","bar":2}"#, song), (#"{"do":"beatbox","track":"Bas"}"#, song), (#"{"do":"fill_into","section":"Nakarat"}"#, song)] {
+            let plan = Assistant.plan("[\(answer)]", for: project)
+            XCTAssertEqual(plan.commands, [], answer)
+            XCTAssertEqual(plan.problems.count, 1, answer)
+        }
+    }
+
+    func testFillIntoASection() throws {
+        var song = song
+        song.tracks[1].instrument = Project.Effect(plugin: "Gumusay:drums", name: "Davul")
+        let clip = try XCTUnwrap(song.addClip(on: ids[1], start: 0, length: 24))
+        song.setNotes(stride(from: 0.0, to: 48, by: 0.5).map { Note(start: $0, length: 0.1, pitch: 36, velocity: 90) }, of: clip)
+        let (new, plan) = done(#"[{"do":"fill_into","section":"Nakarat"}]"#, song)
+        XCTAssertEqual(plan.problems, [])
+        // The bar from 12 to 16 quarters changes, and a cymbal begins the section.
+        func hits(_ project: Project, _ range: Range<Double>) -> [Int] { project.tracks[1].clips.flatMap { $0.notes ?? [] }.filter { range.contains($0.start) }.map(\.pitch) }
+        XCTAssertEqual(hits(new, 0..<11.9), hits(song, 0..<11.9))
+        XCTAssertNotEqual(hits(new, 11.9..<15.9), hits(song, 11.9..<15.9))
+        XCTAssertEqual(hits(new, 16.4..<48), hits(song, 16.4..<48))
+        XCTAssertTrue(hits(new, 15.9..<16.1).contains(DrumFill.crash))
+        song.addSection("Köprü", at: 14.1)
+        XCTAssertEqual(song.placesForFill(into: try XCTUnwrap(song.sections.first { $0.name == "Köprü" }).id).map(\.bar), [12..<14])
+        // Nothing plays before the first section.
+        XCTAssertEqual(Assistant.plan(#"[{"do":"fill_into","section":"Kıta"}]"#, for: song).commands, [])
     }
 
     func testWhatAsksComesLast() {
@@ -348,7 +400,8 @@ final class AssistantTests: XCTestCase {
     func testFormsAreUnderstood() {
         let known = Set(["louder", "quieter", "set_volume", "pan", "mute", "unmute", "solo", "unsolo", "delete", "rename", "add_effect", "remove_effect", "duck", "tempo", "repeat_section", "delete_section", "loop_section",
                          "move_section", "loop_bars", "stop_loop", "fade_in", "fade_out", "new_part", "balance", "none", "tune", "fix_timing", "add_harmony", "reduce_noise", "soften_s", "remove_silence", "to_audio", "match_tone",
-                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version", "freeze", "unfreeze", "band", "open", "folder", "remove_folder", "sound", "help"])
+                         "transpose", "change_key", "play_notes", "makam", "practice", "metronome_on", "metronome_off", "duplicate", "save_version", "freeze", "unfreeze", "band", "open", "folder", "remove_folder", "sound", "help",
+                         "build_song", "fill_into", "comment", "capture", "beatbox"])
         var allowed: Set<String> = []
         var song = song
         song.addFolder(named: "Eşlik", of: [ids[1]])

@@ -91,6 +91,8 @@ final class AssistantExamTests: XCTestCase {
                 case .sound(let ids, let word): return each(ids, "sound \(word)")
                 // "Record" and "recording" find the same.
                 case .help(let words): return ["help \(words.lowercased().prefix(4))"]
+                // Nobody writes a comment in the same words twice.
+                case .remark(let text, let bar): return ["remark \(bar ?? 0) \(text.split(separator: " ").last.map { $0.lowercased().filter(\.isLetter) } ?? "")"]
                 default: return ["\(command)"]
                 }
             }.sorted()
@@ -529,6 +531,62 @@ final class AssistantExamTests: XCTestCase {
             take out all the ums and long pauses when Ella talks | {"do":"open","window":"clean_speech"}
             add a compressor to Ella | {"do":"add_effect","tracks":["Ella"],"effect":"compressor"}
             pan the wurli a bit to the left | {"do":"pan","tracks":["Wurli"],"to":-30}
+            """#),
+        Exam(name: "Turkish songs, new", project: band(bpm: 92, bars: 16, [AssistantTests.track("Emre", -2), AssistantTests.track("Ağız ritmi", -6)],
+            [("Davul", "Gumusay:drums"), ("Bas", "Gumusay:synth-bass"), ("Piyano", "Gumusay:electric-piano")], [("Kıta", 1), ("Nakarat", 9)], key: Key(note: 9, minor: true)), requests: #"""
+            bu birkaç ölçüden komple bir şarkı kur | {"do":"build_song","kind":"pop"}
+            döngümü balada dönüştür, girişi ve nakaratı olsun | {"do":"build_song","kind":"ballad"}
+            instagram videosu için kısa bir şarkı yap bundan | {"do":"build_song","kind":"short"}
+            nakarata girerken davul atak yapsın | {"do":"fill_into","section":"Nakarat"}
+            6. ölçüye "piyano çok yoğun" diye not düş | {"do":"comment","text":"piyano çok yoğun","bar":6}
+            not et: Emre'nin sözleri değişecek | {"do":"comment","text":"Emre'nin sözleri değişecek","bar":0}
+            az önce çaldığım melodiyi yakala | {"do":"capture"}
+            kayıt tuşuna basmayı unuttum, çaldığım kaybolmasın | {"do":"capture"}
+            ağız ritmini davula çevir | {"do":"beatbox","track":"Ağız ritmi"}
+            başka bir projemden kanal almak istiyorum | {"do":"open","window":"other_project"}
+            nakaratı bir kez daha çal | {"do":"repeat_section","section":"Nakarat"}
+            rock grubu eşlik etsin | {"do":"band","style":"rock","chords":""}
+            projenin bu hâlini "Taslak" diye sakla | {"do":"save_version","name":"Taslak"}
+            ~piyanoyu biraz kıs | {"do":"quieter","tracks":["Piyano"],"db":2}
+            """#),
+        Exam(name: "English songs, new", project: band(bpm: 126, bars: 16, [AssistantTests.track("Maya", -2), AssistantTests.track("Mouth beat", -6)],
+            [("Kit", "Gumusay:drums"), ("Sub", "Gumusay:synth-bass"), ("Stabs", "Gumusay:electric-piano")], [("Verse", 1), ("Chorus", 9)], key: Key(note: 0, minor: false)), requests: #"""
+            build a complete song from these bars | {"do":"build_song","kind":"pop"}
+            make a techno track with a drop out of this loop | {"do":"build_song","kind":"dance"}
+            turn what I have into a hip-hop song with two verses | {"do":"build_song","kind":"rap"}
+            put a fill in front of the chorus | {"do":"fill_into","section":"Chorus"}
+            add a comment at bar 7 saying the stabs are too long | {"do":"comment","text":"the stabs are too long","bar":7}
+            write down that Maya has to sing the second verse again | {"do":"comment","text":"Maya has to sing the second verse again","bar":0}
+            capture what I just played | {"do":"capture"}
+            that was nice, but I wasn't recording. can you keep it? | {"do":"capture"}
+            convert the mouth beat into drums | {"do":"beatbox","track":"Mouth beat"}
+            my friend sent me a project, take the tracks from it | {"do":"open","window":"other_project"}
+            show me the comments | {"do":"open","window":"comments"}
+            add a string part, long and soft | {"do":"new_part","instrument":"strings"}
+            loop the chorus | {"do":"loop_section","section":"Chorus"}
+            end with a fade over 4 bars | {"do":"fade_out","bars":4}
+            """#),
+        Exam(name: "Turkish folders, new", project: spoken(band(bpm: 98, bars: 16, [AssistantTests.track("Deniz", -2), AssistantTests.track("Kemençe", -6)],
+            [("Tef", "Gumusay:drums"), ("Bendir", "Gumusay:drums"), ("Bas", "Gumusay:synth-bass"), ("Org", "Gumusay:electric-piano")], [("Kıta", 1), ("Nakarat", 9)], key: Key(note: 9, minor: true)), folder: "Vurmalılar", of: [2, 3]), requests: #"""
+            ~vurmalılar klasörü çok yüksek, biraz al | {"do":"quieter","tracks":["Tef","Bendir"],"db":2}
+            yalnız vurmalılar klasörü çalsın | {"do":"solo","tracks":["Tef","Bendir"]}
+            vurmalılar klasörünü sil ama içindeki kanallar kalsın | {"do":"remove_folder","folder":"Vurmalılar"}
+            vurmalılar klasörünün tamamına kompresör koy | {"do":"add_effect","tracks":["Tef","Bendir"],"effect":"compressor"}
+            Deniz'le kemençeyi "Solistler" klasöründe birleştir | {"do":"folder","tracks":["Deniz","Kemençe"],"name":"Solistler"}
+            klasördeki tefi sustur | {"do":"mute","tracks":["Tef"]}
+            ~orgu biraz aç | {"do":"louder","tracks":["Org"],"db":2}
+            basa dokunma, vurmalılar klasörünü sağa al | {"do":"pan","tracks":["Tef","Bendir"],"to":50} | {"do":"pan","tracks":["Tef","Bendir"],"to":30} | {"do":"pan","tracks":["Tef","Bendir"],"to":100}
+            """#),
+        Exam(name: "English folders, new", project: spoken(band(bpm: 118, bars: 16, [AssistantTests.track("Lead", -2), AssistantTests.track("Double", -6)],
+            [("Kit", "Gumusay:drums"), ("Bass", "Gumusay:synth-bass"), ("Pad", "Gumusay:electric-piano"), ("Pluck", "Gumusay:electric-piano")], [("Verse", 1), ("Chorus", 9)], key: Key(note: 0, minor: false)), folder: "Voices", of: [0, 1]), requests: #"""
+            mute everything in the voices folder | {"do":"mute","tracks":["Lead","Double"]}
+            ~bring the voices folder up a bit | {"do":"louder","tracks":["Lead","Double"],"db":2}
+            I only want to hear the voices folder | {"do":"solo","tracks":["Lead","Double"]}
+            dissolve the voices folder | {"do":"remove_folder","folder":"Voices"}
+            put some reverb on the voices folder | {"do":"add_effect","tracks":["Lead","Double"],"effect":"reverb"}
+            make a folder named Keys with the pad and the pluck | {"do":"folder","tracks":["Pad","Pluck"],"name":"Keys"}
+            ~the double is too loud | {"do":"quieter","tracks":["Double"],"db":4}
+            mute all but the voices folder | {"do":"mute","all_except":["Lead","Double"]}
             """#),
     ]
 }

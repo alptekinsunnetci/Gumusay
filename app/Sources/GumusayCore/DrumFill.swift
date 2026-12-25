@@ -50,6 +50,24 @@ extension Project {
         return map.start(ofBar: bar)..<map.start(ofBar: bar + 1)
     }
 
+    /// The clips of drums that play up to a section, with the bar before it.
+    public func placesForFill(into section: UUID) -> [(clip: UUID, instrument: Effect, bar: Range<Double>)] {
+        guard var start = self.section(section)?.start, start > 0.1 else { return [] }
+        // It can begin a little behind the bar line.
+        let line = tempoMap.barStart(at: start - 0.01)
+        if line > 0.1, start - line < (tempoMap.barEnd(at: line + 0.01) - line) / 4 { start = line }
+        let bar = tempoMap.barStart(at: start - 0.01)..<start
+        return tracks.compactMap { track in
+            guard let instrument = track.instrument, instrument.isDrums,
+                  let clip = track.clips.first(where: { $0.hasNotes && !$0.mute && $0.start < start - 0.01 && $0.end > start - 0.01 }) else { return nil }
+            return (clip.id, instrument, bar)
+        }
+    }
+
+    public mutating func fill(into section: UUID) {
+        for place in placesForFill(into: section) { add(.suited(to: place.instrument, isLong: true), to: place.clip, bar: place.bar) }
+    }
+
     /// Lets the drums of a clip play a fill at the end of a bar, in the place
     /// of what they played there, and begin the next bar with a cymbal if they
     /// go on. Returns whether there was room for it.

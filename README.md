@@ -285,7 +285,7 @@ The **Effect** menu of a track begins with **Ready Chains**: several effects tha
 
 **Track > Tell the Assistant…** (⌘J) takes a request in your own words, in English, Turkish or another language: “play the chorus once more and turn the bass down a little”, “mute everything except the vocals”, “end the song with a fade over 8 bars”. The assistant can set levels and pan, mute and solo, add and remove effects, let one track make room for another (“the piano should step back when the singer comes in”), rename, duplicate and delete tracks, change the tempo and the key (“take it down three semitones”), repeat, move and delete sections, and set the loop. It changes how notes are played (“the piano sounds like a machine, make it more human”), tunes the instruments to a makam, slows the song down for practice, and keeps a version of the project under a name. It can also start the first mix, a new part, harmony voices, or the correction of pitch, timing and noise (“there is a hum on the guitar, get rid of it”), remove silence, or match the tone of a song, for which you then see the usual window. It lets a band play (“a rock band behind me”), freezes tracks when the Mac is too busy, and opens what you are looking for: sheet music, the song sheet, the lyric video, the loudness meter, the tuner, your sounds, the reference song or the export.
 
-Say how something is to sound, and it puts a ready chain of effects there (“Ella should sound warm and close”, “the drums like an old tape”). It collects tracks in a folder and takes a folder away. It also opens a video, the export with subtitles, or the clean-up of speech. And when you ask how something is done (“where do I find the metronome?”), it opens the help at that place.
+Say how something is to sound, and it puts a ready chain of effects there (“Ella should sound warm and close”, “the drums like an old tape”). It collects tracks in a folder and takes a folder away. It also opens a video, the export with subtitles, or the clean-up of speech. It builds a song from your loop (“make a rap song out of this”), lets the drums play a fill into the chorus, turns a beat from your mouth into drums, keeps what you just played though you were not recording, and writes down a comment (“note at bar 7: the piano is too busy”). And when you ask how something is done (“where do I find the metronome?”), it opens the help at that place.
 
 ![The assistant shows what it understood before it changes anything](docs/images/assistant-en.png)
 
@@ -444,6 +444,7 @@ Every build has to update itself in a [test](scripts/test-update.sh) before it c
 | 0.83 | Capturing what you played while nothing was recorded | Released |
 | 0.84 | A whole song from a loop | Released |
 | 0.85 | Drum fills | Released |
+| 0.86 | An assistant that builds songs, adds fills and writes comments | Released |
 | 1.0 | Notarized app | Planned |
 
 ## Building

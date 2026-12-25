@@ -257,6 +257,30 @@ final class PlayedMemoryTests: XCTestCase {
         XCTAssertEqual(clip.notes.map(\.pitch), [62])
     }
 
+    /// Where the sound falters, the song goes on a little later, or leaves
+    /// something out to catch up. It is still the same song.
+    func testAStutterIsNoNewBeginning() throws {
+        for (name, lost, isStopped) in [("later", -0.6, false), ("sooner", 0.4, false), ("stopped for a moment", -0.3, true)] {
+            setUp()
+            for step in 0...90 {
+                let later = Double(step) / 30
+                // Nobody asks where the song is while everything stands still.
+                if lost < 0, later > 1.5, later < 1.5 - lost {
+                    if isStopped { memory.follow(time: 100 + later, position: nil) }
+                    continue
+                }
+                memory.follow(time: 100 + later, position: later > 1.5 ? later + lost : later)
+            }
+            play(60, from: 100.5, to: 101)
+            play(62, from: 101.2, to: 101.4)
+            play(64, from: 102.5, to: 102.9)
+            let clip = try XCTUnwrap(capture(now: 104).first, name)
+            XCTAssertEqual(clip.start, 0, name)
+            XCTAssertEqual(clip.notes.map(\.pitch), [60, 62, 64], name)
+            for (note, start) in zip(clip.notes, [1, 2.4, 5 + 2 * lost]) { XCTAssertEqual(note.start, start, accuracy: 0.03, name) }
+        }
+    }
+
     func testRoundsOfALoopAreTakes() throws {
         project.loop = Loop(start: 4, end: 8, on: true)
         run(at: 100, from: 4, seconds: 14, loop: 4..<8)

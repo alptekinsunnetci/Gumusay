@@ -16,8 +16,9 @@ public struct PlayedMemory {
     private struct Run {
         let begin, speed: Double
         let loop: Range<Double>?
-        /// How many seconds of the song were played at a time of the clock.
-        var samples: [(time: Double, played: Double)]
+        /// How many seconds of the song were played at a time of the clock,
+        /// and how often it had faltered until then.
+        var samples: [(time: Double, played: Double, stutters: Int)]
 
         func isIn(_ time: Double) -> Bool { time > samples[0].time - 0.1 && time < samples[samples.count - 1].time + 0.1 }
 
@@ -29,7 +30,8 @@ public struct PlayedMemory {
                 let middle = (low + high) / 2
                 if samples[middle].time < time { low = middle + 1 } else { high = middle }
             }
-            let near = samples[max(0, low - 15)..<min(samples.count, max(low + 15, 30))].map { $0.played - $0.time * speed }.sorted()
+            let stutters = samples[max(0, low - 1)].stutters
+            let near = samples[max(0, low - 15)..<min(samples.count, max(low + 15, 30))].filter { $0.stutters == stutters }.map { $0.played - $0.time * speed }.sorted()
             return near[near.count / 2] + time * speed
         }
 
@@ -43,6 +45,9 @@ public struct PlayedMemory {
     /// A pause that is longer ends what belongs together.
     static let pause = 4.0
     static let longest = 600.0
+    /// On a busy Mac the sound can falter, and the song goes on later or leaves
+    /// something out. A jump that is not longer is no new beginning.
+    static let stutter = 1.0
     private static let most = 50_000
 
     private var events: [(time: Double, event: Event)] = []
@@ -67,18 +72,23 @@ public struct PlayedMemory {
     /// it stands still.
     public mutating func follow(time: Double, position: Double?, speed: Double = 1, loop: Range<Double>? = nil) {
         guard let position else { return isRunning = false }
-        if isRunning, let run = runs.last, let last = run.samples.last, run.speed == speed, run.loop == loop {
+        if let run = runs.last, let last = run.samples.last, isRunning || time - last.time < Self.stutter, run.speed == speed, run.loop == loop {
             let expected = last.played + (time - last.time) * speed
             var late = position - run.place(expected)
-            if let loop { late = late.remainder(dividingBy: loop.upperBound - loop.lowerBound) }
-            if abs(late) < 0.15 {
-                runs[runs.count - 1].samples.append((time, expected + late))
+            var most = Self.stutter
+            if let loop {
+                late = late.remainder(dividingBy: loop.upperBound - loop.lowerBound)
+                most = min(most, max(0.15, (loop.upperBound - loop.lowerBound) / 4))
+            }
+            if abs(late) < most, expected + late >= 0 {
+                runs[runs.count - 1].samples.append((time, expected + late, last.stutters + (abs(late) < 0.15 ? 0 : 1)))
+                isRunning = true
                 if run.samples[0].time < time - Self.longest - 60 { runs[runs.count - 1].samples.removeFirst(30 * 60) }
                 return
             }
         }
         isRunning = true
-        runs.append(Run(begin: position, speed: speed, loop: loop, samples: [(time, 0)]))
+        runs.append(Run(begin: position, speed: speed, loop: loop, samples: [(time, 0, 0)]))
         runs.removeAll { $0.samples[$0.samples.count - 1].time < time - Self.longest }
     }
 

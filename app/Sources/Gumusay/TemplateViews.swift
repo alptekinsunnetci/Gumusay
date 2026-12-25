@@ -15,8 +15,9 @@ struct EmptyProjectView: View {
         ScrollView {
             VStack(spacing: 18) {
                 if let logo = Self.logo {
-                    Image(nsImage: logo).resizable().scaledToFit().frame(maxWidth: 440)
-                        .mask(RadialGradient(colors: [.black, .black, .clear], center: .center, startRadius: 0, endRadius: 240))
+                    // There is only sky above the moon and below the name.
+                    Image(nsImage: logo).resizable().scaledToFit().frame(maxWidth: 520)
+                        .padding(.top, -34).padding(.bottom, -40)
                         .accessibilityHidden(true)
                 }
                 Text(L("Ses veya MIDI dosyalarını buraya bırakın")).font(.title2)
@@ -31,6 +32,7 @@ struct EmptyProjectView: View {
         }
         .defaultScrollAnchor(.center, for: .alignment)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background { NightSky() }
     }
 
     private var buttons: some View {

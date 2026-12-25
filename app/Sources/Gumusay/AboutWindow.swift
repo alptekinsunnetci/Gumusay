@@ -110,18 +110,17 @@ private struct AboutView: View {
 /// The logo with the sky around it, which ends in the color of the window.
 private struct AboutBanner: View {
     var body: some View {
-        Group {
+        ZStack {
+            NightSky()
+            LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: .bottom)
+                .frame(height: 70).frame(maxHeight: .infinity, alignment: .bottom)
             if let logo = NSImage(named: "Logo") {
                 // The moon and the name are a bit above the middle of the picture.
-                Image(nsImage: logo).resizable().aspectRatio(contentMode: .fill)
-                    .frame(width: 680, height: 453).offset(y: 16)
+                Image(nsImage: logo).resizable().aspectRatio(contentMode: .fit).frame(width: 440).offset(y: 12)
             }
         }
-        .frame(width: 680, height: 280)
+        .frame(width: 680, height: 254)
         .clipped()
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [Theme.background.opacity(0), Theme.background], startPoint: .top, endPoint: .bottom).frame(height: 60)
-        }
         .accessibilityElement()
         .accessibilityLabel("Gümüşay")
         .accessibilityAddTraits(.isImage)
@@ -150,6 +149,7 @@ private struct OverviewPage: View {
         VStack(spacing: 14) {
             Text(L("Yapay zekâsı Mac'inizde çalışan müzik stüdyosu")).font(.title3.weight(.medium)).foregroundStyle(Theme.silver)
             VStack(spacing: 5) {
+                Text(L("Geliştiren: %@", AppInfo.author)).foregroundStyle(Theme.silver)
                 HStack(spacing: 6) {
                     Text(L("Sürüm %@ (%@)", AppInfo.version, AppInfo.build)).textSelection(.enabled)
                     Button { copy() } label: { Image(systemName: isCopied ? "checkmark" : "doc.on.doc") }

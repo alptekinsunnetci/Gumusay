@@ -1544,3 +1544,4 @@
 "Proje onlar olmadan kaydedildi. Eski yerlerine koyup yeniden kaydederseniz eklenirler; proje kapandıktan sonra bu olmaz." = "The project was saved without them. If you put them back where they were and save again, they are added; after the project is closed that is not possible any more.";
 "Yine de kapat" = "Close Anyway";
 "Açık kalsın" = "Keep It Open";
+"Geliştiren: %@" = "Made by %@";

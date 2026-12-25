@@ -1,0 +1,499 @@
+{
+  "format" : 5,
+  "project" : {
+    "barGroups" : [
+      {
+        "groups" : [
+          2,
+          2,
+          2,
+          3
+        ],
+        "unit" : 8
+      }
+    ],
+    "buses" : [
+      {
+        "automation" : [
+
+        ],
+        "clips" : [
+
+        ],
+        "effects" : [
+          {
+            "id" : "00000000-0000-4000-8000-00000000010B",
+            "name" : "Reverb",
+            "on" : true,
+            "plugin" : "gumusay:reverb",
+            "state" : ""
+          }
+        ],
+        "id" : "00000000-0000-4000-8000-00000000010A",
+        "mute" : false,
+        "name" : "Room",
+        "pan" : 0,
+        "sends" : [
+
+        ],
+        "solo" : false,
+        "volume" : 0
+      }
+    ],
+    "chords" : [
+      {
+        "chord" : "Am",
+        "id" : "00000000-0000-4000-8000-000000000148",
+        "start" : 0
+      },
+      {
+        "chord" : "F",
+        "id" : "00000000-0000-4000-8000-000000000149",
+        "start" : 5
+      }
+    ],
+    "files" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000101",
+        "length" : 40,
+        "path" : "/Audio/voice.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000102",
+        "length" : 40,
+        "path" : "/Audio/second.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000103",
+        "length" : 2,
+        "path" : "/Audio/kick.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000104",
+        "length" : 60,
+        "path" : "/Audio/frozen.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000105",
+        "length" : 90,
+        "path" : "/Audio/film.mov"
+      }
+    ],
+    "intonation" : {
+      "cents" : [
+        -5.7,
+        0,
+        -1.9,
+        0,
+        1.9,
+        -7.5,
+        0,
+        -3.8,
+        0,
+        0,
+        0,
+        -41.5
+      ],
+      "makam" : "ussak",
+      "notes" : [
+        11,
+        2,
+        0,
+        7,
+        4,
+        5,
+        9
+      ],
+      "tonic" : 9
+    },
+    "key" : {
+      "minor" : true,
+      "note" : 9
+    },
+    "knobs" : [
+      {
+        "knob" : {
+          "channel" : 1,
+          "number" : 7
+        },
+        "target" : {
+          "volume" : {
+            "_0" : "00000000-0000-4000-8000-000000000114"
+          }
+        }
+      },
+      {
+        "knob" : {
+          "channel" : 2,
+          "number" : 10
+        },
+        "target" : {
+          "pan" : {
+            "_0" : "00000000-0000-4000-8000-000000000114"
+          }
+        }
+      },
+      {
+        "knob" : {
+          "channel" : 1,
+          "number" : 20
+        },
+        "target" : {
+          "send" : {
+            "_0" : "00000000-0000-4000-8000-000000000114",
+            "to" : "00000000-0000-4000-8000-00000000010A"
+          }
+        }
+      },
+      {
+        "knob" : {
+          "channel" : 1,
+          "number" : 21
+        },
+        "target" : {
+          "mute" : {
+            "_0" : "00000000-0000-4000-8000-000000000114"
+          }
+        }
+      },
+      {
+        "knob" : {
+          "channel" : 1,
+          "number" : 22
+        },
+        "target" : {
+          "solo" : {
+            "_0" : "00000000-0000-4000-8000-000000000114"
+          }
+        }
+      },
+      {
+        "knob" : {
+          "channel" : 1,
+          "number" : 23
+        },
+        "target" : {
+          "effect" : {
+            "_0" : "00000000-0000-4000-8000-000000000116",
+            "parameter" : "threshold"
+          }
+        }
+      }
+    ],
+    "loop" : {
+      "end" : 10,
+      "on" : true,
+      "start" : 2
+    },
+    "lyrics" : [
+      {
+        "end" : 6,
+        "id" : "00000000-0000-4000-8000-00000000014A",
+        "words" : [
+          {
+            "start" : 4,
+            "text" : "Gümüş"
+          },
+          {
+            "start" : 5,
+            "text" : "ay"
+          }
+        ]
+      }
+    ],
+    "master" : {
+      "automation" : [
+
+      ],
+      "clips" : [
+
+      ],
+      "effects" : [
+
+      ],
+      "id" : "00000000-0000-4000-8000-000000000001",
+      "mute" : false,
+      "name" : "Master",
+      "pan" : 0,
+      "sends" : [
+
+      ],
+      "solo" : false,
+      "volume" : 0
+    },
+    "sections" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000146",
+        "name" : "Verse",
+        "start" : 0
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000147",
+        "name" : "Chorus",
+        "start" : 16
+      }
+    ],
+    "tempo" : {
+      "beats" : 9,
+      "bpm" : 96,
+      "unit" : 8
+    },
+    "tempoChanges" : [
+      {
+        "bar" : 8,
+        "tempo" : {
+          "beats" : 4,
+          "bpm" : 104.5,
+          "unit" : 4
+        }
+      }
+    ],
+    "tracks" : [
+      {
+        "automation" : [
+          {
+            "points" : [
+              {
+                "time" : 0,
+                "value" : 0.5
+              },
+              {
+                "time" : 8,
+                "value" : 0.75
+              }
+            ],
+            "target" : {
+              "volume" : {
+
+              }
+            }
+          },
+          {
+            "points" : [
+              {
+                "time" : 2,
+                "value" : 0.25
+              }
+            ],
+            "target" : {
+              "pan" : {
+
+              }
+            }
+          },
+          {
+            "points" : [
+              {
+                "time" : 3,
+                "value" : 0.5
+              }
+            ],
+            "target" : {
+              "effect" : {
+                "_0" : "00000000-0000-4000-8000-000000000116",
+                "parameter" : "threshold"
+              }
+            }
+          }
+        ],
+        "clips" : [
+          {
+            "controls" : [
+
+            ],
+            "fadeIn" : 0.5,
+            "fadeOut" : 0.75,
+            "file" : "00000000-0000-4000-8000-000000000101",
+            "gain" : 2.5,
+            "id" : "00000000-0000-4000-8000-000000000115",
+            "length" : 12,
+            "mute" : true,
+            "notes" : [
+
+            ],
+            "offset" : 1.5,
+            "pitch" : -2,
+            "speed" : 1.25,
+            "start" : 4,
+            "take" : 1,
+            "takes" : [
+              {
+                "controls" : [
+
+                ],
+                "file" : "00000000-0000-4000-8000-000000000102",
+                "notes" : [
+
+                ],
+                "origin" : 0.5
+              },
+              {
+                "controls" : [
+
+                ],
+                "file" : "00000000-0000-4000-8000-000000000101",
+                "notes" : [
+
+                ],
+                "origin" : 1
+              }
+            ],
+            "tempo" : 96
+          }
+        ],
+        "color" : "pink",
+        "effects" : [
+          {
+            "id" : "00000000-0000-4000-8000-000000000116",
+            "key" : "00000000-0000-4000-8000-00000000011E",
+            "name" : "Compressor",
+            "on" : false,
+            "plugin" : "gumusay:compressor",
+            "state" : "threshold=-20;ratio=4"
+          }
+        ],
+        "id" : "00000000-0000-4000-8000-000000000114",
+        "input" : {
+          "channel" : 2,
+          "channels" : 2
+        },
+        "mute" : true,
+        "name" : "Voice",
+        "pan" : -0.25,
+        "sends" : [
+          {
+            "bus" : "00000000-0000-4000-8000-00000000010A",
+            "level" : -12
+          }
+        ],
+        "solo" : true,
+        "volume" : -3.5
+      },
+      {
+        "automation" : [
+
+        ],
+        "clips" : [
+          {
+            "controls" : [
+              {
+                "kind" : 64,
+                "time" : 0,
+                "value" : 127
+              },
+              {
+                "kind" : 128,
+                "time" : 1.5,
+                "value" : 9000
+              }
+            ],
+            "fadeIn" : 0,
+            "fadeOut" : 0,
+            "gain" : 0,
+            "id" : "00000000-0000-4000-8000-000000000120",
+            "length" : 8,
+            "mute" : false,
+            "notes" : [
+              {
+                "id" : "00000000-0000-4000-8000-000000000128",
+                "length" : 0.5,
+                "pitch" : 36,
+                "start" : 0,
+                "velocity" : 110
+              },
+              {
+                "id" : "00000000-0000-4000-8000-000000000129",
+                "length" : 0.25,
+                "pitch" : 38,
+                "start" : 1,
+                "velocity" : 64
+              }
+            ],
+            "offset" : 0,
+            "pitch" : 0,
+            "speed" : 1,
+            "start" : 2,
+            "take" : 0,
+            "takes" : [
+              {
+                "controls" : [
+                  {
+                    "kind" : 64,
+                    "time" : 0,
+                    "value" : 127
+                  },
+                  {
+                    "kind" : 128,
+                    "time" : 1.5,
+                    "value" : 9000
+                  }
+                ],
+                "notes" : [
+                  {
+                    "id" : "00000000-0000-4000-8000-000000000128",
+                    "length" : 0.5,
+                    "pitch" : 36,
+                    "start" : 0,
+                    "velocity" : 110
+                  },
+                  {
+                    "id" : "00000000-0000-4000-8000-000000000129",
+                    "length" : 0.25,
+                    "pitch" : 38,
+                    "start" : 1,
+                    "velocity" : 64
+                  }
+                ],
+                "origin" : 0.5
+              },
+              {
+                "controls" : [
+
+                ],
+                "notes" : [
+                  {
+                    "id" : "00000000-0000-4000-8000-000000000128",
+                    "length" : 0.5,
+                    "pitch" : 36,
+                    "start" : 0,
+                    "velocity" : 110
+                  }
+                ],
+                "origin" : 0
+              }
+            ]
+          }
+        ],
+        "effects" : [
+
+        ],
+        "id" : "00000000-0000-4000-8000-00000000011E",
+        "instrument" : {
+          "id" : "00000000-0000-4000-8000-00000000011F",
+          "name" : "Sampler",
+          "on" : true,
+          "plugin" : "gumusay:sampler",
+          "sample" : {
+            "file" : "00000000-0000-4000-8000-000000000103",
+            "length" : 1.5,
+            "offset" : 0.25,
+            "pads" : [
+              0.25,
+              0.5,
+              1
+            ]
+          },
+          "state" : ""
+        },
+        "mute" : false,
+        "name" : "Drums",
+        "pan" : 0,
+        "sends" : [
+
+        ],
+        "solo" : false,
+        "volume" : 0
+      }
+    ]
+  }
+}

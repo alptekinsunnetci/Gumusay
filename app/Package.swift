@@ -37,7 +37,7 @@ let package = Package(
             // with another copy of JUCE: they crash.
             linkerSettings: [.unsafeFlags(["-Xlinker", "-no_exported_symbols"])]
         ),
-        .testTarget(name: "GumusayCoreTests", dependencies: ["GumusayCore"]),
+        .testTarget(name: "GumusayCoreTests", dependencies: ["GumusayCore"], exclude: ["Earlier"]),
     ],
     swiftLanguageModes: [.v5]
 )

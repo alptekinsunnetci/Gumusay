@@ -255,6 +255,8 @@ The notes of a recording that is still running are in the engine only. `RunningN
 
 What listens, writes or exports has a `Job`, which the Stop button ends: the functions that report how far they are throw then. A mix runs on the main thread, because the engine wants that. `MixPanel` lets a small modal window live meanwhile, so nothing else can be changed; `Session.isMixing` keeps timers and other tasks away from the engine.
 
+**Projects of earlier versions.** `EarlierProjectsTests` opens projects that the code of earlier versions has written (`app/Tests/GumusayCoreTests/Earlier`, made by `scripts/earlier-projects.sh`) and compares every value. One project in it uses everything a project can keep; whoever adds something to `Project` adds it there too, or a test fails. When the format changes, the file of the version before stays.
+
 ### Correcting pitch
 
 This needs no model; all of it is in `GumusayCore` and runs in the app.

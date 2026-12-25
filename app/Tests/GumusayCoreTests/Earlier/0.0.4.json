@@ -1,0 +1,74 @@
+{
+  "format" : 1,
+  "project" : {
+    "files" : [
+      {
+        "id" : "00000000-0000-4000-8000-000000000101",
+        "length" : 40,
+        "path" : "/Audio/voice.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000102",
+        "length" : 40,
+        "path" : "/Audio/second.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000103",
+        "length" : 2,
+        "path" : "/Audio/kick.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000104",
+        "length" : 60,
+        "path" : "/Audio/frozen.wav"
+      },
+      {
+        "id" : "00000000-0000-4000-8000-000000000105",
+        "length" : 90,
+        "path" : "/Audio/film.mov"
+      }
+    ],
+    "tracks" : [
+      {
+        "clips" : [
+          {
+            "file" : "00000000-0000-4000-8000-000000000101",
+            "id" : "00000000-0000-4000-8000-000000000115",
+            "length" : 12,
+            "mute" : true,
+            "offset" : 1.5,
+            "start" : 4
+          }
+        ],
+        "effects" : [
+          {
+            "id" : "00000000-0000-4000-8000-000000000116",
+            "name" : "Compressor",
+            "plugin" : "gumusay:compressor",
+            "state" : "threshold=-20;ratio=4"
+          }
+        ],
+        "id" : "00000000-0000-4000-8000-000000000114",
+        "mute" : true,
+        "name" : "Voice",
+        "pan" : -0.25,
+        "solo" : true,
+        "volume" : -3.5
+      },
+      {
+        "clips" : [
+
+        ],
+        "effects" : [
+
+        ],
+        "id" : "00000000-0000-4000-8000-00000000011E",
+        "mute" : false,
+        "name" : "Drums",
+        "pan" : 0,
+        "solo" : false,
+        "volume" : 0
+      }
+    ]
+  }
+}

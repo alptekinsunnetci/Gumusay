@@ -43,7 +43,7 @@ struct TuningDialog: View {
                     session.tune(question)
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(session.isRecording)
+                .disabled(session.isRecording || session.isWorking)
             }
         }
         .padding(20)
